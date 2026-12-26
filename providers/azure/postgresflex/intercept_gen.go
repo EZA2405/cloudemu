@@ -7,14 +7,14 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
-	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	rdsdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -28,6 +28,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) CreateCluster(ctx context.Context, arg1 rdsdriver.ClusterConfig) (*rdsdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateCluster(ctx, arg1)
 	}
@@ -38,6 +41,9 @@ func (a *API) CreateCluster(ctx context.Context, arg1 rdsdriver.ClusterConfig) (
 }
 
 func (a *API) CreateClusterSnapshot(ctx context.Context, arg1 rdsdriver.ClusterSnapshotConfig) (*rdsdriver.ClusterSnapshot, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateClusterSnapshot(ctx, arg1)
 	}
@@ -50,45 +56,48 @@ func (a *API) CreateClusterSnapshot(ctx context.Context, arg1 rdsdriver.ClusterS
 }
 
 func (a *API) CreateDatabase(ctx context.Context, cfg rdsdriver.DatabaseConfig) (*rdsdriver.Database, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateDatabase(ctx, cfg)
 	}
 
-	return intercept.Call1Op(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "CreateDatabase", CanFail: true, OpKind: "arm"},
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "CreateDatabase", CanFail: true},
 		func() map[string]any { return map[string]any{"cfg": cfg} },
-		func(ctx context.Context) (*rdsdriver.Database, error) { return a.Mock.CreateDatabase(ctx, cfg) },
-		func(ctx context.Context, out *rdsdriver.Database) (opdriver.Start, bool) {
-			return a.Mock.createDatabaseOperation(ctx, cfg, out)
-		})
+		func(ctx context.Context) (*rdsdriver.Database, error) { return a.Mock.CreateDatabase(ctx, cfg) })
 }
 
 func (a *API) CreateFirewallRule(ctx context.Context, cfg rdsdriver.FirewallRuleConfig) (*rdsdriver.FirewallRule, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateFirewallRule(ctx, cfg)
 	}
 
-	return intercept.Call1Op(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "CreateFirewallRule", CanFail: true, OpKind: "arm"},
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "CreateFirewallRule", CanFail: true},
 		func() map[string]any { return map[string]any{"cfg": cfg} },
-		func(ctx context.Context) (*rdsdriver.FirewallRule, error) { return a.Mock.CreateFirewallRule(ctx, cfg) },
-		func(ctx context.Context, out *rdsdriver.FirewallRule) (opdriver.Start, bool) {
-			return a.Mock.createFirewallRuleOperation(ctx, cfg, out)
-		})
+		func(ctx context.Context) (*rdsdriver.FirewallRule, error) { return a.Mock.CreateFirewallRule(ctx, cfg) })
 }
 
 func (a *API) CreateInstance(ctx context.Context, cfg rdsdriver.InstanceConfig) (*rdsdriver.Instance, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateInstance(ctx, cfg)
 	}
 
-	return intercept.Call1Op(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "CreateInstance", CanFail: true, OpKind: "arm"},
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "CreateInstance", CanFail: true},
 		func() map[string]any { return map[string]any{"cfg": cfg} },
-		func(ctx context.Context) (*rdsdriver.Instance, error) { return a.Mock.CreateInstance(ctx, cfg) },
-		func(ctx context.Context, out *rdsdriver.Instance) (opdriver.Start, bool) {
-			return a.Mock.createInstanceOperation(ctx, cfg, out)
-		})
+		func(ctx context.Context) (*rdsdriver.Instance, error) { return a.Mock.CreateInstance(ctx, cfg) })
 }
 
 func (a *API) CreateSnapshot(ctx context.Context, cfg rdsdriver.SnapshotConfig) (*rdsdriver.Snapshot, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateSnapshot(ctx, cfg)
 	}
@@ -99,6 +108,9 @@ func (a *API) CreateSnapshot(ctx context.Context, cfg rdsdriver.SnapshotConfig) 
 }
 
 func (a *API) DeleteCluster(ctx context.Context, arg1 string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteCluster(ctx, arg1)
 	}
@@ -109,6 +121,9 @@ func (a *API) DeleteCluster(ctx context.Context, arg1 string) error {
 }
 
 func (a *API) DeleteClusterSnapshot(ctx context.Context, arg1 string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteClusterSnapshot(ctx, arg1)
 	}
@@ -119,56 +134,61 @@ func (a *API) DeleteClusterSnapshot(ctx context.Context, arg1 string) error {
 }
 
 func (a *API) DeleteDatabase(ctx context.Context, server string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteDatabase(ctx, server, name)
 	}
 
-	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "DeleteDatabase", CanFail: true, OpKind: "arm"},
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "DeleteDatabase", CanFail: true},
 		func() map[string]any { return map[string]any{"server": server, "name": name} },
-		func(ctx context.Context) error { return a.Mock.DeleteDatabase(ctx, server, name) },
-		func(ctx context.Context) (opdriver.Start, bool) {
-			return a.Mock.deleteDatabaseOperation(ctx, server, name)
-		})
+		func(ctx context.Context) error { return a.Mock.DeleteDatabase(ctx, server, name) })
 }
 
 func (a *API) DeleteFirewallRule(ctx context.Context, server string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteFirewallRule(ctx, server, name)
 	}
 
-	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "DeleteFirewallRule", CanFail: true, OpKind: "arm"},
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "DeleteFirewallRule", CanFail: true},
 		func() map[string]any { return map[string]any{"server": server, "name": name} },
-		func(ctx context.Context) error { return a.Mock.DeleteFirewallRule(ctx, server, name) },
-		func(ctx context.Context) (opdriver.Start, bool) {
-			return a.Mock.deleteFirewallRuleOperation(ctx, server, name)
-		})
+		func(ctx context.Context) error { return a.Mock.DeleteFirewallRule(ctx, server, name) })
 }
 
 func (a *API) DeleteInstance(ctx context.Context, id string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteInstance(ctx, id)
 	}
 
-	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "DeleteInstance", CanFail: true, OpKind: "arm"},
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "DeleteInstance", CanFail: true},
 		func() map[string]any { return map[string]any{"id": id} },
-		func(ctx context.Context) error { return a.Mock.DeleteInstance(ctx, id) },
-		func(ctx context.Context) (opdriver.Start, bool) { return a.Mock.deleteInstanceOperation(ctx, id) })
+		func(ctx context.Context) error { return a.Mock.DeleteInstance(ctx, id) })
 }
 
 func (a *API) DeleteInstanceInScope(ctx context.Context, id string, filter scope.Scope) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteInstanceInScope(ctx, id, filter)
 	}
 
-	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "DeleteInstanceInScope", CanFail: true, OpKind: "arm"},
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "DeleteInstanceInScope", CanFail: true},
 		func() map[string]any { return map[string]any{"id": id, "filter": filter} },
-		func(ctx context.Context) error { return a.Mock.DeleteInstanceInScope(ctx, id, filter) },
-		func(ctx context.Context) (opdriver.Start, bool) {
-			return a.Mock.deleteInstanceInScopeOperation(ctx, id, filter)
-		})
+		func(ctx context.Context) error { return a.Mock.DeleteInstanceInScope(ctx, id, filter) })
 }
 
 func (a *API) DeleteSnapshot(ctx context.Context, id string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteSnapshot(ctx, id)
 	}
@@ -179,6 +199,9 @@ func (a *API) DeleteSnapshot(ctx context.Context, id string) error {
 }
 
 func (a *API) DescribeClusterSnapshots(ctx context.Context, arg1 []string, arg2 string) ([]rdsdriver.ClusterSnapshot, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DescribeClusterSnapshots(ctx, arg1, arg2)
 	}
@@ -191,6 +214,9 @@ func (a *API) DescribeClusterSnapshots(ctx context.Context, arg1 []string, arg2 
 }
 
 func (a *API) DescribeClusters(ctx context.Context, arg1 []string) ([]rdsdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DescribeClusters(ctx, arg1)
 	}
@@ -201,6 +227,9 @@ func (a *API) DescribeClusters(ctx context.Context, arg1 []string) ([]rdsdriver.
 }
 
 func (a *API) DescribeInstances(ctx context.Context, ids []string) ([]rdsdriver.Instance, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DescribeInstances(ctx, ids)
 	}
@@ -211,6 +240,9 @@ func (a *API) DescribeInstances(ctx context.Context, ids []string) ([]rdsdriver.
 }
 
 func (a *API) DescribeSnapshots(ctx context.Context, ids []string, instanceID string) ([]rdsdriver.Snapshot, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DescribeSnapshots(ctx, ids, instanceID)
 	}
@@ -223,6 +255,9 @@ func (a *API) DescribeSnapshots(ctx context.Context, ids []string, instanceID st
 }
 
 func (a *API) GetConfiguration(ctx context.Context, server string, name string) (*rdsdriver.Configuration, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetConfiguration(ctx, server, name)
 	}
@@ -235,6 +270,9 @@ func (a *API) GetConfiguration(ctx context.Context, server string, name string) 
 }
 
 func (a *API) GetDatabase(ctx context.Context, server string, name string) (*rdsdriver.Database, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetDatabase(ctx, server, name)
 	}
@@ -245,6 +283,9 @@ func (a *API) GetDatabase(ctx context.Context, server string, name string) (*rds
 }
 
 func (a *API) GetFirewallRule(ctx context.Context, server string, name string) (*rdsdriver.FirewallRule, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetFirewallRule(ctx, server, name)
 	}
@@ -257,6 +298,9 @@ func (a *API) GetFirewallRule(ctx context.Context, server string, name string) (
 }
 
 func (a *API) ListConfigurations(ctx context.Context, server string) ([]rdsdriver.Configuration, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListConfigurations(ctx, server)
 	}
@@ -269,6 +313,9 @@ func (a *API) ListConfigurations(ctx context.Context, server string) ([]rdsdrive
 }
 
 func (a *API) ListDatabases(ctx context.Context, server string) ([]rdsdriver.Database, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListDatabases(ctx, server)
 	}
@@ -279,6 +326,9 @@ func (a *API) ListDatabases(ctx context.Context, server string) ([]rdsdriver.Dat
 }
 
 func (a *API) ListFirewallRules(ctx context.Context, server string) ([]rdsdriver.FirewallRule, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListFirewallRules(ctx, server)
 	}
@@ -291,6 +341,9 @@ func (a *API) ListFirewallRules(ctx context.Context, server string) ([]rdsdriver
 }
 
 func (a *API) ModifyCluster(ctx context.Context, arg1 string, arg2 rdsdriver.ModifyInstanceInput) (*rdsdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ModifyCluster(ctx, arg1, arg2)
 	}
@@ -301,19 +354,22 @@ func (a *API) ModifyCluster(ctx context.Context, arg1 string, arg2 rdsdriver.Mod
 }
 
 func (a *API) ModifyInstance(ctx context.Context, id string, input rdsdriver.ModifyInstanceInput) (*rdsdriver.Instance, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ModifyInstance(ctx, id, input)
 	}
 
-	return intercept.Call1Op(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "ModifyInstance", CanFail: true, OpKind: "arm"},
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "ModifyInstance", CanFail: true},
 		func() map[string]any { return map[string]any{"id": id, "input": input} },
-		func(ctx context.Context) (*rdsdriver.Instance, error) { return a.Mock.ModifyInstance(ctx, id, input) },
-		func(ctx context.Context, out *rdsdriver.Instance) (opdriver.Start, bool) {
-			return a.Mock.modifyInstanceOperation(ctx, id, input, out)
-		})
+		func(ctx context.Context) (*rdsdriver.Instance, error) { return a.Mock.ModifyInstance(ctx, id, input) })
 }
 
 func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resourceGroup string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup)
 	}
@@ -326,17 +382,22 @@ func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resou
 }
 
 func (a *API) RebootInstance(ctx context.Context, id string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RebootInstance(ctx, id)
 	}
 
-	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "RebootInstance", CanFail: true, OpKind: "arm"},
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "RebootInstance", CanFail: true},
 		func() map[string]any { return map[string]any{"id": id} },
-		func(ctx context.Context) error { return a.Mock.RebootInstance(ctx, id) },
-		func(ctx context.Context) (opdriver.Start, bool) { return a.Mock.rebootInstanceOperation(ctx, id) })
+		func(ctx context.Context) error { return a.Mock.RebootInstance(ctx, id) })
 }
 
 func (a *API) RestoreClusterFromSnapshot(ctx context.Context, arg1 rdsdriver.RestoreClusterInput) (*rdsdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RestoreClusterFromSnapshot(ctx, arg1)
 	}
@@ -349,34 +410,37 @@ func (a *API) RestoreClusterFromSnapshot(ctx context.Context, arg1 rdsdriver.Res
 }
 
 func (a *API) RestoreInstanceFromSnapshot(ctx context.Context, input rdsdriver.RestoreInstanceInput) (*rdsdriver.Instance, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RestoreInstanceFromSnapshot(ctx, input)
 	}
 
-	return intercept.Call1Op(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "RestoreInstanceFromSnapshot", CanFail: true, OpKind: "arm"},
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "RestoreInstanceFromSnapshot", CanFail: true},
 		func() map[string]any { return map[string]any{"input": input} },
 		func(ctx context.Context) (*rdsdriver.Instance, error) {
 			return a.Mock.RestoreInstanceFromSnapshot(ctx, input)
-		},
-		func(ctx context.Context, out *rdsdriver.Instance) (opdriver.Start, bool) {
-			return a.Mock.restoreInstanceFromSnapshotOperation(ctx, input, out)
 		})
 }
 
 func (a *API) SetConfiguration(ctx context.Context, cfg rdsdriver.ConfigurationConfig) (*rdsdriver.Configuration, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetConfiguration(ctx, cfg)
 	}
 
-	return intercept.Call1Op(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "SetConfiguration", CanFail: true, OpKind: "arm"},
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "SetConfiguration", CanFail: true},
 		func() map[string]any { return map[string]any{"cfg": cfg} },
-		func(ctx context.Context) (*rdsdriver.Configuration, error) { return a.Mock.SetConfiguration(ctx, cfg) },
-		func(ctx context.Context, out *rdsdriver.Configuration) (opdriver.Start, bool) {
-			return a.Mock.setConfigurationOperation(ctx, cfg, out)
-		})
+		func(ctx context.Context) (*rdsdriver.Configuration, error) { return a.Mock.SetConfiguration(ctx, cfg) })
 }
 
 func (a *API) StartCluster(ctx context.Context, arg1 string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StartCluster(ctx, arg1)
 	}
@@ -387,17 +451,22 @@ func (a *API) StartCluster(ctx context.Context, arg1 string) error {
 }
 
 func (a *API) StartInstance(ctx context.Context, id string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StartInstance(ctx, id)
 	}
 
-	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "StartInstance", CanFail: true, OpKind: "arm"},
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "StartInstance", CanFail: true},
 		func() map[string]any { return map[string]any{"id": id} },
-		func(ctx context.Context) error { return a.Mock.StartInstance(ctx, id) },
-		func(ctx context.Context) (opdriver.Start, bool) { return a.Mock.startInstanceOperation(ctx, id) })
+		func(ctx context.Context) error { return a.Mock.StartInstance(ctx, id) })
 }
 
 func (a *API) StopCluster(ctx context.Context, arg1 string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StopCluster(ctx, arg1)
 	}
@@ -408,12 +477,14 @@ func (a *API) StopCluster(ctx context.Context, arg1 string) error {
 }
 
 func (a *API) StopInstance(ctx context.Context, id string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StopInstance(ctx, id)
 	}
 
-	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "StopInstance", CanFail: true, OpKind: "arm"},
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "postgresflex", Native: a.native, Operation: "StopInstance", CanFail: true},
 		func() map[string]any { return map[string]any{"id": id} },
-		func(ctx context.Context) error { return a.Mock.StopInstance(ctx, id) },
-		func(ctx context.Context) (opdriver.Start, bool) { return a.Mock.stopInstanceOperation(ctx, id) })
+		func(ctx context.Context) error { return a.Mock.StopInstance(ctx, id) })
 }

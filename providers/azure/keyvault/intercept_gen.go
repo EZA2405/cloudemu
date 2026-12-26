@@ -7,14 +7,14 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
-	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 	"github.com/stackshy/cloudemu/v2/services/secrets/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -28,6 +28,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) BackupCertificate(ctx context.Context, vault string, name string) ([]byte, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.BackupCertificate(ctx, vault, name)
 	}
@@ -38,6 +41,9 @@ func (a *API) BackupCertificate(ctx context.Context, vault string, name string) 
 }
 
 func (a *API) BackupKey(ctx context.Context, vault string, name string) ([]byte, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.BackupKey(ctx, vault, name)
 	}
@@ -48,6 +54,9 @@ func (a *API) BackupKey(ctx context.Context, vault string, name string) ([]byte,
 }
 
 func (a *API) BackupKeyVaultSecret(ctx context.Context, vault string, name string) ([]byte, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.BackupKeyVaultSecret(ctx, vault, name)
 	}
@@ -58,6 +67,9 @@ func (a *API) BackupKeyVaultSecret(ctx context.Context, vault string, name strin
 }
 
 func (a *API) CancelCertificateOperation(ctx context.Context, vault string, name string, cancel bool) (*driver.KVCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CancelCertificateOperation(ctx, vault, name, cancel)
 	}
@@ -70,6 +82,9 @@ func (a *API) CancelCertificateOperation(ctx context.Context, vault string, name
 }
 
 func (a *API) CheckManagedHSMNameAvailability(ctx context.Context, name string) driver.KVNameAvailability {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CheckManagedHSMNameAvailability(ctx, name)
 	}
@@ -82,6 +97,9 @@ func (a *API) CheckManagedHSMNameAvailability(ctx context.Context, name string) 
 }
 
 func (a *API) CheckVaultNameAvailability(ctx context.Context, name string) driver.KVNameAvailability {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CheckVaultNameAvailability(ctx, name)
 	}
@@ -94,6 +112,9 @@ func (a *API) CheckVaultNameAvailability(ctx context.Context, name string) drive
 }
 
 func (a *API) CreateCertificate(ctx context.Context, vault string, name string, params *driver.KVCreateCertificateParams) (*driver.KVCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateCertificate(ctx, vault, name, params)
 	}
@@ -106,6 +127,9 @@ func (a *API) CreateCertificate(ctx context.Context, vault string, name string, 
 }
 
 func (a *API) CreateKey(ctx context.Context, vault string, name string, params *driver.KVCreateKeyParams) (*driver.KVKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateKey(ctx, vault, name, params)
 	}
@@ -116,6 +140,9 @@ func (a *API) CreateKey(ctx context.Context, vault string, name string, params *
 }
 
 func (a *API) CreateOrUpdateVault(ctx context.Context, cfg driver.KVVaultConfig) (*driver.KVVaultInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateVault(ctx, cfg)
 	}
@@ -126,6 +153,9 @@ func (a *API) CreateOrUpdateVault(ctx context.Context, cfg driver.KVVaultConfig)
 }
 
 func (a *API) CreateSecret(ctx context.Context, cfg driver.SecretConfig, value []byte) (*driver.SecretInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateSecret(ctx, cfg, value)
 	}
@@ -136,6 +166,9 @@ func (a *API) CreateSecret(ctx context.Context, cfg driver.SecretConfig, value [
 }
 
 func (a *API) DecryptKey(ctx context.Context, vault string, name string, version string, p driver.KVCryptoParams) (*driver.KVCryptoResult, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DecryptKey(ctx, vault, name, version, p)
 	}
@@ -148,6 +181,9 @@ func (a *API) DecryptKey(ctx context.Context, vault string, name string, version
 }
 
 func (a *API) DeleteCertificate(ctx context.Context, vault string, name string) (*driver.KVDeletedCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteCertificate(ctx, vault, name)
 	}
@@ -160,6 +196,9 @@ func (a *API) DeleteCertificate(ctx context.Context, vault string, name string) 
 }
 
 func (a *API) DeleteCertificateContacts(ctx context.Context, vault string) ([]driver.KVCertificateContact, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteCertificateContacts(ctx, vault)
 	}
@@ -172,6 +211,9 @@ func (a *API) DeleteCertificateContacts(ctx context.Context, vault string) ([]dr
 }
 
 func (a *API) DeleteCertificateIssuer(ctx context.Context, vault string, name string) (*driver.KVCertificateIssuer, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteCertificateIssuer(ctx, vault, name)
 	}
@@ -184,6 +226,9 @@ func (a *API) DeleteCertificateIssuer(ctx context.Context, vault string, name st
 }
 
 func (a *API) DeleteKey(ctx context.Context, vault string, name string) (*driver.KVDeletedKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteKey(ctx, vault, name)
 	}
@@ -194,6 +239,9 @@ func (a *API) DeleteKey(ctx context.Context, vault string, name string) (*driver
 }
 
 func (a *API) DeleteKeyVaultSecret(ctx context.Context, vault string, name string) (*driver.KVDeletedSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteKeyVaultSecret(ctx, vault, name)
 	}
@@ -206,6 +254,9 @@ func (a *API) DeleteKeyVaultSecret(ctx context.Context, vault string, name strin
 }
 
 func (a *API) DeleteSecret(ctx context.Context, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteSecret(ctx, name)
 	}
@@ -216,6 +267,9 @@ func (a *API) DeleteSecret(ctx context.Context, name string) error {
 }
 
 func (a *API) DeleteVault(ctx context.Context, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteVault(ctx, name)
 	}
@@ -226,6 +280,9 @@ func (a *API) DeleteVault(ctx context.Context, name string) error {
 }
 
 func (a *API) EncryptKey(ctx context.Context, vault string, name string, version string, p driver.KVCryptoParams) (*driver.KVCryptoResult, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.EncryptKey(ctx, vault, name, version, p)
 	}
@@ -238,6 +295,9 @@ func (a *API) EncryptKey(ctx context.Context, vault string, name string, version
 }
 
 func (a *API) GetCertificate(ctx context.Context, vault string, name string, version string) (*driver.KVCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetCertificate(ctx, vault, name, version)
 	}
@@ -250,6 +310,9 @@ func (a *API) GetCertificate(ctx context.Context, vault string, name string, ver
 }
 
 func (a *API) GetCertificateContacts(ctx context.Context, vault string) ([]driver.KVCertificateContact, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetCertificateContacts(ctx, vault)
 	}
@@ -262,6 +325,9 @@ func (a *API) GetCertificateContacts(ctx context.Context, vault string) ([]drive
 }
 
 func (a *API) GetCertificateIssuer(ctx context.Context, vault string, name string) (*driver.KVCertificateIssuer, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetCertificateIssuer(ctx, vault, name)
 	}
@@ -274,6 +340,9 @@ func (a *API) GetCertificateIssuer(ctx context.Context, vault string, name strin
 }
 
 func (a *API) GetDeletedCertificate(ctx context.Context, vault string, name string) (*driver.KVDeletedCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetDeletedCertificate(ctx, vault, name)
 	}
@@ -286,6 +355,9 @@ func (a *API) GetDeletedCertificate(ctx context.Context, vault string, name stri
 }
 
 func (a *API) GetDeletedKey(ctx context.Context, vault string, name string) (*driver.KVDeletedKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetDeletedKey(ctx, vault, name)
 	}
@@ -296,6 +368,9 @@ func (a *API) GetDeletedKey(ctx context.Context, vault string, name string) (*dr
 }
 
 func (a *API) GetDeletedKeyVaultSecret(ctx context.Context, vault string, name string) (*driver.KVDeletedSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetDeletedKeyVaultSecret(ctx, vault, name)
 	}
@@ -308,6 +383,9 @@ func (a *API) GetDeletedKeyVaultSecret(ctx context.Context, vault string, name s
 }
 
 func (a *API) GetDeletedVault(ctx context.Context, subscription string, location string, name string) (*driver.KVDeletedVault, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetDeletedVault(ctx, subscription, location, name)
 	}
@@ -322,6 +400,9 @@ func (a *API) GetDeletedVault(ctx context.Context, subscription string, location
 }
 
 func (a *API) GetKey(ctx context.Context, vault string, name string, version string) (*driver.KVKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetKey(ctx, vault, name, version)
 	}
@@ -332,6 +413,9 @@ func (a *API) GetKey(ctx context.Context, vault string, name string, version str
 }
 
 func (a *API) GetKeyRotationPolicy(ctx context.Context, vault string, name string) (*driver.KVRotationPolicy, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetKeyRotationPolicy(ctx, vault, name)
 	}
@@ -344,6 +428,9 @@ func (a *API) GetKeyRotationPolicy(ctx context.Context, vault string, name strin
 }
 
 func (a *API) GetKeyVaultSecret(ctx context.Context, vault string, name string, version string) (*driver.KVSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetKeyVaultSecret(ctx, vault, name, version)
 	}
@@ -356,6 +443,9 @@ func (a *API) GetKeyVaultSecret(ctx context.Context, vault string, name string, 
 }
 
 func (a *API) GetSecret(ctx context.Context, name string) (*driver.SecretInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetSecret(ctx, name)
 	}
@@ -366,6 +456,9 @@ func (a *API) GetSecret(ctx context.Context, name string) (*driver.SecretInfo, e
 }
 
 func (a *API) GetSecretValue(ctx context.Context, name string, versionID string) (*driver.SecretVersion, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetSecretValue(ctx, name, versionID)
 	}
@@ -378,6 +471,9 @@ func (a *API) GetSecretValue(ctx context.Context, name string, versionID string)
 }
 
 func (a *API) GetVault(ctx context.Context, name string) (*driver.KVVaultInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetVault(ctx, name)
 	}
@@ -388,6 +484,9 @@ func (a *API) GetVault(ctx context.Context, name string) (*driver.KVVaultInfo, e
 }
 
 func (a *API) ImportCertificate(ctx context.Context, vault string, name string, params *driver.KVImportCertificateParams) (*driver.KVCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ImportCertificate(ctx, vault, name, params)
 	}
@@ -400,6 +499,9 @@ func (a *API) ImportCertificate(ctx context.Context, vault string, name string, 
 }
 
 func (a *API) ImportKey(ctx context.Context, vault string, name string, params *driver.KVImportKeyParams) (*driver.KVKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ImportKey(ctx, vault, name, params)
 	}
@@ -410,6 +512,9 @@ func (a *API) ImportKey(ctx context.Context, vault string, name string, params *
 }
 
 func (a *API) ListCertificateIssuers(ctx context.Context, vault string) ([]driver.KVCertificateIssuer, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListCertificateIssuers(ctx, vault)
 	}
@@ -422,6 +527,9 @@ func (a *API) ListCertificateIssuers(ctx context.Context, vault string) ([]drive
 }
 
 func (a *API) ListCertificateVersions(ctx context.Context, vault string, name string) ([]driver.KVCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListCertificateVersions(ctx, vault, name)
 	}
@@ -434,6 +542,9 @@ func (a *API) ListCertificateVersions(ctx context.Context, vault string, name st
 }
 
 func (a *API) ListCertificates(ctx context.Context, vault string) ([]driver.KVCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListCertificates(ctx, vault)
 	}
@@ -444,6 +555,9 @@ func (a *API) ListCertificates(ctx context.Context, vault string) ([]driver.KVCe
 }
 
 func (a *API) ListDeletedCertificates(ctx context.Context, vault string) ([]driver.KVDeletedCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListDeletedCertificates(ctx, vault)
 	}
@@ -456,6 +570,9 @@ func (a *API) ListDeletedCertificates(ctx context.Context, vault string) ([]driv
 }
 
 func (a *API) ListDeletedKeyVaultSecrets(ctx context.Context, vault string) ([]driver.KVDeletedSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListDeletedKeyVaultSecrets(ctx, vault)
 	}
@@ -468,6 +585,9 @@ func (a *API) ListDeletedKeyVaultSecrets(ctx context.Context, vault string) ([]d
 }
 
 func (a *API) ListDeletedKeys(ctx context.Context, vault string) ([]driver.KVDeletedKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListDeletedKeys(ctx, vault)
 	}
@@ -478,6 +598,9 @@ func (a *API) ListDeletedKeys(ctx context.Context, vault string) ([]driver.KVDel
 }
 
 func (a *API) ListDeletedVaults(ctx context.Context, subscription string) ([]driver.KVDeletedVault, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListDeletedVaults(ctx, subscription)
 	}
@@ -490,6 +613,9 @@ func (a *API) ListDeletedVaults(ctx context.Context, subscription string) ([]dri
 }
 
 func (a *API) ListKeyVaultSecretVersions(ctx context.Context, vault string, name string) ([]driver.KVSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListKeyVaultSecretVersions(ctx, vault, name)
 	}
@@ -502,6 +628,9 @@ func (a *API) ListKeyVaultSecretVersions(ctx context.Context, vault string, name
 }
 
 func (a *API) ListKeyVaultSecrets(ctx context.Context, vault string) ([]driver.KVSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListKeyVaultSecrets(ctx, vault)
 	}
@@ -512,6 +641,9 @@ func (a *API) ListKeyVaultSecrets(ctx context.Context, vault string) ([]driver.K
 }
 
 func (a *API) ListKeyVersions(ctx context.Context, vault string, name string) ([]driver.KVKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListKeyVersions(ctx, vault, name)
 	}
@@ -522,6 +654,9 @@ func (a *API) ListKeyVersions(ctx context.Context, vault string, name string) ([
 }
 
 func (a *API) ListKeys(ctx context.Context, vault string) ([]driver.KVKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListKeys(ctx, vault)
 	}
@@ -532,6 +667,9 @@ func (a *API) ListKeys(ctx context.Context, vault string) ([]driver.KVKey, error
 }
 
 func (a *API) ListSecretVersions(ctx context.Context, name string) ([]driver.SecretVersion, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListSecretVersions(ctx, name)
 	}
@@ -542,6 +680,9 @@ func (a *API) ListSecretVersions(ctx context.Context, name string) ([]driver.Sec
 }
 
 func (a *API) ListSecrets(ctx context.Context) ([]driver.SecretInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListSecrets(ctx)
 	}
@@ -552,6 +693,9 @@ func (a *API) ListSecrets(ctx context.Context) ([]driver.SecretInfo, error) {
 }
 
 func (a *API) ListVaults(ctx context.Context, filter scope.Scope) ([]driver.KVVaultInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListVaults(ctx, filter)
 	}
@@ -562,6 +706,9 @@ func (a *API) ListVaults(ctx context.Context, filter scope.Scope) ([]driver.KVVa
 }
 
 func (a *API) PurgeDeletedCertificate(ctx context.Context, vault string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeDeletedCertificate(ctx, vault, name)
 	}
@@ -572,6 +719,9 @@ func (a *API) PurgeDeletedCertificate(ctx context.Context, vault string, name st
 }
 
 func (a *API) PurgeDeletedKey(ctx context.Context, vault string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeDeletedKey(ctx, vault, name)
 	}
@@ -582,6 +732,9 @@ func (a *API) PurgeDeletedKey(ctx context.Context, vault string, name string) er
 }
 
 func (a *API) PurgeDeletedKeyVaultSecret(ctx context.Context, vault string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeDeletedKeyVaultSecret(ctx, vault, name)
 	}
@@ -592,21 +745,24 @@ func (a *API) PurgeDeletedKeyVaultSecret(ctx context.Context, vault string, name
 }
 
 func (a *API) PurgeDeletedVault(ctx context.Context, subscription string, location string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeDeletedVault(ctx, subscription, location, name)
 	}
 
-	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "secrets", Native: a.native, Operation: "PurgeDeletedVault", CanFail: true, OpKind: "arm"},
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "secrets", Native: a.native, Operation: "PurgeDeletedVault", CanFail: true},
 		func() map[string]any {
 			return map[string]any{"subscription": subscription, "location": location, "name": name}
 		},
-		func(ctx context.Context) error { return a.Mock.PurgeDeletedVault(ctx, subscription, location, name) },
-		func(ctx context.Context) (opdriver.Start, bool) {
-			return a.Mock.purgeDeletedVaultOperation(ctx, subscription, location, name)
-		})
+		func(ctx context.Context) error { return a.Mock.PurgeDeletedVault(ctx, subscription, location, name) })
 }
 
 func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resourceGroup string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup)
 	}
@@ -619,6 +775,9 @@ func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resou
 }
 
 func (a *API) PutSecretValue(ctx context.Context, name string, value []byte) (*driver.SecretVersion, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PutSecretValue(ctx, name, value)
 	}
@@ -631,6 +790,9 @@ func (a *API) PutSecretValue(ctx context.Context, name string, value []byte) (*d
 }
 
 func (a *API) RecoverDeletedCertificate(ctx context.Context, vault string, name string) (*driver.KVCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RecoverDeletedCertificate(ctx, vault, name)
 	}
@@ -643,6 +805,9 @@ func (a *API) RecoverDeletedCertificate(ctx context.Context, vault string, name 
 }
 
 func (a *API) RecoverDeletedKey(ctx context.Context, vault string, name string) (*driver.KVKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RecoverDeletedKey(ctx, vault, name)
 	}
@@ -653,6 +818,9 @@ func (a *API) RecoverDeletedKey(ctx context.Context, vault string, name string) 
 }
 
 func (a *API) RecoverDeletedKeyVaultSecret(ctx context.Context, vault string, name string) (*driver.KVSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RecoverDeletedKeyVaultSecret(ctx, vault, name)
 	}
@@ -665,6 +833,9 @@ func (a *API) RecoverDeletedKeyVaultSecret(ctx context.Context, vault string, na
 }
 
 func (a *API) RestoreCertificate(ctx context.Context, vault string, backup []byte) (*driver.KVCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RestoreCertificate(ctx, vault, backup)
 	}
@@ -677,6 +848,9 @@ func (a *API) RestoreCertificate(ctx context.Context, vault string, backup []byt
 }
 
 func (a *API) RestoreKey(ctx context.Context, vault string, backup []byte) (*driver.KVKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RestoreKey(ctx, vault, backup)
 	}
@@ -687,6 +861,9 @@ func (a *API) RestoreKey(ctx context.Context, vault string, backup []byte) (*dri
 }
 
 func (a *API) RestoreKeyVaultSecret(ctx context.Context, vault string, backup []byte) (*driver.KVSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RestoreKeyVaultSecret(ctx, vault, backup)
 	}
@@ -699,6 +876,9 @@ func (a *API) RestoreKeyVaultSecret(ctx context.Context, vault string, backup []
 }
 
 func (a *API) RotateKey(ctx context.Context, vault string, name string) (*driver.KVKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RotateKey(ctx, vault, name)
 	}
@@ -709,6 +889,9 @@ func (a *API) RotateKey(ctx context.Context, vault string, name string) (*driver
 }
 
 func (a *API) SetCertificateContacts(ctx context.Context, vault string, contacts []driver.KVCertificateContact) ([]driver.KVCertificateContact, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetCertificateContacts(ctx, vault, contacts)
 	}
@@ -721,6 +904,9 @@ func (a *API) SetCertificateContacts(ctx context.Context, vault string, contacts
 }
 
 func (a *API) SetCertificateIssuer(ctx context.Context, vault string, issuer *driver.KVCertificateIssuer) (*driver.KVCertificateIssuer, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetCertificateIssuer(ctx, vault, issuer)
 	}
@@ -733,6 +919,9 @@ func (a *API) SetCertificateIssuer(ctx context.Context, vault string, issuer *dr
 }
 
 func (a *API) SetKeyVaultSecret(ctx context.Context, vault string, name string, params driver.KVSetParams) (*driver.KVSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetKeyVaultSecret(ctx, vault, name, params)
 	}
@@ -745,6 +934,9 @@ func (a *API) SetKeyVaultSecret(ctx context.Context, vault string, name string, 
 }
 
 func (a *API) SignKey(ctx context.Context, vault string, name string, version string, p driver.KVCryptoParams) (*driver.KVCryptoResult, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SignKey(ctx, vault, name, version, p)
 	}
@@ -757,6 +949,9 @@ func (a *API) SignKey(ctx context.Context, vault string, name string, version st
 }
 
 func (a *API) UnwrapKey(ctx context.Context, vault string, name string, version string, p driver.KVCryptoParams) (*driver.KVCryptoResult, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UnwrapKey(ctx, vault, name, version, p)
 	}
@@ -769,6 +964,9 @@ func (a *API) UnwrapKey(ctx context.Context, vault string, name string, version 
 }
 
 func (a *API) UpdateCertificate(ctx context.Context, vault string, name string, version string, patch *driver.KVCertificatePatch) (*driver.KVCertificate, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateCertificate(ctx, vault, name, version, patch)
 	}
@@ -783,6 +981,9 @@ func (a *API) UpdateCertificate(ctx context.Context, vault string, name string, 
 }
 
 func (a *API) UpdateCertificatePolicy(ctx context.Context, vault string, name string, policy []byte) ([]byte, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateCertificatePolicy(ctx, vault, name, policy)
 	}
@@ -795,6 +996,9 @@ func (a *API) UpdateCertificatePolicy(ctx context.Context, vault string, name st
 }
 
 func (a *API) UpdateKey(ctx context.Context, vault string, name string, version string, patch driver.KVKeyPatch) (*driver.KVKey, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateKey(ctx, vault, name, version, patch)
 	}
@@ -809,6 +1013,9 @@ func (a *API) UpdateKey(ctx context.Context, vault string, name string, version 
 }
 
 func (a *API) UpdateKeyRotationPolicy(ctx context.Context, vault string, name string, policy driver.KVRotationPolicy) (*driver.KVRotationPolicy, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateKeyRotationPolicy(ctx, vault, name, policy)
 	}
@@ -821,6 +1028,9 @@ func (a *API) UpdateKeyRotationPolicy(ctx context.Context, vault string, name st
 }
 
 func (a *API) UpdateKeyVaultSecret(ctx context.Context, vault string, name string, version string, patch driver.KVPatch) (*driver.KVSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateKeyVaultSecret(ctx, vault, name, version, patch)
 	}
@@ -835,6 +1045,9 @@ func (a *API) UpdateKeyVaultSecret(ctx context.Context, vault string, name strin
 }
 
 func (a *API) UpdateVault(ctx context.Context, name string, mutate func(*driver.KVVaultInfo) error) (*driver.KVVaultInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateVault(ctx, name, mutate)
 	}
@@ -845,6 +1058,9 @@ func (a *API) UpdateVault(ctx context.Context, name string, mutate func(*driver.
 }
 
 func (a *API) UpdateVaultAccessPolicies(ctx context.Context, name string, kind driver.KVAccessPolicyUpdateKind, entries []driver.KVAccessPolicy) ([]driver.KVAccessPolicy, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateVaultAccessPolicies(ctx, name, kind, entries)
 	}
@@ -857,6 +1073,9 @@ func (a *API) UpdateVaultAccessPolicies(ctx context.Context, name string, kind d
 }
 
 func (a *API) VerifyKey(ctx context.Context, vault string, name string, version string, p driver.KVCryptoParams) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.VerifyKey(ctx, vault, name, version, p)
 	}
@@ -867,6 +1086,9 @@ func (a *API) VerifyKey(ctx context.Context, vault string, name string, version 
 }
 
 func (a *API) WrapKey(ctx context.Context, vault string, name string, version string, p driver.KVCryptoParams) (*driver.KVCryptoResult, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.WrapKey(ctx, vault, name, version, p)
 	}

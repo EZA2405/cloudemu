@@ -10870,9 +10870,9 @@
               "nextVer": 2,
               "content": {
                 "1": {
-                  "size": 206,
+                  "size": 204,
                   "chunks": [
-                    "488396c5d3c8b73fc957fb8393d68916083ffbeb4cfcae13940dc0227c8b0325"
+                    "5fafc401e7f9f94e0685f31a29dc041e1f7243f81a3f4c1a2c825169b11e4ffd"
                   ]
                 }
               }
@@ -15753,7 +15753,8 @@
             }
           },
           "privateEps": {},
-          "serverConfigs": {}
+          "serverConfigs": {},
+          "adminPasswords": {}
         },
         "databricks": {
           "workspaces": {
@@ -16041,6 +16042,142 @@
                   },
                   "targets": {}
                 }
+              }
+            }
+          },
+          "domains": {
+            "00000000-0000-0000-0000-000000000000|rt-rg-eventgrid|rt-domain": {
+              "domain": {
+                "subscription": "00000000-0000-0000-0000-000000000000",
+                "resourceGroup": "rt-rg-eventgrid",
+                "name": "rt-domain",
+                "location": "eastus",
+                "tags": {
+                  "env": "prod"
+                },
+                "inputSchema": "EventGridSchema",
+                "publicNetworkAccess": "Enabled"
+              },
+              "key1": "ZlKoC8TLzQD6+lsDGYpgHpy6IOeun6F3xMfS2r7s1Xc=",
+              "key2": "A+XazB3WhbWh2ZChtHFcK87M1XIDvK24nzqDJ5cSJmY="
+            }
+          },
+          "systemTopics": {
+            "00000000-0000-0000-0000-000000000000|rt-rg-eventgrid|rt-system-topic": {
+              "topic": {
+                "subscription": "00000000-0000-0000-0000-000000000000",
+                "resourceGroup": "rt-rg-eventgrid",
+                "name": "rt-system-topic",
+                "location": "eastus",
+                "source": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rt-rg-eventgrid/providers/Microsoft.Storage/storageAccounts/rtegsource",
+                "topicType": "Microsoft.Storage.StorageAccounts"
+              },
+              "subscriptions": {
+                "rt-subscription": {
+                  "destination": {
+                    "endpointType": "StorageQueue",
+                    "properties": {
+                      "queueName": "events",
+                      "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rt-rg-eventgrid/providers/Microsoft.Storage/storageAccounts/rtegsource"
+                    }
+                  },
+                  "filter": {
+                    "subjectBeginsWith": "/blobServices/default/containers/rt"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "eventhub": {
+          "rtehnamespace": {
+            "namespace": {
+              "subscription": "00000000-0000-0000-0000-000000000000",
+              "resourceGroup": "rt-rg-eventhub",
+              "name": "rtehnamespace",
+              "location": "eastus",
+              "tags": {
+                "env": "prod"
+              },
+              "sku": {
+                "name": "Standard",
+                "tier": "Standard",
+                "capacity": 2
+              },
+              "settings": {
+                "maximumThroughputUnits": 0
+              },
+              "provisioningState": "Succeeded",
+              "status": "Active",
+              "serviceBusEndpoint": "https://rtehnamespace.servicebus.windows.net:443/",
+              "metricId": "00000000-0000-0000-0000-000000000000:rtehnamespace",
+              "createdAt": "2026-12-26T17:48:18.336321Z",
+              "updatedAt": "2026-12-26T17:48:18.336321Z"
+            },
+            "hubs": {
+              "rt-hub": {
+                "hub": {
+                  "name": "rt-hub",
+                  "partitionCount": 3,
+                  "messageRetentionInDays": 2,
+                  "status": "Active",
+                  "partitionIds": [
+                    "0",
+                    "1",
+                    "2"
+                  ],
+                  "createdAt": "2026-12-26T17:48:18.336686Z",
+                  "updatedAt": "2026-12-26T17:48:18.336686Z"
+                },
+                "consumerGroups": {
+                  "$Default": {
+                    "name": "$Default",
+                    "createdAt": "2026-12-26T17:48:18.336686Z",
+                    "updatedAt": "2026-12-26T17:48:18.336686Z"
+                  },
+                  "rt-workers": {
+                    "name": "rt-workers",
+                    "userMetadata": "team-a",
+                    "createdAt": "2026-12-26T17:48:18.337049Z",
+                    "updatedAt": "2026-12-26T17:48:18.337049Z"
+                  }
+                },
+                "rules": {
+                  "rt-send": {
+                    "rule": {
+                      "name": "rt-send",
+                      "rights": [
+                        "Listen"
+                      ]
+                    },
+                    "primaryKey": "cp4zu+f/gZZG3+5VYDUIa5V3L+bATUGPf4YJMPVFnGs=",
+                    "secondaryKey": "XjfxUj80osOFl+efRso1dUanQK9uCSq+aHQ+kbHWGl0="
+                  }
+                }
+              }
+            },
+            "rules": {
+              "RootManageSharedAccessKey": {
+                "rule": {
+                  "name": "RootManageSharedAccessKey",
+                  "rights": [
+                    "Listen",
+                    "Send",
+                    "Manage"
+                  ]
+                },
+                "primaryKey": "197Dgy+x20cqO+w7as1g8Sb9+FFVh+4XZr+G5JM7Hy0=",
+                "secondaryKey": "8BjTBBcXcV+IdVrpeMT1Cy719yHN2rSZTVCVp+8HdO4="
+              },
+              "rt-send": {
+                "rule": {
+                  "name": "rt-send",
+                  "rights": [
+                    "Send"
+                  ]
+                },
+                "primaryKey": "NTJdecG9R/8JtIlhmXNai7TyXcvfsbss9Kz9hWGIJ4s=",
+                "secondaryKey": "JAoqisqwPgYHUrh+9Yq8SyJNnULHBAli8q765iN45e0="
               }
             }
           }
@@ -35693,12 +35830,12 @@
         "nextPodIP": 4,
         "serverVersion": {
           "major": "1",
-          "minor": "31",
-          "gitVersion": "v1.31.0",
-          "gitCommit": "4e27f1969f93c597a549ba8a299a203cbea1cd9f",
+          "minor": "29",
+          "gitVersion": "v1.29.0",
+          "gitCommit": "d6b59e0d337e1b5c752177367e0c0bb9a2c1ea59",
           "gitTreeState": "clean",
           "buildDate": "2025-01-15T00:00:00Z",
-          "goVersion": "go1.23.8",
+          "goVersion": "go1.22.12",
           "compiler": "gc",
           "platform": "linux/amd64"
         },
@@ -36439,9 +36576,9 @@
                 "count": 1,
                 "firstTimestamp": "2026-12-26T18:00:28Z",
                 "involvedObject": {
-                  "apiVersion": "apps/v1",
-                  "kind": "ReplicaSet",
-                  "name": "coredns-9bd75888f",
+                  "apiVersion": "v1",
+                  "kind": "Pod",
+                  "name": "coredns-9bd75888f-1c4abd759a",
                   "namespace": "kube-system",
                   "resourceVersion": "",
                   "uid": "101b3856b89a75ff2627668185bdb740"
@@ -36456,7 +36593,7 @@
                   "resourceVersion": "19",
                   "uid": "69d0a861fd47c22daee79c05663a9791"
                 },
-                "reason": "SuccessfulCreate",
+                "reason": "Scheduled",
                 "source": {
                   "component": "cloudemu"
                 },
@@ -36651,8 +36788,8 @@
                     "architecture": "amd64",
                     "containerRuntimeVersion": "containerd://1.7.0",
                     "kernelVersion": "6.1.0-cloudemu",
-                    "kubeProxyVersion": "v1.31.0",
-                    "kubeletVersion": "v1.31.0",
+                    "kubeProxyVersion": "v1.29.0",
+                    "kubeletVersion": "v1.29.0",
                     "operatingSystem": "linux",
                     "osImage": "Cloudemu Linux"
                   }
@@ -36666,7 +36803,6 @@
           "admissionregistration.k8s.io/v1/mutatingwebhookconfigurations": {},
           "admissionregistration.k8s.io/v1/validatingwebhookconfigurations": {},
           "apiextensions.k8s.io/v1/customresourcedefinitions": {},
-          "apps.openshift.io/v1/deploymentconfigs": {},
           "apps/v1/daemonsets": {
             "items": {
               "kube-system/kube-proxy": {
@@ -36795,9 +36931,6 @@
             }
           },
           "apps/v1/statefulsets": {},
-          "authorization.openshift.io/v1/rolebindingrestrictions": {},
-          "autoscaling.openshift.io/v1/clusterautoscalers": {},
-          "autoscaling.openshift.io/v1beta1/machineautoscalers": {},
           "autoscaling/v2/horizontalpodautoscalers": {},
           "batch/v1/cronjobs": {},
           "batch/v1/jobs": {},

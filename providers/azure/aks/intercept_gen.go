@@ -8,11 +8,12 @@ import (
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -26,6 +27,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) CreateOrUpdateAgentPool(ctx context.Context, rg string, cluster string, in AgentPoolInput) (*AgentPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateAgentPool(ctx, rg, cluster, in)
 	}
@@ -38,6 +42,9 @@ func (a *API) CreateOrUpdateAgentPool(ctx context.Context, rg string, cluster st
 }
 
 func (a *API) CreateOrUpdateCluster(ctx context.Context, input ClusterInput) (*ManagedCluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateCluster(ctx, input)
 	}
@@ -48,6 +55,9 @@ func (a *API) CreateOrUpdateCluster(ctx context.Context, input ClusterInput) (*M
 }
 
 func (a *API) CreateOrUpdateMaintenanceConfig(ctx context.Context, rg string, cluster string, name string, props map[string]any) (*MaintenanceConfig, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateMaintenanceConfig(ctx, rg, cluster, name, props)
 	}
@@ -62,6 +72,9 @@ func (a *API) CreateOrUpdateMaintenanceConfig(ctx context.Context, rg string, cl
 }
 
 func (a *API) DeleteAgentPool(ctx context.Context, rg string, cluster string, pool string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteAgentPool(ctx, rg, cluster, pool)
 	}
@@ -72,6 +85,9 @@ func (a *API) DeleteAgentPool(ctx context.Context, rg string, cluster string, po
 }
 
 func (a *API) DeleteCluster(ctx context.Context, rg string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteCluster(ctx, rg, name)
 	}
@@ -82,6 +98,9 @@ func (a *API) DeleteCluster(ctx context.Context, rg string, name string) error {
 }
 
 func (a *API) DeleteMaintenanceConfig(ctx context.Context, rg string, cluster string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteMaintenanceConfig(ctx, rg, cluster, name)
 	}
@@ -92,6 +111,9 @@ func (a *API) DeleteMaintenanceConfig(ctx context.Context, rg string, cluster st
 }
 
 func (a *API) GetAgentPool(ctx context.Context, rg string, cluster string, pool string) (*AgentPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetAgentPool(ctx, rg, cluster, pool)
 	}
@@ -102,6 +124,9 @@ func (a *API) GetAgentPool(ctx context.Context, rg string, cluster string, pool 
 }
 
 func (a *API) GetCluster(ctx context.Context, rg string, name string) (*ManagedCluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetCluster(ctx, rg, name)
 	}
@@ -112,6 +137,9 @@ func (a *API) GetCluster(ctx context.Context, rg string, name string) (*ManagedC
 }
 
 func (a *API) GetMaintenanceConfig(ctx context.Context, rg string, cluster string, name string) (*MaintenanceConfig, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetMaintenanceConfig(ctx, rg, cluster, name)
 	}
@@ -124,6 +152,9 @@ func (a *API) GetMaintenanceConfig(ctx context.Context, rg string, cluster strin
 }
 
 func (a *API) ListAgentPools(ctx context.Context, rg string, cluster string) ([]AgentPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListAgentPools(ctx, rg, cluster)
 	}
@@ -134,6 +165,9 @@ func (a *API) ListAgentPools(ctx context.Context, rg string, cluster string) ([]
 }
 
 func (a *API) ListClusters(ctx context.Context) ([]ManagedCluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListClusters(ctx)
 	}
@@ -144,6 +178,9 @@ func (a *API) ListClusters(ctx context.Context) ([]ManagedCluster, error) {
 }
 
 func (a *API) ListClustersByResourceGroup(ctx context.Context, rg string) ([]ManagedCluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListClustersByResourceGroup(ctx, rg)
 	}
@@ -156,6 +193,9 @@ func (a *API) ListClustersByResourceGroup(ctx context.Context, rg string) ([]Man
 }
 
 func (a *API) ListMaintenanceConfigs(ctx context.Context, rg string, cluster string) ([]MaintenanceConfig, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListMaintenanceConfigs(ctx, rg, cluster)
 	}
@@ -168,6 +208,9 @@ func (a *API) ListMaintenanceConfigs(ctx context.Context, rg string, cluster str
 }
 
 func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resourceGroup string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup)
 	}
@@ -180,6 +223,9 @@ func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resou
 }
 
 func (a *API) RotateClusterCertificates(ctx context.Context, rg string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RotateClusterCertificates(ctx, rg, name)
 	}
@@ -190,6 +236,9 @@ func (a *API) RotateClusterCertificates(ctx context.Context, rg string, name str
 }
 
 func (a *API) StartCluster(ctx context.Context, rg string, name string) (*ManagedCluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StartCluster(ctx, rg, name)
 	}
@@ -203,6 +252,9 @@ func (a *API) StartCluster(ctx context.Context, rg string, name string) (*Manage
 }
 
 func (a *API) StopCluster(ctx context.Context, rg string, name string) (*ManagedCluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StopCluster(ctx, rg, name)
 	}
@@ -216,6 +268,9 @@ func (a *API) StopCluster(ctx context.Context, rg string, name string) (*Managed
 }
 
 func (a *API) UpdateClusterTags(ctx context.Context, rg string, name string, tags map[string]string) (*ManagedCluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateClusterTags(ctx, rg, name, tags)
 	}

@@ -1025,17 +1025,14 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 
 	if d.EventGrid != nil {
 		egHandler := eventgridsrv.New(d.EventGrid)
-		persistHandlerState(d.HandlerState, "azure/eventgrid", egHandler)
 		hs = append(hs, joined.purging(egHandler))
 		egHandler.SetRouter(internal)
 		joined.rekeyers = append(joined.rekeyers, egHandler)
 		joined.evicters = append(joined.evicters, egHandler)
 		joined.observers = append(joined.observers, egHandler)
-		// Data-plane publish endpoint (POST /api/events, topic taken from the request
-		// Host).
-		publish := eventgridsrv.NewPublishHandler(d.EventGrid)
-		publish.SetKeySource(egHandler)
-		hs = append(hs, publish)
+		// Data-plane publish endpoint (POST /api/events, topic taken from the
+		// request Host). Registered before the BlobStorage fallback.
+		hs = append(hs, eventgridsrv.NewPublishHandler(d.EventGrid))
 		// Namespace (v2) data plane: publish to a namespace topic and pull from
 		// its queue subscriptions, addressed by the namespace host.
 		if nsData := eventgridsrv.NewNamespaceDataPlaneHandler(d.EventGrid); nsData != nil {
