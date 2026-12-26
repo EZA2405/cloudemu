@@ -176,8 +176,11 @@ func TestAuthzMatrixQuery(t *testing.T) {
 	})
 
 	t.Run("iam CreateUser signed with a dynamodb scope", func(t *testing.T) {
+		// DynamoDB has no query protocol, so the call reaches no service.
 		status, body := doSigned(t, ts, dyn, form("dynamodb", createEvilUser))
-		wantDenied(t, status, body, xmlAccessDenied)
+		if status != http.StatusBadRequest || !strings.Contains(body, "InvalidAction") {
+			t.Fatalf("status %d, body %s, want 400 InvalidAction", status, body)
+		}
 	})
 
 	t.Run("GET ?Action=CreateUser signed for iam is iam:CreateUser", func(t *testing.T) {
@@ -696,7 +699,7 @@ func between(s, open, closing string) string {
 }
 
 // TestAuthzMatrixBootstrap checks the shortcut principals are unrestricted on
-// every plan except an unmapped JSON-RPC target.
+// every plan except a JSON-RPC target that names no operation of the service.
 func TestAuthzMatrixBootstrap(t *testing.T) {
 	ts, cloud := matrixServer(t, nil)
 	boot := userWithPolicy(t, cloud, "boot", "")
@@ -717,9 +720,9 @@ func TestAuthzMatrixBootstrap(t *testing.T) {
 				}
 			}
 
-			status, _ := signedJSONRPC(t, ts, creds, "cloudtrail", "com.amazonaws.cloudtrail.v20131101.CloudTrail_20131101.DescribeTrails")
+			status, _ := signedJSONRPC(t, ts, creds, "cloudtrail", "CloudTrail_20131101.v2.DescribeTrails")
 			if status != http.StatusForbidden {
-				t.Fatalf("unmapped JSON-RPC target: status %d, want 403", status)
+				t.Fatalf("JSON-RPC target without an operation: status %d, want 403", status)
 			}
 		})
 	}

@@ -18,6 +18,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/features/intercept"
 	ec2prov "github.com/stackshy/cloudemu/v2/providers/aws/ec2"
 	"github.com/stackshy/cloudemu/v2/server"
+	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 	ec2srv "github.com/stackshy/cloudemu/v2/server/aws/ec2"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 	"github.com/stackshy/cloudemu/v2/services/cost"
@@ -41,7 +42,8 @@ func newRIClient(t *testing.T) (*awsec2.Client, cost.Commitments, *cloudconfig.F
 func riClientOver(t *testing.T, c computedriver.Compute) *awsec2.Client {
 	t.Helper()
 
-	srv := server.MustNew(server.Gates{Cloud: "aws"}, ec2srv.New(c, nil, "000000000000"))
+	gates := server.Gates{Cloud: "aws", Normalizers: []server.Normalizer{awsserver.NormalizeQueryForm}}
+	srv := server.MustNew(gates, ec2srv.New(c, nil, "000000000000"))
 
 	ts := httptest.NewServer(srv)
 	t.Cleanup(ts.Close)

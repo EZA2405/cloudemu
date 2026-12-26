@@ -1,0 +1,96 @@
+package ec2
+
+// claimsAction reports whether a query call that names no service, only
+// action, is EC2's or Auto Scaling's. A signed call, or one with a Version,
+// is routed without it.
+//
+//nolint:goconst // the action names of the dispatch switches
+func claimsAction(action string) bool {
+	if _, ok := autoScalingRoutes[action]; ok {
+		return true
+	}
+
+	switch action {
+	case "AcceptVpcPeeringConnection", "AdvertiseByoipCidr", "AllocateAddress", "AllocateIpamPoolCidr", "AssociateAddress",
+		"AssociateClientVpnTargetNetwork", "AssociateDhcpOptions", "AssociateIamInstanceProfile", "AssociateIpamByoasn",
+		"AssociateIpamResourceDiscovery", "AssociateRouteTable", "AssociateTransitGatewayRouteTable", "AttachInternetGateway",
+		"AttachNetworkInterface", "AttachVolume", "AttachVpnGateway", "AuthorizeClientVpnIngress",
+		"AuthorizeSecurityGroupEgress", "AuthorizeSecurityGroupIngress", "CancelSpotInstanceRequests", "CopyImage",
+		"CopySnapshot", "CreateClientVpnEndpoint", "CreateClientVpnRoute", "CreateCustomerGateway", "CreateDhcpOptions",
+		"CreateEgressOnlyInternetGateway", "CreateFlowLogs", "CreateImage", "CreateInternetGateway", "CreateIpam",
+		"CreateIpamExternalResourceVerificationToken", "CreateIpamPolicy", "CreateIpamPool", "CreateIpamPrefixListResolver",
+		"CreateIpamPrefixListResolverTarget", "CreateIpamResourceDiscovery", "CreateIpamScope", "CreateKeyPair",
+		"CreateLaunchTemplate", "CreateLaunchTemplateVersion", "CreateManagedPrefixList", "CreateNatGateway",
+		"CreateNetworkAcl", "CreateNetworkAclEntry", "CreateNetworkInsightsAccessScope", "CreateNetworkInsightsPath",
+		"CreateNetworkInterface", "CreatePlacementGroup", "CreateRoute", "CreateRouteTable", "CreateSecurityGroup",
+		"CreateSnapshot", "CreateSubnet", "CreateTags", "CreateTrafficMirrorFilter", "CreateTrafficMirrorFilterRule",
+		"CreateTrafficMirrorSession", "CreateTrafficMirrorTarget", "CreateTransitGateway", "CreateTransitGatewayRoute",
+		"CreateTransitGatewayRouteTable", "CreateTransitGatewayVpcAttachment", "CreateVolume", "CreateVpc",
+		"CreateVpcBlockPublicAccessExclusion", "CreateVpcEndpoint", "CreateVpcEndpointServiceConfiguration",
+		"CreateVpcPeeringConnection", "CreateVpnConnection", "CreateVpnConnectionRoute", "CreateVpnGateway",
+		"DeleteClientVpnEndpoint", "DeleteClientVpnRoute", "DeleteCustomerGateway", "DeleteDhcpOptions",
+		"DeleteEgressOnlyInternetGateway", "DeleteFlowLogs", "DeleteInternetGateway", "DeleteIpam",
+		"DeleteIpamExternalResourceVerificationToken", "DeleteIpamPolicy", "DeleteIpamPool", "DeleteIpamPrefixListResolver",
+		"DeleteIpamPrefixListResolverTarget", "DeleteIpamResourceDiscovery", "DeleteIpamScope", "DeleteKeyPair",
+		"DeleteLaunchTemplate", "DeleteManagedPrefixList", "DeleteNatGateway", "DeleteNetworkAcl", "DeleteNetworkAclEntry",
+		"DeleteNetworkInsightsAccessScope", "DeleteNetworkInsightsAccessScopeAnalysis", "DeleteNetworkInsightsAnalysis",
+		"DeleteNetworkInsightsPath", "DeleteNetworkInterface", "DeletePlacementGroup", "DeleteRoute", "DeleteRouteTable",
+		"DeleteSecurityGroup", "DeleteSnapshot", "DeleteSubnet", "DeleteTags", "DeleteTrafficMirrorFilter",
+		"DeleteTrafficMirrorFilterRule", "DeleteTrafficMirrorSession", "DeleteTrafficMirrorTarget", "DeleteTransitGateway",
+		"DeleteTransitGatewayRoute", "DeleteTransitGatewayRouteTable", "DeleteTransitGatewayVpcAttachment", "DeleteVolume",
+		"DeleteVpc", "DeleteVpcBlockPublicAccessExclusion", "DeleteVpcEndpointServiceConfigurations", "DeleteVpcEndpoints",
+		"DeleteVpcPeeringConnection", "DeleteVpnConnection", "DeleteVpnConnectionRoute", "DeleteVpnGateway",
+		"DeprovisionByoipCidr", "DeprovisionIpamByoasn", "DeprovisionIpamPoolCidr", "DeregisterImage", "DescribeAddresses",
+		"DescribeAddressesAttribute", "DescribeAvailabilityZones", "DescribeByoipCidrs",
+		"DescribeClientVpnAuthorizationRules", "DescribeClientVpnEndpoints", "DescribeClientVpnRoutes",
+		"DescribeClientVpnTargetNetworks", "DescribeCustomerGateways", "DescribeDhcpOptions",
+		"DescribeEgressOnlyInternetGateways", "DescribeFlowLogs", "DescribeIamInstanceProfileAssociations",
+		"DescribeImageAttribute", "DescribeImages", "DescribeInstanceAttribute", "DescribeInstanceStatus",
+		"DescribeInstanceTypes", "DescribeInstances", "DescribeInternetGateways", "DescribeIpamByoasn",
+		"DescribeIpamExternalResourceVerificationTokens", "DescribeIpamPolicies", "DescribeIpamPoolAllocations",
+		"DescribeIpamPools", "DescribeIpamPrefixListResolverTargets", "DescribeIpamPrefixListResolvers",
+		"DescribeIpamResourceDiscoveries", "DescribeIpamResourceDiscoveryAssociations", "DescribeIpamScopes", "DescribeIpams",
+		"DescribeKeyPairs", "DescribeLaunchTemplateVersions", "DescribeLaunchTemplates", "DescribeManagedPrefixLists",
+		"DescribeNatGateways", "DescribeNetworkAcls", "DescribeNetworkInsightsAccessScopeAnalyses",
+		"DescribeNetworkInsightsAccessScopes", "DescribeNetworkInsightsAnalyses", "DescribeNetworkInsightsPaths",
+		"DescribeNetworkInterfaces", "DescribePlacementGroups", "DescribeRegions", "DescribeReservedInstances",
+		"DescribeReservedInstancesModifications", "DescribeReservedInstancesOfferings", "DescribeRouteTables",
+		"DescribeSecurityGroupRules", "DescribeSecurityGroups", "DescribeSnapshotAttribute", "DescribeSnapshots",
+		"DescribeSpotInstanceRequests", "DescribeSubnets", "DescribeTags", "DescribeTrafficMirrorFilterRules",
+		"DescribeTrafficMirrorFilters", "DescribeTrafficMirrorSessions", "DescribeTrafficMirrorTargets",
+		"DescribeTransitGatewayRouteTables", "DescribeTransitGatewayVpcAttachments", "DescribeTransitGateways",
+		"DescribeVolumeStatus", "DescribeVolumes", "DescribeVpcAttribute", "DescribeVpcBlockPublicAccessExclusions",
+		"DescribeVpcBlockPublicAccessOptions", "DescribeVpcEndpointServiceConfigurations",
+		"DescribeVpcEndpointServicePermissions", "DescribeVpcEndpoints", "DescribeVpcPeeringConnections", "DescribeVpcs",
+		"DescribeVpnConnections", "DescribeVpnGateways", "DetachInternetGateway", "DetachNetworkInterface", "DetachVolume",
+		"DetachVpnGateway", "DisableIpamOrganizationAdminAccount", "DisableIpamPolicy",
+		"DisableTransitGatewayRouteTablePropagation", "DisassociateAddress", "DisassociateClientVpnTargetNetwork",
+		"DisassociateIamInstanceProfile", "DisassociateIpamByoasn", "DisassociateIpamResourceDiscovery",
+		"DisassociateRouteTable", "EnableIpamOrganizationAdminAccount", "EnableIpamPolicy",
+		"EnableTransitGatewayRouteTablePropagation", "GetConsoleOutput", "GetEnabledIpamPolicy", "GetIpamAddressHistory",
+		"GetIpamDiscoveredAccounts", "GetIpamDiscoveredPublicAddresses", "GetIpamDiscoveredResourceCidrs",
+		"GetIpamPolicyAllocationRules", "GetIpamPolicyOrganizationTargets", "GetIpamPoolAllocations", "GetIpamPoolCidrs",
+		"GetIpamPrefixListResolverRules", "GetIpamPrefixListResolverVersionEntries", "GetIpamPrefixListResolverVersions",
+		"GetIpamResourceCidrs", "GetLaunchTemplateData", "GetManagedPrefixListEntries",
+		"GetNetworkInsightsAccessScopeAnalysisFindings", "GetNetworkInsightsAccessScopeContent", "ImportKeyPair",
+		"ModifyImageAttribute", "ModifyInstanceAttribute", "ModifyInstanceMetadataOptions", "ModifyIpam",
+		"ModifyIpamPolicyAllocationRules", "ModifyIpamPool", "ModifyIpamPoolAllocation", "ModifyIpamPrefixListResolver",
+		"ModifyIpamPrefixListResolverTarget", "ModifyIpamResourceCidr", "ModifyIpamResourceDiscovery", "ModifyIpamScope",
+		"ModifyLaunchTemplate", "ModifyManagedPrefixList", "ModifyNetworkInterfaceAttribute", "ModifyReservedInstances",
+		"ModifySecurityGroupRules", "ModifySnapshotAttribute", "ModifySubnetAttribute",
+		"ModifyTrafficMirrorFilterNetworkServices", "ModifyTrafficMirrorFilterRule", "ModifyTrafficMirrorSession",
+		"ModifyVolume", "ModifyVpcAttribute", "ModifyVpcBlockPublicAccessExclusion", "ModifyVpcBlockPublicAccessOptions",
+		"ModifyVpcEndpoint", "ModifyVpcEndpointServicePermissions", "ModifyVpnConnection", "MonitorInstances",
+		"MoveByoipCidrToIpam", "ProvisionByoipCidr", "ProvisionIpamByoasn", "ProvisionIpamPoolCidr",
+		"PurchaseReservedInstancesOffering", "RebootInstances", "RegisterImage", "RejectVpcPeeringConnection",
+		"ReleaseAddress", "ReleaseIpamPoolAllocation", "ReplaceIamInstanceProfileAssociation", "ReplaceNetworkAclAssociation",
+		"ReplaceNetworkAclEntry", "ReplaceRoute", "RequestSpotInstances", "RevokeClientVpnIngress",
+		"RevokeSecurityGroupEgress", "RevokeSecurityGroupIngress", "RunInstances", "SearchTransitGatewayRoutes",
+		"StartInstances", "StartNetworkInsightsAccessScopeAnalysis", "StartNetworkInsightsAnalysis", "StopInstances",
+		"TerminateInstances", "UnmonitorInstances", "UpdateSecurityGroupRuleDescriptionsEgress",
+		"UpdateSecurityGroupRuleDescriptionsIngress", "WithdrawByoipCidr":
+		return true
+	}
+
+	return false
+}

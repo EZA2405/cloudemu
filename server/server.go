@@ -74,9 +74,6 @@ type Server struct {
 	// claims, so each cloud can answer in its own error format. Nil keeps the
 	// plain-text 501.
 	notImplemented http.HandlerFunc
-	// picker, when set, picks the handler of a request before the routes are
-	// tried. See SetRouter.
-	picker func(*http.Request) (Handler, bool)
 }
 
 // New builds the Server of one cloud from its gates and its handlers. It
@@ -148,16 +145,6 @@ func (s *Server) SetNotImplemented(fn http.HandlerFunc) {
 	s.notImplemented = fn
 }
 
-// SetRouter installs a router that picks the handler of a request from what
-// the request says about its destination (for AWS, the service a request is
-// signed for), before the declared routes are tried. It returns
-// decided=false to leave the request to them, and decided=true with a nil
-// handler for a request meant for a service no handler serves, which then gets
-// the not-implemented answer. Passing nil removes it.
-func (s *Server) SetRouter(fn func(*http.Request) (h Handler, decided bool)) {
-	s.picker = fn
-}
-
 // ServeHTTP dispatches to the handler of the route that claims the request, or
 // responds 501 Not Implemented if none does.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -200,21 +187,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // Resolve runs the normalizers and returns the request they produced, the
-// route that claims it and the handler that would serve it. The route is nil
-// when the hook of SetRouter picked the handler, and both are nil when nothing
-// serves the request. A pre-dispatch hook uses it to bind a decision to the
-// handler that actually runs. The body of r stays readable from its first byte
-// unless that hook consumes it.
+// route that claims it and the handler that would serve it. Both are nil when
+// nothing serves the request. A pre-dispatch hook uses it to bind a decision
+// to the handler that actually runs. The body of r stays readable from its
+// first byte.
 func (s *Server) Resolve(r *http.Request) (*http.Request, *Route, Handler) {
-	r = s.router.normalize(r)
-
-	if s.picker != nil {
-		if h, decided := s.picker(r); decided {
-			return r, nil, h
-		}
-	}
-
-	route, h := s.router.pick(r)
-
-	return r, route, h
+	return s.router.Resolve(r)
 }
