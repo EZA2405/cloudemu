@@ -439,10 +439,7 @@ func assemble(d Drivers) *server.Server {
 	// than one service serves (see sharedpath). Any other path is untouched.
 	srv := server.MustNew(server.Gates{Cloud: "gcp", Normalizers: []server.Normalizer{NormalizeAlias}}, hs...)
 	srv.SetNotImplemented(writeNotImplemented)
-
-	if d.EnforceAuth {
-		srv.SetPreDispatch(newAuthGate(newAuthenticator(&d, iamH)))
-	}
+	srv.SetPreDispatch(newPreDispatch(&d, iamH, srv))
 
 	if d.EnforceAuth && d.K8sVerifiers != nil {
 		d.K8sVerifiers.Register(kubernetes.DistributionGKE, gkeTokenVerifier(newAuthenticator(&d, iamH)))
