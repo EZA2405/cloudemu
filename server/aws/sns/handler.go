@@ -38,7 +38,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsquery"
 	notifdriver "github.com/stackshy/cloudemu/v2/services/notification/driver"
@@ -132,13 +131,13 @@ func New(n notifdriver.Notification) *Handler {
 func (*Handler) Routes() []server.Route {
 	get := []string{http.MethodGet}
 
-	return []server.Route{
+	return server.WithCodec(awsquery.Query(Namespace, errorTable()), []server.Route{
 		{Service: serviceName, Match: server.Match{
 			Template: "/", Methods: get, Query: map[string]string{"Action": actionConfirmSubscription},
-		}},
-		{Service: serviceName, Match: server.Match{Template: "/{cert}", Methods: get}, Owns: isSigningCertRequest},
+		}, Public: isConfirmLink},
+		{Service: serviceName, Match: server.Match{Template: "/{cert}", Methods: get}, Owns: isSigningCertRequest, Public: server.Always},
 		{Service: serviceName, Owns: claimsQuery},
-	}
+	})
 }
 
 // serviceName is the SigV4 signing name of SNS.
@@ -233,26 +232,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case actionListTagsForResource:
 		h.listTagsForResource(w, r)
 	default:
-		awsquery.WriteXMLError(w, http.StatusBadRequest,
+		awsquery.WriteQueryError(w, Namespace, http.StatusBadRequest,
 			"InvalidAction", "unknown SNS action: "+action)
-	}
-}
-
-// writeErr maps cloudemu errors to SNS XML error responses. SNS uses a small
-// set of error codes; the SDK maps NotFound → NotFoundException and
-// InvalidParameter → InvalidParameterException.
-func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	switch {
-	case cerrors.IsNotFound(err):
-		awsquery.WriteXMLError(w, http.StatusNotFound, "NotFound", msg)
-	case cerrors.IsInvalidArgument(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, "InvalidParameter", msg)
-	case cerrors.IsAlreadyExists(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, "InvalidParameter", msg)
-	default:
-		awsquery.WriteXMLError(w, http.StatusInternalServerError, "InternalError", msg)
 	}
 }
 

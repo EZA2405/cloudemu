@@ -57,7 +57,9 @@ func NewStreams(db dbdriver.Database) *StreamsHandler {
 
 // Routes declares the X-Amz-Target prefix of the service's JSON protocol.
 func (*StreamsHandler) Routes() []server.Route {
-	return []server.Route{{Service: iamServicePrefix, Match: server.Match{TargetPrefix: streamsTargetPrefix}}}
+	return server.WithCodec(awsjson.RPC(errorTable()), []server.Route{
+		{Service: iamServicePrefix, Match: server.Match{TargetPrefix: streamsTargetPrefix}},
+	})
 }
 
 // ServeHTTP dispatches DynamoDB Streams operations based on X-Amz-Target.
@@ -454,24 +456,6 @@ func decodeIterator(token string) (streamCursor, error) {
 	}
 
 	return c, nil
-}
-
-// writeStreamsErr maps CloudEmu errors to DynamoDB Streams HTTP error responses.
-// A missing table/stream and a disabled stream both surface as
-// ResourceNotFoundException, matching real DynamoDB Streams.
-func writeStreamsErr(w http.ResponseWriter, err error) {
-	msg := errMessage(err)
-
-	switch {
-	case cerrors.IsNotFound(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ResourceNotFoundException", msg)
-	case cerrors.IsFailedPrecondition(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ResourceNotFoundException", msg)
-	case cerrors.IsInvalidArgument(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ValidationException", msg)
-	default:
-		awsjson.WriteError(w, http.StatusInternalServerError, "InternalServerError", msg)
-	}
 }
 
 // IAMService returns the IAM service prefix of the operations this handler

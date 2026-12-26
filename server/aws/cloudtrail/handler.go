@@ -9,11 +9,9 @@ package cloudtrail
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
@@ -118,10 +116,10 @@ const signingName = "cloudtrail"
 // Routes declares both X-Amz-Target forms of the JSON protocol: the short one
 // the Go SDK sends and the fully qualified one botocore sends.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{
+	return server.WithCodec(awsjson.RPC(errorTable()), []server.Route{
 		{Service: signingName, Match: server.Match{TargetPrefix: targetPrefix}},
 		{Service: signingName, Match: server.Match{TargetPrefix: qualifiedTargetPrefix}},
-	}
+	})
 }
 
 // operationName extracts the operation name from an X-Amz-Target header,
@@ -167,33 +165,6 @@ func dispatch[Req any](
 	}
 
 	wire.WriteJSON(w, out)
-}
-
-// writeErr maps a driver error to the closest CloudTrail JSON error type. Errors
-// tagged with a specific CloudTrail exception (via driver.APIError) take
-// precedence so distinct exceptions surface as themselves.
-func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	var apiErr *ctdriver.APIError
-	if errors.As(err, &apiErr) {
-		awsjson.WriteError(w, http.StatusBadRequest, apiErr.Exception, msg)
-
-		return
-	}
-
-	switch {
-	case cerrors.IsNotFound(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ResourceNotFoundException", msg)
-	case cerrors.IsAlreadyExists(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ResourceAlreadyExistsException", msg)
-	case cerrors.IsInvalidArgument(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "InvalidParameterException", msg)
-	case cerrors.IsFailedPrecondition(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ConflictException", msg)
-	default:
-		awsjson.WriteError(w, http.StatusInternalServerError, "InternalFailureException", msg)
-	}
 }
 
 // IAMService returns the IAM service prefix of the operations this handler

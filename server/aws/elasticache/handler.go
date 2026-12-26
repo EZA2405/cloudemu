@@ -102,7 +102,7 @@ func New(c cachedriver.Cache) *Handler {
 // which the query normalizer parses before routing, so the route is a
 // predicate the router tries in declared order.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: scopeElastiCache, Owns: claimsQuery}}
+	return server.WithCodec(awsquery.Query(Namespace, errorTable()), []server.Route{{Service: scopeElastiCache, Owns: claimsQuery}})
 }
 
 // claimsQuery reports whether r, a request whose form is parsed, is an ElastiCache query call.
@@ -224,7 +224,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		awsquery.WriteXMLError(w, http.StatusBadRequest,
+		awsquery.WriteQueryError(w, Namespace, http.StatusBadRequest,
 			"InvalidAction", "unknown ElastiCache action: "+r.Form.Get("Action"))
 	}
 }

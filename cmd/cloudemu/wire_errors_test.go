@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"flag"
 	"fmt"
@@ -19,6 +20,7 @@ import (
 	"testing"
 
 	"cloud.google.com/go/bigtable"
+	"cloud.google.com/go/storage"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
@@ -29,16 +31,35 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/security/keyvault/azsecrets"
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob"
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
+	cwtypes "github.com/aws/aws-sdk-go-v2/service/cloudwatch/types"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	ddbtypes "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+	"github.com/aws/aws-sdk-go-v2/service/ec2"
+	"github.com/aws/aws-sdk-go-v2/service/ecr"
+	"github.com/aws/aws-sdk-go-v2/service/iam"
+	"github.com/aws/aws-sdk-go-v2/service/lambda"
+	lambdatypes "github.com/aws/aws-sdk-go-v2/service/lambda/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/aws-sdk-go-v2/service/sns"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/aws/smithy-go"
 	"github.com/oracle/oci-go-sdk/v65/common"
 	"github.com/oracle/oci-go-sdk/v65/core"
+	"github.com/oracle/oci-go-sdk/v65/objectstorage"
+	"google.golang.org/api/compute/v1"
+	dns "google.golang.org/api/dns/v1"
 	"google.golang.org/api/googleapi"
 	pubsub "google.golang.org/api/pubsub/v1"
+	"google.golang.org/api/secretmanager/v1"
 	"google.golang.org/grpc/status"
+	corev1 "k8s.io/api/core/v1"
+	kerrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
 
+	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
@@ -54,6 +75,7 @@ var updateGoldens = flag.Bool("update", false, "rewrite the goldens under testda
 type wireErrorRow struct {
 	Label  string
 	Name   string
+	Leg    servetest.Leg // CI leg of a row whose name does not start with a cloud
 	Opts   []servetest.Option
 	Gap    *servetest.Gap
 	Code   string
@@ -68,9 +90,29 @@ type wireErrorRow struct {
 func TestServeWireErrors(t *testing.T) {
 	rows := []wireErrorRow{
 		{Label: "x03", Name: "aws/error/dynamodb-not-found", Code: "ResourceNotFoundException", Status: http.StatusBadRequest, Call: dynamoDBNotFound},
+		{Label: "x01", Name: "aws/error/ec2-query", Code: "InvalidVpcID.NotFound", Status: http.StatusBadRequest,
+			Call: ec2VPCNotFound},
+		{Label: "x02", Name: "aws/error/iam-query", Code: "NoSuchEntity", Status: http.StatusNotFound,
+			Call: iamUserNotFound},
+		{Label: "injected-sns-throttled", Name: "aws/error/sns-throttled", Code: "Throttled", Status: http.StatusTooManyRequests,
+			Call: snsInjectedThrottled},
+		{Label: "x07", Name: "aws/error/lambda-not-found", Code: "ResourceNotFoundException", Status: http.StatusNotFound, Call: lambdaNotFound},
+		{Label: "x08", Name: "aws/error/lambda-conflict", Code: "ResourceConflictException", Status: http.StatusConflict, Call: lambdaConflict},
+		{Label: "injected-lambda-throttled", Name: "aws/error/lambda-throttled", Code: "TooManyRequestsException",
+			Status: http.StatusTooManyRequests, Call: lambdaInjectedThrottled},
+		{Label: "ecr-manifest-unknown", Name: "aws/error/ecr-registry-manifest-unknown", Code: "MANIFEST_UNKNOWN", Status: http.StatusNotFound,
+			Call: ecrManifestUnknown},
+		{Label: "injected-sqs-throttled", Name: "aws/error/sqs-throttled", Code: "RequestThrottled", Status: http.StatusBadRequest,
+			Call: sqsInjectedThrottled},
+		{Label: "injected-dynamodb-unavailable", Name: "aws/error/dynamodb-unavailable", Code: "ServiceUnavailable",
+			Status: http.StatusServiceUnavailable, Call: dynamoDBInjectedUnavailable},
 		{Label: "x05", Name: "aws/error/s3-nosuchkey", Code: "NoSuchKey", Status: http.StatusNotFound, Call: s3NoSuchKey},
 		{Label: "x06a", Name: "aws/error/s3-bucket-already-owned", Code: "BucketAlreadyOwnedByYou", Status: http.StatusConflict,
 			Call: s3BucketAlreadyOwned},
+		{Label: "injected-s3-unavailable", Name: "aws/error/s3-unavailable", Code: "ServiceUnavailable",
+			Status: http.StatusServiceUnavailable, Call: s3InjectedUnavailable},
+		{Label: "injected-cloudwatch-throttled", Name: "aws/error/cloudwatch-throttled", Code: "ThrottlingException",
+			Status: http.StatusBadRequest, Call: cloudWatchInjectedThrottled},
 		{Label: "x09a", Name: "azure/error/arm-not-found", Code: "ResourceNotFound", Status: http.StatusNotFound, Call: armNotFound},
 		// Real ARM answers StorageAccountInAnotherResourceGroup when the name
 		// is taken in the same subscription (StorageAccountAlreadyTaken when
@@ -80,26 +122,248 @@ func TestServeWireErrors(t *testing.T) {
 		{Label: "x10", Name: "azure/error/blob-not-found", Code: "BlobNotFound", Status: http.StatusNotFound, Call: blobNotFound},
 		{Label: "x11a", Name: "azure/error/keyvault-secret-not-found", Code: "SecretNotFound", Status: http.StatusNotFound,
 			Call: keyVaultSecretNotFound},
+		{Label: "injected-keyvault-throttled", Name: "azure/error/keyvault-throttled", Code: "Throttled",
+			Status: http.StatusTooManyRequests, Call: keyVaultInjectedThrottled},
+		{Label: "injected-blob-throttled", Name: "azure/error/blob-throttled", Code: "ServerBusy",
+			Status: http.StatusServiceUnavailable, Call: blobInjectedThrottled},
 		// azcosmos sets ResponseError.ErrorCode to the HTTP status line; the
 		// Cosmos code "NotFound" is in the body the golden holds.
 		{Label: "x11b", Name: "azure/error/cosmos-not-found", Code: "404 Not Found", Status: http.StatusNotFound, Call: cosmosNotFound},
 		{Label: "x12a", Name: "gcp/error/pubsub-not-found", Code: "NOT_FOUND", Status: http.StatusNotFound, Call: pubsubNotFound},
 		{Label: "x12b", Name: "gcp/error/pubsub-already-exists", Code: "ALREADY_EXISTS", Status: http.StatusConflict, Call: pubsubAlreadyExists},
+		{Label: "x13a", Name: "gcp/error/gcs-json-not-found", Code: "notFound", Status: http.StatusNotFound,
+			Call: gcsObjectNotFound},
+		{Label: "x18", Name: "gcp/error/gcs-xml-nosuchbucket", Code: "NoSuchBucket", Status: http.StatusNotFound,
+			Call: gcsXMLNoSuchBucket},
+		{Label: "injected-gcs-throttled", Name: "gcp/error/gcs-throttled", Code: "rateLimitExceeded", Status: http.StatusTooManyRequests,
+			Call: gcsInjectedThrottled},
+		{Label: "compute-legacy-shape", Name: "gcp/error/compute-legacy-shape", Code: "notFound", Status: http.StatusNotFound,
+			Call: computeInstanceNotFound},
+		{Label: "injected-grpc-unauthenticated", Name: "gcp/error/grpc-unauthenticated", Code: "Unauthenticated",
+			Opts: []servetest.Option{servetest.WithProviders(servetest.GCP, servetest.GCPGRPC)}, Call: bigtableInjectedUnauthenticated},
 		{Label: "x13b", Name: "gcp/error/bigtable-grpc-not-found", Code: "NotFound",
 			Opts: []servetest.Option{servetest.WithProviders(servetest.GCP, servetest.GCPGRPC)}, Call: bigtableNotFound},
 		{Label: "x20", Name: "oci/error/not-authorized-or-not-found", Code: "NotAuthorizedOrNotFound", Status: http.StatusNotFound,
 			Opts: []servetest.Option{servetest.WithProviders(servetest.OCI)}, Call: ociNotFound},
+		{Label: "injected-unavailable", Name: "azure/error/injected-unavailable", Code: "ServiceUnavailable",
+			Status: http.StatusServiceUnavailable, Call: armInjectedUnavailable},
+		{Label: "injected-throttled", Name: "gcp/error/injected-throttled", Code: "rateLimitExceeded",
+			Status: http.StatusTooManyRequests, Call: dnsInjectedThrottled},
+		{Label: "injected-unauthenticated", Name: "oci/error/injected-unauthenticated", Code: "NotAuthenticated",
+			Status: http.StatusUnauthorized,
+			Opts:   []servetest.Option{servetest.WithProviders(servetest.OCI)}, Call: ociInjectedUnauthenticated},
+		{Label: "x14", Name: "k8s/error/not-found-message", Leg: servetest.LegOther, Code: "NotFound", Status: http.StatusNotFound,
+			Opts: []servetest.Option{servetest.WithProviders(servetest.AWS, servetest.K8s)}, Call: k8sConfigMapNotFound},
+		{Label: "x15", Name: "aws/error/ocm-not-found", Code: "CLUSTERS-MGMT-404", Status: http.StatusNotFound,
+			Call: ocmClusterNotFound},
 	}
 
 	serveRows := make([]serveRow, 0, len(rows))
 
 	for _, r := range rows {
-		serveRows = append(serveRows, serveRow{Name: r.Name, Opts: r.Opts, Gap: r.Gap, Run: func(t *testing.T, inst *servetest.Instance) error {
-			return r.check(t, inst)
-		}})
+		serveRows = append(serveRows, r.serveRow())
+	}
+
+	for _, c := range faultCells() {
+		serveRows = append(serveRows, c.reached(), c.shape())
 	}
 
 	runServeRows(t, serveRows)
+}
+
+func (r wireErrorRow) serveRow() serveRow {
+	return serveRow{Name: r.Name, Leg: r.Leg, Opts: r.Opts, Gap: r.Gap, Run: func(t *testing.T, inst *servetest.Instance) error {
+		return r.check(t, inst)
+	}}
+}
+
+// faultCell is one codec of x16 (Throttled) or x17 (PermissionDenied): an SDK
+// call that succeeds, and fails once Fault is injected into its provider call.
+type faultCell struct {
+	Set, Codec string // the cell is <Set>/<Codec>, its golden <Set>-<Codec>
+	Leg        servetest.Leg
+	Clouds     []servetest.Cloud
+	Fault      servetest.Fault
+	Reached    *servetest.Gap // while the injected error does not reach the client
+	Shape      *servetest.Gap // while the answer is not the documented one
+	Code       string
+	Status     int
+	Call       faultCall
+}
+
+// faultCall prepares a call that succeeds however often it runs.
+type faultCall func(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error)
+
+// reached is the row that needs the injected error to arrive, in any shape.
+func (c faultCell) reached() serveRow {
+	return serveRow{
+		Name: c.Set + "/" + c.Codec + "/reached", Leg: c.Leg, Opts: []servetest.Option{servetest.WithProviders(c.Clouds...)},
+		Gap: c.Reached, Run: func(t *testing.T, inst *servetest.Instance) error {
+			return injectReaches(t.Context(), inst, c.Fault, c.Call)
+		},
+	}
+}
+
+// shape is the row that compares the answer with the documented one.
+func (c faultCell) shape() serveRow {
+	return wireErrorRow{
+		Label: c.Set + "-" + c.Codec, Name: c.Set + "/" + c.Codec + "/shape", Leg: c.Leg,
+		Opts: []servetest.Option{servetest.WithProviders(c.Clouds...)}, Gap: c.Shape, Code: c.Code, Status: c.Status,
+		Call: func(ctx context.Context, inst *servetest.Instance, cp *capture) error {
+			call, err := c.Call(ctx, inst, cp)
+			if err != nil {
+				return fmt.Errorf("setup: %w", err)
+			}
+
+			if err := inst.Admin().Inject(ctx, c.Fault); err != nil {
+				return err
+			}
+
+			return call()
+		},
+	}.serveRow()
+}
+
+// injectReaches runs the call without the fault, with it and after it is
+// removed: only the one with it fails, and with the injected message.
+func injectReaches(ctx context.Context, inst *servetest.Instance, f servetest.Fault, prepare faultCall) error {
+	call, err := prepare(ctx, inst, newCapture(inst))
+	if err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	if err := call(); err != nil {
+		return fmt.Errorf("before the rule: %w", err)
+	}
+
+	if err := inst.Admin().Inject(ctx, f); err != nil {
+		return err
+	}
+
+	if err := call(); err == nil {
+		return fmt.Errorf("%w: the call succeeded despite rule %+v", errUnexpected, f)
+	} else if !strings.Contains(err.Error(), f.Message) {
+		return fmt.Errorf("%w: the call failed without the injected message %q: %w", errUnexpected, f.Message, err)
+	}
+
+	if err := inst.Admin().ClearInject(ctx, f); err != nil {
+		return err
+	}
+
+	if err := call(); err != nil {
+		return fmt.Errorf("after the rule was removed: %w", err)
+	}
+
+	return nil
+}
+
+// faultCells are the x16 and x17 cells: how each protocol renders a throttled
+// and a denied call.
+func faultCells() []faultCell {
+	onAWS, onAzure := []servetest.Cloud{servetest.AWS}, []servetest.Cloud{servetest.Azure}
+	onGCP, onOCI := []servetest.Cloud{servetest.GCP}, []servetest.Cloud{servetest.OCI}
+	onK8s := []servetest.Cloud{servetest.AWS, servetest.K8s}
+
+	cells := []faultCell{
+		{Codec: "s3", Leg: servetest.LegAWS, Clouds: onAWS, Fault: servetest.Fault{Native: "s3", Operation: "PutObject"}, Call: s3PutObject},
+		{Codec: "dynamodb", Leg: servetest.LegAWS, Clouds: onAWS, Fault: servetest.Fault{Native: "dynamodb", Operation: "PutItemConditional"},
+			Call: dynamoDBPutItem},
+		{Codec: "sns-query", Leg: servetest.LegAWS, Clouds: onAWS, Fault: servetest.Fault{Native: "sns", Operation: "Publish"}, Call: snsPublish},
+		{Codec: "lambda-restjson", Leg: servetest.LegAWS, Clouds: onAWS, Fault: servetest.Fault{Native: "lambda", Operation: "ListFunctions"},
+			Call: lambdaListFunctions},
+		{Codec: "cbor", Leg: servetest.LegAWS, Clouds: onAWS, Fault: servetest.Fault{Native: "cloudwatch", Operation: "PutMetricData"},
+			Call: cloudWatchPutMetricData},
+		// Resource groups have no driver API a rule can select, so the ARM
+		// cell lists virtual networks.
+		{Codec: "azure-arm", Leg: servetest.LegAzure, Clouds: onAzure, Fault: servetest.Fault{Native: "vnet", Operation: "DescribeVPCs"},
+			Call: armListVNets},
+		{Codec: "gcp-oneplatform", Leg: servetest.LegGCP, Clouds: onGCP,
+			Fault: servetest.Fault{Cloud: "gcp", Native: "secretmanager", Operation: "ListSecrets"}, Call: gcpListSecrets},
+		{Codec: "oci", Leg: servetest.LegOther, Clouds: onOCI, Fault: servetest.Fault{Native: "objectstorage", Operation: "ListBucketsIn"},
+			Call: ociListBuckets},
+		{Codec: "k8s", Leg: servetest.LegOther, Clouds: onK8s, Fault: servetest.Fault{Cloud: "kubernetes"}, Call: k8sGetConfigMap},
+	}
+
+	// The error each codec documents, and what it answers instead. An empty
+	// code has no cell.
+	answers := map[string]struct{ throttled, denied wireAnswer }{
+		"s3": {
+			wireAnswer{"SlowDown", http.StatusServiceUnavailable, ""},
+			wireAnswer{"AccessDenied", http.StatusForbidden, ""},
+		},
+		"dynamodb": {
+			wireAnswer{"ThrottlingException", http.StatusBadRequest, ""},
+			wireAnswer{"AccessDeniedException", http.StatusBadRequest, ""},
+		},
+		"sns-query": {
+			wireAnswer{"Throttled", http.StatusTooManyRequests, ""},
+			wireAnswer{"AuthorizationError", http.StatusForbidden, ""},
+		},
+		"lambda-restjson": {
+			throttled: wireAnswer{"TooManyRequestsException", http.StatusTooManyRequests, ""},
+		},
+		"cbor": {
+			throttled: wireAnswer{"ThrottlingException", http.StatusBadRequest, ""},
+		},
+		"azure-arm": {
+			wireAnswer{"TooManyRequests", http.StatusTooManyRequests, ""},
+			wireAnswer{"AuthorizationFailed", http.StatusForbidden, ""},
+		},
+		// The Secret Manager client reads the reason of errors[0]; the google.rpc
+		// status is in the golden.
+		"gcp-oneplatform": {
+			wireAnswer{"rateLimitExceeded", http.StatusTooManyRequests, ""},
+			wireAnswer{"forbidden", http.StatusForbidden, ""},
+		},
+		"oci": {
+			wireAnswer{"TooManyRequests", http.StatusTooManyRequests, ""},
+			wireAnswer{"NotAuthorizedOrNotFound", http.StatusNotFound, ""},
+		},
+		"k8s": {
+			wireAnswer{"TooManyRequests", http.StatusTooManyRequests, ""},
+			wireAnswer{"Forbidden", http.StatusForbidden, ""},
+		},
+	}
+
+	var out []faultCell
+
+	for _, c := range cells {
+		for _, v := range []struct {
+			set, code string
+			want      wireAnswer
+		}{
+			{"x16", "Throttled", answers[c.Codec].throttled},
+			{"x17", "PermissionDenied", answers[c.Codec].denied},
+		} {
+			if v.want.code == "" {
+				continue
+			}
+
+			c.Set, c.Code, c.Status = v.set, v.want.code, v.want.status
+			c.Fault.Code, c.Fault.Message = v.code, "injected "+v.set
+
+			switch {
+			case c.Codec == "k8s":
+				c.Reached, c.Shape = k8sNotInjectable(), &servetest.Gap{Issues: []string{"H1"}, Symptom: `the call succeeded`}
+			case v.want.gap != "":
+				c.Shape = &servetest.Gap{Issues: []string{"F1"}, Symptom: v.want.gap}
+			default:
+				c.Shape = nil
+			}
+
+			out = append(out, c)
+		}
+	}
+
+	return out
+}
+
+// wireAnswer is the code the SDK parses and the HTTP status of an answer, with
+// the symptom of the mismatch while the codec answers something else.
+type wireAnswer struct {
+	code   string
+	status int
+	gap    string
 }
 
 // check runs the row's call and compares what the SDK parsed and what the
@@ -210,13 +474,16 @@ func (c *capture) lastResponse() *rawResponse {
 
 // wireCodeOf is the error code the SDK parsed: the AWS error code, the Azure
 // error code, the google.rpc status name (or the GCS reason) of a REST error,
-// the gRPC code name, or the OCI service code.
+// the gRPC code name, the OCI service code, the Kubernetes Status reason or the
+// OCM code.
 func wireCodeOf(err error) string {
 	var (
 		api  smithy.APIError
 		az   *azcore.ResponseError
 		gapi *googleapi.Error
 		oci  common.ServiceError
+		k8s  kerrors.APIStatus
+		ocm  *ocmError
 	)
 
 	switch {
@@ -242,6 +509,10 @@ func wireCodeOf(err error) string {
 		return body.Error.Status
 	case errors.As(err, &oci):
 		return oci.GetCode()
+	case errors.As(err, &k8s):
+		return string(k8s.Status().Reason)
+	case errors.As(err, &ocm):
+		return ocm.Code
 	}
 
 	if s, ok := status.FromError(err); ok {
@@ -281,7 +552,7 @@ func wireMessageOf(err error, resp *rawResponse) string {
 		return string(m[1])
 	}
 
-	for _, path := range []string{"error.message", "message", "Message"} {
+	for _, path := range []string{"error.message", "message", "Message", "reason"} {
 		if m, ok := resp.jsonField(path).(string); ok {
 			return m
 		}
@@ -359,6 +630,18 @@ func s3NoSuchKey(ctx context.Context, inst *servetest.Instance, c *capture) erro
 	}
 
 	_, err := s3c.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String("x05-bucket"), Key: aws.String("missing")})
+
+	return err
+}
+
+func s3InjectedUnavailable(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	s3c := s3.NewFromConfig(awsCaptured(inst, awsRegion, c), func(o *s3.Options) { o.UsePathStyle = true })
+
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "s3", Code: "Unavailable", Message: "injected outage"}); err != nil {
+		return err
+	}
+
+	_, err := s3c.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String("fault-bucket"), Key: aws.String("k")})
 
 	return err
 }
@@ -481,6 +764,23 @@ func keyVaultSecretNotFound(ctx context.Context, inst *servetest.Instance, c *ca
 	return err
 }
 
+func keyVaultInjectedThrottled(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "keyvault", Code: "Throttled", Message: "injected throttle"}); err != nil {
+		return err
+	}
+
+	return keyVaultSecretNotFound(ctx, inst, c)
+}
+
+func blobInjectedThrottled(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	err := inst.Admin().Inject(ctx, servetest.Fault{Native: "blobstorage", Operation: "GetObject", Code: "Throttled", Message: "injected throttle"})
+	if err != nil {
+		return err
+	}
+
+	return blobNotFound(ctx, inst, c)
+}
+
 func cosmosNotFound(ctx context.Context, inst *servetest.Instance, c *capture) error {
 	cred, err := azcosmos.NewKeyCredential("C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==")
 	if err != nil {
@@ -550,6 +850,103 @@ func pubsubAlreadyExists(ctx context.Context, inst *servetest.Instance, c *captu
 	return err
 }
 
+// gcsCaptured is the Cloud Storage client over c. It does not retry.
+func gcsCaptured(ctx context.Context, inst *servetest.Instance, c *capture) (*storage.Client, error) {
+	client, err := storage.NewClient(ctx, sdkconfig.GCP(inst.URL[servetest.GCP]+"/storage/v1/", c.client(), "")...)
+	if err != nil {
+		return nil, err
+	}
+
+	client.SetRetry(storage.WithPolicy(storage.RetryNever))
+
+	return client, nil
+}
+
+func gcsObjectNotFound(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	client, err := gcsCaptured(ctx, inst, c)
+	if err != nil {
+		return err
+	}
+	defer client.Close()
+
+	if err := client.Bucket("x13a-bucket").Create(ctx, defaultProject, nil); err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	_, err = client.Bucket("x13a-bucket").Object("missing").Attrs(ctx)
+
+	return err
+}
+
+func gcsInjectedThrottled(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	client, err := gcsCaptured(ctx, inst, c)
+	if err != nil {
+		return err
+	}
+	defer client.Close()
+
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "gcs", Code: "Throttled", Message: "injected throttle"}); err != nil {
+		return err
+	}
+
+	_, err = client.Bucket("throttled").Attrs(ctx)
+
+	return err
+}
+
+// gcsXMLNoSuchBucket reads an object of a missing bucket through the XML API.
+func gcsXMLNoSuchBucket(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, inst.URL[servetest.GCP]+"/missing-bucket/obj", http.NoBody)
+	if err != nil {
+		return err
+	}
+
+	resp, err := c.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/xml") {
+		return fmt.Errorf("%w: the XML API answers %s", errUnexpected, ct)
+	}
+
+	var body struct{ Code, Message string }
+	if err := xml.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return err
+	}
+
+	return &smithy.GenericAPIError{Code: body.Code, Message: body.Message}
+}
+
+func computeInstanceNotFound(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	svc, err := compute.NewService(ctx, sdkconfig.GCP(inst.URL[servetest.GCP]+"/compute/v1/", c.client(), "")...)
+	if err != nil {
+		return err
+	}
+
+	_, err = svc.Instances.Get(defaultProject, "us-central1-a", "missing").Context(ctx).Do()
+
+	return err
+}
+
+func bigtableInjectedUnauthenticated(ctx context.Context, inst *servetest.Instance, _ *capture) error {
+	ac, err := bigtable.NewAdminClient(ctx, defaultProject, "inst", sdkconfig.GCPGRPC(inst.URL[servetest.GCPGRPC], "")...)
+	if err != nil {
+		return err
+	}
+	defer ac.Close()
+
+	fault := servetest.Fault{Native: "bigtable", Code: "Unauthenticated", Message: "injected credentials error"}
+	if err := inst.Admin().Inject(ctx, fault); err != nil {
+		return err
+	}
+
+	_, err = ac.TableInfo(ctx, "t")
+
+	return err
+}
+
 func bigtableNotFound(ctx context.Context, inst *servetest.Instance, _ *capture) error {
 	addr := inst.URL[servetest.GCPGRPC]
 	if err := createBigtableInstance(ctx, addr, "", "x13b"); err != nil {
@@ -578,4 +975,433 @@ func ociNotFound(ctx context.Context, inst *servetest.Instance, c *capture) erro
 	_, err = vn.GetVcn(ctx, core.GetVcnRequest{VcnId: common.String("ocid1.vcn.oc1.iad.aaaaaaaamissingx20")})
 
 	return err
+}
+
+// armInjectedUnavailable gets an existing virtual network while the VNet
+// service is down.
+func armInjectedUnavailable(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	const rg, name = "rg-injected", "vnet-injected"
+
+	if err := ensureAzureSubscription(ctx, inst, azureSub); err != nil {
+		return err
+	}
+
+	if _, err := azureCaptured(inst, c).NewResourceGroupsClient().CreateOrUpdate(ctx, rg,
+		armresources.ResourceGroup{Location: to.Ptr("eastus")}, nil); err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	vnets, err := armnetwork.NewVirtualNetworksClient(azureSub, sdkconfig.AzureCredential(),
+		sdkconfig.AzureClientOptions(inst.URL[servetest.Azure], c.client()))
+	if err != nil {
+		return err
+	}
+
+	poller, err := vnets.BeginCreateOrUpdate(ctx, rg, name, armnetwork.VirtualNetwork{
+		Location: to.Ptr("eastus"),
+		Properties: &armnetwork.VirtualNetworkPropertiesFormat{
+			AddressSpace: &armnetwork.AddressSpace{AddressPrefixes: []*string{to.Ptr("10.0.0.0/16")}},
+		},
+	}, nil)
+	if err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	if _, err := poller.PollUntilDone(ctx, nil); err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "vnet", Code: "Unavailable", Message: "injected outage"}); err != nil {
+		return err
+	}
+
+	_, err = vnets.Get(ctx, rg, name, nil)
+
+	return err
+}
+
+func dnsInjectedThrottled(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	svc, err := dns.NewService(ctx, sdkconfig.GCP(inst.URL[servetest.GCP], c.client(), "")...)
+	if err != nil {
+		return err
+	}
+
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "clouddns", Code: "Throttled", Message: "injected throttle"}); err != nil {
+		return err
+	}
+
+	_, err = svc.ManagedZones.List(defaultProject).Context(ctx).Do()
+
+	return err
+}
+
+func ociInjectedUnauthenticated(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	_, vn, err := ociClients(inst)
+	if err != nil {
+		return err
+	}
+
+	vn.HTTPClient = c
+
+	f := servetest.Fault{Native: "vcn", Code: "Unauthenticated", Message: "injected credential failure"}
+	if err := inst.Admin().Inject(ctx, f); err != nil {
+		return err
+	}
+
+	_, err = vn.GetVcn(ctx, core.GetVcnRequest{VcnId: common.String("ocid1.vcn.oc1.iad.aaaaaaaainjected")})
+
+	return err
+}
+
+func s3PutObject(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
+	s3c := s3.NewFromConfig(awsCaptured(inst, awsRegion, c), func(o *s3.Options) { o.UsePathStyle = true })
+	bucket := aws.String("fault-bucket")
+
+	_, err := s3c.CreateBucket(ctx, &s3.CreateBucketInput{Bucket: bucket})
+
+	return func() error {
+		_, err := s3c.PutObject(ctx, &s3.PutObjectInput{Bucket: bucket, Key: aws.String("k"), Body: strings.NewReader("body")})
+
+		return err
+	}, err
+}
+
+func dynamoDBPutItem(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
+	ddb := dynamodb.NewFromConfig(awsCaptured(inst, awsRegion, c))
+	table := aws.String("fault-table")
+
+	_, err := ddb.CreateTable(ctx, &dynamodb.CreateTableInput{
+		TableName: table, BillingMode: ddbtypes.BillingModePayPerRequest,
+		AttributeDefinitions: []ddbtypes.AttributeDefinition{{AttributeName: aws.String("pk"), AttributeType: ddbtypes.ScalarAttributeTypeS}},
+		KeySchema:            []ddbtypes.KeySchemaElement{{AttributeName: aws.String("pk"), KeyType: ddbtypes.KeyTypeHash}},
+	})
+
+	return func() error {
+		_, err := ddb.PutItem(ctx, &dynamodb.PutItemInput{
+			TableName: table, Item: map[string]ddbtypes.AttributeValue{"pk": &ddbtypes.AttributeValueMemberS{Value: "a"}},
+		})
+
+		return err
+	}, err
+}
+
+func ec2VPCNotFound(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	_, err := ec2.NewFromConfig(awsCaptured(inst, awsRegion, c)).DescribeVpcs(ctx, &ec2.DescribeVpcsInput{VpcIds: []string{"vpc-nope"}})
+
+	return err
+}
+
+func iamUserNotFound(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	_, err := iam.NewFromConfig(awsCaptured(inst, awsRegion, c)).GetUser(ctx, &iam.GetUserInput{UserName: aws.String("nope")})
+
+	return err
+}
+
+func snsInjectedThrottled(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	call, err := snsPublish(ctx, inst, c)
+	if err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "sns", Code: "Throttled", Message: "injected throttle"}); err != nil {
+		return err
+	}
+
+	return call()
+}
+
+func sqsInjectedThrottled(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	client := sqs.NewFromConfig(awsCaptured(inst, awsRegion, c))
+
+	queue, err := client.CreateQueue(ctx, &sqs.CreateQueueInput{QueueName: aws.String("throttled")})
+	if err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "sqs", Code: "Throttled", Message: "injected throttle"}); err != nil {
+		return err
+	}
+
+	_, err = client.SendMessage(ctx, &sqs.SendMessageInput{QueueUrl: queue.QueueUrl, MessageBody: aws.String("m")})
+
+	return err
+}
+
+func dynamoDBInjectedUnavailable(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	err := inst.Admin().Inject(ctx, servetest.Fault{Native: "dynamodb", Code: "Unavailable", Message: "injected outage"})
+	if err != nil {
+		return err
+	}
+
+	_, err = dynamodb.NewFromConfig(awsCaptured(inst, awsRegion, c)).GetItem(ctx, &dynamodb.GetItemInput{
+		TableName: aws.String("t"), Key: map[string]ddbtypes.AttributeValue{"pk": &ddbtypes.AttributeValueMemberS{Value: "a"}},
+	})
+
+	return err
+}
+
+func snsPublish(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
+	client := sns.NewFromConfig(awsCaptured(inst, awsRegion, c))
+
+	topic, err := client.CreateTopic(ctx, &sns.CreateTopicInput{Name: aws.String("fault-topic")})
+	if err != nil {
+		return nil, err
+	}
+
+	return func() error {
+		_, err := client.Publish(ctx, &sns.PublishInput{TopicArn: topic.TopicArn, Message: aws.String("hello")})
+
+		return err
+	}, nil
+}
+
+func lambdaNotFound(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	_, err := lambda.NewFromConfig(awsCaptured(inst, awsRegion, c)).GetFunction(ctx, &lambda.GetFunctionInput{FunctionName: aws.String("x07-missing")})
+
+	return err
+}
+
+func lambdaConflict(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	client := lambda.NewFromConfig(awsCaptured(inst, awsRegion, c))
+
+	if err := lambdaCreate(ctx, client, "x08"); err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	return lambdaCreate(ctx, client, "x08")
+}
+
+func lambdaCreate(ctx context.Context, client *lambda.Client, name string) error {
+	_, err := client.CreateFunction(ctx, &lambda.CreateFunctionInput{
+		FunctionName: aws.String(name), Runtime: lambdatypes.RuntimePython312, Handler: aws.String("index.handler"),
+		Role: aws.String("arn:aws:iam::000000000000:role/" + name), Code: &lambdatypes.FunctionCode{ZipFile: []byte("code")},
+	})
+
+	return err
+}
+
+func lambdaInjectedThrottled(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	client := lambda.NewFromConfig(awsCaptured(inst, awsRegion, c))
+
+	if err := lambdaCreate(ctx, client, "throttled"); err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "lambda", Operation: "Invoke", Code: "Throttled", Message: "injected throttle"}); err != nil {
+		return err
+	}
+
+	_, err := client.Invoke(ctx, &lambda.InvokeInput{FunctionName: aws.String("throttled")})
+
+	return err
+}
+
+// ecrManifestUnknown reads a missing manifest the way docker does: over the
+// registry host, with the Basic credential GetAuthorizationToken issues.
+func ecrManifestUnknown(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	client := ecr.NewFromConfig(awsCaptured(inst, awsRegion, c))
+
+	if _, err := client.CreateRepository(ctx, &ecr.CreateRepositoryInput{RepositoryName: aws.String("app")}); err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	token, err := client.GetAuthorizationToken(ctx, &ecr.GetAuthorizationTokenInput{})
+	if err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, inst.URL[servetest.AWS]+"/v2/app/manifests/nope", http.NoBody)
+	if err != nil {
+		return err
+	}
+
+	req.Host = "000000000000.dkr.ecr." + awsRegion + ".amazonaws.com"
+	req.Header.Set("Authorization", "Basic "+aws.ToString(token.AuthorizationData[0].AuthorizationToken))
+
+	resp, err := c.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	var body struct {
+		Errors []struct{ Code, Message string } `json:"errors"`
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return err
+	}
+
+	if len(body.Errors) != 1 {
+		return fmt.Errorf("%w: %d registry errors, want 1", errUnexpected, len(body.Errors))
+	}
+
+	return &smithy.GenericAPIError{Code: body.Errors[0].Code, Message: body.Errors[0].Message}
+}
+
+func lambdaListFunctions(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
+	client := lambda.NewFromConfig(awsCaptured(inst, awsRegion, c))
+
+	return func() error {
+		_, err := client.ListFunctions(ctx, &lambda.ListFunctionsInput{})
+
+		return err
+	}, nil
+}
+
+func cloudWatchPutMetricData(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
+	client := cloudwatch.NewFromConfig(awsCaptured(inst, awsRegion, c))
+
+	return func() error {
+		_, err := client.PutMetricData(ctx, &cloudwatch.PutMetricDataInput{
+			Namespace:  aws.String("Fault"),
+			MetricData: []cwtypes.MetricDatum{{MetricName: aws.String("m"), Value: aws.Float64(1)}},
+		})
+
+		return err
+	}, nil
+}
+
+func cloudWatchInjectedThrottled(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	call, err := cloudWatchPutMetricData(ctx, inst, c)
+	if err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "cloudwatch", Code: "Throttled", Message: "injected throttle"}); err != nil {
+		return err
+	}
+
+	return call()
+}
+
+func armListVNets(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
+	if err := ensureAzureSubscription(ctx, inst, azureSub); err != nil {
+		return nil, err
+	}
+
+	vnets, err := armnetwork.NewVirtualNetworksClient(azureSub, sdkconfig.AzureCredential(),
+		sdkconfig.AzureClientOptions(inst.URL[servetest.Azure], c.client()))
+
+	return func() error {
+		_, err := vnets.NewListAllPager(nil).NextPage(ctx)
+
+		return err
+	}, err
+}
+
+func gcpListInstances(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
+	svc, err := compute.NewService(ctx, sdkconfig.GCP(inst.URL[servetest.GCP]+"/compute/v1/", c.client(), "")...)
+
+	return func() error {
+		_, err := svc.Instances.List(defaultProject, "us-central1-a").Context(ctx).Do()
+
+		return err
+	}, err
+}
+
+func gcpListSecrets(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
+	svc, err := secretmanager.NewService(ctx, sdkconfig.GCP(inst.URL[servetest.GCP], c.client(), "")...)
+
+	return func() error {
+		_, err := svc.Projects.Secrets.List("projects/" + defaultProject).Context(ctx).Do()
+
+		return err
+	}, err
+}
+
+func ociListBuckets(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
+	client, err := ociObjectStorage(inst)
+	if err != nil {
+		return nil, err
+	}
+
+	client.HTTPClient = c
+
+	ns, err := client.GetNamespace(ctx, objectstorage.GetNamespaceRequest{RequestMetadata: ociNoRetry()})
+
+	return func() error {
+		_, err := client.ListBuckets(ctx, objectstorage.ListBucketsRequest{
+			NamespaceName: ns.Value, CompartmentId: common.String(config.DefaultTenancyOCID), RequestMetadata: ociNoRetry(),
+		})
+
+		return err
+	}, err
+}
+
+func k8sGetConfigMap(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
+	cs, err := k8sCaptured(ctx, inst, "fault-eks", c)
+	if err != nil {
+		return nil, err
+	}
+
+	configMaps := cs.CoreV1().ConfigMaps("default")
+	_, err = configMaps.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: "fault-config"}}, metav1.CreateOptions{})
+
+	return func() error {
+		_, err := configMaps.Get(ctx, "fault-config", metav1.GetOptions{})
+
+		return err
+	}, err
+}
+
+func k8sConfigMapNotFound(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	cs, err := k8sCaptured(ctx, inst, "x14-eks", c)
+	if err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	_, err = cs.CoreV1().ConfigMaps("default").Get(ctx, "x", metav1.GetOptions{})
+
+	return err
+}
+
+// k8sCaptured is client-go for a new EKS cluster, with c on the wire.
+func k8sCaptured(ctx context.Context, inst *servetest.Instance, cluster string, c *capture) (*kubernetes.Clientset, error) {
+	endpoint, err := eksCluster(ctx, inst, cluster)
+	if err != nil {
+		return nil, err
+	}
+
+	cfg, err := k8sConfig(ctx, inst, endpoint, "")
+	if err != nil {
+		return nil, err
+	}
+
+	cfg.Wrap(func(rt http.RoundTripper) http.RoundTripper {
+		c.base = rt
+
+		return c
+	})
+
+	return kubernetes.NewForConfig(cfg)
+}
+
+// ocmError is the error body of the OCM API. ocm-sdk-go is not in go.mod, so
+// the OCM row speaks plain HTTP.
+type ocmError struct {
+	Code   string `json:"code"`
+	Reason string `json:"reason"`
+}
+
+func (e *ocmError) Error() string { return e.Code + ": " + e.Reason }
+
+func ocmClusterNotFound(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, inst.URL[servetest.AWS]+ocmClustersPath+"/nope", http.NoBody)
+	if err != nil {
+		return err
+	}
+
+	resp, err := c.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	answer := new(ocmError)
+	if err := json.NewDecoder(resp.Body).Decode(answer); err != nil {
+		return err
+	}
+
+	return answer
 }

@@ -215,13 +215,13 @@ func (*Handler) claims(r *http.Request) bool {
 // Routes declares the functions and runtimes on every API version and,
 // shared, the collection verbs and the locations.
 func (h *Handler) Routes() []server.Route {
-	return append(sharedpath.Routes(serviceLabel, h.claims,
+	return server.WithCodec(gcprest.OnePlatform, append(sharedpath.Routes(serviceLabel, h.claims,
 		"/{version}/projects/{project}/locations/{location}/"+functionsSeg+"/**",
 		"/{version}/projects/{project}/locations/{location}/"+runtimesSeg,
 	),
 		sharedpath.CollectionVerbs().Choose(serviceLabel, h.claims),
 		sharedpath.Locations().Choose(serviceLabel, h.claims),
-	)
+	))
 }
 
 // canonicalPath maps the preview API versions onto the version whose resource
@@ -918,16 +918,6 @@ func writeError(w http.ResponseWriter, status int, reason, msg string) {
 }
 
 func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	switch {
-	case cerrors.IsNotFound(err):
-		writeError(w, http.StatusNotFound, "NOT_FOUND", msg)
-	case cerrors.IsAlreadyExists(err):
-		writeError(w, http.StatusConflict, "ALREADY_EXISTS", msg)
-	case cerrors.IsInvalidArgument(err):
-		writeError(w, http.StatusBadRequest, "INVALID_ARGUMENT", msg)
-	default:
-		writeError(w, http.StatusInternalServerError, "INTERNAL", msg)
-	}
+	e := gcprest.RPCErrors().Resolve(err)
+	writeError(w, e.HTTP, e.Status, cerrors.Message(err))
 }

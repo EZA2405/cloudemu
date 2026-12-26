@@ -39,9 +39,6 @@ func TestErrorsGolden(t *testing.T) {
 
 	codes("writeErr", func(w http.ResponseWriter, r *http.Request, err error) { writeErr(w, err) })
 	codes("writeProvisionedConcurrencyNotFound", func(w http.ResponseWriter, r *http.Request, err error) { writeProvisionedConcurrencyNotFound(w, err) })
-	pair("Handler.WriteAccessDenied", func(w http.ResponseWriter, r *http.Request) {
-		new(Handler).WriteAccessDenied(w, r, servetest.ErrorGoldenMessage)
-	})
 	pair("http.Error 501", func(w http.ResponseWriter, r *http.Request) { http.Error(w, servetest.ErrorGoldenMessage, 501) })
 	pair("writeAccessDenied", func(w http.ResponseWriter, r *http.Request) { writeAccessDenied(w, servetest.ErrorGoldenMessage) })
 	pair("writeError 400 InvalidParameterValueException", func(w http.ResponseWriter, r *http.Request) {
@@ -84,7 +81,9 @@ func TestErrorsGolden(t *testing.T) {
 		writeError(w, 501, "InvalidRequestException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeFunctionURLForbidden", func(w http.ResponseWriter, r *http.Request) { writeFunctionURLForbidden(w) })
-	pair("writeThrottle", func(w http.ResponseWriter, r *http.Request) { writeThrottle(w, servetest.ErrorGoldenMessage) })
+	pair("writeThrottle", func(w http.ResponseWriter, r *http.Request) {
+		writeErr(w, cerrors.NewReason(cerrors.Throttled, "ReservedFunctionConcurrentInvocationLimitExceeded", servetest.ErrorGoldenMessage))
+	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)
 }

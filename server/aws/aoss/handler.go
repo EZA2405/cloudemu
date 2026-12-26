@@ -12,11 +12,9 @@ package aoss
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
@@ -52,7 +50,7 @@ const signingName = "aoss"
 
 // Routes declares the X-Amz-Target prefix of the service's JSON protocol.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: signingName, Match: server.Match{TargetPrefix: TargetPrefix}}}
+	return server.WithCodec(awsjson.RPC(errorTable()), []server.Route{{Service: signingName, Match: server.Match{TargetPrefix: TargetPrefix}}})
 }
 
 // ServeHTTP dispatches an OpenSearch Serverless operation based on X-Amz-Target.
@@ -89,32 +87,6 @@ func dispatch[Req any](
 	}
 
 	wire.WriteJSON(w, out)
-}
-
-// writeErr maps a driver error to the closest OpenSearch Serverless JSON error
-// type. Errors tagged with a specific exception (via driver.APIError) take
-// precedence so ValidationException / ResourceNotFoundException /
-// ConflictException surface as themselves.
-func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	var apiErr *aossdriver.APIError
-	if errors.As(err, &apiErr) {
-		awsjson.WriteError(w, statusFor(apiErr.Exception), apiErr.Exception, msg)
-
-		return
-	}
-
-	switch {
-	case cerrors.IsNotFound(err):
-		awsjson.WriteError(w, http.StatusBadRequest, aossdriver.ExResourceNotFound, msg)
-	case cerrors.IsAlreadyExists(err):
-		awsjson.WriteError(w, http.StatusBadRequest, aossdriver.ExConflict, msg)
-	case cerrors.IsInvalidArgument(err):
-		awsjson.WriteError(w, http.StatusBadRequest, aossdriver.ExValidation, msg)
-	default:
-		awsjson.WriteError(w, http.StatusInternalServerError, aossdriver.ExInternalServer, msg)
-	}
 }
 
 // statusFor returns the HTTP status the real API pairs with an exception name.

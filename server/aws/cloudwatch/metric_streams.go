@@ -15,7 +15,6 @@ import (
 
 	"github.com/fxamacker/cbor/v2"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 )
 
@@ -306,23 +305,6 @@ func (h *Handler) setMetricStreamsRunning(w http.ResponseWriter, r *http.Request
 	}
 
 	writeCBORResponse(w, struct{}{})
-}
-
-// writeMetricStreamDriverErr maps a metric-stream driver error to the error
-// codes these operations return: ResourceNotFoundException (GetMetricStream)
-// and InvalidParameterValue (PutMetricStream). The code is the shape's query
-// error code, so ResourceNotFoundException keeps its suffix while
-// InvalidParameterValueException goes on the wire as InvalidParameterValue.
-// The exact code matters: an SDK/Terraform delete-waiter matches on it.
-func writeMetricStreamDriverErr(w http.ResponseWriter, err error) {
-	switch {
-	case cerrors.IsNotFound(err):
-		writeCBORError(w, http.StatusNotFound, "ResourceNotFoundException", err.Error())
-	case cerrors.IsInvalidArgument(err):
-		writeCBORError(w, http.StatusBadRequest, errInvalidParameterValue, cerrors.Message(err))
-	default:
-		writeDriverErr(w, err)
-	}
 }
 
 // metricStreamNameFromARN extracts a metric stream's name from an ARN of the

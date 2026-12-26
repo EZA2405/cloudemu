@@ -30,9 +30,20 @@ import (
 func TestCLI(t *testing.T) {
 	runServeRows(t, []serveRow{
 		{Name: "CL1", Leg: servetest.LegAWS, Run: cliAWS},
+		{Name: "CL1/ec2-missing-vpc", Leg: servetest.LegAWS, Run: cliAWSError("InvalidVpcID.NotFound", "ec2", "describe-vpcs", "--vpc-ids", "vpc-nope")},
+		{Name: "CL1/iam-missing-user", Leg: servetest.LegAWS, Run: cliAWSError("NoSuchEntity", "iam", "get-user", "--user-name", "nope")},
+		{Name: "CL1/lambda-missing-function", Leg: servetest.LegAWS,
+			Run: cliAWSError("ResourceNotFoundException", "lambda", "get-function", "--function-name", "nope")},
+		{Name: "CL1/sqs-throttled", Leg: servetest.LegAWS, Run: cliSQSThrottled},
+		{Name: "CL1/s3-head-missing", Leg: servetest.LegAWS, Run: cliS3HeadMissing},
 		{Name: "CL2", Leg: servetest.LegOther, Opts: []servetest.Option{servetest.WithProviders(servetest.AWS, servetest.K8s)}, Run: cliKubectl},
+		{Name: "CL2/get-missing-configmap", Leg: servetest.LegOther, Opts: []servetest.Option{servetest.WithProviders(servetest.AWS, servetest.K8s)},
+			Run: cliKubectlMissingConfigMap},
 		{Name: "CL4", Leg: servetest.LegAzure, Run: cliAz},
+		{Name: "CL4/vnet-show-unavailable", Leg: servetest.LegAzure, Run: cliAzVNetUnavailable},
+		{Name: "CL4/keyvault-secret-missing", Leg: servetest.LegAzure, Run: cliAzKeyVaultSecretMissing},
 		{Name: "CL5", Leg: servetest.LegGCP, Run: cliGcloud},
+		{Name: "CL5/storage-ls-missing", Leg: servetest.LegGCP, Run: cliGcloudMissingBucket},
 	})
 }
 
@@ -537,6 +548,57 @@ func cliAWS(t *testing.T, inst *servetest.Instance) error {
 	return nil
 }
 
+// cliS3HeadMissing: a HEAD answer has no body, so the aws CLI prints the status
+// and its reason instead of an error code.
+func cliS3HeadMissing(t *testing.T, inst *servetest.Instance) error {
+	if _, err := awsCLI(t, inst).ok(t.Context(), "s3api", "create-bucket", "--bucket", "head-missing"); err != nil {
+		return err
+	}
+
+	r, err := awsCLI(t, inst).fails(t.Context(), "s3api", "head-object", "--bucket", "head-missing", "--key", "nope")
+	if err != nil {
+		return err
+	}
+
+	if r.code != 254 || !strings.Contains(r.errOut, "(404)") || !strings.Contains(r.errOut, "Not Found") {
+		return fmt.Errorf("%w: head-object of a missing key exited %d: %s", errUnexpected, r.code, r.errOut)
+	}
+
+	return nil
+}
+
+// cliAWSError is an aws CLI call that fails with the service error code.
+func cliAWSError(code string, args ...string) func(t *testing.T, inst *servetest.Instance) error {
+	return func(t *testing.T, inst *servetest.Instance) error {
+		r, err := awsCLI(t, inst).fails(t.Context(), args...)
+		if err != nil {
+			return err
+		}
+
+		if r.code != 254 || !strings.Contains(r.errOut, "("+code+")") {
+			return fmt.Errorf("%w: aws %s exited %d: %s", errUnexpected, strings.Join(args, " "), r.code, r.errOut)
+		}
+
+		return nil
+	}
+}
+
+// cliSQSThrottled is a throttled send: the aws CLI prints the documented code.
+func cliSQSThrottled(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+
+	queue, err := awsCLI(t, inst).ok(ctx, "sqs", "create-queue", "--queue-name", "throttled", "--query", "QueueUrl", "--output", "text")
+	if err != nil {
+		return err
+	}
+
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "sqs", Code: "Throttled", Message: "injected throttle"}); err != nil {
+		return err
+	}
+
+	return cliAWSError("RequestThrottled", "sqs", "send-message", "--queue-url", strings.TrimSpace(queue), "--message-body", "m")(t, inst)
+}
+
 func cliS3(ctx context.Context, t *testing.T, aws cli) error {
 	file := filepath.Join(t.TempDir(), "k.txt")
 	if err := os.WriteFile(file, []byte("cl1 body"), 0o600); err != nil {
@@ -697,16 +759,8 @@ spec:
 // command. An explain sub-case waits for def-kubectl-explain in
 // docs/architecture.md.
 func cliKubectl(t *testing.T, inst *servetest.Instance) error {
-	ctx := t.Context()
-	aws := awsCLI(t, inst)
-	kubectl := cli{path: servetest.RequireTool(t, "kubectl"), env: aws.env}
-
-	if _, err := aws.ok(ctx, "eks", "create-cluster", "--name", "cl2", "--role-arn", "arn:aws:iam::000000000000:role/eks-cluster",
-		"--resources-vpc-config", "subnetIds=subnet-1"); err != nil {
-		return err
-	}
-
-	if _, err := aws.ok(ctx, "eks", "update-kubeconfig", "--name", "cl2"); err != nil {
+	kubectl, err := kubectlCLI(t, inst, "cl2")
+	if err != nil {
 		return err
 	}
 
@@ -729,6 +783,42 @@ func cliKubectl(t *testing.T, inst *servetest.Instance) error {
 
 	if len(failed) > 0 {
 		return fmt.Errorf("%w: CL2 sub-cases failed: %s", errUnexpected, strings.Join(failed, ", "))
+	}
+
+	return nil
+}
+
+// kubectlCLI creates an EKS cluster with the aws CLI and returns kubectl with
+// the kubeconfig aws writes for it.
+func kubectlCLI(t *testing.T, inst *servetest.Instance, cluster string) (cli, error) {
+	ctx := t.Context()
+	aws := awsCLI(t, inst)
+	kubectl := cli{path: servetest.RequireTool(t, "kubectl"), env: aws.env}
+
+	if _, err := aws.ok(ctx, "eks", "create-cluster", "--name", cluster, "--role-arn", "arn:aws:iam::000000000000:role/eks-cluster",
+		"--resources-vpc-config", "subnetIds=subnet-1"); err != nil {
+		return cli{}, err
+	}
+
+	_, err := aws.ok(ctx, "eks", "update-kubeconfig", "--name", cluster)
+
+	return kubectl, err
+}
+
+// cliKubectlMissingConfigMap: kubectl prints the Status message as it is.
+func cliKubectlMissingConfigMap(t *testing.T, inst *servetest.Instance) error {
+	kubectl, err := kubectlCLI(t, inst, "cl2-missing")
+	if err != nil {
+		return err
+	}
+
+	r, err := kubectl.fails(t.Context(), "get", "cm", "nope")
+	if err != nil {
+		return err
+	}
+
+	if want := `Error from server (NotFound): configmaps "nope" not found`; strings.TrimSpace(r.errOut) != want {
+		return fmt.Errorf("%w: kubectl get cm nope printed %q, want %q", errUnexpected, r.errOut, want)
 	}
 
 	return nil
@@ -834,6 +924,46 @@ func cliAz(t *testing.T, inst *servetest.Instance) error {
 	return nil
 }
 
+// cliAzVNetUnavailable shows a virtual network while the VNet service is
+// down. It goes through az rest because the command group's client retries a
+// 5xx ten times with a growing wait, seven minutes in all.
+func cliAzVNetUnavailable(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+	if err := ensureAzureSubscription(ctx, inst, azureSub); err != nil {
+		return err
+	}
+
+	az, err := azCLI(ctx, t, inst)
+	if err != nil {
+		return err
+	}
+
+	for _, args := range [][]string{
+		{"group", "create", "-n", "cl4-down-rg", "-l", "eastus"},
+		{"network", "vnet", "create", "-n", "cl4-down", "-g", "cl4-down-rg", "--address-prefix", "10.81.0.0/16"},
+	} {
+		if _, err := az.ok(ctx, args...); err != nil {
+			return err
+		}
+	}
+
+	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "vnet", Code: "Unavailable", Message: "injected outage"}); err != nil {
+		return err
+	}
+
+	r, err := az.fails(ctx, "rest", "--method", "get", "--url", "/subscriptions/"+azureSub+
+		"/resourceGroups/cl4-down-rg/providers/Microsoft.Network/virtualNetworks/cl4-down?api-version=2024-05-01")
+	if err != nil {
+		return err
+	}
+
+	if !strings.Contains(r.errOut, `"ServiceUnavailable"`) || !strings.Contains(r.errOut, "injected outage") {
+		return fmt.Errorf("%w: az rest of the vnet: %s", errUnexpected, r.errOut)
+	}
+
+	return nil
+}
+
 func containsName(items []struct{ Name string }, name string) bool {
 	for _, i := range items {
 		if i.Name == name {
@@ -842,6 +972,27 @@ func containsName(items []struct{ Name string }, name string) bool {
 	}
 
 	return false
+}
+
+// cliAzKeyVaultSecretMissing: az prints the Key Vault code of a missing secret.
+func cliAzKeyVaultSecretMissing(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+
+	az, err := azCLI(ctx, t, inst)
+	if err != nil {
+		return err
+	}
+
+	r, err := az.fails(ctx, "keyvault", "secret", "show", "--id", "https://cl4-vault.vault.azure.net/secrets/missing")
+	if err != nil {
+		return err
+	}
+
+	if !strings.Contains(r.errOut, "SecretNotFound") {
+		return fmt.Errorf("%w: az keyvault secret show of a missing secret: %s", errUnexpected, r.errOut)
+	}
+
+	return nil
 }
 
 // azCLI sets up az the way the kit's e2e.sh does: no instance discovery, the
@@ -884,6 +1035,26 @@ func azCLI(ctx context.Context, t *testing.T, inst *servetest.Instance) (cli, er
 	}
 
 	return az, nil
+}
+
+// cliGcloudMissingBucket lists a bucket that does not exist: gcloud reads the
+// 404 and names the bucket.
+func cliGcloudMissingBucket(t *testing.T, inst *servetest.Instance) error {
+	gcloud, err := gcloudCLI(t.Context(), t, inst)
+	if err != nil {
+		return err
+	}
+
+	r, err := gcloud.fails(t.Context(), "storage", "ls", "gs://nope")
+	if err != nil {
+		return err
+	}
+
+	if !strings.Contains(r.errOut, "gs://nope not found: 404") {
+		return fmt.Errorf("%w: gcloud storage ls exited %d: %s", errUnexpected, r.code, r.errOut)
+	}
+
+	return nil
 }
 
 // gcloudCLI returns gcloud aimed at inst: a private config dir on every call,

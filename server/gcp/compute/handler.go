@@ -117,7 +117,7 @@ const projectTemplate = gcprest.BasePrefix + segProjects + "/{project}"
 // Routes declares the project, its zones and regions, and the instance, disk,
 // image and template resources.
 func (h *Handler) Routes() []server.Route {
-	return append(sharedpath.ComputeRoutes(h.claims,
+	return server.WithCodec(gcprest.LegacyAPI, append(sharedpath.ComputeRoutes(h.claims,
 		resourceInstances, resourceDisks, resourceSnapshots, resourceImages,
 		resourceMachineTyp, resourceDiskTypes, resourceMIGs, resourceTemplates,
 	), sharedpath.Routes(sharedpath.Compute, h.claims,
@@ -125,7 +125,7 @@ func (h *Handler) Routes() []server.Route {
 		projectTemplate+"/{method}",
 		projectTemplate+"/"+gcprest.ScopeZones+"/{zone?}",
 		projectTemplate+"/"+gcprest.ScopeRegions+"/{region?}",
-	)...)
+	)...))
 }
 
 // isScopeResource reports whether rp addresses a zone or region resource
@@ -138,6 +138,8 @@ func isScopeResource(rp *gcprest.ResourcePath) bool {
 
 // ServeHTTP routes the parsed path to the matching operation.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w = gcprest.Legacy(w)
+
 	if project, scope, ok := isScopeList(r.URL.Path); ok {
 		serveScopeList(w, r, project, scope)
 		return

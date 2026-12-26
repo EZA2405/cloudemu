@@ -50,6 +50,7 @@ AlloyDB is an OPTIONAL capability for AlloyDB-specific cluster/instance
 | `OwnsCluster` | OwnsCluster reports whether the named cluster exists and HasClusters whether |
 | `PromoteCluster` |  |
 | `RestartInstance` |  |
+| `UpdateAlloyDBBackup` | UpdateAlloyDBBackup changes the texts and labels of a backup. |
 
 ### Databases
 

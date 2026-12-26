@@ -15,6 +15,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire"
+	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/cloudasset/driver"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
 )
@@ -92,11 +93,11 @@ func (*Handler) claims(r *http.Request) bool {
 
 // Routes declares the assets, the feeds and the custom methods on a scope.
 func (h *Handler) Routes() []server.Route {
-	return sharedpath.Routes(serviceLabel, h.claims,
+	return server.WithCodec(gcprest.OnePlatform, sharedpath.Routes(serviceLabel, h.claims,
 		apiPrefix+"{scopeType}/{scope}",
 		apiPrefix+"{scopeType}/{scope}/assets/**",
 		apiPrefix+"{scopeType}/{scope}/feeds/**",
-	)
+	))
 }
 
 func pathHasSegment(p, seg string) bool {
@@ -642,16 +643,8 @@ func writeError(w http.ResponseWriter, status int, code, msg string) {
 }
 
 func writeCErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	switch {
-	case cerrors.IsNotFound(err):
-		writeError(w, http.StatusNotFound, "NOT_FOUND", msg)
-	case cerrors.IsInvalidArgument(err):
-		writeError(w, http.StatusBadRequest, "INVALID_ARGUMENT", msg)
-	default:
-		writeError(w, http.StatusInternalServerError, "INTERNAL", msg)
-	}
+	e := gcprest.RPCErrors().Resolve(err)
+	writeError(w, e.HTTP, e.Status, cerrors.Message(err))
 }
 
 // Compile-time check the handler implements the dispatch interface.

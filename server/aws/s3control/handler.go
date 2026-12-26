@@ -20,10 +20,10 @@ import (
 	"sort"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsauthz"
+	"github.com/stackshy/cloudemu/v2/server/wire/awsrestxml"
 	"github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
@@ -57,9 +57,9 @@ func New(b driver.Bucket) *Handler {
 // Routes declares the S3 Control tagging API, which carries the account in a
 // header.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{
+	return server.WithCodec(awsrestxml.ErrorResponse("", errorTable()), []server.Route{
 		{Service: serviceName, Match: server.Match{PathPrefix: tagsPrefix}, Owns: claimsRequest},
-	}
+	})
 }
 
 // claimsRequest reports whether r is a request this handler serves.
@@ -69,12 +69,6 @@ func claimsRequest(r *http.Request) bool {
 
 // IAMService returns the IAM service prefix of the operations served here.
 func (*Handler) IAMService() string { return serviceName }
-
-// WriteAccessDenied writes the 403 this service returns when IAM denies a
-// call, in its own XML error shape.
-func (*Handler) WriteAccessDenied(w http.ResponseWriter, _ *http.Request, msg string) {
-	writeError(w, http.StatusForbidden, "AccessDenied", msg)
-}
 
 // IAMChecks names the action and resource of a request. The S3 tagging
 // actions on a bucket are s3:ListTagsForResource, s3:TagResource and
@@ -248,37 +242,4 @@ type listTagsResult struct {
 type tagResourceRequest struct {
 	XMLName xml.Name `xml:"TagResourceRequest"`
 	Tags    []tagXML `xml:"Tags>Tag"`
-}
-
-// errorResponse is the S3 Control error shape: unlike S3, the <Error> element
-// is wrapped in <ErrorResponse>.
-type errorResponse struct {
-	XMLName xml.Name `xml:"ErrorResponse"`
-	Error   struct {
-		Code    string `xml:"Code"`
-		Message string `xml:"Message"`
-	} `xml:"Error"`
-}
-
-func writeError(w http.ResponseWriter, status int, code, msg string) {
-	var resp errorResponse
-
-	resp.Error.Code = code
-	resp.Error.Message = msg
-
-	wire.WriteXML(w, status, resp)
-}
-
-// writeErr maps a driver error to an S3 Control error response.
-func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	switch {
-	case cerrors.IsNotFound(err):
-		writeError(w, http.StatusNotFound, "NoSuchBucket", msg)
-	case cerrors.IsInvalidArgument(err):
-		writeError(w, http.StatusBadRequest, "InvalidRequest", msg)
-	default:
-		writeError(w, http.StatusInternalServerError, "InternalError", msg)
-	}
 }

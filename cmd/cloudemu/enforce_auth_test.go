@@ -35,6 +35,7 @@ import (
 	awseks "github.com/aws/aws-sdk-go-v2/service/eks"
 	ekstypes "github.com/aws/aws-sdk-go-v2/service/eks/types"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
+	"github.com/aws/aws-sdk-go-v2/service/lambda"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	sqstypes "github.com/aws/aws-sdk-go-v2/service/sqs/types"
@@ -69,6 +70,9 @@ func enforceAuthRows() []serveRow {
 		{Name: "aws/auth/unsigned", Opts: auth, Run: awsUnsignedRejected},
 		{Name: "aws/auth/seeded-key", Opts: auth, Run: awsSeededKeyWorks},
 		{Name: "aws/auth/bad-signature", Opts: auth, Run: awsBadSignature},
+		{Name: "aws/auth/s3-shape", Opts: auth, Run: awsS3AuthShape},
+		{Name: "aws/auth/lambda-shape", Opts: auth, Run: awsLambdaAuthShape},
+		{Name: "aws/auth/eks-shape", Opts: auth, Run: awsEKSAuthShape},
 		{Name: "aws/auth/dynamodb-shape", Opts: auth, Run: awsDynamoDBAuthShape},
 		{Name: "aws/auth/query-forms", Opts: auth, Run: awsQueryFormsAuthorized},
 		{Name: "aws/auth/unknown-route-unauthenticated", Opts: auth, Run: awsUnknownRouteUnauthenticated},
@@ -197,8 +201,8 @@ const trustEC2 = `{"Version":"2012-10-17","Statement":[{"Effect":"Allow",` +
 	`"Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}`
 
 // awsBadSignature is G03: the seeded key id with a wrong secret is refused
-// with 403 SignatureDoesNotMatch, read by the SDK of a query service (STS)
-// and a JSON service (DynamoDB). The S3 REST-XML shape of the same refusal is
+// as the SDK of each protocol reads it: 403 SignatureDoesNotMatch from a query
+// service (STS), 400 InvalidSignatureException from a JSON one (DynamoDB). The S3 REST-XML shape of the same refusal is
 // G04's.
 func awsBadSignature(t *testing.T, inst *servetest.Instance) error {
 	ctx := t.Context()
@@ -215,7 +219,86 @@ func awsBadSignature(t *testing.T, inst *servetest.Instance) error {
 
 	_, err = dynamodb.NewFromConfig(cfg).ListTables(ctx, &dynamodb.ListTablesInput{})
 
-	return wantAPIError("ListTables with a wrong secret", err, http.StatusForbidden, "SignatureDoesNotMatch")
+	return wantAPIError("ListTables with a wrong secret", err, http.StatusBadRequest, "InvalidSignatureException")
+}
+
+// anonymousAWS is an aws-sdk-go-v2 config that signs nothing.
+func anonymousAWS(inst *servetest.Instance) aws.Config {
+	cfg := awsConfig(inst, "us-east-1", fakeAWSKey)
+	cfg.Credentials = aws.AnonymousCredentials{}
+
+	return cfg
+}
+
+// awsS3AuthShape is G04: S3 refuses an unsigned ListBuckets with its own
+// <Error> document, and the SDK reads the code.
+func awsS3AuthShape(t *testing.T, inst *servetest.Instance) error {
+	resp, err := rawCall(t.Context(), inst, http.MethodGet, inst.URL[servetest.AWS]+"/?x-id=ListBuckets", "", nil)
+	if err != nil {
+		return err
+	}
+
+	if err := resp.want("unsigned ListBuckets", http.StatusForbidden); err != nil {
+		return err
+	}
+
+	if err := bodyContains(resp, "<Error><Code>AccessDenied</Code>"); err != nil {
+		return err
+	}
+
+	anon := s3.NewFromConfig(anonymousAWS(inst), func(o *s3.Options) { o.UsePathStyle = true })
+
+	_, err = anon.ListBuckets(t.Context(), &s3.ListBucketsInput{})
+
+	return wantAPIError("anonymous ListBuckets", err, http.StatusForbidden, "AccessDenied")
+}
+
+// awsLambdaAuthShape is G05: Lambda refuses an unsigned ListFunctions in the
+// REST-JSON error shape.
+func awsLambdaAuthShape(t *testing.T, inst *servetest.Instance) error {
+	if err := restJSONAuthShape(t.Context(), inst, "/2015-03-31/functions/"); err != nil {
+		return err
+	}
+
+	_, err := lambda.NewFromConfig(anonymousAWS(inst)).ListFunctions(t.Context(), &lambda.ListFunctionsInput{})
+
+	return wantAPIError("anonymous ListFunctions", err, http.StatusForbidden, "MissingAuthenticationTokenException")
+}
+
+// awsEKSAuthShape is G06a: EKS refuses an unsigned ListClusters in the
+// REST-JSON error shape.
+func awsEKSAuthShape(t *testing.T, inst *servetest.Instance) error {
+	if err := restJSONAuthShape(t.Context(), inst, "/clusters"); err != nil {
+		return err
+	}
+
+	_, err := awseks.NewFromConfig(anonymousAWS(inst)).ListClusters(t.Context(), &awseks.ListClustersInput{})
+
+	return wantAPIError("anonymous ListClusters", err, http.StatusForbidden, "MissingAuthenticationTokenException")
+}
+
+// restJSONAuthShape sends an unsigned GET of path, which must get 403 with
+// X-Amzn-ErrorType MissingAuthenticationTokenException and a JSON body.
+func restJSONAuthShape(ctx context.Context, inst *servetest.Instance, path string) error {
+	resp, err := rawCall(ctx, inst, http.MethodGet, inst.URL[servetest.AWS]+path, "", nil)
+	if err != nil {
+		return err
+	}
+
+	op := "unsigned GET " + path
+	if err := resp.want(op, http.StatusForbidden); err != nil {
+		return err
+	}
+
+	if got := resp.Header.Get("X-Amzn-Errortype"); got != "MissingAuthenticationTokenException" {
+		return fmt.Errorf("%w: %s: X-Amzn-ErrorType %q, want MissingAuthenticationTokenException: %s", errUnexpected, op, got, resp.Body)
+	}
+
+	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/json") || resp.jsonField("message") == nil {
+		return fmt.Errorf("%w: %s: Content-Type %q, want a JSON body with a message: %s", errUnexpected, op, ct, resp.Body)
+	}
+
+	return nil
 }
 
 // awsDynamoDBAuthShape is G07: an unsigned DynamoDB call is refused in the
@@ -305,7 +388,7 @@ func queryAuthCases(queueURL, queuePath, keyID string) []queryAuthCase {
 // for every query API serve routes by scope. A user whose policy grants none
 // of those actions gets 403 AccessDenied (EC2: UnauthorizedOperation) naming
 // <service>:<Action> and changes nothing; a user granted exactly those
-// actions gets 200. The same denied SendMessage in the JSON protocol gets 403
+// actions gets 200. The same denied SendMessage in the JSON protocol gets 400
 // AccessDeniedException. Before the query router, an SQS query request
 // reached EC2 and was authorized as ec2:<Action>.
 func awsQueryFormsAuthorized(t *testing.T, inst *servetest.Instance) error {
@@ -361,7 +444,7 @@ func awsQueryFormsAuthorized(t *testing.T, inst *servetest.Instance) error {
 }
 
 // sqsJSONDenied sends SendMessage as denied in the JSON protocol, as the SDK
-// does: 403 with X-Amzn-Errortype AccessDeniedException naming
+// does: 400 with X-Amzn-Errortype AccessDeniedException naming
 // sqs:SendMessage.
 func sqsJSONDenied(ctx context.Context, inst *servetest.Instance, queueURL string, denied awsKey) error {
 	const op = "JSON SendMessage without sqs:SendMessage"
@@ -369,7 +452,7 @@ func sqsJSONDenied(ctx context.Context, inst *servetest.Instance, queueURL strin
 	_, sendErr := sqs.NewFromConfig(awsConfig(inst, "us-east-1", denied)).SendMessage(ctx, &sqs.SendMessageInput{
 		QueueUrl: aws.String(queueURL), MessageBody: aws.String("json form"),
 	})
-	if err := wantAPIError(op, sendErr, http.StatusForbidden, "AccessDeniedException"); err != nil {
+	if err := wantAPIError(op, sendErr, http.StatusBadRequest, "AccessDeniedException"); err != nil {
 		return err
 	}
 
