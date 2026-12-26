@@ -105,6 +105,7 @@ func (m *Mock) dropWorkspace(k string) bool {
 	deletePrefix(m.policies, data)
 	deletePrefix(m.libraries, data)
 	deletePrefix(m.permissions, data)
+	deletePrefix(m.principals, data)
 	m.uc.assignments.Delete(numberOf(k, ws))
 
 	return true
