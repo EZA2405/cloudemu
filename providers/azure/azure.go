@@ -434,6 +434,7 @@ func wireCrossService(p *Provider) {
 	p.NotificationHubs.SetMonitoring(p.Monitor.Mock)
 	p.ACR.SetMonitoring(p.Monitor.Mock)
 	p.EventGrid.SetMonitoring(p.Monitor.Mock)
+	p.Monitor.SetResourceEventPublisher(p.EventGrid.Mock)
 	p.EventGrid.SetServiceBusDeliverer(p.ServiceBus.Mock)
 	p.EventGrid.SetFunctionInvoker(p.Functions.Mock)
 	p.EventGrid.SetStorageQueueDeliverer(p.QueueStorage.Mock)
