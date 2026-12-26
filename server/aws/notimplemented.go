@@ -15,6 +15,8 @@ import (
 const (
 	codeUnknownOperation = "UnknownOperationException"
 	codeInvalidAction    = "InvalidAction"
+	codeInvalidRequest   = "InvalidRequest"
+	codeMissingAction    = "MissingAction"
 	codeNotImplemented   = "NotImplemented"
 
 	smithyProtocolHeader = "Smithy-Protocol"
@@ -37,6 +39,8 @@ const (
 //     (https://docs.aws.amazon.com/AWSEC2/latest/APIReference/errors-overview.html);
 //     the SDK reads it through ec2query/awsquery GetErrorResponseComponents
 //     (ec2 deserializers.go awsEc2query_deserializeOpError*).
+//   - a query form that did not parse: 400 InvalidRequest as XML with the reason;
+//     one posted to / without an Action: 400 MissingAction.
 //   - restJson (JSON content type or accept): 404 UnknownOperationException as JSON.
 //   - restXml (anything else): 501 NotImplemented as XML.
 //
@@ -44,6 +48,8 @@ const (
 // the Azure and GCP SetNotImplemented precedent of a structured 4xx/5xx body.
 func writeUnknownOperation(w http.ResponseWriter, r *http.Request) {
 	switch {
+	case QueryFormError(r) != nil:
+		awsquery.WriteXMLError(w, http.StatusBadRequest, codeInvalidRequest, QueryFormError(r).Error())
 	case r.Header.Get("X-Amz-Target") != "":
 		awsjson.WriteError(w, http.StatusBadRequest, codeUnknownOperation,
 			"cloudemu does not implement operation "+r.Header.Get("X-Amz-Target")+".")
@@ -52,6 +58,8 @@ func writeUnknownOperation(w http.ResponseWriter, r *http.Request) {
 	case r.FormValue("Action") != "":
 		awsquery.WriteXMLError(w, http.StatusBadRequest, codeInvalidAction,
 			"The action "+r.FormValue("Action")+" is not valid for this web service.")
+	case r.URL.Path == "/" && awsquery.IsFormPost(r):
+		awsquery.WriteXMLError(w, http.StatusBadRequest, codeMissingAction, "The request must contain the parameter Action.")
 	case wantsJSON(r):
 		awsjson.WriteError(w, http.StatusNotFound, codeUnknownOperation,
 			"cloudemu does not implement "+r.Method+" "+r.URL.Path+".")

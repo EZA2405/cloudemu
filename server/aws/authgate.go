@@ -38,10 +38,6 @@ type gateConfig struct {
 	// resolve is the dispatcher's route lookup. The public exemption and the
 	// authorization plan are bound to the handler it returns.
 	resolve func(*http.Request) (*http.Request, *server.Route, server.Handler)
-	// jsonRPC holds the handlers whose operation is named by X-Amz-Target
-	// (see jsonRPCServiceByTarget). The header is never read for any other
-	// handler, so a forged one cannot steer the authorized action.
-	jsonRPC map[server.Handler]bool
 	// authnOnly holds the handlers IAM does not govern (the Kubernetes data
 	// plane, which has its own RBAC). Signed requests to them are only
 	// authenticated.
@@ -65,7 +61,7 @@ func newAuthGate(g *gateConfig) func(http.ResponseWriter, *http.Request) (*http.
 
 		restore()
 
-		probe, h, probed := probeRoute(r, body, g.resolve)
+		probe, route, h, probed := probeRoute(r, body, g.resolve)
 
 		if probed && servedPublicly(probe, h) {
 			return r, true
@@ -106,7 +102,7 @@ func newAuthGate(g *gateConfig) func(http.ResponseWriter, *http.Request) (*http.
 			return r, false
 		}
 
-		plan := g.resolvePlan(probe, h, probed)
+		plan := g.resolvePlan(probe, route, h, probed)
 
 		return g.authorize(w, r, h, plan, &principal, kind)
 	}

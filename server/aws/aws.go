@@ -612,9 +612,8 @@ func NewFromProvider(p *awsprovider.Provider) *server.Server {
 //   - DynamoDB matches on X-Amz-Target header (JSON-RPC).
 //   - AWS query-protocol requests (an Action parameter) go to the service
 //     named by their SigV4 credential scope, endpoint host, SQS queue URL
-//     path or Version (see queryRouter), before the declared routes. Only a
-//     query request that names no service falls back to the query handlers'
-//     action-based routes: RDS first, EC2 last, since EC2 claims any Action.
+//     path or Version (see server.QueryRoutes). Only a query request that
+//     names no service goes by its action.
 //     The EC2 handler also serves VPC and Auto Scaling ops since real AWS uses
 //     the same query-protocol endpoint for all of them.
 //   - S3 is the catch-all: a path-style URL can start with any bucket name.
@@ -648,17 +647,17 @@ func assemble(d Drivers) *server.Server {
 		d.STSSessions = stssrv.NewSessionStore(d.Clock)
 	}
 
-	hs, sets := handlers(d)
+	hs, authnOnly := handlers(d)
 
-	return newServer(d, hs, sets)
+	return newServer(d, hs, authnOnly)
 }
 
 // newServer builds the AWS server over hs, in that order, and installs its
-// request hooks: the CloudTrail observer, the query router, the region stamp
-// and, under EnforceAuth, the auth gate reading time from d.Clock.
+// request hooks: the CloudTrail observer, the region stamp and, under
+// EnforceAuth, the auth gate reading time from d.Clock.
 //
 //nolint:gocritic // by-value Drivers for ergonomics.
-func newServer(d Drivers, hs []server.Handler, sets authzSets) *server.Server {
+func newServer(d Drivers, hs []server.Handler, authnOnly map[server.Handler]bool) *server.Server {
 	srv := server.MustNew(server.Gates{Cloud: cloudName, Normalizers: []server.Normalizer{NormalizeQueryForm}}, hs...)
 
 	// When the CloudTrail backend can record events, observe every served
@@ -687,58 +686,27 @@ func newServer(d Drivers, hs []server.Handler, sets authzSets) *server.Server {
 			sessions:  d.STSSessions,
 			clock:     d.Clock,
 			resolve:   srv.Resolve,
-			jsonRPC:   sets.jsonRPC,
-			authnOnly: sets.authnOnly,
+			authnOnly: authnOnly,
 		})
 	}
 
 	srv.SetNotImplemented(writeUnknownOperation)
-	srv.SetRouter(newQueryRouter(sets.query).route)
 	srv.SetPreDispatch(composePreDispatch(newRegionStamp(), authGate))
 
 	return srv
 }
 
-// authzSets are the handler sets the server hooks need beyond the handlers'
-// own declarations: for the auth gate, which handlers route on X-Amz-Target
-// and which IAM does not govern; for the query router, the handler of each
-// query API.
-type authzSets struct {
-	jsonRPC, authnOnly map[server.Handler]bool
-	query              map[string]server.Handler
-}
-
 // handlers returns the AWS handlers for every non-nil driver in d, in
-// dispatch order, with their authzSets.
+// dispatch order, and the ones IAM does not govern.
 //
 //nolint:gocritic,gocyclo,funlen,gocognit // by-value Drivers for ergonomics; one if-per-driver dispatch grows with the bundle.
-func handlers(d Drivers) ([]server.Handler, authzSets) {
-	var hs []server.Handler
-
+func handlers(d Drivers) (hs []server.Handler, authnOnly map[server.Handler]bool) {
 	// STS records the sessions it mints here; EKS reads the cluster creator and
 	// SQS the message SenderId from it, so all of them see the caller the same
 	// way.
 	identities := d.Identities
 	if identities == nil {
 		identities = awsidentity.New(d.AccountID, d.IAM)
-	}
-
-	// The auth gate reads X-Amz-Target only for the handlers registered
-	// through rpc, which route on that header.
-	jsonRPC := map[server.Handler]bool{}
-	rpc := func(h server.Handler) server.Handler {
-		jsonRPC[h] = true
-
-		return h
-	}
-
-	queryHandlers := map[string]server.Handler{}
-	query := func(h server.Handler, apis ...string) server.Handler {
-		for _, api := range apis {
-			queryHandlers[api] = h
-		}
-
-		return h
 	}
 
 	if d.OCM != nil {
@@ -782,7 +750,7 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 		ipamMetrics, _ := d.VPC.(netdriver.IPAMMetrics)
 		cw := cloudwatch.New(d.CloudWatch)
 		cw.SetIPAMMetrics(ipamMetrics)
-		hs = append(hs, query(cw, queryCloudWatch))
+		hs = append(hs, cw)
 	}
 
 	// DynamoDB, DynamoDB Streams and SQS route on X-Amz-Target but name their
@@ -794,96 +762,95 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 
 	// SQS shares the X-Amz-Target header with DynamoDB but uses a different
 	// prefix (AmazonSQS.* vs DynamoDB_20120810.*); their routes
-	// are mutually exclusive. Its query protocol requests come through the
-	// query router.
+	// are mutually exclusive.
 	if d.SQS != nil {
 		sqsHandler := sqs.New(d.SQS)
 		sqsHandler.SetIdentities(identities)
-		hs = append(hs, query(sqsHandler, querySQS))
+		hs = append(hs, sqsHandler)
 	}
 
 	if d.ResourceDiscovery != nil {
-		hs = append(hs, rpc(resourcegroupstaggingapi.New(d.ResourceDiscovery)))
+		hs = append(hs, resourcegroupstaggingapi.New(d.ResourceDiscovery))
 	}
 
 	if d.RDS != nil {
-		hs = append(hs, query(rds.New(d.RDS), queryRDS))
+		hs = append(hs, rds.New(d.RDS))
 	}
 
 	if d.ElastiCache != nil {
-		hs = append(hs, query(elasticache.New(d.ElastiCache), queryElastiCache))
+		hs = append(hs, elasticache.New(d.ElastiCache))
 	}
 
 	if d.IAM != nil {
-		hs = append(hs, query(iam.New(d.IAM, d.AccountID), queryIAM))
+		hs = append(hs, iam.New(d.IAM, d.AccountID))
 	}
 
 	if d.ECR != nil {
-		hs = append(hs, rpc(ecr.New(d.ECR)))
+		hs = append(hs, ecr.New(d.ECR))
 	}
 
 	if d.SecretsManager != nil {
-		hs = append(hs, rpc(secretsmanagersrv.New(d.SecretsManager)))
+		hs = append(hs, secretsmanagersrv.New(d.SecretsManager))
 	}
 
 	if d.KMS != nil {
-		hs = append(hs, rpc(kmssrv.New(d.KMS)))
+		hs = append(hs, kmssrv.New(d.KMS))
 	}
 
 	if d.ACM != nil {
-		hs = append(hs, rpc(acmsrv.New(d.ACM)))
+		hs = append(hs, acmsrv.New(d.ACM))
 	}
 
 	if d.SFN != nil {
-		hs = append(hs, rpc(sfnsrv.New(d.SFN)))
+		hs = append(hs, sfnsrv.New(d.SFN))
 	}
 
 	if d.Kinesis != nil {
-		hs = append(hs, rpc(kinesissrv.New(d.Kinesis)))
+		hs = append(hs, kinesissrv.New(d.Kinesis))
 	}
 
 	if d.CloudTrail != nil {
-		hs = append(hs, rpc(cloudtrailsrv.New(d.CloudTrail)))
+		hs = append(hs, cloudtrailsrv.New(d.CloudTrail))
 	}
 
 	if d.Glue != nil {
-		hs = append(hs, rpc(gluesrv.New(d.Glue)))
+		hs = append(hs, gluesrv.New(d.Glue))
 	}
 
 	if d.AOSS != nil {
-		hs = append(hs, rpc(aosssrv.New(d.AOSS)))
+		hs = append(hs, aosssrv.New(d.AOSS))
 	}
 
 	if d.Kendra != nil {
-		hs = append(hs, rpc(kendrasrv.New(d.Kendra)))
+		hs = append(hs, kendrasrv.New(d.Kendra))
 	}
 
 	if d.Athena != nil {
-		hs = append(hs, rpc(athenasrv.New(d.Athena)))
+		hs = append(hs, athenasrv.New(d.Athena))
 	}
 
 	if d.TimestreamWrite != nil {
-		hs = append(hs, rpc(timestreamwritesrv.New(d.TimestreamWrite)))
+		hs = append(hs, timestreamwritesrv.New(d.TimestreamWrite))
 	}
 
 	if d.HealthLake != nil {
-		hs = append(hs, rpc(healthlakesrv.New(d.HealthLake)))
+		hs = append(hs, healthlakesrv.New(d.HealthLake))
 	}
 
 	if d.GlobalAccelerator != nil {
-		hs = append(hs, rpc(globalacceleratorsrv.New(d.GlobalAccelerator)))
+		hs = append(hs, globalacceleratorsrv.New(d.GlobalAccelerator))
 	}
 
 	if d.AppRunner != nil {
-		hs = append(hs, rpc(apprunnersrv.New(d.AppRunner)))
+		hs = append(hs, apprunnersrv.New(d.AppRunner))
 	}
 
 	if d.Transfer != nil {
-		hs = append(hs, rpc(transfersrv.New(d.Transfer)))
+		hs = append(hs, transfersrv.New(d.Transfer))
 	}
 
 	if d.Cognito != nil {
-		hs = append(hs, rpc(cognitosrv.New(d.Cognito)))
+		hs = append(hs, cognitosrv.New(d.Cognito))
 
 		if keys, ok := d.Cognito.(cognitodriver.KeySetProvider); ok {
 			hs = append(hs, cognitosrv.NewWellKnown(keys))
@@ -891,11 +858,11 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 	}
 
 	if d.Config != nil {
-		hs = append(hs, rpc(configservicesrv.New(d.Config, d.AccountID, d.Region)))
+		hs = append(hs, configservicesrv.New(d.Config, d.AccountID, d.Region))
 	}
 
 	if d.WAFv2 != nil {
-		hs = append(hs, rpc(wafv2srv.New(d.WAFv2)))
+		hs = append(hs, wafv2srv.New(d.WAFv2))
 	}
 
 	// Cost Explorer's Savings Plans coverage/utilization operations read the
@@ -906,15 +873,15 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 			ceOpts = append(ceOpts, costexplorersrv.WithSavingsPlans(d.SavingsPlans, d.AccountID, d.Clock))
 		}
 
-		hs = append(hs, rpc(costexplorersrv.New(d.CostExplorer, ceOpts...)))
+		hs = append(hs, costexplorersrv.New(d.CostExplorer, ceOpts...))
 	}
 
 	if d.ServiceQuotas != nil {
-		hs = append(hs, rpc(servicequotassrv.New(d.ServiceQuotas, d.AccountID, d.Region)))
+		hs = append(hs, servicequotassrv.New(d.ServiceQuotas, d.AccountID, d.Region))
 	}
 
 	if d.EMR != nil {
-		hs = append(hs, rpc(emrsrv.NewWithDriver(d.EMR)))
+		hs = append(hs, emrsrv.NewWithDriver(d.EMR))
 	}
 
 	// Kinesis Video Streams is a REST-JSON service dispatched on POST to
@@ -938,7 +905,7 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 	}
 
 	if d.ECS != nil {
-		hs = append(hs, rpc(ecssrv.New(d.ECS)))
+		hs = append(hs, ecssrv.New(d.ECS))
 	}
 
 	if d.VPCLattice != nil {
@@ -1032,47 +999,47 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 	}
 
 	if d.Route53Resolver != nil {
-		hs = append(hs, rpc(route53resolversrv.New(d.Route53Resolver)))
+		hs = append(hs, route53resolversrv.New(d.Route53Resolver))
 	}
 
 	if d.SSM != nil {
-		hs = append(hs, rpc(ssmsrv.New(d.SSM)))
+		hs = append(hs, ssmsrv.New(d.SSM))
 	}
 
 	if d.EventBridge != nil {
-		hs = append(hs, rpc(eventbridge.New(d.EventBridge, d.AccountID, d.Region)))
+		hs = append(hs, eventbridge.New(d.EventBridge, d.AccountID, d.Region))
 	}
 
 	if d.CloudWatchLogs != nil {
-		hs = append(hs, rpc(cloudwatchlogssrv.New(d.CloudWatchLogs)))
+		hs = append(hs, cloudwatchlogssrv.New(d.CloudWatchLogs))
 	}
 
 	if d.Redshift != nil {
-		hs = append(hs, query(redshift.New(d.Redshift), queryRedshift))
+		hs = append(hs, redshift.New(d.Redshift))
 	}
 
 	if d.ELB != nil {
-		hs = append(hs, query(elbv2.New(d.ELB), queryELBv2))
+		hs = append(hs, elbv2.New(d.ELB))
 	}
 
 	if d.MemoryDB != nil {
-		hs = append(hs, rpc(memorydbsrv.New(d.MemoryDB)))
+		hs = append(hs, memorydbsrv.New(d.MemoryDB))
 	}
 
 	if d.NetworkFirewall != nil {
-		hs = append(hs, rpc(networkfirewallsrv.New(d.NetworkFirewall)))
+		hs = append(hs, networkfirewallsrv.New(d.NetworkFirewall))
 	}
 
 	if d.Keyspaces != nil {
-		hs = append(hs, rpc(keyspacessrv.New(d.Keyspaces)))
+		hs = append(hs, keyspacessrv.New(d.Keyspaces))
 	}
 
 	if d.SNS != nil {
-		hs = append(hs, query(sns.New(d.SNS), querySNS))
+		hs = append(hs, sns.New(d.SNS))
 	}
 
 	if d.CloudFormation != nil {
-		hs = append(hs, query(cloudformationsrv.New(d.CloudFormation), queryCloudFormation))
+		hs = append(hs, cloudformationsrv.New(d.CloudFormation))
 	}
 
 	// It has no driver, so it's gated on the STS bool.
@@ -1087,11 +1054,11 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 			stsHandler.SetSessions(d.STSSessions)
 		}
 
-		hs = append(hs, query(stsHandler, querySTS))
+		hs = append(hs, stsHandler)
 	}
 
 	if d.EC2 != nil || d.VPC != nil {
-		hs = append(hs, query(ec2.New(d.EC2, d.VPC, d.AccountID), queryEC2, queryAutoScaling))
+		hs = append(hs, ec2.New(d.EC2, d.VPC, d.AccountID))
 	}
 
 	if d.Lambda != nil {
@@ -1163,7 +1130,7 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 		hs = append(hs, sagemakersrv.New(d.SageMaker))
 	}
 
-	authnOnly := map[server.Handler]bool{}
+	authnOnly = map[server.Handler]bool{}
 
 	if d.K8sAPI != nil {
 		// The Kubernetes data plane is governed by Kubernetes RBAC, not IAM.
@@ -1187,7 +1154,7 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 		hs = append(hs, s3.New(d.S3))
 	}
 
-	return hs, authzSets{jsonRPC: jsonRPC, authnOnly: authnOnly, query: queryHandlers}
+	return hs, authnOnly
 }
 
 // serverScope is the account, region and partition the gate authorizes in.
