@@ -8,9 +8,9 @@ const ReasonEntityNotFound = "EntityNotFound"
 
 // Tables is the query data plane.
 type Tables interface {
-	// ResolveCluster returns the QueryDatabase.Cluster of the cluster a query
-	// host names as <name>.<region>. The empty name is the default cluster, for
-	// clients that name none. An unknown cluster is NotFound.
+	// ResolveCluster finds the cluster a query host names, such as adx.eastus.
+	// It returns its QueryDatabase.Cluster. The empty name is the default
+	// cluster, for clients that name none. An unknown cluster is NotFound.
 	ResolveCluster(ctx context.Context, name string) (string, error)
 	// RunControlCommand runs a control command, such as .create table or
 	// .show tables, on a database and returns its result tables. A command it

@@ -89,8 +89,8 @@ func armDatabase(t *testing.T, ts *httptest.Server, rg, cluster, location string
 	}
 }
 
-func mgmt(c *kusto.Client, db, command string) error {
-	_, err := c.Mgmt(context.Background(), db, kql.New("").AddUnsafe(command))
+func mgmt(c *kusto.Client, db, command string, options ...kusto.MgmtOption) error {
+	_, err := c.Mgmt(context.Background(), db, kql.New("").AddUnsafe(command), options...)
 
 	return err
 }
@@ -163,11 +163,12 @@ func TestDataPlaneSeparatesRegions(t *testing.T) {
 	armDatabase(t, ts, "rg-east", "adx", "eastus")
 	armDatabase(t, ts, "rg-west", "adx", "westus")
 
-	if err := mgmt(clusterClient(t, ts, "adx.eastus"), dataDB, create); err != nil {
+	east := clusterClient(t, ts, "adx.eastus")
+	if err := mgmt(east, dataDB, create); err != nil {
 		t.Fatalf("create in eastus: %v", err)
 	}
 
-	err := mgmt(clusterClient(t, ts, "ingest-adx.eastus"), dataDB, create)
+	err := mgmt(east, dataDB, create, kusto.IngestionEndpoint())
 	assertKustoError(t, "create again on the ingestion host", err, http.StatusConflict, "EntityAlreadyExists")
 
 	if err := mgmt(clusterClient(t, ts, "adx.westus"), dataDB, create); err != nil {

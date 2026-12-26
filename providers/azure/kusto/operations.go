@@ -14,7 +14,9 @@ const providerNamespace = "Microsoft.Kusto"
 // operation ARM answers each call with.
 
 func operation(ref driver.ClusterRef, location, verb, child string) opdriver.Start {
-	return opdriver.ARMStart(idgen.AzureOperationPath(ref.Subscription, region(location), providerNamespace, idgen.UUID()), providerNamespace, verb,
+	path := idgen.AzureOperationPath(ref.Subscription, region(location), providerNamespace, idgen.UUID())
+
+	return opdriver.ARMStart(path, providerNamespace, verb,
 		idgen.AzureID(ref.Subscription, ref.ResourceGroup, providerNamespace, "clusters", ref.Name)+child)
 }
 
