@@ -6,6 +6,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/authctx"
 	"github.com/stackshy/cloudemu/v2/server/gcp/iam"
 	"github.com/stackshy/cloudemu/v2/server/gcp/oauth"
@@ -33,22 +34,27 @@ const (
 type preDispatch = func(http.ResponseWriter, *http.Request) (*http.Request, bool)
 
 // newPreDispatch builds the single pre-dispatch hook: the opt-in auth gate (only
-// under EnforceAuth, so the default request path is unchanged) followed by the
-// shared-path alias rewrite.
-func newPreDispatch(d *Drivers, iamH *iam.Handler) preDispatch {
-	if !d.EnforceAuth {
-		return sharedpath.Rewrite
+// under EnforceAuth), the shared-path alias rewrite and the project check.
+func newPreDispatch(d *Drivers, iamH *iam.Handler, match func(*http.Request) server.Handler) preDispatch {
+	steps := []preDispatch{sharedpath.Rewrite}
+
+	if d.EnforceAuth {
+		steps = append([]preDispatch{newAuthGate(newAuthenticator(d, iamH))}, steps...)
 	}
 
-	gate := newAuthGate(newAuthenticator(d, iamH))
+	if c, ok := newProjectChecker(d, match); ok {
+		steps = append(steps, c.admit)
+	}
 
 	return func(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
-		r, ok := gate(w, r)
-		if !ok {
-			return r, false
+		for _, step := range steps {
+			var proceed bool
+			if r, proceed = step(w, r); !proceed {
+				return r, false
+			}
 		}
 
-		return sharedpath.Rewrite(w, r)
+		return r, true
 	}
 }
 

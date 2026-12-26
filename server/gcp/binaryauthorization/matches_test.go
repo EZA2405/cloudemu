@@ -9,12 +9,13 @@ import (
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 	"github.com/stackshy/cloudemu/v2/server/gcp/binaryauthorization"
 )
 
 func TestMatchesClaimsOnlyPolicyAndAttestors(t *testing.T) {
-	h := binaryauthorization.New(cloudemu.NewGCP().BinaryAuthorization)
+	h := binaryauthorization.New(cloudemu.NewGCP(config.WithGCPProjects("p")).BinaryAuthorization)
 
 	cases := []struct {
 		path string
@@ -49,7 +50,7 @@ func TestMatchesClaimsOnlyPolicyAndAttestors(t *testing.T) {
 // stored + echoed values are the canonical string names, including enums nested
 // inside the opaque defaultAdmissionRule block.
 func TestIntEnumTolerance(t *testing.T) {
-	cloud := cloudemu.NewGCP()
+	cloud := cloudemu.NewGCP(config.WithGCPProjects("p"))
 	srv := gcpserver.New(gcpserver.Drivers{BinaryAuthorization: cloud.BinaryAuthorization})
 	ts := httptest.NewServer(srv)
 	t.Cleanup(ts.Close)
