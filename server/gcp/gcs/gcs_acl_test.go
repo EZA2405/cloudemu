@@ -272,7 +272,7 @@ func TestGCSACLRejectedUnderUniformBucketLevelAccess(t *testing.T) {
 // TestGCSACLRESTUpdatePatch covers PUT/PATCH on one entry through raw REST, the
 // verbs the Terraform provider uses and the Go client does not expose.
 func TestGCSACLRESTUpdatePatch(t *testing.T) {
-	cloudP := cloudemu.NewGCP(config.WithGCPProjects(e2eProject))
+	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p"))
 	ts := httptest.NewServer(gcpserver.New(gcpserver.Drivers{Storage: cloudP.GCS}))
 
 	t.Cleanup(ts.Close)

@@ -51,7 +51,7 @@ func presetNumber(id string) string {
 func (m *Mock) addPresets(st *state) {
 	now := m.clock.Now()
 
-	for i, id := range m.presets {
+	for i, id := range append([]string{m.opts.ProjectID}, m.opts.GCPProjects...) {
 		if _, ok := st.Projects[id]; ok || id == "" {
 			continue
 		}

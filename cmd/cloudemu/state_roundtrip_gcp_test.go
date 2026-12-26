@@ -1381,8 +1381,12 @@ func projectDeletedRead(ctx context.Context, e *servetest.Env, r servetest.Ref) 
 	}
 
 	p, err := svc.Projects.Get(r["project"]).Context(ctx).Do()
+	if httpStatusOf(err) == http.StatusForbidden { // the answer for a project that does not exist
+		return nil, fmt.Errorf("%w: %w", servetest.ErrNotFound, err)
+	}
+
 	if err != nil {
-		return nil, notFound(err)
+		return nil, err
 	}
 
 	obs := servetest.Observed{}

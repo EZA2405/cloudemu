@@ -77,8 +77,7 @@ func validateName(n string) *apiError {
 // https://cloud.google.com/iam/docs/permission-error-messages
 func writeCErr(w http.ResponseWriter, err error) {
 	if cerrors.ReasonOf(err) == driver.ReasonProjectNotFound {
-		gcprest.WriteError(w, http.StatusForbidden, "forbidden", "The caller does not have permission")
-		return
+		err = cerrors.New(cerrors.PermissionDenied, "The caller does not have permission")
 	}
 
 	if cerrors.IsFailedPrecondition(err) {

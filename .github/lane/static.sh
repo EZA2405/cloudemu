@@ -1,0 +1,6 @@
+go build ./...
+go vet ./...
+(cd contrib/realengine && go vet ./...)
+(cd contrib/dockerengine && go vet ./...)
+go generate ./... && git diff --exit-code --stat
+go run ./internal/compatgen && git diff --exit-code --stat

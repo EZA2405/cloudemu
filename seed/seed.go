@@ -146,6 +146,7 @@ func (f Fixtures) ResourceCount() int {
 	for _, u := range f.IAMUsers {
 		n += 1 + len(u.AccessKeys)
 	}
+
 	return n + len(f.GCPProjects)
 }
 

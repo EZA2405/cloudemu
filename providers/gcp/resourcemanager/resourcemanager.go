@@ -40,9 +40,9 @@ type state struct {
 
 // Mock is the project store.
 type Mock struct {
+	opts    *config.Options
 	clock   config.Clock
 	ops     opdriver.Store
-	presets []string // the projects that exist from the start
 	members *containers.Registry
 
 	mu sync.RWMutex
@@ -53,8 +53,7 @@ type Mock struct {
 // project changes in ops.
 func New(o *config.Options, ops opdriver.Store) *Mock {
 	m := &Mock{
-		clock: o.Clock, ops: ops, presets: append([]string{o.ProjectID}, o.GCPProjects...),
-		members: containers.NewRegistry(containers.SoftDelete), st: newState(),
+		opts: o, clock: o.Clock, ops: ops, members: containers.NewRegistry(containers.SoftDelete), st: newState(),
 	}
 	m.addPresets(&m.st)
 
@@ -111,9 +110,8 @@ func (m *Mock) stored(idOrNumber string) *driver.Project {
 		return p
 	}
 
-	// Snapshots of older versions hold projects that share the number of the
-	// provider's own project, which goes first.
-	if p := m.st.Projects[m.presets[0]]; p != nil && p.Number == idOrNumber {
+	// A saved project can share the number of the provider's own, which goes first.
+	if p := m.st.Projects[m.opts.ProjectID]; p != nil && p.Number == idOrNumber {
 		return p
 	}
 

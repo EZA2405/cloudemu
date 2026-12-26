@@ -28,7 +28,7 @@ func TestTopicInUnknownProject(t *testing.T) {
 	}
 
 	servetest.Expect(t, nil, "topic in an unknown project", func() error {
-		_, err := svc.Projects.Topics.Create("projects/nope-project/topics/t", &pubsub.Topic{}).Context(t.Context()).Do()
+		_, err := svc.Projects.Topics.Create("projects/nope-project/topics/lost-topic", &pubsub.Topic{}).Context(t.Context()).Do()
 		if err == nil {
 			return errors.New("the topic was created")
 		}

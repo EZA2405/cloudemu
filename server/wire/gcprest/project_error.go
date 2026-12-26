@@ -10,7 +10,7 @@ import (
 // the ErrorInfo that names the project and the API.
 // https://github.com/googleapis/googleapis/blob/master/google/api/error_reason.proto
 func WriteProjectDenied(w http.ResponseWriter, service, project, msg string) {
-	e := Entry{HTTP: http.StatusForbidden, Status: codePermissionDenied, Reason: "forbidden"}
+	e := Entry{HTTP: http.StatusForbidden, Status: codePermissionDenied, Reason: reasonForbidden}
 	if _, ok := w.(legacyWriter); ok {
 		writeLegacyEntry(w, e, msg)
 		return

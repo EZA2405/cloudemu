@@ -1,3 +1,0 @@
-go vet ./...
-(cd contrib/realengine && go vet ./...)
-(cd contrib/dockerengine && go vet ./...)
