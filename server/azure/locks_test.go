@@ -1,6 +1,7 @@
 package azure
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/providers/azure/managementlocks"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/locks"
+	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
 // seedGateLock creates a lock in h by driving its own PUT handler, exactly as a
@@ -47,19 +49,32 @@ func TestIsControlPlane(t *testing.T) {
 	}
 }
 
-func TestOperationNoun(t *testing.T) {
-	tests := map[string]string{
-		http.MethodDelete: "delete",
-		http.MethodPut:    "write",
-		http.MethodPatch:  "write",
-		http.MethodPost:   "action",
+func TestARMOperation(t *testing.T) {
+	const vm = "Microsoft.Compute/virtualMachines/"
+
+	tests := []struct{ method, path, want string }{
+		{http.MethodDelete, gateVM, vm + "delete"},
+		{http.MethodPut, gateVM, vm + "write"},
+		{http.MethodPatch, gateVM, vm + "write"},
+		{http.MethodPost, gateVM + "/start", vm + "action"},
+		{http.MethodGet, gateVM, vm + "read"},
+		{http.MethodPut, gateRG, "write"},
+		{http.MethodDelete, dataURL, "delete"},
 	}
 
-	for method, want := range tests {
-		if got := operationNoun(method); got != want {
-			t.Errorf("operationNoun(%s) = %q, want %q", method, got, want)
+	for _, tc := range tests {
+		if got := armOperation(tc.method, tc.path); got != tc.want {
+			t.Errorf("armOperation(%s, %s) = %q, want %q", tc.method, tc.path, got, tc.want)
 		}
 	}
+}
+
+// lockCheck runs the locks stage on a call of method on path, with route as
+// the route that claimed it.
+func lockCheck(h *locks.Handler, route server.Route, method, path string) error {
+	return newLockChecker(h).Check(context.Background(), &server.Call{
+		Route: &route, Operation: armOperation(method, path), Resource: path,
+	})
 }
 
 const (
@@ -68,7 +83,7 @@ const (
 	dataURL = "/mycontainer/blob.txt"
 )
 
-func TestLockGate(t *testing.T) {
+func TestLockChecker(t *testing.T) {
 	tests := []struct {
 		name        string
 		lockLevel   string // "" = no lock
@@ -92,16 +107,15 @@ func TestLockGate(t *testing.T) {
 				seedGateLock(t, h, gateRG, "lk", tc.lockLevel)
 			}
 
-			gate := newLockGate(h, server.MustNew(server.Gates{Cloud: "azure"}, h).Resolve)
-			rec := httptest.NewRecorder()
-			req := httptest.NewRequest(tc.method, tc.path, nil)
-
-			_, proceed := gate(rec, req)
-			if proceed != tc.wantProceed {
-				t.Fatalf("proceed = %v, want %v", proceed, tc.wantProceed)
+			err := lockCheck(h, server.Route{}, tc.method, tc.path)
+			if (err == nil) != tc.wantProceed {
+				t.Fatalf("err = %v, want proceed %v", err, tc.wantProceed)
 			}
 
 			if !tc.wantProceed {
+				rec := httptest.NewRecorder()
+				azurearm.ARM.WriteError(rec, httptest.NewRequest(tc.method, tc.path, nil), err)
+
 				if rec.Code != http.StatusConflict {
 					t.Fatalf("status = %d, want 409", rec.Code)
 				}
@@ -114,20 +128,15 @@ func TestLockGate(t *testing.T) {
 	}
 }
 
-// TestLockGateSelfExemption proves the locks API is always allowed on a locked
+// TestLockCheckerSelfExemption proves the locks API is always allowed on a locked
 // scope, so a caller can delete a lock to unlock, even a DELETE of a lock
 // living under a ReadOnly-locked scope.
-func TestLockGateSelfExemption(t *testing.T) {
+func TestLockCheckerSelfExemption(t *testing.T) {
 	h := locks.New(managementlocks.New())
 	seedGateLock(t, h, gateRG, "ro", "ReadOnly")
 
-	gate := newLockGate(h, server.MustNew(server.Gates{Cloud: "azure"}, h).Resolve)
-	rec := httptest.NewRecorder()
-
 	lockPath := gateRG + "/providers/Microsoft.Authorization/locks/ro"
-	req := httptest.NewRequest(http.MethodDelete, lockPath, nil)
-
-	if _, proceed := gate(rec, req); !proceed {
-		t.Fatal("DELETE of a lock under a ReadOnly scope must be allowed (self-exemption)")
+	if err := lockCheck(h, h.Routes()[0], http.MethodDelete, lockPath); err != nil {
+		t.Fatalf("DELETE of a lock under a ReadOnly scope must be allowed (self-exemption): %v", err)
 	}
 }
