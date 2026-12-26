@@ -1,0 +1,1 @@
+go test -count=1 ./services/scope ./server/azure/keyvault ./server/azure/servicebus ./server/azure/search ./server/azure/cosmosdb ./server/azure/eventgrid ./server/azure/ai ./server/azure/notificationhubs ./server/azure
