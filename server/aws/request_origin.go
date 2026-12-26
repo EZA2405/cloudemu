@@ -4,41 +4,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/stackshy/cloudemu/v2/internal/endpointctx"
 	ecrsrv "github.com/stackshy/cloudemu/v2/server/aws/ecr"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsquery"
 	"github.com/stackshy/cloudemu/v2/server/wire/sigv4"
-	"github.com/stackshy/cloudemu/v2/services/scope"
 )
-
-// newRegionStamp builds a pre-dispatch hook that reads the caller's region from
-// the SigV4 credential scope and stamps it on the request context, so backends
-// stamp resources and ARNs with the region the client addressed rather than the
-// emulator's fixed default. It always proceeds and never writes a response; an
-// unsigned request carries no region, leaving the context untouched so backends
-// fall back to their configured default (identical to the pre-change path).
-// The one exception is an ECR registry v2 request (docker sends no SigV4),
-// whose region is named by its <account>.dkr.ecr.<region>.amazonaws.com Host.
-func newRegionStamp() func(http.ResponseWriter, *http.Request) (*http.Request, bool) {
-	return func(_ http.ResponseWriter, r *http.Request) (*http.Request, bool) {
-		ctx := r.Context()
-		changed := false
-
-		if wantsBaseURL(r) {
-			ctx, changed = endpointctx.With(ctx, requestBaseURL(r)), true
-		}
-
-		if region := requestRegion(r); region != "" {
-			ctx, changed = scope.WithRegion(ctx, region), true
-		}
-
-		if !changed {
-			return r, true
-		}
-
-		return r.WithContext(ctx), true
-	}
-}
 
 // requestRegion is the region a request addresses: its SigV4 credential scope
 // (Authorization header, else presigned URL), else the region of an ECR
