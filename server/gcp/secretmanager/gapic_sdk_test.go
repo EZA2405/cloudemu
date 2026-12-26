@@ -20,7 +20,7 @@ import (
 func newGAPIC(t *testing.T) *gapic.Client {
 	t.Helper()
 
-	cloud := cloudemu.NewGCP(config.WithGCPProjects("demo"))
+	cloud := cloudemu.NewGCP(config.WithGCPProjects("demo", "p", "p-a", "p-b"))
 	srv := gcpserver.New(gcpserver.Drivers{SecretManager: cloud.SecretManager})
 	ts := httptest.NewServer(srv)
 	t.Cleanup(ts.Close)

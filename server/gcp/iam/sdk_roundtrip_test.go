@@ -22,7 +22,7 @@ const (
 func newSDKService(t *testing.T) *iamv1.Service {
 	t.Helper()
 
-	cloud := cloudemu.NewGCP(config.WithGCPProjects(testProject))
+	cloud := cloudemu.NewGCP(config.WithGCPProjects(testProject, "p-a", "p-b"))
 	srv := gcpserver.New(gcpserver.Drivers{IAM: cloud.IAM, ResourceIAM: cloud.ResourceIAM})
 
 	ts := httptest.NewServer(srv)

@@ -186,7 +186,7 @@ func TestKeyAlgorithmSurvivesSnapshot(t *testing.T) {
 		return svc
 	}
 
-	first := cloudemu.NewGCP(config.WithGCPProjects(testProject))
+	first := cloudemu.NewGCP(config.WithGCPProjects(testProject, "p-a", "p-b"))
 	svc := serve(first.IAM)
 	sa := newSA(t, svc, "alg-sa")
 
@@ -206,7 +206,7 @@ func TestKeyAlgorithmSurvivesSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	second := cloudemu.NewGCP(config.WithGCPProjects(testProject))
+	second := cloudemu.NewGCP(config.WithGCPProjects(testProject, "p-a", "p-b"))
 	if err = second.IAM.Restore(ctx, raw); err != nil {
 		t.Fatal(err)
 	}
@@ -274,7 +274,7 @@ func TestCustomRoleRulesAndDeletedState(t *testing.T) {
 // tombstones live in the persisted providers, not in the handler.
 func TestIAMStateSurvivesRestore(t *testing.T) {
 	ctx := context.Background()
-	cloud := cloudemu.NewGCP(config.WithGCPProjects(testProject))
+	cloud := cloudemu.NewGCP(config.WithGCPProjects(testProject, "p-a", "p-b"))
 
 	serve := func() *iamv1.Service {
 		ts := httptest.NewServer(gcpserver.New(gcpserver.Drivers{IAM: cloud.IAM, ResourceIAM: cloud.ResourceIAM}))

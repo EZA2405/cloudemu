@@ -37,7 +37,7 @@ func clientFor(t *testing.T, cloud *gcpprovider.Provider) *storage.Client {
 // ETag and checksums; without them it is an empty object.
 func TestSDKObjectBodiesSurviveProviderRestore(t *testing.T) {
 	ctx := context.Background()
-	src := cloudemu.NewGCP(config.WithGCPProjects("p1"))
+	src := cloudemu.NewGCP(config.WithGCPProjects("p1", e2eProject))
 	b := mustCreateBucket(t, ctx, clientFor(t, src), "kept")
 	data := bytes.Repeat([]byte("object"), 5000)
 
@@ -95,7 +95,7 @@ func restoredGCP(t *testing.T, src *gcpprovider.Provider, opts persist.Options) 
 		t.Fatalf("export: %v", err)
 	}
 
-	dst := cloudemu.NewGCP(config.WithGCPProjects("p1"))
+	dst := cloudemu.NewGCP(config.WithGCPProjects("p1", e2eProject))
 
 	to, err := dst.SnapshotServices()
 	if err != nil {

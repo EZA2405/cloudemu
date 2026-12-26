@@ -20,7 +20,7 @@ import (
 // TestSDKGCSRoundTrip drives Google Cloud Storage operations through the real
 // cloud.google.com/go/storage client.
 func TestSDKGCSRoundTrip(t *testing.T) {
-	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p1"))
+	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p1", "p", "p-a", "p-b", e2eProject))
 	srv := gcpserver.New(gcpserver.Drivers{Storage: cloudP.GCS})
 
 	ts := httptest.NewServer(srv)

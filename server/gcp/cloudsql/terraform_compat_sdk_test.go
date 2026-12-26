@@ -20,7 +20,7 @@ import (
 func newTestServer(t *testing.T) (baseURL string, svc *sqladmin.Service) {
 	t.Helper()
 
-	cloud := cloudemu.NewGCP(config.WithGCPProjects("demo"))
+	cloud := cloudemu.NewGCP(config.WithGCPProjects("demo", "proj"))
 	srv := gcpserver.New(gcpserver.Drivers{CloudSQL: cloud.CloudSQL, Operations: cloud.Operations})
 
 	ts := httptest.NewServer(srv)

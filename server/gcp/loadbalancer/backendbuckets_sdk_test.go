@@ -25,7 +25,7 @@ const gcsBucket = "static-assets"
 func newCDNServer(t *testing.T, buckets ...string) *httptest.Server {
 	t.Helper()
 
-	cloudP := cloudemu.NewGCP(config.WithGCPProjects(testProject))
+	cloudP := cloudemu.NewGCP(config.WithGCPProjects(testProject, "p-a", "p-b", "producer-proj"))
 
 	for _, b := range buckets {
 		if err := cloudP.GCS.CreateBucket(context.Background(), b); err != nil {

@@ -21,7 +21,7 @@ const testParent = "projects/demo"
 func newSMService(t *testing.T) *sm.Service {
 	t.Helper()
 
-	cloud := cloudemu.NewGCP(config.WithGCPProjects("demo"))
+	cloud := cloudemu.NewGCP(config.WithGCPProjects("demo", "p", "p-a", "p-b"))
 	srv := gcpserver.New(gcpserver.Drivers{SecretManager: cloud.SecretManager})
 
 	ts := httptest.NewServer(srv)

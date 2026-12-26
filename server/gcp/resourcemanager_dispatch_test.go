@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2"
-	"github.com/stackshy/cloudemu/v2/config"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 )
 
@@ -15,7 +14,7 @@ import (
 // assembled server: Resource Manager registers first, so other services that
 // share /v1/projects/ and /v1/operations/ must still answer their own traffic.
 func TestResourceManagerDoesNotShadowOtherServices(t *testing.T) {
-	srv := gcpserver.New(gcpserver.DriversFrom(cloudemu.NewGCP(config.WithGCPProjects("dispatch-proj"))))
+	srv := gcpserver.New(gcpserver.DriversFrom(cloudemu.NewGCP()))
 
 	do := func(method, path, body string) (int, string) {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -42,7 +41,7 @@ func TestResourceManagerDoesNotShadowOtherServices(t *testing.T) {
 		{"function operation stays Cloud Functions", http.MethodGet, "/v1/operations/op-x", "", 404, ""},
 		{"unknown pc operation is Resource Manager 404", http.MethodGet, "/v1/operations/pc.7", "", 404, "pc.7"},
 		{"project reads", http.MethodGet, "/v1/projects/dispatch-proj", "", 200, `"lifecycleState":"ACTIVE"`},
-		{"unknown project reads ACTIVE", http.MethodGet, "/v1/projects/nobody-made-me", "", 200, `"lifecycleState":"ACTIVE"`},
+		{"unknown project is refused", http.MethodGet, "/v1/projects/nobody-made-me", "", 403, "PERMISSION_DENIED"},
 	}
 
 	for _, c := range cases {

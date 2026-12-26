@@ -57,7 +57,9 @@ func (*Mock) deleteDeploymentOperation(_ context.Context, sub, rg, name string, 
 	return s, existed
 }
 
-func (*Mock) recordWhatIfOperation(_ context.Context, scope string, _ driver.WhatIfResult, out *driver.WhatIfResult) (opdriver.Start, bool) {
+func (*Mock) recordWhatIfOperation(
+	_ context.Context, scope string, _ driver.WhatIfResult, out *driver.WhatIfResult,
+) (opdriver.Start, bool) {
 	result, err := json.Marshal(out)
 	if err != nil {
 		return opdriver.Start{}, false

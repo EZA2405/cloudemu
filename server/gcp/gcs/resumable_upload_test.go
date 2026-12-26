@@ -26,7 +26,7 @@ func TestResumableAfterRestore(t *testing.T) {
 	const chunk = 256 * 1024
 
 	ctx := context.Background()
-	src := cloudemu.NewGCP(config.WithGCPProjects("p1"))
+	src := cloudemu.NewGCP(config.WithGCPProjects("p1", e2eProject))
 
 	// The address stays the same over the restore, as it does for serve.
 	var backend atomic.Pointer[http.Handler]

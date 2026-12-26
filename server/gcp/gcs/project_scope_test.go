@@ -51,7 +51,7 @@ func listedNames(out map[string]any) []string {
 // (a create in another project conflicts), buckets.list returns only the named
 // project's buckets, and buckets.list without project is a 400.
 func TestProjectScopeBuckets(t *testing.T) {
-	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p1"))
+	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p1", "p", "p-a", "p-b"))
 	ts := httptest.NewServer(gcpserver.New(gcpserver.Drivers{Storage: cloudP.GCS}))
 	t.Cleanup(ts.Close)
 

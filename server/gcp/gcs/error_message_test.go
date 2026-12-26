@@ -18,7 +18,7 @@ import (
 // "conflict: ...") into the wire error message an SDK caller sees. Real GCS
 // never prefixes its error messages with an internal error-taxonomy name.
 func TestGCSErrorMessagesOmitCodePrefix(t *testing.T) {
-	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p1"))
+	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p1", "p", "p-a", "p-b"))
 	srv := gcpserver.New(gcpserver.Drivers{Storage: cloudP.GCS})
 
 	ts := httptest.NewServer(srv)

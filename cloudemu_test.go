@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/stackshy/cloudemu/v2/services/scope"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -36,6 +35,7 @@ import (
 	mqdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 	serverlessdriver "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 	sndriver "github.com/stackshy/cloudemu/v2/services/servicenetworking/driver"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
@@ -10086,9 +10086,7 @@ func TestAzureResourceGroupCascade(t *testing.T) {
 // A library user who names a project that does not exist gets an error, as over
 // HTTP.
 func TestGCPUnknownProjectRejected(t *testing.T) {
-	gap := &servetest.Gap{Issues: []string{"D3"}, Symptom: "created"}
-
-	servetest.Expect(t, gap, "topic in an unknown project", func() error {
+	servetest.Expect(t, nil, "topic in an unknown project", func() error {
 		_, err := NewGCP().PubSub.CreateQueue(scope.WithProject(context.Background(), "nope-project"), mqdriver.QueueConfig{Name: "t"})
 		if err == nil {
 			return errors.New("the topic was created")

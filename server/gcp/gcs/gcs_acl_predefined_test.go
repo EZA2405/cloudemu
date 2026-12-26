@@ -15,7 +15,7 @@ import (
 // destinationPredefinedAcl fails insert, copy, rewrite and compose before any
 // object is created.
 func TestGCSBadPredefinedACLWritesNothing(t *testing.T) {
-	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p1"))
+	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p1", "p", "p-a", "p-b"))
 	ts := httptest.NewServer(gcpserver.New(gcpserver.Drivers{Storage: cloudP.GCS}))
 
 	t.Cleanup(ts.Close)

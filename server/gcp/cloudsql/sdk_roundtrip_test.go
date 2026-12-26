@@ -19,7 +19,7 @@ import (
 func newSDKClient(t *testing.T) (*sqladmin.Service, string) {
 	t.Helper()
 
-	cloud := cloudemu.NewGCP(config.WithGCPProjects("demo"))
+	cloud := cloudemu.NewGCP(config.WithGCPProjects("demo", "proj"))
 	srv := gcpserver.New(gcpserver.Drivers{
 		CloudSQL:   cloud.CloudSQL,
 		Operations: cloud.Operations,

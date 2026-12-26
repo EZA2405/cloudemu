@@ -30,7 +30,7 @@ const parent = "projects/demo"
 func newParityClient(t *testing.T) (context.Context, *sm.Client) {
 	t.Helper()
 
-	ts := httptest.NewServer(gcpserver.New(gcpserver.DriversFrom(cloudemu.NewGCP(config.WithGCPProjects("demo")))))
+	ts := httptest.NewServer(gcpserver.New(gcpserver.DriversFrom(cloudemu.NewGCP(config.WithGCPProjects("demo", "p", "p-a", "p-b")))))
 	t.Cleanup(ts.Close)
 
 	ctx := context.Background()
@@ -187,7 +187,7 @@ func TestSDKDelayedDestroyAndVersionFilter(t *testing.T) {
 }
 
 func TestSDKLocations(t *testing.T) {
-	ts := httptest.NewServer(gcpserver.New(gcpserver.DriversFrom(cloudemu.NewGCP(config.WithGCPProjects("demo")))))
+	ts := httptest.NewServer(gcpserver.New(gcpserver.DriversFrom(cloudemu.NewGCP(config.WithGCPProjects("demo", "p", "p-a", "p-b")))))
 	t.Cleanup(ts.Close)
 
 	// Locations are served only when the request names this API.

@@ -2,6 +2,7 @@ package gcp
 
 import (
 	"context"
+	"strings"
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
@@ -18,7 +19,7 @@ func (projectCheck) Stage() config.Stage { return config.StageFault }
 
 // Intercept implements config.Interceptor.
 func (c projectCheck) Intercept(ctx context.Context, call *config.Call, next func(context.Context) error) error {
-	project := scope.ProjectOr(ctx, "")
+	project := projectID(scope.ProjectOr(ctx, ""))
 	// Resource Manager answers for missing and deleted projects itself.
 	if !call.CanFail || project == "" || scope.IsAllProjects(ctx) || call.Op.Service == "resourcemanager" {
 		return next(ctx)
@@ -29,4 +30,16 @@ func (c projectCheck) Intercept(ctx context.Context, call *config.Call, next fun
 	}
 
 	return next(ctx)
+}
+
+// projectID returns the project of a name scope. The scope of a regional secret
+// is "{project}@{location}", and "organizations:{id}" is in no project.
+func projectID(name string) string {
+	if strings.HasPrefix(name, "organizations:") {
+		return ""
+	}
+
+	project, _, _ := strings.Cut(name, "@")
+
+	return project
 }

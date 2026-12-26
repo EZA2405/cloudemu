@@ -184,7 +184,7 @@ func TestRestoreStoppedProviders(t *testing.T) {
 	}
 
 	full := mustExport(t, src)
-	full.Kubernetes = json.RawMessage(`{"clusters":{"c-1":{}}}`)
+	full.Providers["kubernetes"] = persist.ProviderState{Services: map[string]json.RawMessage{"dataplane": json.RawMessage(`{}`)}}
 
 	refuseRestore(t, onlyAWS, full, "azure: not running", "gcp: not running", "kubernetes: not running")
 	refuseRestore(t, onlyGCP, full, "aws@us-east-1: not running", "azure: not running", "kubernetes: not running")

@@ -19,7 +19,7 @@ import (
 func fullServer(t *testing.T) *httptest.Server {
 	t.Helper()
 
-	srv := gcpserver.New(gcpserver.DriversFrom(cloudemu.NewGCP(config.WithGCPProjects("demo"))))
+	srv := gcpserver.New(gcpserver.DriversFrom(cloudemu.NewGCP(config.WithGCPProjects("demo", "iam-p", opsProject))))
 	ts := httptest.NewServer(srv)
 	t.Cleanup(ts.Close)
 

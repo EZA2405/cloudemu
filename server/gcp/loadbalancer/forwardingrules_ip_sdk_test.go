@@ -33,7 +33,7 @@ func newIPEnv(t *testing.T) *ipEnv {
 	t.Helper()
 
 	ctx := context.Background()
-	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p", testProject))
+	cloudP := cloudemu.NewGCP(config.WithGCPProjects("p", testProject, "p-a", "p-b", "producer-proj"))
 	ts := httptest.NewServer(gcpserver.New(gcpserver.Drivers{
 		LB: cloudP.LB, Compute: cloudP.GCE, Networking: cloudP.VPC,
 		Operations: cloudP.Operations,
