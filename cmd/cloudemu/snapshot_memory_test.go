@@ -35,8 +35,13 @@ const (
 func TestSnapshotStreamsBothWays(t *testing.T) {
 	servetest.Heavy(t)
 
-	inst := servetest.Start(t, servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.AWS))
+	inst := servetest.Start(t, servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.AWS),
+		servetest.WithPersist("on-shutdown"))
 	putMultipartObjects(t, inst)
+
+	// The uploads leave a peak that would hide a buffered export. A new process
+	// starts from the state alone.
+	inst.Restart(servetest.StopGraceful)
 
 	before := peakRSS(t, inst)
 
