@@ -28,11 +28,11 @@ Discovered by type assertion; only some providers implement these.
 
 ### PubSubCursors
 
-PubSubCursors reads and moves the cursors of subscriptions, for snapshots and
+PubSubCursors reads and moves the cursors of subscriptions directly.
 
 | Operation | Description |
 | --- | --- |
-| `NeededFrom` | NeededFrom is the first index of a topic's log that a subscription or the |
+| `NeededFrom` | NeededFrom is the first index of a topic's log that a subscription, a |
 | `SeekSubscription` | SeekSubscription replaces what the subscription has acknowledged. |
 | `SeekSubscriptionToTime` | SeekSubscriptionToTime acknowledges what was published before t, and |
 | `SubscriptionCursor` |  |
@@ -69,6 +69,23 @@ PubSubSchemas is the GCP Pub/Sub schema surface. Names are looked up in the
 | `RollbackSchema` | RollbackSchema adds a revision that copies an earlier one. |
 | `ValidateSchema` | ValidateSchema reports why a definition is not acceptable. |
 
+### PubSubSnapshots
+
+PubSubSnapshots is the GCP Pub/Sub snapshot and seek surface. Names are
+
+| Operation | Description |
+| --- | --- |
+| `CreateSnapshot` | CreateSnapshot keeps the backlog of a subscription for 7 days less the age |
+| `DeleteSnapshot` |  |
+| `GetSnapshot` |  |
+| `GetSnapshotIAMPolicy` |  |
+| `ListSnapshots` |  |
+| `ListTopicSnapshots` | ListTopicSnapshots lists the snapshots of a topic, which may be in other |
+| `PruneTopicLog` | PruneTopicLog drops the messages at the head of a topic's log that no |
+| `SeekToSnapshot` | SeekToSnapshot returns a subscription to the backlog a snapshot of its |
+| `SeekToTime` | SeekToTime acknowledges what was published before t, and returns the |
+| `SetSnapshotIAMPolicy` | SetSnapshotIAMPolicy replaces the policy under the etag rule of |
+
 ### PubSubSubscriptions
 
 PubSubSubscriptions is the GCP Pub/Sub subscription surface. Names are looked
@@ -96,6 +113,7 @@ PubSubTopicLogs reads and grows topic logs for the delivery of messages to
 | Operation | Description |
 | --- | --- |
 | `AppendMessages` | AppendMessages adds messages without checks, for the services that |
+| `PublishEvent` | PublishEvent adds a message like AppendMessages and delivers it like |
 | `TopicLog` |  |
 | `TrimTopicLog` | TrimTopicLog drops the messages below index before. |
 
@@ -110,7 +128,7 @@ PubSubTopics is the GCP Pub/Sub topic surface. A topic is the queue of the
 | `GetTopic` |  |
 | `GetTopicIAMPolicy` |  |
 | `ListTopics` |  |
-| `PublishMessages` | PublishMessages checks the messages against the topic's schema and adds |
+| `PublishMessages` | PublishMessages checks the messages against the topic's schema, adds them |
 | `SetTopicIAMPolicy` | SetTopicIAMPolicy replaces the policy. A non-empty etag must match the |
 | `UpdateTopic` | UpdateTopic applies the named fields of settings. |
 

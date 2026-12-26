@@ -3163,7 +3163,7 @@
       },
       {
         "name": "GetOperation",
-        "doc": "GetOperation resolves a (done) long-running operation by name, for a"
+        "doc": "GetOperation resolves a (done) long-running operation by name."
       },
       {
         "name": "ListBackupVaults",
@@ -4674,40 +4674,29 @@
   },
   {
     "service": "cloudasset",
-    "interface": "provider-native",
+    "interface": "CloudAsset",
     "operations": [
       {
-        "name": "BatchGetAssetsHistory"
-      },
-      {
-        "name": "CreateFeed"
+        "name": "CreateFeed",
+        "doc": "CreateFeed stores feed under its Name (\"{parent}/feeds/{id}\")."
       },
       {
         "name": "DeleteFeed"
       },
       {
-        "name": "ExportAssets"
+        "name": "ExportAssets",
+        "doc": "ExportAssets returns the assets that match the request. CloudEmu writes"
       },
       {
         "name": "GetFeed"
       },
       {
-        "name": "GetOperation"
+        "name": "ListFeeds",
+        "doc": "ListFeeds returns the feeds of parent sorted by name."
       },
       {
-        "name": "ListAssets"
-      },
-      {
-        "name": "ListFeeds"
-      },
-      {
-        "name": "SearchAllIamPolicies"
-      },
-      {
-        "name": "SearchAllResources"
-      },
-      {
-        "name": "UpdateFeed"
+        "name": "UpdateFeed",
+        "doc": "UpdateFeed sets the fields of patch that are set."
       }
     ],
     "providers": {
@@ -7804,6 +7793,24 @@
         ]
       },
       {
+        "name": "CosmosDocuments",
+        "doc": "CosmosDocuments is the Azure Cosmos DB document surface. Each call checks and",
+        "operations": [
+          {
+            "name": "DeleteDocument",
+            "doc": "DeleteDocument returns the document it deleted."
+          },
+          {
+            "name": "PatchDocument",
+            "doc": "PatchDocument applies the operations in order, or none when one fails."
+          },
+          {
+            "name": "WriteDocument",
+            "doc": "WriteDocument stores doc and returns it as stored. created reports that no"
+          }
+        ]
+      },
+      {
         "name": "CosmosMeta",
         "doc": "CosmosMeta is the Cosmos resource state beside the item tables: databases,",
         "operations": [
@@ -7890,6 +7897,58 @@
           },
           {
             "name": "SetOffer"
+          }
+        ]
+      },
+      {
+        "name": "FirestoreAdmin",
+        "doc": "FirestoreAdmin is the Firestore Admin API: databases, composite indexes and",
+        "operations": [
+          {
+            "name": "CreateFirestoreDatabase",
+            "doc": "CreateFirestoreDatabase stores db with its UID, etag and times, and"
+          },
+          {
+            "name": "CreateFirestoreIndex",
+            "doc": "CreateFirestoreIndex stores index under a new IndexID and returns it."
+          },
+          {
+            "name": "DeleteFirestoreDatabase",
+            "doc": "DeleteFirestoreDatabase removes the database with its documents, indexes"
+          },
+          {
+            "name": "DeleteFirestoreIndex"
+          },
+          {
+            "name": "FinishFirestoreTransfer",
+            "doc": "FinishFirestoreTransfer is the last step of an export or import, after the"
+          },
+          {
+            "name": "GetFirestoreDatabase"
+          },
+          {
+            "name": "GetFirestoreField",
+            "doc": "GetFirestoreField returns the configuration of a field, the inherited one"
+          },
+          {
+            "name": "GetFirestoreIndex"
+          },
+          {
+            "name": "ListFirestoreDatabases"
+          },
+          {
+            "name": "ListFirestoreFields",
+            "doc": "ListFirestoreFields lists the configured fields of a collection group."
+          },
+          {
+            "name": "ListFirestoreIndexes",
+            "doc": "ListFirestoreIndexes lists the indexes of a collection group, or of every"
+          },
+          {
+            "name": "UpdateFirestoreDatabase"
+          },
+          {
+            "name": "UpdateFirestoreField"
           }
         ]
       },
@@ -8574,7 +8633,7 @@
       },
       {
         "name": "GetOperation",
-        "doc": "GetOperation resolves a (done) long-running operation by name, for a"
+        "doc": "GetOperation resolves a (done) long-running operation by name."
       },
       {
         "name": "GetStream"
@@ -9639,11 +9698,19 @@
       },
       {
         "name": "EventarcTriggers",
-        "doc": "EventarcTriggers creates GCP Eventarc triggers.",
+        "doc": "EventarcTriggers is the optional capability behind the triggers of GCP",
         "operations": [
           {
             "name": "CreateEventarcTrigger",
             "doc": "CreateEventarcTrigger stores a trigger whose name is free on its bus."
+          },
+          {
+            "name": "DeleteEventarcTrigger",
+            "doc": "DeleteEventarcTrigger removes a trigger and returns it."
+          },
+          {
+            "name": "PutEventarcTrigger",
+            "doc": "PutEventarcTrigger stores a trigger, replacing any previous one, and"
           }
         ]
       }
@@ -15295,11 +15362,11 @@
       },
       {
         "name": "PubSubCursors",
-        "doc": "PubSubCursors reads and moves the cursors of subscriptions, for snapshots and",
+        "doc": "PubSubCursors reads and moves the cursors of subscriptions directly.",
         "operations": [
           {
             "name": "NeededFrom",
-            "doc": "NeededFrom is the first index of a topic's log that a subscription or the"
+            "doc": "NeededFrom is the first index of a topic's log that a subscription, a"
           },
           {
             "name": "SeekSubscription",
@@ -15396,6 +15463,48 @@
         ]
       },
       {
+        "name": "PubSubSnapshots",
+        "doc": "PubSubSnapshots is the GCP Pub/Sub snapshot and seek surface. Names are",
+        "operations": [
+          {
+            "name": "CreateSnapshot",
+            "doc": "CreateSnapshot keeps the backlog of a subscription for 7 days less the age"
+          },
+          {
+            "name": "DeleteSnapshot"
+          },
+          {
+            "name": "GetSnapshot"
+          },
+          {
+            "name": "GetSnapshotIAMPolicy"
+          },
+          {
+            "name": "ListSnapshots"
+          },
+          {
+            "name": "ListTopicSnapshots",
+            "doc": "ListTopicSnapshots lists the snapshots of a topic, which may be in other"
+          },
+          {
+            "name": "PruneTopicLog",
+            "doc": "PruneTopicLog drops the messages at the head of a topic's log that no"
+          },
+          {
+            "name": "SeekToSnapshot",
+            "doc": "SeekToSnapshot returns a subscription to the backlog a snapshot of its"
+          },
+          {
+            "name": "SeekToTime",
+            "doc": "SeekToTime acknowledges what was published before t, and returns the"
+          },
+          {
+            "name": "SetSnapshotIAMPolicy",
+            "doc": "SetSnapshotIAMPolicy replaces the policy under the etag rule of"
+          }
+        ]
+      },
+      {
         "name": "PubSubSubscriptions",
         "doc": "PubSubSubscriptions is the GCP Pub/Sub subscription surface. Names are looked",
         "operations": [
@@ -15457,6 +15566,10 @@
             "doc": "AppendMessages adds messages without checks, for the services that"
           },
           {
+            "name": "PublishEvent",
+            "doc": "PublishEvent adds a message like AppendMessages and delivers it like"
+          },
+          {
             "name": "TopicLog"
           },
           {
@@ -15486,7 +15599,7 @@
           },
           {
             "name": "PublishMessages",
-            "doc": "PublishMessages checks the messages against the topic's schema and adds"
+            "doc": "PublishMessages checks the messages against the topic's schema, adds them"
           },
           {
             "name": "SetTopicIAMPolicy",
@@ -17892,6 +18005,32 @@
             "doc": "Record stores the operation s describes and returns the record. A record"
           }
         ]
+      },
+      {
+        "name": "Store",
+        "doc": "Store is both sides of the registry. A provider whose driver calls return",
+        "operations": [
+          {
+            "name": "CancelOperation",
+            "doc": "CancelOperation marks the record canceled, or returns a NotFound error."
+          },
+          {
+            "name": "DeleteOperation",
+            "doc": "DeleteOperation removes the record, or returns a NotFound error."
+          },
+          {
+            "name": "GetOperation",
+            "doc": "GetOperation returns the record named name, or a NotFound error."
+          },
+          {
+            "name": "ListOperations",
+            "doc": "ListOperations returns the records of parent in creation order."
+          },
+          {
+            "name": "Record",
+            "doc": "Record stores the operation s describes and returns the record. A record"
+          }
+        ]
       }
     ],
     "providers": {}
@@ -18987,6 +19126,15 @@
         ]
       },
       {
+        "name": "InstanceBackups",
+        "doc": "InstanceBackups deletes a backup run through the instance it belongs to. A",
+        "operations": [
+          {
+            "name": "DeleteBackupRun"
+          }
+        ]
+      },
+      {
         "name": "ManagedInstances",
         "doc": "ManagedInstances is an OPTIONAL Azure SQL capability covering SQL Managed",
         "operations": [
@@ -19142,6 +19290,18 @@
         "operations": [
           {
             "name": "PromoteReplica"
+          }
+        ]
+      },
+      {
+        "name": "ReplicaReplication",
+        "doc": "ReplicaReplication starts and stops replication on a read replica. The",
+        "operations": [
+          {
+            "name": "StartReplica"
+          },
+          {
+            "name": "StopReplica"
           }
         ]
       },
@@ -19570,7 +19730,7 @@
       },
       {
         "name": "RecordOperation",
-        "doc": "RecordOperation stores a completed operation and returns its name."
+        "doc": "RecordOperation stores a completed operation that no change above left,"
       },
       {
         "name": "SearchProjects",
@@ -22282,16 +22442,23 @@
   },
   {
     "service": "servicenetworking",
-    "interface": "provider-native",
+    "interface": "ServiceNetworking",
     "operations": [
       {
-        "name": "CreateConnection"
+        "name": "Connect",
+        "doc": "Connect peers a network with a service, replacing the network's"
       },
       {
-        "name": "DeleteConnection"
+        "name": "DeleteConnection",
+        "doc": "DeleteConnection removes the connection of a network. A network without"
       },
       {
-        "name": "ListConnections"
+        "name": "ListConnections",
+        "doc": "ListConnections returns the connection of a network, or every connection"
+      },
+      {
+        "name": "UpdateConnection",
+        "doc": "UpdateConnection sets the allocated ranges of a connection. It creates"
       }
     ],
     "providers": {

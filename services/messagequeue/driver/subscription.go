@@ -168,8 +168,8 @@ type PubSubPushTarget struct {
 	Trigger  string
 }
 
-// PubSubTriggerLease names a message that is being delivered to a trigger. A
-// lease of a state that was reset or restored since is void.
+// PubSubTriggerLease names a message that is being delivered to a trigger or a
+// push endpoint. A lease of a state that was reset or restored since is void.
 type PubSubTriggerLease struct {
 	Project      string
 	Subscription string
@@ -177,10 +177,11 @@ type PubSubTriggerLease struct {
 	Token        uint64
 }
 
-// PubSubTriggerDelivery is what the delivery of a leased message needs. Topic
-// and Subscription are full names.
+// PubSubTriggerDelivery is what the delivery of a leased message needs: the
+// trigger or the push endpoint it goes to. Topic and Subscription are full names.
 type PubSubTriggerDelivery struct {
 	Trigger      string
+	Endpoint     string
 	Topic        string
 	Subscription string
 	Message      PubSubMessage
@@ -210,30 +211,4 @@ type PubSubDeliveries interface {
 	SettleTriggerDelivery(ctx context.Context, lease PubSubTriggerLease, accepted bool) (retryAt time.Time, pending bool)
 	// ReleaseTriggerLeases voids every lease.
 	ReleaseTriggerLeases()
-}
-
-// PubSubCursor is what a subscription has acknowledged of its topic's log.
-type PubSubCursor struct {
-	TopicProject string
-	Topic        string
-	Acked        map[int]bool
-	// OldestUnacked is the age of the oldest message in the backlog.
-	OldestUnacked time.Duration
-}
-
-// PubSubCursors reads and moves the cursors of subscriptions, for snapshots and
-// seeks.
-type PubSubCursors interface {
-	SubscriptionCursor(project, name string) (*PubSubCursor, error)
-	// SeekSubscription replaces what the subscription has acknowledged.
-	SeekSubscription(project, name string, acked map[int]bool) error
-	// SeekSubscriptionToTime acknowledges what was published before t, and
-	// returns the retained messages published since to the backlog.
-	SeekSubscriptionToTime(project, name string, t time.Time) error
-	// SubscriptionTopic is the topic whose log the subscription reads, also
-	// after the topic is deleted.
-	SubscriptionTopic(project, name string) (topicProject, topic string, ok bool)
-	// NeededFrom is the first index of a topic's log that a subscription or the
-	// topic's retention still needs.
-	NeededFrom(project, topic string) int
 }

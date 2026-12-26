@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ import (
 	"cloud.google.com/go/firestore/apiv1/admin/adminpb"
 	"cloud.google.com/go/longrunning/autogen/longrunningpb"
 	"cloud.google.com/go/storage"
+	apigateway "google.golang.org/api/apigateway/v1"
 	billingbudgets "google.golang.org/api/billingbudgets/v1"
 	cloudasset "google.golang.org/api/cloudasset/v1"
 	cloudbilling "google.golang.org/api/cloudbilling/v1"
@@ -31,6 +33,8 @@ import (
 	crm "google.golang.org/api/cloudresourcemanager/v3"
 	"google.golang.org/api/compute/v1"
 	"google.golang.org/api/container/v1"
+	datastream "google.golang.org/api/datastream/v1"
+	"google.golang.org/api/dns/v1"
 	file "google.golang.org/api/file/v1"
 	"google.golang.org/api/googleapi"
 	gcpiam "google.golang.org/api/iam/v1"
@@ -38,6 +42,7 @@ import (
 	monitoring "google.golang.org/api/monitoring/v3"
 	"google.golang.org/api/option"
 	"google.golang.org/api/pubsub/v1"
+	redis "google.golang.org/api/redis/v1"
 	run "google.golang.org/api/run/v2"
 	servicenetworking "google.golang.org/api/servicenetworking/v1"
 	spanner "google.golang.org/api/spanner/v1"
@@ -55,9 +60,7 @@ import (
 
 // gcpRows are the GCP and gRPC state round-trip rows (plan 6.1). They use
 // serve's --project-id (the default cloudemu-local, or the one a row passes)
-// and make sure it exists with sdkconfig.EnsureGCPProject first. S76
-// (gcp/operation/firestore-admin) is not here: the createDatabase operation
-// is 404 after every round trip today, so it lands with WS2-47t.
+// and make sure it exists with sdkconfig.EnsureGCPProject first.
 func gcpRows() []servetest.Case {
 	return []servetest.Case{
 		{Name: "gcp/gcs/bucket+object", Create: gcsCreate, Read: gcsRead, Check: gcsCheck, Want: gcsWant()},
@@ -72,19 +75,47 @@ func gcpRows() []servetest.Case {
 			Name: "gcp/monitoring/timeseries", Create: timeSeriesCreate, Read: timeSeriesRead, Check: timeSeriesCheck,
 			Want: timeSeriesWant(),
 		},
+		{Name: "gcp/pubsub/seek", Create: seekCreate, Read: seekRead, Check: seekCheck, Want: seekWant()},
+		{
+			Name: "gcp/pubsub/dead-letter", Create: deadLetterCreate, Read: deadLetterRead, Check: deadLetterCheck, Want: deadLetterWant(),
+		},
 		{Name: "gcp/firestore/database+document", Create: firestoreCreate, Read: firestoreRead, Want: firestoreWant()},
 		{Name: "gcp/sql/instance", Create: sqlCreate, Read: sqlRead, Want: sqlWant()},
 		{Name: "gcp/compute/network", Create: networkCreate, Read: networkRead, Want: networkWant()},
 		{Name: "gcp/vpc/peering+range", Create: vpcPeeringCreate, Read: vpcPeeringRead, Want: vpcPeeringWant()},
+		{Name: "gcp/clouddns/change", Create: dnsChangeCreate, Read: dnsChangeRead, Check: dnsChangeCheck, Want: dnsChangeWant()},
 		{Name: "gcp/operation/gke", Create: gkeOpCreate, Read: gkeOpRead, Want: gkeOpWant()},
 		{Name: "gcp/operation/resourcemanager", Create: crmOpCreate, Read: crmOpRead, Want: crmOpWant()},
+		{Name: "gcp/operation/cloudasset-export", Create: exportOpCreate, Read: exportOpRead, Want: exportOpWant()},
+		{Name: "gcp/operation/servicenetworking", Create: snOpCreate, Read: snOpRead, Want: snOpWant()},
+		{
+			Name: "gcp/operation/compute", Create: computeOpCreate, Read: computeOpRead, Want: computeOpWant(),
+		},
+		{
+			Name: "gcp/operation/compute-zone", Create: zoneOpCreate, Read: zoneOpRead, Want: zoneOpWant(),
+		},
+		{Name: "gcp/operation/sql", Create: sqlOpCreate, Read: sqlOpRead, Want: sqlOpWant()},
+		{
+			Name: "gcp/operation/name-not-reused-sql", Create: sqlNamesCreate, Read: sqlNamesRead, Check: sqlNamesCheck,
+			Want: sqlNamesWant(),
+		},
+		{
+			Name: "gcp/operation/firestore-admin", Create: firestoreOpCreate, Read: firestoreOpRead, Want: firestoreOpWant(),
+		},
+		{
+			Name: "gcp/operation/name-not-reused-firestore", Create: firestoreNamesCreate, Read: firestoreNamesRead,
+			Check: firestoreNamesCheck, Want: firestoreNamesWant(),
+		},
 		{
 			Name: "gcp/cloudrun/list-operations", Create: runOpsCreate, Read: runOpsRead, Want: runOpsWant(),
 		},
+		{Name: "gcp/operation/apigateway", Create: apiOpCreate, Read: apiOpRead, Want: apiOpWant()},
 		{
 			Name: "gcp/operation/cancel-delete", Create: cancelDeleteCreate, Read: cancelDeleteRead, Check: cancelDeleteCheck,
 			Want: cancelDeleteWant(),
 		},
+		{Name: "gcp/operation/datastream", Create: profileOpCreate, Read: profileOpRead, Want: profileOpWant()},
+		{Name: "gcp/operation/memorystore", Create: redisOpCreate, Read: redisOpRead, Want: redisOpWant()},
 		{Name: "gcp/operation/spanner", Create: spannerOpCreate, Read: spannerOpRead, Want: spannerOpWant()},
 		{
 			Name: "gcp/bigtable/table-grpc", Clouds: []servetest.Cloud{servetest.GCPGRPC},
@@ -549,6 +580,286 @@ func ackIDCheck(ctx context.Context, e *servetest.Env, r servetest.Ref) error {
 }
 
 const (
+	rtSeekTopic    = "projects/" + gcpProject + "/topics/rt-seek-topic"
+	rtSeekSub      = "projects/" + gcpProject + "/subscriptions/rt-seek-subscription"
+	rtSeekSnapshot = "projects/" + gcpProject + "/snapshots/rt-seek-snapshot"
+	rtSeekBody     = "before the snapshot"
+)
+
+// seekCreate takes a snapshot while a message is unacknowledged, then
+// acknowledges the message.
+func seekCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := pubsubClient(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := svc.Projects.Topics.Create(rtSeekTopic, &pubsub.Topic{}).Context(ctx).Do(); err != nil {
+		return nil, err
+	}
+
+	if _, err := svc.Projects.Subscriptions.Create(rtSeekSub, &pubsub.Subscription{Topic: rtSeekTopic}).Context(ctx).Do(); err != nil {
+		return nil, err
+	}
+
+	if err := pubsubPublish(ctx, svc, rtSeekTopic, rtSeekBody); err != nil {
+		return nil, err
+	}
+
+	if _, err := svc.Projects.Snapshots.Create(rtSeekSnapshot, &pubsub.CreateSnapshotRequest{
+		Subscription: rtSeekSub, Labels: map[string]string{"env": "prod"},
+	}).Context(ctx).Do(); err != nil {
+		return nil, err
+	}
+
+	if err := seekPullAck(ctx, svc, rtSeekBody); err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"snapshot": rtSeekSnapshot}, nil
+}
+
+// seekPullAck pulls and acknowledges what the subscription has ready, which
+// must be the messages with the given bodies.
+func seekPullAck(ctx context.Context, svc *pubsub.Service, want ...string) error {
+	resp, err := svc.Projects.Subscriptions.Pull(rtSeekSub, &pubsub.PullRequest{MaxMessages: 10}).Context(ctx).Do()
+	if err != nil {
+		return err
+	}
+
+	var got, ids []string
+
+	for _, m := range resp.ReceivedMessages {
+		body, err := base64.StdEncoding.DecodeString(m.Message.Data)
+		if err != nil {
+			return err
+		}
+
+		got, ids = append(got, string(body)), append(ids, m.AckId)
+	}
+
+	if !slices.Equal(got, want) {
+		return fmt.Errorf("%w: pulled %q, want %q", errMismatch, got, want)
+	}
+
+	if len(ids) == 0 {
+		return nil
+	}
+
+	_, err = svc.Projects.Subscriptions.Acknowledge(rtSeekSub, &pubsub.AcknowledgeRequest{AckIds: ids}).Context(ctx).Do()
+
+	return err
+}
+
+// seekWant is what seekCreate wrote, as seekRead reports it.
+func seekWant() servetest.Observed {
+	return servetest.Observed{
+		"snapshot.labels.env": `"prod"`,
+		"snapshot.name":       strconv.Quote(rtSeekSnapshot),
+		"snapshot.topic":      strconv.Quote(rtSeekTopic),
+	}
+}
+
+func seekRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := pubsubClient(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	s, err := svc.Projects.Snapshots.Get(r["snapshot"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "snapshot", s)
+}
+
+// seekCheck runs after the round trip: the acknowledged message stays away
+// until the subscription seeks to the snapshot, which brings it back.
+func seekCheck(ctx context.Context, e *servetest.Env, r servetest.Ref) error {
+	svc, err := pubsubClient(ctx, e)
+	if err != nil {
+		return err
+	}
+
+	if err := seekPullAck(ctx, svc); err != nil {
+		return err
+	}
+
+	if _, err := svc.Projects.Subscriptions.Seek(rtSeekSub, &pubsub.SeekRequest{Snapshot: r["snapshot"]}).Context(ctx).Do(); err != nil {
+		return err
+	}
+
+	return seekPullAck(ctx, svc, rtSeekBody)
+}
+
+const (
+	rtDLTopic    = "projects/" + gcpProject + "/topics/rt-dl-topic"
+	rtDLDead     = "projects/" + gcpProject + "/topics/rt-dl-dead"
+	rtDLSub      = "projects/" + gcpProject + "/subscriptions/rt-dl-subscription"
+	rtDLDeadSub  = "projects/" + gcpProject + "/subscriptions/rt-dl-dead-subscription"
+	rtDLAttempts = 5
+)
+
+// deadLetterCreate publishes one message that matches the subscription's filter
+// and one that does not, and returns the first one until a single delivery
+// attempt is left.
+func deadLetterCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := pubsubClient(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, name := range []string{rtDLTopic, rtDLDead} {
+		if _, err := svc.Projects.Topics.Create(name, &pubsub.Topic{}).Context(ctx).Do(); err != nil {
+			return nil, err
+		}
+	}
+
+	for name, sub := range map[string]*pubsub.Subscription{
+		rtDLDeadSub: {Topic: rtDLDead},
+		rtDLSub: {
+			Topic: rtDLTopic, Filter: `attributes.kind = "order"`, MessageRetentionDuration: "1200s",
+			DeadLetterPolicy: &pubsub.DeadLetterPolicy{DeadLetterTopic: rtDLDead, MaxDeliveryAttempts: rtDLAttempts},
+		},
+	} {
+		if _, err := svc.Projects.Subscriptions.Create(name, sub).Context(ctx).Do(); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := deadLetterPublish(ctx, svc, "poison"); err != nil {
+		return nil, err
+	}
+
+	for attempt := int64(1); attempt < rtDLAttempts; attempt++ {
+		if err := deadLetterNack(ctx, svc, "poison", attempt); err != nil {
+			return nil, err
+		}
+	}
+
+	return servetest.Ref{"subscription": rtDLSub}, nil
+}
+
+// deadLetterPublish publishes body as an order, and a refund that the filter
+// leaves out.
+func deadLetterPublish(ctx context.Context, svc *pubsub.Service, body string) error {
+	_, err := svc.Projects.Topics.Publish(rtDLTopic, &pubsub.PublishRequest{Messages: []*pubsub.PubsubMessage{
+		{Data: base64.StdEncoding.EncodeToString([]byte("refund")), Attributes: map[string]string{"kind": "refund"}},
+		{Data: base64.StdEncoding.EncodeToString([]byte(body)), Attributes: map[string]string{"kind": "order"}},
+	}}).Context(ctx).Do()
+
+	return err
+}
+
+// deadLetterNack pulls the one message the filtered subscription has ready and
+// returns it for redelivery.
+func deadLetterNack(ctx context.Context, svc *pubsub.Service, body string, attempt int64) error {
+	msg, err := deadLetterPull(ctx, svc, rtDLSub, body)
+	if err != nil {
+		return err
+	}
+
+	if msg.DeliveryAttempt != attempt {
+		return fmt.Errorf("%w: delivery attempt %d, want %d", errMismatch, msg.DeliveryAttempt, attempt)
+	}
+
+	_, err = svc.Projects.Subscriptions.ModifyAckDeadline(rtDLSub, &pubsub.ModifyAckDeadlineRequest{
+		AckIds: []string{msg.AckId}, ForceSendFields: []string{"AckDeadlineSeconds"},
+	}).Context(ctx).Do()
+
+	return err
+}
+
+// deadLetterPull pulls the one message sub should have ready.
+func deadLetterPull(ctx context.Context, svc *pubsub.Service, sub, body string) (*pubsub.ReceivedMessage, error) {
+	resp, err := svc.Projects.Subscriptions.Pull(sub, &pubsub.PullRequest{MaxMessages: 10}).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	if len(resp.ReceivedMessages) != 1 {
+		return nil, fmt.Errorf("%w: pulled %d messages from %s, want 1", errMismatch, len(resp.ReceivedMessages), sub)
+	}
+
+	if got := resp.ReceivedMessages[0].Message.Data; got != base64.StdEncoding.EncodeToString([]byte(body)) {
+		return nil, fmt.Errorf("%w: pulled %s from %s, want %q in base64", errMismatch, got, sub, body)
+	}
+
+	return resp.ReceivedMessages[0], nil
+}
+
+// deadLetterWant is what deadLetterCreate wrote, as deadLetterRead reports it.
+func deadLetterWant() servetest.Observed {
+	return servetest.Observed{
+		"subscription.name":                                 strconv.Quote(rtDLSub),
+		"subscription.topic":                                strconv.Quote(rtDLTopic),
+		"subscription.filter":                               strconv.Quote(`attributes.kind = "order"`),
+		"subscription.messageRetentionDuration":             `"1200s"`,
+		"subscription.deadLetterPolicy.deadLetterTopic":     strconv.Quote(rtDLDead),
+		"subscription.deadLetterPolicy.maxDeliveryAttempts": strconv.Itoa(rtDLAttempts),
+	}
+}
+
+func deadLetterRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := pubsubClient(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	s, err := svc.Projects.Subscriptions.Get(r["subscription"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "subscription", s)
+}
+
+// deadLetterCheck runs after the round trip: the attempts made before it count,
+// so the next failed one moves the message to the dead letter topic, and the
+// filter still leaves a refund out.
+func deadLetterCheck(ctx context.Context, e *servetest.Env, _ servetest.Ref) error {
+	svc, err := pubsubClient(ctx, e)
+	if err != nil {
+		return err
+	}
+
+	if err := deadLetterNack(ctx, svc, "poison", rtDLAttempts); err != nil {
+		return err
+	}
+
+	dead, err := deadLetterPull(ctx, svc, rtDLDeadSub, "poison")
+	if err != nil {
+		return err
+	}
+
+	const count = "CloudPubSubDeadLetterSourceDeliveryCount"
+	if got := dead.Message.Attributes[count]; got != strconv.Itoa(rtDLAttempts) {
+		return fmt.Errorf("%w: %s = %q, want %d", errMismatch, count, got, rtDLAttempts)
+	}
+
+	if err := deadLetterPublish(ctx, svc, "next"); err != nil {
+		return err
+	}
+
+	_, err = deadLetterPull(ctx, svc, rtDLSub, "next")
+
+	return err
+}
+
+const (
 	s62Database   = "projects/" + gcpProject + "/databases/rt-firestore"
 	s62Collection = "rt-cities"
 	s62Doc        = "sf"
@@ -645,6 +956,131 @@ func firestoreRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (serv
 	}
 
 	return obs, observeProto(obs, "database", db)
+}
+
+const (
+	s76Database  = "rt-fs-op"
+	s103Database = "rt-fs-names"
+)
+
+// createFirestoreDatabase creates a database and returns the name of the
+// operation.
+func createFirestoreDatabase(ctx context.Context, ac *fsadmin.FirestoreAdminClient, id string) (string, error) {
+	op, err := ac.CreateDatabase(ctx, &adminpb.CreateDatabaseRequest{
+		Parent: "projects/" + gcpProject, DatabaseId: id,
+		Database: &adminpb.Database{Type: adminpb.Database_FIRESTORE_NATIVE, LocationId: gcpRegion},
+	})
+	if err != nil {
+		return "", err
+	}
+
+	return op.Name(), nil
+}
+
+func firestoreDatabaseOp(ctx context.Context, e *servetest.Env, id string) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	ac, err := firestoreAdmin(ctx, e.Inst)
+	if err != nil {
+		return nil, err
+	}
+
+	defer ac.Close()
+
+	name, err := createFirestoreDatabase(ctx, ac, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": name}, nil
+}
+
+func firestoreOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	return firestoreDatabaseOp(ctx, e, s76Database)
+}
+
+// firestoreOpWant is what firestoreOpCreate wrote, as firestoreOpRead reports it.
+func firestoreOpWant() servetest.Observed {
+	return servetest.Observed{
+		"database.name": `"projects/cloudemu-local/databases/rt-fs-op"`, "database.locationId": `"us-central1"`,
+	}
+}
+
+// firestoreOpRead polls the operation: it is done and answers with the database.
+func firestoreOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	ac, err := firestoreAdmin(ctx, e.Inst)
+	if err != nil {
+		return nil, err
+	}
+
+	defer ac.Close()
+
+	db, err := ac.CreateDatabaseOperation(r["operation"]).Poll(ctx)
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	if db == nil {
+		return nil, fmt.Errorf("%w: operation %s is not done", errMismatch, r["operation"])
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observeProto(obs, "database", db)
+}
+
+func firestoreNamesCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	return firestoreDatabaseOp(ctx, e, s103Database)
+}
+
+// firestoreNamesWant is what firestoreNamesCreate wrote, as firestoreNamesRead
+// reports it.
+func firestoreNamesWant() servetest.Observed {
+	return servetest.Observed{"database.name": `"projects/cloudemu-local/databases/rt-fs-names"`}
+}
+
+func firestoreNamesRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (servetest.Observed, error) {
+	ac, err := firestoreAdmin(ctx, e.Inst)
+	if err != nil {
+		return nil, err
+	}
+
+	defer ac.Close()
+
+	db, err := ac.GetDatabase(ctx, &adminpb.GetDatabaseRequest{Name: "projects/" + gcpProject + "/databases/" + s103Database})
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observeProto(obs, "database", db)
+}
+
+// firestoreNamesCheck creates more databases: none of their operations may have
+// the last part of the name from before the round trip.
+func firestoreNamesCheck(ctx context.Context, e *servetest.Env, r servetest.Ref) error {
+	ac, err := firestoreAdmin(ctx, e.Inst)
+	if err != nil {
+		return err
+	}
+
+	defer ac.Close()
+
+	names := make([]string, 0, s103Restarts)
+
+	for i := range s103Restarts {
+		name, err := createFirestoreDatabase(ctx, ac, fmt.Sprintf("%s-%d", s103Database, i))
+		if err != nil {
+			return err
+		}
+
+		names = append(names, path.Base(name))
+	}
+
+	return namesNotReused([]string{path.Base(r["operation"])}, names)
 }
 
 const s63Instance = "rt-sql"
@@ -916,6 +1352,350 @@ func gkeOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetes
 	return obs, observe(obs, "operation", op)
 }
 
+const (
+	s73Instance  = "rt-sql-op"
+	s103Instance = "rt-sql-names"
+	// s103Restarts is more operations than the rows of a server make before the
+	// round trip, so a counter that starts over reaches the old names.
+	s103Restarts = 40
+)
+
+// sqlPostgres is the smallest instance the operation rows insert.
+func sqlPostgres(name string) *sqladmin.DatabaseInstance {
+	return &sqladmin.DatabaseInstance{
+		Name: name, DatabaseVersion: "POSTGRES_15", Region: gcpRegion, Settings: &sqladmin.Settings{Tier: "db-f1-micro"},
+	}
+}
+
+const (
+	s74Network = "rt-op-net"
+	s106Disk   = "rt-op-disk"
+	// s106Zone is a zone no other row uses, so the aggregated list holds only
+	// what this row made there.
+	s106Zone = "europe-west4-b"
+)
+
+func computeService(ctx context.Context, e *servetest.Env) (*compute.Service, error) {
+	return compute.NewService(ctx, gcpOpts(e.Inst, "/compute/v1/")...)
+}
+
+// computeOpCreate inserts a network and keeps the name of its global operation.
+func computeOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := computeService(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Networks.Insert(gcpProject, &compute.Network{
+		Name: s74Network, AutoCreateSubnetworks: false, ForceSendFields: []string{"AutoCreateSubnetworks"},
+	}).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": op.Name}, nil
+}
+
+// computeOpWant is what computeOpCreate wrote, as computeOpRead reports it.
+func computeOpWant() servetest.Observed {
+	return servetest.Observed{"operation": "insert DONE networks/rt-op-net"}
+}
+
+func computeOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := computeService(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.GlobalOperations.Get(gcpProject, r["operation"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	return servetest.Observed{
+		"operation": computeOpLine(op), "operation.id": strconv.FormatUint(op.Id, 10), "operation.insertTime": op.InsertTime,
+	}, nil
+}
+
+// computeOpLine is the operation's type, status and target.
+func computeOpLine(op *compute.Operation) string {
+	target := strings.Split(op.TargetLink, "/")
+
+	return op.OperationType + " " + op.Status + " " + strings.Join(target[max(0, len(target)-2):], "/")
+}
+
+// zoneOpCreate inserts a disk and keeps the name of its zone operation.
+func zoneOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := computeService(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Disks.Insert(gcpProject, s106Zone, &compute.Disk{Name: s106Disk, SizeGb: 10}).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": op.Name}, nil
+}
+
+// zoneOpWant is what zoneOpCreate wrote, as zoneOpRead reports it.
+func zoneOpWant() servetest.Observed {
+	return servetest.Observed{"operation": "insert DONE disks/rt-op-disk", "aggregated": "insert DONE disks/rt-op-disk"}
+}
+
+// zoneOpRead gets the operation in its zone and finds it in the aggregated list.
+func zoneOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := computeService(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.ZoneOperations.Get(gcpProject, s106Zone, r["operation"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	list, err := svc.GlobalOperations.AggregatedList(gcpProject).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	var listed []string
+	for _, o := range list.Items["zones/"+s106Zone].Operations {
+		listed = append(listed, computeOpLine(o))
+	}
+
+	return servetest.Observed{"operation": computeOpLine(op), "aggregated": strings.Join(listed, ", ")}, nil
+}
+
+// sqlOpCreate inserts an instance and keeps the name of its operation.
+func sqlOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := sqladmin.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Instances.Insert(gcpProject, sqlPostgres(s73Instance)).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": op.Name}, nil
+}
+
+// sqlOpWant is what sqlOpCreate wrote, as sqlOpRead reports it.
+func sqlOpWant() servetest.Observed {
+	return servetest.Observed{
+		"operation.operationType": `"CREATE"`,
+		"operation.status":        `"DONE"`,
+		"operation.targetId":      `"rt-sql-op"`,
+		"operation.targetProject": `"cloudemu-local"`,
+	}
+}
+
+func sqlOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := sqladmin.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Operations.Get(gcpProject, r["operation"]).Context(ctx).Do()
+	if err != nil {
+		return nil, fmt.Errorf("operation %s: %w", r["operation"], notFound(err))
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "operation", op)
+}
+
+// sqlNamesCreate inserts an instance and restarts it, so two operation names
+// are taken before the round trip.
+func sqlNamesCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	names, err := sqlInsertAndRestart(ctx, e, s103Instance, 1)
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operations": strings.Join(names, " ")}, nil
+}
+
+// sqlInsertAndRestart inserts the instance name, restarts s103Instance the
+// given number of times and returns the names of all operations.
+func sqlInsertAndRestart(ctx context.Context, e *servetest.Env, name string, restarts int) ([]string, error) {
+	svc, err := sqladmin.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	insert, err := svc.Instances.Insert(gcpProject, sqlPostgres(name)).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	names := []string{insert.Name}
+
+	for range restarts {
+		restart, err := svc.Instances.Restart(gcpProject, s103Instance).Context(ctx).Do()
+		if err != nil {
+			return nil, err
+		}
+
+		names = append(names, restart.Name)
+	}
+
+	return names, nil
+}
+
+// sqlNamesWant is what sqlNamesCreate wrote, as sqlNamesRead reports it.
+func sqlNamesWant() servetest.Observed {
+	return servetest.Observed{"instance.name": `"rt-sql-names"`}
+}
+
+func sqlNamesRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (servetest.Observed, error) {
+	return sqlRead(ctx, e, servetest.Ref{"instance": s103Instance})
+}
+
+// sqlNamesCheck makes the same calls again: none may answer with an operation
+// name from before the round trip.
+func sqlNamesCheck(ctx context.Context, e *servetest.Env, r servetest.Ref) error {
+	names, err := sqlInsertAndRestart(ctx, e, s103Instance+"-2", s103Restarts)
+	if err != nil {
+		return err
+	}
+
+	return namesNotReused(strings.Fields(r["operations"]), names)
+}
+
+// namesNotReused fails when one of names is also in before.
+func namesNotReused(before, names []string) error {
+	for _, name := range names {
+		if slices.Contains(before, name) {
+			return fmt.Errorf("%w: name reused: %s was an operation before the round trip", errMismatch, name)
+		}
+	}
+
+	return nil
+}
+
+const s80Zone = "rt-dns-change"
+
+// dnsChange adds the A record name to the row's zone.
+func dnsChange(ctx context.Context, svc *dns.Service, name string) (*dns.Change, error) {
+	return svc.Changes.Create(gcpProject, s80Zone, &dns.Change{Additions: []*dns.ResourceRecordSet{
+		{Name: name + ".rt-dns-change.test.", Type: "A", Ttl: 300, Rrdatas: []string{"192.0.2.10"}},
+	}}).Context(ctx).Do()
+}
+
+func dnsChangeCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := dns.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := svc.ManagedZones.Create(gcpProject, &dns.ManagedZone{
+		Name: s80Zone, DnsName: "rt-dns-change.test.", Description: "kept", Labels: map[string]string{"env": "rt"},
+	}).Context(ctx).Do(); err != nil {
+		return nil, err
+	}
+
+	change, err := dnsChange(ctx, svc, "first")
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"change": change.Id}, nil
+}
+
+// dnsChangeWant is what dnsChangeCreate wrote, as dnsChangeRead reports it.
+func dnsChangeWant() servetest.Observed {
+	return servetest.Observed{
+		"change.additions.0.name":      `"first.rt-dns-change.test."`,
+		"change.additions.0.rrdatas.0": `"192.0.2.10"`,
+		"change.additions.0.ttl":       "300",
+		"change.additions.0.type":      `"A"`,
+		"change.status":                `"done"`,
+		"zone.description":             `"kept"`,
+		"zone.dnsName":                 `"rt-dns-change.test."`,
+		"zone.labels.env":              `"rt"`,
+	}
+}
+
+func dnsChangeRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := dns.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	zone, err := svc.ManagedZones.Get(gcpProject, s80Zone).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	change, err := svc.Changes.Get(gcpProject, s80Zone, r["change"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	obs := servetest.Observed{}
+	if err := observe(obs, "zone", zone); err != nil {
+		return nil, err
+	}
+
+	return obs, observe(obs, "change", change)
+}
+
+// dnsChangeCheck makes another change after the round trip: its id must
+// differ from the id of every change the zone already has.
+func dnsChangeCheck(ctx context.Context, e *servetest.Env, r servetest.Ref) error {
+	svc, err := dns.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return err
+	}
+
+	before, err := svc.Changes.List(gcpProject, s80Zone).Context(ctx).Do()
+	if err != nil {
+		return err
+	}
+
+	ids := map[string]bool{r["change"]: true}
+	for _, c := range before.Changes {
+		ids[c.Id] = true
+	}
+
+	next, err := dnsChange(ctx, svc, "next")
+	if err != nil {
+		return err
+	}
+
+	if ids[next.Id] {
+		return fmt.Errorf("%w: same change id %s after the round trip", errMismatch, next.Id)
+	}
+
+	return nil
+}
+
 const s79Project = "rt-crm-project"
 
 func crmOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
@@ -953,6 +1733,91 @@ func crmOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetes
 	op, err := svc.Operations.Get(r["operation"]).Context(ctx).Do()
 	if err != nil {
 		return nil, notFound(err)
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "operation", op)
+}
+
+// snOpCreate connects a network and keeps the name of the connect operation.
+func snOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	svc, err := servicenetworking.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Services.Connections.Create(snService, &servicenetworking.Connection{
+		Network: "projects/" + gcpProject + "/global/networks/rt-sn-op-net", ReservedPeeringRanges: []string{"rt-sn-op-range"},
+	}).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": op.Name}, nil
+}
+
+func snOpWant() servetest.Observed {
+	return servetest.Observed{
+		"operation.done":                             "true",
+		"operation.response.network":                 `"projects/cloudemu-local/global/networks/rt-sn-op-net"`,
+		"operation.response.peering":                 `"servicenetworking-googleapis-com"`,
+		"operation.response.reservedPeeringRanges.0": `"rt-sn-op-range"`,
+		"operation.response.service":                 `"services/servicenetworking.googleapis.com"`,
+	}
+}
+
+func snOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := servicenetworking.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Operations.Get(r["operation"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(fmt.Errorf("operation %s: %w", r["operation"], err))
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "operation", op)
+}
+
+// exportOpCreate exports the project to a bucket and keeps the name of the
+// export operation.
+func exportOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	svc, err := cloudasset.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.V1.ExportAssets("projects/"+gcpProject, &cloudasset.ExportAssetsRequest{
+		OutputConfig: &cloudasset.OutputConfig{GcsDestination: &cloudasset.GcsDestination{Uri: "gs://rt-export/assets.json"}},
+	}).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": op.Name}, nil
+}
+
+func exportOpWant() servetest.Observed {
+	return servetest.Observed{
+		"operation.done": "true",
+		"operation.response.outputConfig.gcsDestination.uri":  `"gs://rt-export/assets.json"`,
+		"operation.response.outputResult.gcsResult.uriList.0": `"gs://rt-export/assets.json"`,
+	}
+}
+
+func exportOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := cloudasset.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Operations.Get(r["operation"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(fmt.Errorf("operation %s: %w", r["operation"], err))
 	}
 
 	obs := servetest.Observed{}
@@ -1158,6 +2023,194 @@ func cancelDeleteCheck(ctx context.Context, e *servetest.Env, r servetest.Ref) e
 	}
 
 	return nil
+}
+
+// apiOpCreate creates an API Gateway API and keeps its operation.
+func apiOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := apigateway.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Projects.Locations.Apis.Create("projects/"+gcpProject+"/locations/global", &apigateway.ApigatewayApi{
+		DisplayName: "rt api", Labels: map[string]string{"env": "prod"},
+	}).ApiId("rt-api").Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": op.Name}, nil
+}
+
+func apiOpWant() servetest.Observed {
+	const name = `"projects/` + gcpProject + `/locations/global/apis/rt-api"`
+
+	return servetest.Observed{
+		"api.displayName":                `"rt api"`,
+		"api.labels.env":                 `"prod"`,
+		"api.name":                       name,
+		"operation.done":                 "true",
+		"operation.response.displayName": `"rt api"`,
+		"operation.response.labels.env":  `"prod"`,
+		"operation.response.name":        name,
+	}
+}
+
+func apiOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := apigateway.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	api, err := svc.Projects.Locations.Apis.Get("projects/" + gcpProject + "/locations/global/apis/rt-api").Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	op, err := svc.Projects.Locations.Operations.Get(r["operation"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(fmt.Errorf("operation %s: %w", r["operation"], err))
+	}
+
+	obs := servetest.Observed{}
+	if err := observe(obs, "api", api); err != nil {
+		return nil, err
+	}
+
+	return obs, observe(obs, "operation", op)
+}
+
+// profileOpCreate creates a Datastream connection profile and keeps its
+// operation.
+func profileOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := datastream.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Projects.Locations.ConnectionProfiles.Create(s107Parent, &datastream.ConnectionProfile{
+		DisplayName: "rt profile", Labels: map[string]string{"env": "prod"},
+		GcsProfile: &datastream.GcsProfile{Bucket: "rt-bucket", RootPath: "/changes"},
+	}).ConnectionProfileId("rt-profile").Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": op.Name}, nil
+}
+
+func profileOpWant() servetest.Observed {
+	const name = `"` + s107Parent + `/connectionProfiles/rt-profile"`
+
+	return servetest.Observed{
+		"operation.done":                       "true",
+		"operation.response.displayName":       `"rt profile"`,
+		"operation.response.gcsProfile.bucket": `"rt-bucket"`,
+		"operation.response.labels.env":        `"prod"`,
+		"operation.response.name":              name,
+		"profile.displayName":                  `"rt profile"`,
+		"profile.gcsProfile.bucket":            `"rt-bucket"`,
+		"profile.gcsProfile.rootPath":          `"/changes"`,
+		"profile.labels.env":                   `"prod"`,
+		"profile.name":                         name,
+	}
+}
+
+func profileOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := datastream.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	profile, err := svc.Projects.Locations.ConnectionProfiles.Get(s107Parent + "/connectionProfiles/rt-profile").Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	op, err := svc.Projects.Locations.Operations.Get(r["operation"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(fmt.Errorf("operation %s: %w", r["operation"], err))
+	}
+
+	obs := servetest.Observed{}
+	if err := observe(obs, "profile", profile); err != nil {
+		return nil, err
+	}
+
+	return obs, observe(obs, "operation", op)
+}
+
+// redisOpCreate starts a Memorystore create and keeps its operation.
+func redisOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := redis.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Projects.Locations.Instances.Create(s107Parent, &redis.Instance{
+		Tier: "STANDARD_HA", MemorySizeGb: 5, DisplayName: "rt redis", RedisVersion: "REDIS_7_0", Labels: map[string]string{"env": "prod"},
+	}).InstanceId("rt-redis").Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": op.Name}, nil
+}
+
+func redisOpWant() servetest.Observed {
+	const name = `"` + s107Parent + `/instances/rt-redis"`
+
+	return servetest.Observed{
+		"instance.displayName":            `"rt redis"`,
+		"instance.labels.env":             `"prod"`,
+		"instance.memorySizeGb":           "5",
+		"instance.name":                   name,
+		"instance.redisVersion":           `"REDIS_7_0"`,
+		"instance.tier":                   `"STANDARD_HA"`,
+		"operation.done":                  "true",
+		"operation.metadata.target":       name,
+		"operation.metadata.verb":         `"create"`,
+		"operation.response.displayName":  `"rt redis"`,
+		"operation.response.labels.env":   `"prod"`,
+		"operation.response.memorySizeGb": "5",
+		"operation.response.name":         name,
+	}
+}
+
+func redisOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := redis.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	inst, err := svc.Projects.Locations.Instances.Get(s107Parent + "/instances/rt-redis").Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	op, err := svc.Projects.Locations.Operations.Get(r["operation"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(fmt.Errorf("operation %s: %w", r["operation"], err))
+	}
+
+	obs := servetest.Observed{}
+	if err := observe(obs, "instance", inst); err != nil {
+		return nil, err
+	}
+
+	return obs, observe(obs, "operation", op)
 }
 
 func spannerOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {

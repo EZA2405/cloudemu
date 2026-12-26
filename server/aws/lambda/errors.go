@@ -12,8 +12,7 @@ const (
 	exceptionPrecondition = "PreconditionFailedException"
 	exceptionThrottled    = "TooManyRequestsException"
 
-	// callerRateReason is the Reason of a throttle the provider names no limit for.
-	callerRateReason = "CallerRateLimitExceeded"
+	reasonReservedConcurrency = "ReservedFunctionConcurrentInvocationLimitExceeded"
 )
 
 // errorTable holds the Lambda exceptions that differ from the shared ones.
@@ -31,6 +30,16 @@ func errorTable() wire.Table[awsjson.Entry] {
 	}})
 }
 
+// throttleReasons holds the Reason a TooManyRequestsException names its limit
+// with. A throttle without a documented reason is the caller's request rate.
+// https://docs.aws.amazon.com/lambda/latest/api/API_Invoke.html#API_Invoke_Errors
+func throttleReasons() wire.Table[string] {
+	return wire.Table[string]{
+		Codes:   map[cerrors.Code]string{cerrors.Throttled: "CallerRateLimitExceeded"},
+		Reasons: map[string]string{reasonReservedConcurrency: reasonReservedConcurrency},
+	}
+}
+
 // writeErr writes err as Lambda answers it. A throttle also says which limit it
 // hit, so the SDK can tell a reserved-concurrency throttle from the others.
 func writeErr(w http.ResponseWriter, err error) {
@@ -41,13 +50,8 @@ func writeErr(w http.ResponseWriter, err error) {
 		return
 	}
 
-	reason := cerrors.ReasonOf(err)
-	if reason == "" {
-		reason = callerRateReason
-	}
-
 	body := messageBody(e.Type, msg)
-	body["Reason"] = reason
+	body["Reason"] = throttleReasons().Resolve(err)
 
 	awsjson.WriteRESTError(w, e.Status, e.Type, msg, body)
 }

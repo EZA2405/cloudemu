@@ -121,10 +121,10 @@ func TestResetClearsFaults(t *testing.T) {
 	}
 }
 
-// TestRestoreReplacesState locks the documented semantic: a restore replaces the
+// TestRestoreIsDestructive locks the documented semantic: a restore replaces the
 // whole state, so state present before the restore and absent from the posted
 // snapshot is gone afterwards.
-func TestRestoreReplacesState(t *testing.T) {
+func TestRestoreIsDestructive(t *testing.T) {
 	ctx := context.Background()
 	app := newTestApp(t, Config{
 		Providers: []string{"aws"},

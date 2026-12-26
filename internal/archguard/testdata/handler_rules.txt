@@ -26,12 +26,12 @@ server/aws/kinesis	debt	G1	G1-def-server-rules
 server/aws/kinesisvideo	debt	G1	G1-def-server-rules
 server/aws/kms	debt	G1	G1-def-server-rules	5
 server/aws/lambda	debt	G1	G1-def-server-rules	19
-server/aws/networkfirewall	debt	G1	G1-def-server-rules	2
+server/aws/networkfirewall	debt	G1	G1-def-server-rules
 server/aws/rds	debt	G1	G1-def-server-rules	16
 server/aws/redshift	debt	G1	G1-def-server-rules	5
 server/aws/resourceexplorer2	debt	G1	G1-def-server-rules	3
 server/aws/resourcegroupstaggingapi	debt	G1	G1-def-server-rules	4
-server/aws/route53	debt	G1	G1-def-server-rules	21
+server/aws/route53	debt	G1	G1-def-server-rules	20
 server/aws/s3	debt	G1	G1-def-server-rules	35
 server/aws/s3control	debt	G1	G1-def-server-rules
 server/aws/sagemaker	debt	G1	G1-def-server-rules
@@ -55,7 +55,7 @@ server/azure/cache	debt	G1	G1-def-server-rules	12
 server/azure/containerapps	debt	G1	G1-def-server-rules
 server/azure/containerinstances	debt	G1	G1-def-server-rules
 server/azure/cosmosaccount	debt	G1	G1-def-server-rules	11
-server/azure/cosmosdb	debt	G1	G1-def-server-rules	60
+server/azure/cosmosdb	debt	G1	G1-def-server-rules	38
 server/azure/cosmospostgresql	debt	G1	G1-def-server-rules
 server/azure/costmanagement	debt	G1	G1-def-server-rules
 server/azure/databricks/dbfs	debt	G1	G1-def-server-rules	20
@@ -82,7 +82,7 @@ server/azure/images	debt	G1	G1-def-server-rules	12
 server/azure/keyvault	debt	G1	G1-def-server-rules	15
 server/azure/kusto	debt	G1	G1-def-server-rules
 server/azure/loadbalancer	debt	G1	G1-def-server-rules	16
-server/azure/loganalytics	debt	G1	G1-def-server-rules	3
+server/azure/loganalytics	debt	G1	G1-def-server-rules
 server/azure/logic	debt	G1	G1-def-server-rules
 server/azure/monitor	debt	G1	G1-def-server-rules	6
 server/azure/mysqlflex	debt	G1	G1-def-server-rules	4
@@ -120,10 +120,10 @@ server/gcp/cloudfunctions	debt	G1	G1-def-server-rules	9
 server/gcp/cloudids	debt	G1	G1-def-server-rules	2
 server/gcp/cloudlogging	debt	G1	G1-def-server-rules	3
 server/gcp/cloudrun	debt	G1	G1-def-server-rules	7
-server/gcp/cloudsql	debt	G1	G1-def-server-rules	6
+server/gcp/cloudsql	debt	G1	G1-def-server-rules	5
 server/gcp/cloudtasks	debt	G1	G1-def-server-rules	2
 server/gcp/composer	debt	G1	G1-def-server-rules
-server/gcp/compute	debt	G1	G1-def-server-rules	104
+server/gcp/compute	debt	G1	G1-def-server-rules	103
 server/gcp/datafusion	debt	G1	G1-def-server-rules
 server/gcp/dataplex	debt	G1	G1-def-server-rules	4
 server/gcp/dataproc	debt	G1	G1-def-server-rules
@@ -131,7 +131,8 @@ server/gcp/datastream	debt	G1	G1-def-server-rules	2
 server/gcp/eventarc	debt	G1	G1-def-server-rules	31
 server/gcp/fcm	debt	G1	G1-def-server-rules	4
 server/gcp/filestore	debt	G1	G1-def-server-rules	4
-server/gcp/firestore	debt	G1	G1-def-server-rules	58
+server/gcp/firestore	debt	G1	G1-def-server-rules	31
+server/gcp/firestore	debt	G1	G1-def-server-rules	31
 server/gcp/gcs	debt	G1	G1-def-server-rules	37
 server/gcp/gke	debt	G1	G1-def-server-rules	6
 server/gcp/gkebackup	debt	G1	G1-def-server-rules	2
@@ -147,14 +148,14 @@ server/gcp/monitoring	debt	G1	G1-def-server-rules	3
 server/gcp/networkconnectivity	debt	G1	G1-def-server-rules	3
 server/gcp/oauth	debt	G1	G1-def-server-rules	10
 server/gcp/privateca	debt	G1	G1-def-server-rules
-server/gcp/pubsub	debt	G1	G1-def-server-rules	24
+server/gcp/pubsub	debt	G1	G1-def-server-rules	3
 server/gcp/resourcemanager	debt	G1	G1-def-server-rules	11
 server/gcp/scheduler	debt	G1	G1-def-server-rules	7
 server/gcp/secretmanager	debt	G1	G1-def-server-rules	10
 server/gcp/securesourcemanager	debt	G1	G1-def-server-rules	5
 server/gcp/servicenetworking	debt	G1	G1-def-server-rules
 server/gcp/spanner	debt	G1	G1-def-server-rules	4
-server/gcp/vpc	debt	G1	G1-def-server-rules	71
+server/gcp/vpc	debt	G1	G1-def-server-rules	70
 server/gcp/vpcaccess	debt	G1	G1-def-server-rules
 server/gcp/workflows	debt	G1	G1-def-server-rules
 server/oci/compute	debt	G1	G1-def-server-rules	37

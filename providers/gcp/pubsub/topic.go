@@ -10,7 +10,7 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
-	"github.com/stackshy/cloudemu/v2/internal/pubsublimits"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 	resourceiamdriver "github.com/stackshy/cloudemu/v2/services/resourceiam/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -68,7 +68,7 @@ func (m *Mock) topic(ctx context.Context, name string) (*queueData, error) {
 
 // CreateTopic creates a topic, which is a queue with Pub/Sub settings.
 func (m *Mock) CreateTopic(ctx context.Context, name string, settings *driver.PubSubTopicSettings) (*driver.PubSubTopic, error) {
-	if err := pubsublimits.CheckID("topic", name); err != nil {
+	if err := checkID("topic", name); err != nil {
 		return nil, err
 	}
 
@@ -197,11 +197,15 @@ func currentPolicy(p *driver.PubSubIAMPolicy) *driver.PubSubIAMPolicy {
 	return p.Clone()
 }
 
-// PublishMessages adds messages to a topic's log once they conform to its
-// schema.
+// PublishMessages adds messages to a topic's log once they are within the
+// publish limits and conform to the topic's schema, and delivers them.
 func (m *Mock) PublishMessages(ctx context.Context, topic string, msgs []driver.PubSubMessage) (driver.PubSubTopicLog, error) {
 	qd, err := m.topic(ctx, topic)
 	if err != nil {
+		return driver.PubSubTopicLog{}, err
+	}
+
+	if err := checkMessages(msgs); err != nil {
 		return driver.PubSubTopicLog{}, err
 	}
 
@@ -210,13 +214,29 @@ func (m *Mock) PublishMessages(ctx context.Context, topic string, msgs []driver.
 		return driver.PubSubTopicLog{}, err
 	}
 
-	return m.AppendMessages(t.Project, topic, msgs), nil
+	added := m.AppendMessages(t.Project, topic, msgs)
+
+	lifecycle.Defer(ctx, func(ctx context.Context) { m.deliverAdded(ctx, t.Project, topic, &added) })
+
+	return added, nil
+}
+
+// PublishEvent publishes a message of another service or a dead letter,
+// without the checks of a client publish, and returns it with its id.
+//
+//cloudemu:nointercept other services publish through it; the client publish is PublishMessages
+func (m *Mock) PublishEvent(ctx context.Context, project, topic string, msg *driver.PubSubMessage) driver.PubSubMessage {
+	added := m.AppendMessages(project, topic, []driver.PubSubMessage{*msg})
+
+	lifecycle.Defer(ctx, func(ctx context.Context) { m.deliverAdded(ctx, project, topic, &added) })
+
+	return added.Messages[0]
 }
 
 // AppendMessages adds messages to a topic's log, stamped with an id and the
-// publish time.
+// publish time. It delivers nothing.
 //
-//cloudemu:nointercept the deliveries of other services and dead-letter topics; the client publish is PublishMessages
+//cloudemu:nointercept a building block of both publishes; the client publish is PublishMessages
 func (m *Mock) AppendMessages(project, topic string, msgs []driver.PubSubMessage) driver.PubSubTopicLog {
 	added := slices.Clone(msgs)
 	now := m.opts.Clock.Now().UTC()
@@ -273,10 +293,10 @@ func (m *Mock) TopicLog(project, topic string) driver.PubSubTopicLog {
 //
 //cloudemu:nointercept retention drops delivered messages with it; no Pub/Sub operation
 func (m *Mock) TrimTopicLog(project, topic string, before int) {
-	key := m.logKey(project, topic)
+	m.subs.mu.Lock()
+	defer m.subs.mu.Unlock()
 
-	m.logs.trim(key, before)
-	m.subs.forgetBelow(key, before)
+	m.trimLog(m.logKey(project, topic), before)
 }
 
 func (l *topicLogs) trim(key string, before int) {
@@ -312,11 +332,11 @@ func (m *Mock) logKey(project, topic string) string {
 }
 
 func (m *Mock) checkTopicSettings(project string, s *driver.PubSubTopicSettings) error {
-	if err := pubsublimits.CheckLabels(s.Labels); err != nil {
+	if err := checkLabels(s.Labels); err != nil {
 		return err
 	}
 
-	if err := pubsublimits.CheckRetention(s.MessageRetentionDuration); err != nil {
+	if err := checkRetention(s.MessageRetentionDuration); err != nil {
 		return err
 	}
 

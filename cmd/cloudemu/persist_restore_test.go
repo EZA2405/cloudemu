@@ -465,7 +465,7 @@ func dataPlaneIsARegularTarget(t *testing.T) error {
 		return err
 	}
 
-	if code != http.StatusBadRequest || !strings.Contains(string(body), "restore kubernetes: restore dataplane") {
+	if code != http.StatusBadRequest || !strings.Contains(string(body), "kubernetes/dataplane: ") {
 		return fmt.Errorf("%w: restore of a broken data plane = %d: %s, want 400 naming kubernetes and dataplane", errStatus, code, body)
 	}
 
