@@ -48,7 +48,6 @@ package cloudrun
 
 import (
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"slices"
@@ -61,6 +60,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
+	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/cloudrun/driver"
 )
 
@@ -133,14 +133,14 @@ func (h *Handler) claims(r *http.Request) bool {
 // Routes declares the hosts of the deployed services, the Knative API and,
 // shared, the services, jobs and locations.
 func (h *Handler) Routes() []server.Route {
-	return []server.Route{
+	return server.WithCodec(gcprest.OnePlatform, []server.Route{
 		{Service: sharedpath.CloudRun, Match: server.Match{Hosts: []string{"*" + serviceHostMarker}}, Owns: h.claims},
 		{Service: sharedpath.CloudRun, Match: server.Match{PathPrefix: servingPrefix}, Owns: h.claims},
 		{Service: sharedpath.CloudRun, Match: server.Match{PathPrefix: runPrefix}, Owns: h.claims},
 		sharedpath.Shared(servicesSeg).Choose(sharedpath.CloudRun, h.claims),
 		sharedpath.Shared(jobsSeg).Choose(sharedpath.CloudRun, h.claims),
 		sharedpath.Locations().Choose(sharedpath.CloudRun, h.claims),
-	}
+	})
 }
 
 // ServeHTTP routes by URL shape, or to a service invoke when the request
@@ -762,20 +762,6 @@ func writeError(w http.ResponseWriter, status int, reason, msg string) {
 // internal code-name prefix (e.g. "NotFound: ") into the message a real
 // client sees, which no real Cloud Run response ever does.
 func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	switch {
-	case errors.Is(err, driver.ErrAborted):
-		writeError(w, http.StatusConflict, "ABORTED", msg)
-	case cerrors.IsNotFound(err):
-		writeError(w, http.StatusNotFound, "NOT_FOUND", msg)
-	case cerrors.IsAlreadyExists(err):
-		writeError(w, http.StatusConflict, "ALREADY_EXISTS", msg)
-	case cerrors.IsFailedPrecondition(err):
-		writeError(w, http.StatusBadRequest, "FAILED_PRECONDITION", msg)
-	case cerrors.IsInvalidArgument(err):
-		writeError(w, http.StatusBadRequest, "INVALID_ARGUMENT", msg)
-	default:
-		writeError(w, http.StatusInternalServerError, "INTERNAL", msg)
-	}
+	e := gcprest.RPCErrors().Resolve(err)
+	writeError(w, e.HTTP, e.Status, cerrors.Message(err))
 }

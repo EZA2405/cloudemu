@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
@@ -172,7 +173,7 @@ func WriteOperationResult(w http.ResponseWriter, op *opdriver.Operation, rendere
 // operationError is the ARM status and code of a failed operation. The reason
 // the provider gave is the code ARM documents for it.
 func operationError(e *opdriver.Error) (status int, code string) {
-	status, code = statusFor(e.Code)
+	entry := Errors().Resolve(cerrors.New(e.Code, e.Message))
 
-	return status, cmp.Or(e.Reason, code)
+	return entry.Status, cmp.Or(e.Reason, entry.Code)
 }

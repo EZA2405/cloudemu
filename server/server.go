@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"slices"
 
+	"github.com/stackshy/cloudemu/v2/features/intercept"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
@@ -23,18 +24,6 @@ import (
 type Handler interface {
 	Routes() []Route
 	ServeHTTP(w http.ResponseWriter, r *http.Request)
-}
-
-// PublicRequester is an optional Handler capability for services that serve some
-// operations without credentials (AWS noAuth operations such as Cognito
-// InitiateAuth, or an API Gateway invoke). PublicRequest reports whether the
-// handler serves r as one of those public operations. It must answer true only
-// for the exact public routes the handler itself serves, since an
-// authentication hook lets such requests through unsigned. It must decide from
-// the method, URL and headers alone and leave the body unread, because the
-// same request is then authorized from its body.
-type PublicRequester interface {
-	PublicRequest(r *http.Request) bool
 }
 
 // Gates holds what a cloud's server needs besides its handlers. Cloud names
@@ -159,11 +148,12 @@ func (s *Server) SetRouter(fn func(*http.Request) (h Handler, decided bool)) {
 }
 
 // ServeHTTP dispatches to the handler of the route that claims the request, or
-// responds 501 Not Implemented if none does.
+// responds 501 Not Implemented if none does. It marks the request, so an
+// interceptor can tell the driver calls of one request from another's.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Every dispatch gets its own slot, one inside another request included,
 	// so a sub-request never fills the slot of the request around it.
-	r = r.WithContext(opdriver.WithSlot(r.Context()))
+	r = r.WithContext(opdriver.WithSlot(intercept.WithRequest(r.Context())))
 
 	if s.preDispatch != nil {
 		var proceed bool
@@ -200,9 +190,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // Resolve runs the normalizers and returns the request they produced, the
-// route that claims it and the handler that would serve it. The route is nil
-// when the hook of SetRouter picked the handler, and both are nil when nothing
-// serves the request. A pre-dispatch hook uses it to bind a decision to the
+// route that claims it and the handler that would serve it. For a handler the
+// hook of SetRouter picked, it is the route routeOf finds. Both are nil when
+// nothing serves the request. A pre-dispatch hook uses it to bind a decision to the
 // handler that actually runs. The body of r stays readable from its first byte
 // unless that hook consumes it.
 func (s *Server) Resolve(r *http.Request) (*http.Request, *Route, Handler) {
@@ -210,7 +200,7 @@ func (s *Server) Resolve(r *http.Request) (*http.Request, *Route, Handler) {
 
 	if s.picker != nil {
 		if h, decided := s.picker(r); decided {
-			return r, nil, h
+			return r, s.router.routeOf(h, r), h
 		}
 	}
 

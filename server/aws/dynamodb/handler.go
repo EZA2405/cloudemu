@@ -246,7 +246,9 @@ func New(db dbdriver.Database) *Handler {
 
 // Routes declares the X-Amz-Target prefix of the service's JSON protocol.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: iamServicePrefix, Match: server.Match{TargetPrefix: targetPrefix}}}
+	return server.WithCodec(awsjson.RPC(errorTable()), []server.Route{
+		{Service: iamServicePrefix, Match: server.Match{TargetPrefix: targetPrefix}},
+	})
 }
 
 // ServeHTTP dispatches DynamoDB operations based on X-Amz-Target.
@@ -1154,22 +1156,6 @@ func parseKeyCondition(
 	}, nil
 }
 
-// writeErr maps CloudEmu errors to DynamoDB HTTP error responses.
-func writeErr(w http.ResponseWriter, err error) {
-	msg := errMessage(err)
-
-	switch {
-	case cerrors.IsNotFound(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ResourceNotFoundException", msg)
-	case cerrors.IsAlreadyExists(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ResourceInUseException", msg)
-	case cerrors.IsInvalidArgument(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ValidationException", msg)
-	default:
-		awsjson.WriteError(w, http.StatusInternalServerError, "InternalServerError", msg)
-	}
-}
-
 // writeIndexedReadErr maps a Query/Scan error. The portable driver contract
 // reports an unknown IndexName as NotFound, but real DynamoDB answers it as a
 // ValidationException (the request is malformed, not the resource missing); a
@@ -1202,18 +1188,6 @@ func hasIndex(cfg *dbdriver.TableConfig, index string) bool {
 	}
 
 	return false
-}
-
-// errMessage returns the human-readable message for a cloudemu error without
-// the internal "Code: " prefix that Error() prepends. Real DynamoDB error
-// messages carry no such prefix, so surfacing it would leak an internal detail.
-func errMessage(err error) string {
-	var e *cerrors.Error
-	if errors.As(err, &e) {
-		return e.Message
-	}
-
-	return err.Error()
 }
 
 // IAMService returns the IAM service prefix of the operations this handler

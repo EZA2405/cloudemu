@@ -17,7 +17,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	redshiftprovider "github.com/stackshy/cloudemu/v2/providers/aws/redshift"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsauthz"
@@ -131,7 +130,7 @@ func New(db rdbdriver.RelationalDB) *Handler {
 // which the query normalizer parses before routing, so the route is a
 // predicate the router tries in declared order.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: scopeRedshift, Owns: claimsQuery}}
+	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), []server.Route{{Service: scopeRedshift, Owns: claimsQuery}})
 }
 
 // claimsQuery reports whether r, a request whose form is parsed, is a Redshift query call.
@@ -254,28 +253,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "DescribeEventCategories":
 		h.describeEventCategories(w, r)
 	default:
-		awsquery.WriteXMLError(w, http.StatusBadRequest,
+		awsquery.WriteQueryError(w, Namespace, http.StatusBadRequest,
 			"InvalidAction", "unknown Redshift action: "+action)
-	}
-}
-
-// writeErr maps cloudemu errors to Redshift XML error responses.
-func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	switch {
-	case cerrors.IsNotFound(err):
-		awsquery.WriteXMLError(w, http.StatusNotFound, notFoundCode(err), msg)
-	case cerrors.IsAlreadyExists(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, alreadyExistsCode(err), msg)
-	case cerrors.IsInvalidArgument(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, invalidArgumentCode(err), msg)
-	case cerrors.IsFailedPrecondition(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, invalidStateCode(err), msg)
-	case cerrors.GetCode(err) == cerrors.ResourceExhausted:
-		awsquery.WriteXMLError(w, http.StatusBadRequest, "TagLimitExceededFault", msg)
-	default:
-		awsquery.WriteXMLError(w, http.StatusInternalServerError, "InternalFailure", msg)
 	}
 }
 

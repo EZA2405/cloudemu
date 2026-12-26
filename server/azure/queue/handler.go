@@ -32,6 +32,7 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
+	"github.com/stackshy/cloudemu/v2/server/wire/azurestorage"
 	mqdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
@@ -144,13 +145,13 @@ func (h *Handler) claims(r *http.Request) bool {
 // as a member of the bare-host storage group: there the account a path names
 // shows only in stored state.
 func (h *Handler) Routes() []server.Route {
-	return []server.Route{
+	return server.WithCodec(azurestorage.Storage(errorTable()), []server.Route{
 		{
 			Service: storageService, Match: server.Match{Hosts: azurearm.StorageHostPatterns(azurearm.StorageServiceQueue)},
 			Owns: azurearm.OutsideSubscriptions,
 		},
 		{Service: storageService, Catchall: true, Group: azurearm.StorageBareHostGroup, Owns: azurearm.OffStorageHost, Probe: h.claims},
-	}
+	})
 }
 
 // storageService is the resource provider namespace of the service.
@@ -792,14 +793,6 @@ func writeXML(w http.ResponseWriter, status int, v any) {
 	_ = xml.NewEncoder(w).Encode(v)
 }
 
-func writeError(w http.ResponseWriter, status int, code, msg string) {
-	w.Header().Set("Content-Type", contentTypeXML)
-	w.Header().Set("X-Ms-Error-Code", code)
-	w.WriteHeader(status)
-	_, _ = w.Write([]byte(xml.Header))
-	_ = xml.NewEncoder(w).Encode(errorXML{Code: code, Message: msg})
-}
-
 // writeQueryParameterRangeError emits the Azure Queue Storage 400
 // OutOfRangeQueryParameterValue error, including the offending parameter's name
 // and value plus the permitted [min, max] bounds, as real Queue Storage does.
@@ -818,18 +811,4 @@ func writeQueryParameterRangeError(w http.ResponseWriter, name, value string, mi
 		MinimumAllowed:      strconv.Itoa(minVal),
 		MaximumAllowed:      strconv.Itoa(maxVal),
 	})
-}
-
-// writeErr maps CloudEmu canonical errors to Azure Queue HTTP errors.
-func writeErr(w http.ResponseWriter, err error) {
-	switch {
-	case cerrors.IsNotFound(err):
-		writeError(w, http.StatusNotFound, "QueueNotFound", cerrors.Message(err))
-	case cerrors.IsAlreadyExists(err):
-		writeError(w, http.StatusConflict, "QueueAlreadyExists", cerrors.Message(err))
-	case cerrors.IsInvalidArgument(err):
-		writeError(w, http.StatusBadRequest, "InvalidInput", cerrors.Message(err))
-	default:
-		writeError(w, http.StatusInternalServerError, "InternalError", cerrors.Message(err))
-	}
 }

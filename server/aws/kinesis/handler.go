@@ -9,12 +9,10 @@ package kinesis
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strings"
 	"time"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
@@ -92,7 +90,7 @@ const signingName = "kinesis"
 
 // Routes declares the X-Amz-Target prefix of the service's JSON protocol.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: signingName, Match: server.Match{TargetPrefix: targetPrefix}}}
+	return server.WithCodec(awsjson.RPC(errorTable()), []server.Route{{Service: signingName, Match: server.Match{TargetPrefix: targetPrefix}}})
 }
 
 // ServeHTTP dispatches Kinesis operations based on X-Amz-Target.
@@ -142,30 +140,6 @@ func dispatch[Req any](
 	}
 
 	wire.WriteJSON(w, out)
-}
-
-// writeErr maps a driver error to the closest Kinesis JSON error type, honoring
-// a tagged driver.APIError exception when present.
-func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	var apiErr *kinesisdriver.APIError
-	if errors.As(err, &apiErr) {
-		awsjson.WriteError(w, http.StatusBadRequest, apiErr.Exception, msg)
-
-		return
-	}
-
-	switch {
-	case cerrors.IsNotFound(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ResourceNotFoundException", msg)
-	case cerrors.IsAlreadyExists(err), cerrors.IsFailedPrecondition(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "ResourceInUseException", msg)
-	case cerrors.IsInvalidArgument(err):
-		awsjson.WriteError(w, http.StatusBadRequest, "InvalidArgumentException", msg)
-	default:
-		awsjson.WriteError(w, http.StatusInternalServerError, "InternalFailure", msg)
-	}
 }
 
 // IAMService returns the IAM service prefix of the operations this handler

@@ -43,10 +43,8 @@
 package cloudformation
 
 import (
-	"errors"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsauthz"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsquery"
@@ -105,7 +103,7 @@ const signingName = "cloudformation"
 // which the query normalizer parses before routing, so the route is a
 // predicate the router tries in declared order.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: signingName, Owns: claimsQuery}}
+	return server.WithCodec(awsquery.Query(Namespace, errorTable()), []server.Route{{Service: signingName, Owns: claimsQuery}})
 }
 
 // claimsQuery reports whether r, a request whose form is parsed, is a CloudFormation query call.
@@ -154,35 +152,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case actionSetStackPolicy, actionGetStackPolicy, actionCancelUpdateStack, actionRollbackStack:
 		h.serveStackControl(w, r)
 	default:
-		awsquery.WriteXMLError(w, http.StatusBadRequest, "InvalidAction",
+		awsquery.WriteQueryError(w, Namespace, http.StatusBadRequest, "InvalidAction",
 			"unknown CloudFormation action: "+r.Form.Get("Action"))
-	}
-}
-
-// writeErr maps cloudemu errors to CloudFormation XML error responses. An
-// error that names its own exception, such as
-// InsufficientCapabilitiesException, is reported under that name.
-func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	var named *cfn.ExceptionError
-
-	switch {
-	case errors.As(err, &named):
-		status := http.StatusBadRequest
-		if named.Exception() == cfn.ExceptionChangeSetNotFound {
-			status = http.StatusNotFound
-		}
-
-		awsquery.WriteXMLError(w, status, named.Exception(), msg)
-	case cerrors.IsNotFound(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, "ValidationError", msg)
-	case cerrors.IsAlreadyExists(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, "AlreadyExistsException", msg)
-	case cerrors.IsInvalidArgument(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, "ValidationError", msg)
-	default:
-		awsquery.WriteXMLError(w, http.StatusInternalServerError, "InternalFailure", msg)
 	}
 }
 

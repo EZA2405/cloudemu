@@ -18,9 +18,10 @@
 //	PATCH  …/clusters/{c}/instances/{i}                                     : UpdateInstance
 //	DELETE …/clusters/{c}/instances/{i}                                     : DeleteInstance
 //	POST   …/clusters/{c}/instances/{i}:failover|:restart                   : instance actions
-//	POST   …/clusters/{c}/users?userId={u}, GET/DELETE …/users[/{u}]        : users
+//	POST   …/clusters/{c}/users?userId={u}, GET/PATCH/DELETE …/users[/{u}]  : users
 //	POST   /v1/projects/{p}/locations/{l}/backups?backupId={b}              : CreateBackup
 //	GET/DELETE /v1/projects/{p}/locations/{l}/backups[/{b}]                 : Get/List/Delete backup
+//	PATCH  /v1/projects/{p}/locations/{l}/backups/{b}                       : UpdateBackup
 //	GET    /v1/projects/{p}/locations/{l}/operations/{op}                   : poll (always done)
 //
 // The /v1/projects/ prefix is shared; the route narrows to
@@ -36,6 +37,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/lro"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
+	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	rdsdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 )
 
@@ -129,11 +131,11 @@ func (h *Handler) claims(r *http.Request) bool {
 
 // Routes declares the backups and, shared, the clusters with their verbs and the operations.
 func (h *Handler) Routes() []server.Route {
-	return append(sharedpath.LocationRoutes(sharedpath.AlloyDB, h.claims, collectionBackups),
+	return server.WithCodec(gcprest.OnePlatform, append(sharedpath.LocationRoutes(sharedpath.AlloyDB, h.claims, collectionBackups),
 		sharedpath.Shared(collectionClusters).Choose(sharedpath.AlloyDB, h.claims),
 		sharedpath.CollectionVerbs().Choose(sharedpath.AlloyDB, h.claims),
 		sharedpath.LocationOperations().Choose(sharedpath.AlloyDB, h.claims),
-	)
+	))
 }
 
 // alloyPath is the parsed AlloyDB request path.

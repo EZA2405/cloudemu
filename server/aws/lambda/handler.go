@@ -27,6 +27,7 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
@@ -271,7 +272,7 @@ func New(fn sdrv.Serverless, opts ...Option) *Handler {
 
 // Routes declares the Lambda REST API, one route per versioned prefix, and
 // invocations through a function URL host.
-func (*Handler) Routes() []server.Route {
+func (h *Handler) Routes() []server.Route {
 	prefixes := []string{
 		pathPrefix, tagsPrefix, esmPrefix, concurrencyWritePrefix, concurrencyReadPrefix, layersPrefix,
 		functionURLPrefix, eventInvokeConfigPrefix, codeSigningConfigsPrefix, accountSettingsPath, codeSigningPrefix,
@@ -280,13 +281,14 @@ func (*Handler) Routes() []server.Route {
 	routes := make([]server.Route, 0, len(prefixes)+1)
 	routes = append(routes, server.Route{
 		Service: serviceName, Match: server.Match{Hosts: []string{"*" + functionURLHostMarker + "*"}}, Owns: claimsRequest,
+		Public: h.isOpenFunctionURL, Codec: awsjson.REST(errorTable()).WithMessage(functionURLForbidden),
 	})
 
 	for _, p := range prefixes {
 		routes = append(routes, server.Route{Service: serviceName, Match: server.Match{PathPrefix: p}, Owns: claimsRequest})
 	}
 
-	return routes
+	return server.WithCodec(awsjson.REST(errorTable()), routes)
 }
 
 // claimsRequest reports whether r is a request this handler serves.
@@ -1885,55 +1887,4 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", contentTypeJSON)
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
-}
-
-func writeError(w http.ResponseWriter, status int, errType, msg string) {
-	w.Header().Set("Content-Type", contentTypeJSON)
-	w.Header().Set("X-Amzn-Errortype", errType)
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]string{
-		"Type":    errType,
-		"Message": msg,
-		"message": msg,
-	})
-}
-
-func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	switch {
-	case cerrors.IsNotFound(err):
-		writeError(w, http.StatusNotFound, "ResourceNotFoundException", msg)
-	case cerrors.IsAlreadyExists(err):
-		writeError(w, http.StatusConflict, "ResourceConflictException", msg)
-	case cerrors.IsInvalidArgument(err):
-		writeError(w, http.StatusBadRequest, "InvalidParameterValueException", msg)
-	case cerrors.IsFailedPrecondition(err):
-		writeError(w, http.StatusPreconditionFailed, "PreconditionFailedException", msg)
-	case cerrors.IsThrottled(err):
-		writeThrottle(w, msg)
-	default:
-		writeError(w, http.StatusInternalServerError, "ServiceException", msg)
-	}
-}
-
-// reservedConcurrencyReason is the Reason a reserved-concurrency throttle
-// carries in the TooManyRequestsException body, the value real Lambda returns
-// when a function's ReservedConcurrentExecutions limit is exhausted.
-const reservedConcurrencyReason = "ReservedFunctionConcurrentInvocationLimitExceeded"
-
-// writeThrottle emits the 429 TooManyRequestsException a throttled Invoke
-// returns. The body carries the Reason field the SDK deserializes into
-// TooManyRequestsException.Reason so callers can distinguish a reserved-
-// concurrency throttle from other limits.
-func writeThrottle(w http.ResponseWriter, msg string) {
-	w.Header().Set("Content-Type", contentTypeJSON)
-	w.Header().Set("X-Amzn-Errortype", "TooManyRequestsException")
-	w.WriteHeader(http.StatusTooManyRequests)
-	_ = json.NewEncoder(w).Encode(map[string]string{
-		"Type":    "TooManyRequestsException",
-		"Message": msg,
-		"message": msg,
-		"Reason":  reservedConcurrencyReason,
-	})
 }

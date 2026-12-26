@@ -112,7 +112,7 @@ func (h *Handler) pushSubscription(
 	tick := time.NewTicker(h.subscriptionPoll)
 	defer tick.Stop()
 
-	shutdown := wire.ShutdownSignal(ctx)
+	shutdown := wire.Shutdown(ctx).Done()
 
 	for awaitTick(ctx, shutdown, lifetime.C, tick.C) {
 		res, err := h.kinesis.SubscribeToShard(ctx, kinesisdriver.SubscribeToShardInput{
@@ -200,17 +200,11 @@ func writeSubscribeEvent(es *awseventstream.Writer, res *kinesisdriver.Subscribe
 // SubscribeToShardEventStream carries ResourceNotFoundException,
 // ResourceInUseException, ... members), which the SDK surfaces from Err().
 func writeException(es *awseventstream.Writer, err error) {
-	exType := "InternalFailureException"
+	exType := streamErrorTable().Resolve(err).Type
 
 	var apiErr *kinesisdriver.APIError
-
-	switch {
-	case errors.As(err, &apiErr):
+	if errors.As(err, &apiErr) {
 		exType = apiErr.Exception
-	case cerrors.IsNotFound(err):
-		exType = "ResourceNotFoundException"
-	case cerrors.IsAlreadyExists(err), cerrors.IsFailedPrecondition(err):
-		exType = "ResourceInUseException"
 	}
 
 	payload, mErr := json.Marshal(map[string]string{"message": cerrors.Message(err)})

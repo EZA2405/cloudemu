@@ -11,11 +11,9 @@
 package rds
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsauthz"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsquery"
@@ -131,7 +129,7 @@ const signingName = "rds"
 // which the query normalizer parses before routing, so the route is a
 // predicate the router tries in declared order.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: signingName, Owns: claimsQuery}}
+	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), []server.Route{{Service: signingName, Owns: claimsQuery}})
 }
 
 // claimsQuery reports whether r, a request whose form is parsed, is an RDS query call.
@@ -372,45 +370,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "ListTagsForResource":
 		h.listTagsForResource(w, r)
 	default:
-		awsquery.WriteXMLError(w, http.StatusBadRequest,
+		awsquery.WriteQueryError(w, Namespace, http.StatusBadRequest,
 			"InvalidAction", "unknown RDS action: "+action)
-	}
-}
-
-// writeErr maps cloudemu errors to RDS XML error responses. The fault Code is
-// the machine-readable part; the Message carries the clean human sentence with
-// no internal enum prefix, matching real RDS error responses. The fault-code
-// pickers still read err.Error() so the resource keyword drives the code.
-func writeErr(w http.ResponseWriter, err error) {
-	msg := errMessage(err)
-
-	switch {
-	case errors.Is(err, rdsdriver.ErrInvalidParameterCombination):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, "InvalidParameterCombination", msg)
-	case cerrors.IsNotFound(err):
-		awsquery.WriteXMLError(w, http.StatusNotFound, notFoundCode(err), msg)
-	case cerrors.IsAlreadyExists(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, alreadyExistsCode(err), msg)
-	case cerrors.IsInvalidArgument(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, "InvalidParameterValue", msg)
-	case cerrors.IsFailedPrecondition(err):
-		awsquery.WriteXMLError(w, http.StatusBadRequest, invalidStateCode(err), msg)
-	default:
-		awsquery.WriteXMLError(w, http.StatusInternalServerError, "InternalFailure", msg)
 	}
 }
 
 // errMessage returns the human-readable message for a cloudemu error without
 // the "Code: " prefix that Error() prepends. Real RDS fault messages carry no
 // such prefix, so surfacing it would leak an internal detail.
-func errMessage(err error) string {
-	var e *cerrors.Error
-	if errors.As(err, &e) {
-		return e.Message
-	}
-
-	return err.Error()
-}
 
 // faultMapping maps a resource keyword found in an error message to the
 // AWS-shaped fault code for that resource.

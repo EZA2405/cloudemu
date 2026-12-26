@@ -13,7 +13,7 @@ CloudEmu is an in-memory emulator for the AWS, Azure, GCP, OCI and Kubernetes AP
 - [Integration](integration.md): connect your existing app and tests to CloudEmu
 - [Terraform / OpenTofu](terraform.md): run Terraform/OpenTofu against CloudEmu (the `cloudemu-tf` wrapper or a manual provider config)
 - [Topology](topology.md): the network topology engine
-- [Chaos](chaos.md): fault, latency and throttling injection on driver calls
+- [Chaos](chaos.md): fault, latency and throttling injection, in Go, over HTTP and from the command line
 - [Persistence](persistence.md): snapshot and restore the whole emulator's state (opt-in, keeps resource IDs)
 - [Service integrations](service-integrations.md): cross-service deliveries that run in server mode, and what is not wired
 - [Auth and IAM](auth.md): opt-in request authentication and IAM authorization (`--enforce-auth`)
@@ -33,7 +33,7 @@ CloudEmu is an in-memory emulator for the AWS, Azure, GCP, OCI and Kubernetes AP
 | Running Terraform/OpenTofu | [Terraform](terraform.md) |
 | Integrating into your app | [Integration](integration.md) |
 | Auto-metric generation | [Features](features.md#1-auto-metric-generation) |
-| Error injection and rate limiting | [Features](features.md#8-portable-api-cross-cutting-concerns) |
+| Error injection and rate limiting | [Features](features.md#8-interceptors-recording-metrics-rate-limiting-error-injection) |
 | Cost tracking | [Features](features.md#7-cost-tracking) |
 | Real data-plane engines | [Real engines](real-engines.md) |
 | Auth and IAM enforcement | [Auth and IAM](auth.md) |

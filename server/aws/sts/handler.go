@@ -137,7 +137,7 @@ const signingName = "sts"
 // which the query normalizer parses before routing, so the route is a
 // predicate the router tries in declared order.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: signingName, Owns: claimsQuery}}
+	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), []server.Route{{Service: signingName, Owns: claimsQuery}})
 }
 
 // claimsQuery reports whether r, a request whose form is parsed, is an STS query call.
@@ -171,7 +171,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "DecodeAuthorizationMessage":
 		h.decodeAuthorizationMessage(w, r)
 	default:
-		awsquery.WriteXMLError(w, http.StatusBadRequest,
+		awsquery.WriteQueryError(w, Namespace, http.StatusBadRequest,
 			"InvalidAction", "unknown STS action: "+r.Form.Get("Action"))
 	}
 }

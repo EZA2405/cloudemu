@@ -8,6 +8,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsquery"
+	"github.com/stackshy/cloudemu/v2/server/wire/awsrestxml"
 )
 
 var updateErrorsGolden = flag.Bool("update", false, "rewrite testdata/errors.golden from what today's error writers answer")
@@ -36,16 +37,15 @@ func TestErrorsGolden(t *testing.T) {
 	pair("awsjson.WriteError 404 UnknownOperationException", func(w http.ResponseWriter, r *http.Request) {
 		awsjson.WriteError(w, 404, "UnknownOperationException", servetest.ErrorGoldenMessage)
 	})
-	pair("awsquery.WriteXMLError 400 InvalidAction", func(w http.ResponseWriter, r *http.Request) {
-		awsquery.WriteXMLError(w, 400, "InvalidAction", servetest.ErrorGoldenMessage)
+	pair("awsquery.WriteRequestError 400 InvalidAction", func(w http.ResponseWriter, r *http.Request) {
+		awsquery.WriteRequestError(w, r, 400, "InvalidAction", servetest.ErrorGoldenMessage)
 	})
-	pair("awsquery.WriteXMLError 403 AccessDenied", func(w http.ResponseWriter, r *http.Request) {
-		awsquery.WriteXMLError(w, 403, "AccessDenied", servetest.ErrorGoldenMessage)
+	pair("awsquery.WriteRequestError 403 AccessDenied", func(w http.ResponseWriter, r *http.Request) {
+		awsquery.WriteRequestError(w, r, 403, "AccessDenied", servetest.ErrorGoldenMessage)
 	})
-	pair("writeAccessDenied", func(w http.ResponseWriter, r *http.Request) {
-		writeAccessDenied(w, r, nil, servetest.ErrorGoldenMessage)
+	pair("awsrestxml.WriteNotImplemented", func(w http.ResponseWriter, r *http.Request) {
+		awsrestxml.WriteNotImplemented(w, servetest.ErrorGoldenMessage)
 	})
-	pair("writeRestXMLNotImplemented", func(w http.ResponseWriter, r *http.Request) { writeRestXMLNotImplemented(w, r) })
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)
 }
