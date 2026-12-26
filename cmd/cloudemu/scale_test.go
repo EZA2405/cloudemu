@@ -85,12 +85,10 @@ func TestServeScale(t *testing.T) {
 		{Name: "J06", Leg: servetest.LegAWS, Run: scaleListPage},
 		{
 			Name: "J08", Leg: servetest.LegOther, Run: scaleSaveMemory,
-			Gap:  &servetest.Gap{Issues: []string{"B5"}, Symptom: "over budget"},
 			Opts: []servetest.Option{servetest.WithProviders(servetest.AWS), servetest.WithPersist("on-request")},
 		},
 		{
 			Name: "J10", Leg: servetest.LegOther, Run: scaleRestoreMemory,
-			Gap:  &servetest.Gap{Issues: []string{"B5"}, Symptom: "over budget"},
 			Opts: []servetest.Option{servetest.WithProviders(servetest.AWS), servetest.WithPersist("on-shutdown")},
 		},
 		{
@@ -539,8 +537,8 @@ func exportSegment(ctx context.Context, inst *servetest.Instance, cloud, service
 	}
 
 	var doc struct {
-		Providers map[string]struct {
-			Services map[string]json.RawMessage `json:"services"`
+		Providers map[string]map[string]struct {
+			State json.RawMessage `json:"state"`
 		} `json:"providers"`
 	}
 
@@ -548,14 +546,14 @@ func exportSegment(ctx context.Context, inst *servetest.Instance, cloud, service
 		return "", err
 	}
 
-	for name, p := range doc.Providers {
-		seg, ok := p.Services[service]
+	for name, services := range doc.Providers {
+		seg, ok := services[service]
 		if !ok || !strings.HasPrefix(name, cloud) {
 			continue
 		}
 
 		var v any
-		if err := json.Unmarshal(seg, &v); err != nil {
+		if err := json.Unmarshal(seg.State, &v); err != nil {
 			return "", err
 		}
 

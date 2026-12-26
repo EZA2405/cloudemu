@@ -9,6 +9,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/persist"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
 )
@@ -36,7 +37,7 @@ func TestSDKKustoTablesSurviveProviderRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	snap, err := persist.Export(ctx, from, persist.Options{})
+	snap, err := persisttest.Save(ctx, from, persist.Options{})
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
@@ -48,7 +49,7 @@ func TestSDKKustoTablesSurviveProviderRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := persist.Restore(ctx, to, &snap); err != nil {
+	if err := persisttest.Load(ctx, to, snap); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
 
