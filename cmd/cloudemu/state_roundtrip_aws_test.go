@@ -54,10 +54,7 @@ func awsRows() []servetest.Case {
 		},
 		{Name: "aws/sqs/queue", Create: sqsQueueCreate, Read: sqsQueueRead, Check: sqsQueueCheck, Want: sqsQueueWant()},
 		{Name: "aws/cloudwatch/metrics", Create: metricsCreate, Read: metricsRead, Check: metricsCheck, Want: metricsWant()},
-		{
-			Name: "aws/cloudtrail/failed-event", Create: failedEventCreate, Read: failedEventRead, Want: failedEventWant(),
-			Gap: auditGap("no errorCode"),
-		},
+		{Name: "aws/cloudtrail/failed-event", Create: failedEventCreate, Read: failedEventRead, Want: failedEventWant()},
 		{Name: "aws/ocm/cluster", Create: ocmClusterCreate, Read: ocmClusterRead, Want: ocmClusterWant()},
 		{Name: "aws/ec2/reserved-instance", Create: riCreate, Read: riRead, Want: riWant()},
 		{Name: "aws/savingsplans/plan", Create: spCreate, Read: spRead, Check: spCheckOtherRegion, Want: spWant()},
@@ -1204,10 +1201,6 @@ func failedEventRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (se
 		if strings.Contains(ev.ErrorMessage, failedEventTable) {
 			return servetest.Observed{"code": ev.ErrorCode, "message": ev.ErrorMessage}, nil
 		}
-	}
-
-	if len(events) > 0 {
-		return nil, fmt.Errorf("%w: no errorCode on the failed DeleteTable", errUnexpected)
 	}
 
 	return nil, fmt.Errorf("event of the failed DeleteTable: %w", servetest.ErrNotFound)

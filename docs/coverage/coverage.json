@@ -4885,6 +4885,9 @@
         "name": "SetStackPolicy"
       },
       {
+        "name": "TickPhase"
+      },
+      {
         "name": "UpdateStack"
       },
       {

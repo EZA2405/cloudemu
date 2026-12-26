@@ -69,9 +69,7 @@ func TestTagsAPIRecordsOneOperation(t *testing.T) {
 		t.Fatalf("update tags at scope: %v", err)
 	}
 
-	gap := &servetest.Gap{Issues: []string{"D1"}, Symptom: "Microsoft.Network"}
-
-	servetest.Expect(t, gap, "tags operation", func() error {
+	servetest.Expect(t, nil, "tags operation", func() error {
 		events := p.Monitor.ListActivityLogEvents(mondriver.ActivityLogQuery{})
 		events = events[:len(events)-before]
 

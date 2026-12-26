@@ -28,6 +28,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) AttachDiskGCP(ctx context.Context, instanceID string, volumeID string, device string, autoDelete bool) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.AttachDiskGCP(ctx, instanceID, volumeID, device, autoDelete)
 	}
@@ -107,6 +110,9 @@ func (a *API) CreateImage(ctx context.Context, cfg driver.ImageConfig) (*driver.
 }
 
 func (a *API) CreateInstanceGroupManagerGCP(ctx context.Context, igm InstanceGroupManager) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateInstanceGroupManagerGCP(ctx, igm)
 	}
@@ -120,6 +126,9 @@ func (a *API) CreateInstanceGroupManagerGCP(ctx context.Context, igm InstanceGro
 }
 
 func (a *API) CreateInstanceTemplateGCP(ctx context.Context, t InstanceTemplate) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateInstanceTemplateGCP(ctx, t)
 	}
@@ -206,6 +215,9 @@ func (a *API) DeleteAutoScalingGroup(ctx context.Context, name string, forceDele
 }
 
 func (a *API) DeleteInstanceGroupManagerGCP(ctx context.Context, project string, zone string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteInstanceGroupManagerGCP(ctx, project, zone, name)
 	}
@@ -219,6 +231,9 @@ func (a *API) DeleteInstanceGroupManagerGCP(ctx context.Context, project string,
 }
 
 func (a *API) DeleteInstanceTemplateGCP(ctx context.Context, project string, region string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteInstanceTemplateGCP(ctx, project, region, name)
 	}
@@ -299,6 +314,9 @@ func (a *API) DeleteVolume(ctx context.Context, id string) error {
 }
 
 func (a *API) DeprecateImageGCP(ctx context.Context, imageID string, d *ImageDeprecation) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeprecateImageGCP(ctx, imageID, d)
 	}
@@ -551,6 +569,9 @@ func (a *API) MoveInstanceNICGCP(ctx context.Context, instanceID string, u *Inst
 }
 
 func (a *API) MutateInstanceGCP(ctx context.Context, instanceID string, set map[string]string, remove []string, machineType string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.MutateInstanceGCP(ctx, instanceID, set, remove, machineType)
 	}
@@ -628,6 +649,9 @@ func (a *API) RequestSpotInstances(ctx context.Context, cfg driver.SpotRequestCo
 }
 
 func (a *API) ResizeInstanceGroupManagerGCP(ctx context.Context, project string, zone string, name string, size int) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ResizeInstanceGroupManagerGCP(ctx, project, zone, name, size)
 	}
@@ -645,6 +669,9 @@ func (a *API) ResizeInstanceGroupManagerGCP(ctx context.Context, project string,
 }
 
 func (a *API) ResizeVolumeGCP(ctx context.Context, volumeID string, sizeGb int) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ResizeVolumeGCP(ctx, volumeID, sizeGb)
 	}
@@ -690,6 +717,9 @@ func (a *API) RunInstances(ctx context.Context, cfg driver.InstanceConfig, count
 }
 
 func (a *API) SetCommonInstanceMetadataGCP(ctx context.Context, project string, fingerprint string, items []MetadataItem) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetCommonInstanceMetadataGCP(ctx, project, fingerprint, items)
 	}
@@ -707,6 +737,9 @@ func (a *API) SetCommonInstanceMetadataGCP(ctx context.Context, project string, 
 }
 
 func (a *API) SetDefaultNetworkTierGCP(ctx context.Context, project string, tier string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetDefaultNetworkTierGCP(ctx, project, tier)
 	}
@@ -733,6 +766,9 @@ func (a *API) SetDesiredCapacity(ctx context.Context, name string, desired int) 
 }
 
 func (a *API) SetDiskAutoDeleteGCP(ctx context.Context, volumeID string, instanceID string, autoDelete bool) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetDiskAutoDeleteGCP(ctx, volumeID, instanceID, autoDelete)
 	}
@@ -750,6 +786,9 @@ func (a *API) SetDiskAutoDeleteGCP(ctx context.Context, volumeID string, instanc
 }
 
 func (a *API) SetImageLabelsGCP(ctx context.Context, imageID string, set map[string]string, remove []string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetImageLabelsGCP(ctx, imageID, set, remove)
 	}
@@ -763,6 +802,9 @@ func (a *API) SetImageLabelsGCP(ctx context.Context, imageID string, set map[str
 }
 
 func (a *API) SetSnapshotLabelsGCP(ctx context.Context, snapshotID string, set map[string]string, remove []string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetSnapshotLabelsGCP(ctx, snapshotID, set, remove)
 	}
@@ -776,6 +818,9 @@ func (a *API) SetSnapshotLabelsGCP(ctx context.Context, snapshotID string, set m
 }
 
 func (a *API) SetVolumeLabelsGCP(ctx context.Context, volumeID string, set map[string]string, remove []string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetVolumeLabelsGCP(ctx, volumeID, set, remove)
 	}
@@ -789,6 +834,9 @@ func (a *API) SetVolumeLabelsGCP(ctx context.Context, volumeID string, set map[s
 }
 
 func (a *API) SimulateMaintenanceEventGCP(ctx context.Context, instanceID string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SimulateMaintenanceEventGCP(ctx, instanceID)
 	}
@@ -883,6 +931,9 @@ func (a *API) UpdateAutoScalingGroup(ctx context.Context, name string, desired i
 }
 
 func (a *API) UpdateInstanceGCP(ctx context.Context, instanceID string, u *InstanceUpdateGCP) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateInstanceGCP(ctx, instanceID, u)
 	}
@@ -896,6 +947,9 @@ func (a *API) UpdateInstanceGCP(ctx context.Context, instanceID string, u *Insta
 }
 
 func (a *API) UpdateInstanceGroupManagerGCP(ctx context.Context, project string, scope string, name string, edit func(InstanceGroupManager) (InstanceGroupManager, error)) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateInstanceGroupManagerGCP(ctx, project, scope, name, edit)
 	}
@@ -913,6 +967,9 @@ func (a *API) UpdateInstanceGroupManagerGCP(ctx context.Context, project string,
 }
 
 func (a *API) UpdateStoppedInstanceGCP(ctx context.Context, instanceID string, what string, u *InstanceUpdateGCP) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateStoppedInstanceGCP(ctx, instanceID, what, u)
 	}

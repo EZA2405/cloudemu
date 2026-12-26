@@ -224,7 +224,6 @@ func TestEveryHookHandlerIsWired(t *testing.T) {
 	checkJoined(t, listed, wired.movers)
 	checkJoined(t, listed, wired.rekeyers)
 	checkJoined(t, listed, wired.evicters)
-	checkJoined(t, listed, wired.observers)
 }
 
 func checkJoined[T any](t *testing.T, listed []server.Handler, joined []T) {

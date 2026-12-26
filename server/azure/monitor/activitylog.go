@@ -69,10 +69,15 @@ func (h *ActivityLogHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // activityLogJSON renders one event in the shape the Activity Log API returns.
 func activityLogJSON(e *mondriver.ActivityLogEvent) map[string]any {
+	eventName := map[string]any{"value": "EndRequest", "localizedValue": "End request"}
+	if e.Status == mondriver.ActivityStarted {
+		eventName = map[string]any{"value": "BeginRequest", "localizedValue": "Begin request"}
+	}
+
 	return map[string]any{
 		"eventDataId":       e.EventID,
 		"correlationId":     e.CorrelationID,
-		"eventName":         map[string]any{"value": "EndRequest", "localizedValue": "End request"},
+		"eventName":         eventName,
 		"operationName":     map[string]any{"value": e.OperationName, "localizedValue": e.OperationName},
 		"status":            map[string]any{"value": e.Status, "localizedValue": e.Status},
 		"level":             e.Level,
@@ -84,7 +89,11 @@ func activityLogJSON(e *mondriver.ActivityLogEvent) map[string]any {
 		"subscriptionId": e.SubscriptionID,
 		"caller":         e.Caller,
 		"eventTimestamp": e.EventTimestamp.UTC().Format(time.RFC3339Nano),
-		"category":       map[string]any{"value": "Administrative", "localizedValue": "Administrative"},
+		"httpRequest": map[string]any{
+			"clientRequestId": e.HTTPRequest.ClientRequestID, "clientIpAddress": e.HTTPRequest.ClientIPAddress,
+			"method": e.HTTPRequest.Method, "uri": e.HTTPRequest.URI,
+		},
+		"category": map[string]any{"value": "Administrative", "localizedValue": "Administrative"},
 	}
 }
 
