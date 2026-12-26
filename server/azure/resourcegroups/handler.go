@@ -32,6 +32,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/azure/resourcegraph"
 	"github.com/stackshy/cloudemu/v2/server/azure/subscriptions"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
+	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
 	"github.com/stackshy/cloudemu/v2/services/resourcegroups/driver"
 )
@@ -167,7 +168,7 @@ func New(engine *resourcediscovery.Engine, purgers ...ResourceGroupPurger) *Hand
 // gets a private in-memory one.
 func NewWithStore(store Backend, engine *resourcediscovery.Engine, purgers ...ResourceGroupPurger) *Handler {
 	if store == nil {
-		store = azrg.New(nil)
+		store = azrg.NewDefault()
 	}
 
 	return &Handler{store: store, engine: engine, purgers: purgers, ops: map[string]operation{}, clock: config.RealClock{}}
@@ -245,11 +246,16 @@ func (h *Handler) Matches(r *http.Request) bool {
 	return h.claims(r)
 }
 
-// claims accepts resource-group requests and the delete operation-result poll.
+// claims accepts resource-group requests and the poll of a group delete; the
+// operations handler answers every other poll.
 // A path that continues into /providers/... is a resource inside the group (and
 // a .../resources path is the generic resources list); both belong elsewhere.
-func (*Handler) claims(r *http.Request) bool {
-	kind, _, _ := parse(r.URL.Path)
+func (h *Handler) claims(r *http.Request) bool {
+	kind, sub, name := parse(r.URL.Path)
+	if kind == kindOperation {
+		_, ok := h.lookupOp(sub, name)
+		return ok
+	}
 
 	return kind != kindNone
 }
@@ -276,9 +282,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case kindValidateMove:
 		h.serveMove(w, r, sub, name, false)
 	case kindOperation:
-		// The operation (a delete or a move) already ran synchronously; the
-		// poll is always terminal. A move's poll answers 204, as Azure
-		// documents.
 		h.pollOperation(w, sub, name)
 	case kindNone:
 		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "unknown resource-group path")
@@ -501,7 +504,7 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request, sub, name strin
 	// the failure is reported on the operation poll.
 	op := operation{status: http.StatusOK}
 
-	if err := h.cascade(r.Context(), sub, name); err != nil {
+	if err := h.cascade(opdriver.WithoutSlot(r.Context()), sub, name); err != nil {
 		// Real ARM rolls the group back when part of it could not be deleted.
 		h.mu.Lock()
 		h.store.Put(sub, name, group)
