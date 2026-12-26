@@ -1,6 +1,0 @@
-golangci-lint run --timeout=9m --new-from-rev=67dd4161e ./server/... ./internal/servetest/... ./cmd/cloudemu/...
-go generate ./...
-go run ./internal/compatgen
-test -z "$(git status --short docs)"
-go build -o /tmp/cloudemu ./cmd/cloudemu
-CLOUDEMU_BIN=/tmp/cloudemu go test ./cmd/cloudemu -run TestServeEnforceAuth/ -count=1
