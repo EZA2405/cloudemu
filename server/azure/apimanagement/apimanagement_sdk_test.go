@@ -51,7 +51,7 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 
-	prov := cloudemu.NewAzure(config.WithAzureSubscriptions(subID))
+	prov := cloudemu.NewAzure(config.WithAzureSubscriptions(subID, "00000000-0000-0000-0000-0000000000b2"))
 	ts := httptest.NewTLSServer(azureserver.NewFromProvider(prov))
 	t.Cleanup(ts.Close)
 

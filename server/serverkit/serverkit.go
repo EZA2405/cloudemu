@@ -700,7 +700,7 @@ func (a *App) buildProvider(
 				Closer:    cloud,
 				Seed: &seed.Target{
 					Storage: cloud.BlobStorage.Mock, Database: cloud.CosmosDB.Mock, Secrets: cloud.KeyVault.Mock,
-					Compute: cloud.VirtualMachines.Mock, Subscriptions: cloud.Subscriptions.Mock,
+					Compute: cloud.VirtualMachines.Mock, Subscriptions: cloud.Subscriptions,
 				},
 			},
 			snap: snap,

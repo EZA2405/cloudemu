@@ -38,24 +38,29 @@ var (
 
 // Mock stores the subscriptions by lowercased id.
 type Mock struct {
-	mu         sync.RWMutex
-	store      *memstore.Store[driver.Subscription]
-	configured []string // lowercased, in the order of the configuration
+	mu    sync.RWMutex
+	store *memstore.Store[driver.Subscription]
+	opts  *config.Options
 }
 
 // New returns a store with the subscriptions of o: AccountID, then
 // AzureSubscriptions.
 func New(o *config.Options) *Mock {
-	m := &Mock{store: memstore.New[driver.Subscription]()}
-
-	for _, id := range append([]string{o.AccountID}, o.AzureSubscriptions...) {
-		if k := key(id); !m.store.Has(k) {
-			m.store.Set(k, enabled(id))
-			m.configured = append(m.configured, k)
-		}
-	}
+	m := &Mock{store: memstore.New[driver.Subscription](), opts: o}
+	m.addConfigured()
 
 	return m
+}
+
+// configured returns the ids of the configuration, the provider's own first.
+func (m *Mock) configured() []string {
+	return append([]string{m.opts.AccountID}, m.opts.AzureSubscriptions...)
+}
+
+func (m *Mock) addConfigured() {
+	for _, id := range m.configured() {
+		m.store.SetIfAbsent(key(id), enabled(id))
+	}
 }
 
 func key(id string) string { return strings.ToLower(id) }
@@ -65,6 +70,8 @@ func enabled(id string) driver.Subscription {
 }
 
 // CreateSubscription adds an enabled subscription.
+//
+//cloudemu:nointercept only a seed creates one, and seeding is never recorded, injected or throttled
 func (m *Mock) CreateSubscription(_ context.Context, id string) (*driver.Subscription, error) {
 	if id == "" || strings.Contains(id, "/") {
 		return nil, cerrors.Newf(cerrors.InvalidArgument, "The provided subscription identifier '%s' is malformed or invalid.", id)
@@ -103,12 +110,14 @@ func (m *Mock) ListSubscriptions(_ context.Context) ([]driver.Subscription, erro
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
+	configured := m.configured()
 	rank := func(s driver.Subscription) int {
-		if i := slices.Index(m.configured, key(s.ID)); i >= 0 {
-			return i
+		i := slices.IndexFunc(configured, func(id string) bool { return key(id) == key(s.ID) })
+		if i < 0 {
+			return len(configured)
 		}
 
-		return len(m.configured)
+		return i
 	}
 
 	out := make([]driver.Subscription, 0, m.store.Len())
@@ -173,23 +182,13 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	keep := make([]driver.Subscription, 0, len(m.configured))
-
-	for _, k := range m.configured {
-		if s, ok := m.store.Get(k); ok {
-			keep = append(keep, s)
-		}
-	}
-
 	m.store.Clear()
 
 	if err := m.store.LoadSnapshot(seg.State); err != nil {
 		return fmt.Errorf("subscriptions: restore store: %w", err)
 	}
 
-	for _, s := range keep {
-		m.store.Set(key(s.ID), s)
-	}
+	m.addConfigured()
 
 	return nil
 }

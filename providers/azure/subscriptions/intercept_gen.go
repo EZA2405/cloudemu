@@ -26,19 +26,6 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 	return &API{Mock: m, chain: chain, native: native}
 }
 
-func (a *API) CreateSubscription(ctx context.Context, id string) (*driver.Subscription, error) {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.CreateSubscription(ctx, id)
-	}
-
-	return intercept.Call1(ctx, a.chain, config.Op{Service: "subscriptions", Native: a.native, Operation: "CreateSubscription", CanFail: true},
-		func() map[string]any { return map[string]any{"id": id} },
-		func(ctx context.Context) (*driver.Subscription, error) { return a.Mock.CreateSubscription(ctx, id) })
-}
-
 func (a *API) GetSubscription(ctx context.Context, id string) (*driver.Subscription, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()

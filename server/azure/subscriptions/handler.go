@@ -115,7 +115,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case kindGet:
 		h.get(w, r, id, func(s *driver.Subscription) any { return render(s) })
 	case kindLocations:
-		h.get(w, r, id, func(s *driver.Subscription) any { return map[string]any{"value": locations(s.ID)} })
+		h.get(w, r, id, func(s *driver.Subscription) any { return listJSON{locations(s.ID)} })
 	}
 }
 
@@ -126,12 +126,12 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	value := make([]map[string]any, 0, len(subs))
+	value := make([]subscriptionJSON, 0, len(subs))
 	for i := range subs {
 		value = append(value, render(&subs[i]))
 	}
 
-	azurearm.WriteJSON(w, http.StatusOK, map[string]any{"value": value})
+	azurearm.WriteJSON(w, http.StatusOK, listJSON{value})
 }
 
 // get answers with what body makes of subscription id.
@@ -145,19 +145,39 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request, id string, body fu
 	azurearm.WriteJSON(w, http.StatusOK, body(s))
 }
 
-// render returns the Subscription object ARM returns for Get and List.
-func render(s *driver.Subscription) map[string]any {
-	return map[string]any{
-		"id":                  basePath + "/" + s.ID,
-		"subscriptionId":      s.ID,
-		"displayName":         s.DisplayName,
-		"state":               s.State,
-		"tenantId":            s.TenantID,
-		"authorizationSource": authorizationSource,
-		"subscriptionPolicies": map[string]any{
-			"locationPlacementId": "Public_2014-09-01",
-			"quotaId":             "Public_2014-09-01",
-			"spendingLimit":       "Off",
+// subscriptionJSON is the Subscription object ARM returns for Get and List.
+type subscriptionJSON struct {
+	ID                  string       `json:"id"`
+	SubscriptionID      string       `json:"subscriptionId"`
+	DisplayName         string       `json:"displayName"`
+	State               string       `json:"state"`
+	TenantID            string       `json:"tenantId"`
+	AuthorizationSource string       `json:"authorizationSource"`
+	Policies            policiesJSON `json:"subscriptionPolicies"`
+}
+
+type policiesJSON struct {
+	LocationPlacementID string `json:"locationPlacementId"`
+	QuotaID             string `json:"quotaId"`
+	SpendingLimit       string `json:"spendingLimit"`
+}
+
+type listJSON struct {
+	Value any `json:"value"`
+}
+
+func render(s *driver.Subscription) subscriptionJSON {
+	return subscriptionJSON{
+		ID:                  basePath + "/" + s.ID,
+		SubscriptionID:      s.ID,
+		DisplayName:         s.DisplayName,
+		State:               s.State,
+		TenantID:            s.TenantID,
+		AuthorizationSource: authorizationSource,
+		Policies: policiesJSON{
+			LocationPlacementID: "Public_2014-09-01",
+			QuotaID:             "Public_2014-09-01",
+			SpendingLimit:       "Off",
 		},
 	}
 }
