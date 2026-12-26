@@ -30,7 +30,7 @@ func TestTopicInUnknownProject(t *testing.T) {
 	gap := &servetest.Gap{Issues: []string{"D3"}, Symptom: "created"}
 
 	servetest.Expect(t, gap, "topic in an unknown project", func() error {
-		_, err := svc.Projects.Topics.Create("projects/nope-project/topics/t", &pubsub.Topic{}).Context(t.Context()).Do()
+		_, err := svc.Projects.Topics.Create("projects/nope-project/topics/lost-topic", &pubsub.Topic{}).Context(t.Context()).Do()
 		if err == nil {
 			return errors.New("the topic was created")
 		}

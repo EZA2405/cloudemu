@@ -469,7 +469,7 @@ func gcpNeverCreatedProject(t *testing.T, inst *servetest.Instance) error {
 		return err
 	}
 
-	code, err := gcpCreateTopic(t.Context(), svc, "g32-never-created", "t")
+	code, err := gcpCreateTopic(t.Context(), svc, "g32-never-created", "lost-topic")
 	if err == nil {
 		return fmt.Errorf("%w: create in a project nobody created answered %d", errUnexpected, code)
 	}
