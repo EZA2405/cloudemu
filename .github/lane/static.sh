@@ -1,6 +1,7 @@
 go build ./...
 go test -count=1 ./internal/archguard/...
 go test -count=1 ./persist -run TestGuard
-go generate ./... && git status --short | head -40 && git diff --stat | tail -3
+go run ./internal/compatgen
 go build -o /tmp/cloudemu ./cmd/cloudemu
-CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -run "TestServeScope/azure/scope" ./cmd/cloudemu
+sed -i -E "s/, servetest\.Fault\{/, \&servetest.Fault{/; s/Inject\(ctx, fault\)/Inject(ctx, \&fault)/" cmd/cloudemu/*_test.go
+CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -v -run "TestServeScope/azure/scope" ./cmd/cloudemu

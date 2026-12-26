@@ -161,6 +161,7 @@ providers/azure/mysqlflex.Mock.instSettle	transient	-	settle window; a restored 
 providers/azure/postgresflex.Mock.instSettle	transient	-	settle window; a restored resource reports its settled state
 providers/azure/purview.Mock.tenantID	static	-	set from options at construction
 providers/azure/redisenterprise.Mock.tenantID	static	-	set from options at construction
+providers/azure/resourcegroups.Mock.moving	transient	-	the groups a running move uses; a snapshot waits for no move
 providers/azure/servicebus.Mock.triggerBinding	callback	-	function trigger binding wired by the factory
 providers/azure/servicebus.queueData.deadLetterSources	derived	-	Restore relinks dead-letter queues (linkDeadLetter)
 providers/azure/servicebus.queueData.peekLock	derived	-	Restore relinks dead-letter queues (linkDeadLetter)
