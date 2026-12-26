@@ -706,6 +706,11 @@ func TestCheckpointDoesNotCopyBodies(t *testing.T) {
 			return err
 		}
 
+		// The first save builds views that later ones use again.
+		if err := inst.Admin().Save(ctx, "small"); err != nil {
+			return err
+		}
+
 		if _, err := c.PutObject(ctx, &s3.PutObjectInput{
 			Bucket: aws.String("checkpoint"), Key: aws.String("large"),
 			Body: bytes.NewReader(make([]byte, checkpointObjectMB*mebibyte)),
