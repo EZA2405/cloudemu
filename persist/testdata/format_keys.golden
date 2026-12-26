@@ -1584,7 +1584,6 @@ formatVersion: 6
 /providers/*/services/cloudwatch/metrics array
 /providers/*/services/cloudwatch/metrics/[] object
 /providers/*/services/cloudwatch/metrics/[]/dimensions object
-/providers/*/services/cloudwatch/metrics/[]/dimensions/* string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/AvailabilityZone string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/BucketName string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/CacheClusterId string
@@ -1593,9 +1592,7 @@ formatVersion: 6
 /providers/*/services/cloudwatch/metrics/[]/dimensions/ClusterName string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/DBInstanceIdentifier string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/EventBusName string
-/providers/*/services/cloudwatch/metrics/[]/dimensions/FileSystemId string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/IndexId string
-/providers/*/services/cloudwatch/metrics/[]/dimensions/JobFlowId string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/LoadBalancer string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/LogGroupName string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/Operation string
@@ -1604,7 +1601,6 @@ formatVersion: 6
 /providers/*/services/cloudwatch/metrics/[]/dimensions/ServiceName string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/Shop string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/StateMachineArn string
-/providers/*/services/cloudwatch/metrics/[]/dimensions/StorageClass string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/StreamName string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/TableName string
 /providers/*/services/cloudwatch/metrics/[]/name string
@@ -2322,8 +2318,6 @@ formatVersion: 6
 /providers/*/services/efs/fileSystems/*/mountTgts/*/SubnetID string
 /providers/*/services/efs/fileSystems/*/mountTgts/*/VPCID string
 /providers/*/services/efs/fileSystems/*/policy string
-/providers/*/services/efs/fileSystems/*/storageSampleAt string
-/providers/*/services/efs/fileSystems/*/throughputSampleAt string
 /providers/*/services/efs/mtIndex object
 /providers/*/services/efs/mtIndex/* string
 /providers/*/services/efs/tokenIndex object
@@ -3195,7 +3189,6 @@ formatVersion: 6
 /providers/*/services/kafka/clusters/*/cluster/StorageMode string
 /providers/*/services/kafka/clusters/*/cluster/Tags object
 /providers/*/services/kafka/clusters/*/cluster/Tags/env string
-/providers/*/services/kafka/clusters/*/metricsSampleAt string
 /providers/*/services/kafka/clusters/*/operations array
 /providers/*/services/kafka/clusters/*/operations/[] object
 /providers/*/services/kafka/clusters/*/operations/[]/ClusterARN string
@@ -4178,6 +4171,7 @@ formatVersion: 6
 /providers/*/services/redshift/clusters/*/Tags null
 /providers/*/services/redshift/clusters/*/VPCSecurityGroups null
 /providers/*/services/redshift/clusters/*/VpcID string
+/providers/*/services/redshift/engineDatabases object
 /providers/*/services/redshift/eventSubscriptions object
 /providers/*/services/redshift/parameterGroups object
 /providers/*/services/redshift/parameterGroups/* object
@@ -6264,6 +6258,7 @@ formatVersion: 6
 /providers/azure/services/cosmosdb/tables/rtcosmosaccount/ttlConfig/AttributeName string
 /providers/azure/services/cosmosdb/tables/rtcosmosaccount/ttlConfig/Enabled bool
 /providers/azure/services/cosmospostgresql object
+/providers/azure/services/cosmospostgresql/adminPasswords object
 /providers/azure/services/cosmospostgresql/clusters object
 /providers/azure/services/cosmospostgresql/clusters/* object
 /providers/azure/services/cosmospostgresql/clusters/*/AdministratorLogin string
@@ -7597,6 +7592,7 @@ formatVersion: 6
 /providers/azure/services/monitor/metrics/[]/points/[]/v number
 /providers/azure/services/monitor/metrics/[]/received string
 /providers/azure/services/mysqlflex object
+/providers/azure/services/mysqlflex/adminPasswords object
 /providers/azure/services/mysqlflex/configurations object
 /providers/azure/services/mysqlflex/configurations/* object
 /providers/azure/services/mysqlflex/configurations/*/ARN string
@@ -7798,6 +7794,7 @@ formatVersion: 6
 /providers/azure/services/notificationhubs/topics/rtnhnamespace/info/TracingConfig string
 /providers/azure/services/notificationhubs/topics/rtnhnamespace/subscriptions object
 /providers/azure/services/postgresflex object
+/providers/azure/services/postgresflex/adminPasswords object
 /providers/azure/services/postgresflex/configurations object
 /providers/azure/services/postgresflex/configurations/* object
 /providers/azure/services/postgresflex/configurations/*/ARN string
