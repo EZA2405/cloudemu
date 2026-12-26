@@ -127,7 +127,7 @@ func (h *Handler) previewUndeclared(r *http.Request, rt *route, p *prepared, tre
 
 	for _, g := range stray {
 		changeType := changeIgnore
-		if p.req.Properties.Mode == modeComplete && !h.isLocked(g.ID) {
+		if p.req.Properties.Mode == modeComplete && !h.isLocked(r, g.ID) {
 			changeType = changeDelete
 		}
 

@@ -413,9 +413,9 @@ type ScopeTagStore interface {
 // with future blob storage or networking handlers.
 //
 // New returns an http.Handler speaking the Azure ARM JSON wire protocol for
-// every non-nil driver in d. The assembled server is wrapped so unmodeled
-// request properties survive into responses (see echoUnmodeledProperties)
-// rather than being silently dropped.
+// every non-nil driver in d. Every handler is wrapped so unmodeled request
+// properties survive into responses (see overlayHandler) rather than being
+// silently dropped.
 //
 //nolint:gocritic // Drivers is all interface fields, passed by value.
 func New(d Drivers) http.Handler {
@@ -438,48 +438,16 @@ func assemble(d Drivers) http.Handler {
 		d.AppInsights = aiprov.New(d.Clock)
 	}
 
+	if d.EnforceAuth && d.Tokens == nil {
+		panic("azure: EnforceAuth needs Drivers.Tokens to verify bearer tokens")
+	}
+
 	hs, wired := handlers(d)
-	providersHandler, rgHandler, locksHandler := wired.providers, wired.rg, wired.locks
-	tagsHandler, deploymentsHandler, iamHandler := wired.tags, wired.deployments, wired.iam
-	routed, scopeTags := wired.routed, wired.scopeTags
-
-	// Pre-dispatch chokepoint. Two hooks share the single slot, composed so both
-	// run before handler matching (and before the unmodeled-property overlay
-	// wraps the response):
-	//   - Opt-in claims-based bearer authentication (nil unless EnforceAuth), so
-	//     the default request path is byte-for-byte unchanged when it is off.
-	//   - Always-on management-lock enforcement, matching real Azure which has no
-	//     enforce toggle. It is inert until a caller creates a lock.
-	// Auth runs first for fidelity (authenticate, then evaluate locks); since
-	// neither mutates the body the order is behaviorally irrelevant.
-	srv := server.MustNew(server.Gates{Cloud: "azure"}, hs...)
-
-	var authGate preDispatch
-
-	if d.EnforceAuth {
-		if d.Tokens == nil {
-			panic("azure: EnforceAuth needs Drivers.Tokens to verify bearer tokens")
-		}
-
-		authGate = newAuthGate(d.Tokens, srv.Resolve)
-	}
-
-	srv.SetNotImplemented(azurearm.ARM.WriteNotImplemented)
-	srv.SetPreDispatch(composePreDispatch(authGate, newAPIVersionGate(d.Clock, srv.Resolve),
-		newRegistrationGate(providersHandler, srv.Resolve), newResourceGroupGate(rgHandler, srv.Resolve),
-		newLockGate(locksHandler, srv.Resolve), stampSubscription))
-
-	// When the monitoring backend can record Activity Log events, observe every
-	// served ARM request and log a management event so the Activity Log API
-	// reflects real API activity. This is the Azure analog of the AWS
-	// CloudTrail observer.
-	if rec, ok := d.Monitor.(mondriver.ActivityLogRecorder); ok {
-		srv.SetObserver(func(r *http.Request) { recordActivityLogEvent(rec, r) })
-	}
+	rgHandler, scopeTags := wired.rg, wired.scopeTags
 
 	rgHandler.SetPurgers(resourcegroups.SortPurgers(wired.purgers))
 	rgHandler.SetMovers(wired.movers)
-	rgHandler.SetLockChecker(locksHandler)
+	rgHandler.SetLockChecker(wired.locks)
 
 	overlay := newPropertyOverlay(d.PropertyOverlay)
 
@@ -494,43 +462,27 @@ func assemble(d Drivers) http.Handler {
 		}
 	})
 
-	router := echoUnmodeledProperties(srv, overlay,
-		append([]treeEvicter{scopeTags}, wired.evicters...), wired.observers)
-
-	// The Tags API reads and writes resource and resource-group tags on the
-	// resource itself, through the full router so locks and overlays apply.
-	tagsHandler.SetRouter(router)
-	deploymentsHandler.SetRouter(router)
-	deploymentsHandler.SetRegistrar(providersHandler.Register)
-	deploymentsHandler.SetLockCheck(func(id string) bool {
-		_, _, blocked := locksHandler.Enforce(id, http.MethodDelete)
-		return blocked
-	})
-
-	// Role assignments confirm their scope resource exists by reading it through
-	// the same router, so every resource type the server serves is covered.
-	if iamHandler != nil {
-		iamHandler.SetRouter(router)
+	evicters := append([]treeEvicter{scopeTags}, wired.evicters...)
+	for i, h := range hs {
+		hs[i] = &overlayHandler{Handler: h, overlay: overlay, evicters: evicters, observers: wired.observers}
 	}
 
-	for _, h := range routed {
-		h.SetRouter(router)
-	}
+	srv := server.MustNew(newGates(&d, &wired), hs...)
+	wired.internal.Set(srv)
 
-	return router
+	return srv
 }
 
-// wiring holds the handlers New connects to the dispatcher, the router and
-// each other once the handler list is complete.
+// wiring holds the handlers New connects to the gates and to each other once
+// the handler list is complete.
 type wiring struct {
-	providers   *providerssrv.Handler
-	rg          *resourcegroups.Handler
-	locks       *locks.Handler
-	tags        *tagssrv.Handler
-	deployments *deploymentssrv.Handler
-	iam         *iam.Handler
-	routed      []interface{ SetRouter(router http.Handler) }
-	scopeTags   ScopeTagStore
+	providers *providerssrv.Handler
+	rg        *resourcegroups.Handler
+	locks     *locks.Handler
+	scopeTags ScopeTagStore
+	// internal is what handlers read and write other resources through. New
+	// binds it once the server exists.
+	internal *server.InternalRef
 	hooks
 }
 
@@ -611,7 +563,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// Authorization/locks/{lock} on an individual resource. Locks are a pure
 	// management-plane concept with no backing driver, so the handler is always
 	// registered (like subscriptions/tenants). This same instance backs the
-	// always-on enforcement gate wired via SetPreDispatch below.
+	// always-on locks stage (see newGates).
 	hs = append(hs, locksHandler)
 	joined.rekeyers = append(joined.rekeyers, locksHandler)
 
@@ -635,10 +587,13 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// if a future caller ever wires in some other iamdriver.IAM.
 	var iamHandler *iam.Handler
 
-	// Handlers that read other resources through the router: Azure Monitor (a
-	// diagnostic setting's target and destinations, a metric's resource region)
-	// and Event Grid (an extension subscription's scope, a system topic source).
-	var routed []interface{ SetRouter(router http.Handler) }
+	// Handlers reach other resources through the server, so every stage but
+	// authentication holds for them: the Tags API and deployments write them,
+	// role assignments confirm their scope exists, Azure Monitor reads a
+	// diagnostic setting's target and destinations and a metric's resource
+	// region, Event Grid an extension subscription's scope and a system topic's
+	// source.
+	internal := &server.InternalRef{}
 
 	if d.IAM != nil {
 		drv, ok := d.IAM.(iam.Driver)
@@ -647,6 +602,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		}
 
 		iamHandler = iam.New(drv)
+		iamHandler.SetRouter(internal)
 		hs = append(hs, joined.purging(iamHandler))
 		joined.rekeyers = append(joined.rekeyers, iamHandler)
 	}
@@ -965,11 +921,13 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	}
 
 	tagsHandler := tagssrv.New(scopeTags)
+	tagsHandler.SetRouter(internal)
 	hs = append(hs, joined.purging(tagsHandler))
 
 	// ARM deployments (Microsoft.Resources/deployments) at resource-group and
 	// subscription scope.
-	deploymentsHandler := deploymentssrv.New(d.ARMDeployments, tenantID)
+	deploymentsHandler := deploymentssrv.New(d.ARMDeployments, tenantID, providersHandler)
+	deploymentsHandler.SetRouter(internal)
 	hs = append(hs, joined.purging(deploymentsHandler))
 
 	// microsoft.insights extension resources (metrics, metricDefinitions,
@@ -982,7 +940,9 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		hs = append(hs, joined.purging(diagSettings))
 		joined.rekeyers = append(joined.rekeyers, diagSettings)
 
-		routed = append(routed, metricsHandler, diagSettings)
+		metricsHandler.SetRouter(internal)
+		diagSettings.SetRouter(internal)
+
 		// Activity Log read API, registered only when the monitoring backend
 		// supports the recorder capability, so its suffix match wins over any
 		// resource handler for .../eventtypes/management/values.
@@ -1067,7 +1027,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		egHandler := eventgridsrv.New(d.EventGrid)
 		persistHandlerState(d.HandlerState, "azure/eventgrid", egHandler)
 		hs = append(hs, joined.purging(egHandler))
-		routed = append(routed, egHandler)
+		egHandler.SetRouter(internal)
 		joined.rekeyers = append(joined.rekeyers, egHandler)
 		joined.evicters = append(joined.evicters, egHandler)
 		joined.observers = append(joined.observers, egHandler)
@@ -1101,7 +1061,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		monitorHandler := monitor.New(d.Monitor, d.Insights)
 		hs = append(hs, joined.purging(monitorHandler))
 
-		routed = append(routed, monitorHandler)
+		monitorHandler.SetRouter(internal)
 	}
 
 	if d.Functions != nil {
@@ -1361,15 +1321,12 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	}
 
 	return hs, wiring{
-		providers:   providersHandler,
-		rg:          rgHandler,
-		locks:       locksHandler,
-		tags:        tagsHandler,
-		deployments: deploymentsHandler,
-		iam:         iamHandler,
-		routed:      routed,
-		scopeTags:   scopeTags,
-		hooks:       joined,
+		providers: providersHandler,
+		rg:        rgHandler,
+		locks:     locksHandler,
+		scopeTags: scopeTags,
+		internal:  internal,
+		hooks:     joined,
 	}
 }
 

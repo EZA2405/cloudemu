@@ -23,6 +23,7 @@ import (
 	azuredatabricks "github.com/stackshy/cloudemu/v2/providers/azure/databricks"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/authctx"
+	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
 // jwtWith builds an unsigned three-part JWT carrying the given claims, the shape
@@ -64,15 +65,12 @@ func TestEnforceAuthNeedsTokens(t *testing.T) {
 // invalidTokenCode is ARM's code for a missing or refused bearer token.
 const invalidTokenCode = "InvalidAuthenticationToken"
 
-// unrouted is the resolver of a server without handlers.
-func unrouted(r *http.Request) (*http.Request, *server.Route, server.Handler) { return r, nil, nil }
-
-// runGate feeds a request carrying authHeader through the gate under fixedNow and
-// returns whether dispatch proceeded plus the recorded response.
+// runGate feeds a request carrying authHeader through the authenticate stage under
+// fixedNow and returns whether it passed plus the recorded response.
 func runGate(t *testing.T, authHeader string, fixedNow time.Time) (bool, *authctx.AzurePrincipal, *httptest.ResponseRecorder) {
 	t.Helper()
 
-	gate := newAuthGate(aadprov.NewIssuer(config.NewFakeClock(fixedNow)), unrouted)
+	gate := newBearerAuthenticator(aadprov.NewIssuer(config.NewFakeClock(fixedNow)))
 
 	req := httptest.NewRequest(http.MethodGet, "/subscriptions/sub/resource", nil)
 	if authHeader != "" {
@@ -80,14 +78,19 @@ func runGate(t *testing.T, authHeader string, fixedNow time.Time) (bool, *authct
 	}
 
 	rec := httptest.NewRecorder()
-	out, proceed := gate(rec, req)
+
+	ctx, err := gate.Authenticate(req, &server.Call{})
+	if err != nil {
+		azurearm.ARM.WriteError(rec, req, err)
+		return false, nil, rec
+	}
 
 	var principal *authctx.AzurePrincipal
-	if p, ok := authctx.AzurePrincipalFrom(out.Context()); ok {
+	if p, ok := authctx.AzurePrincipalFrom(ctx); ok {
 		principal = &p
 	}
 
-	return proceed, principal, rec
+	return true, principal, rec
 }
 
 func assertGate401(t *testing.T, rec *httptest.ResponseRecorder) {

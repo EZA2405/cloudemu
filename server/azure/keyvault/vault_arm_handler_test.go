@@ -476,7 +476,7 @@ func TestVaultARMUpdateScopeMismatchIs404(t *testing.T) {
 
 // TestVaultARMUnmodeledPropertyPreserved exercises #409 gap #4 through the vault
 // resource: an unmodeled request property under properties survives PUT->GET via
-// the server's echoUnmodeledProperties overlay.
+// the server's unmodeled-property overlay.
 func TestVaultARMUnmodeledPropertyPreserved(t *testing.T) {
 	ts := newVaultServer(t)
 	base := ts.URL
