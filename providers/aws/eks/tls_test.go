@@ -1,6 +1,7 @@
 package eks
 
 import (
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
@@ -9,20 +10,26 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/stackshy/cloudemu/v2/config"
+	eksdriver "github.com/stackshy/cloudemu/v2/providers/aws/eks/driver"
+	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 )
 
 // advertisedCAPool builds the trust store a caller assembles from a cluster
 // description: base64 PEM in, CertPool out. Anything client-go can do with
 // the advertised CA, it can do with this.
-func advertisedCAPool(t *testing.T) *x509.CertPool {
+func advertisedCAPool(t *testing.T, pki *kubernetes.PKI) *x509.CertPool {
 	t.Helper()
 
-	advertised := stubCertificate()
-	if advertised == "" {
-		t.Fatal("cluster advertises an empty certificate authority")
+	c, err := New(config.NewOptions(config.WithClusterCA(pki))).CreateCluster(context.Background(), eksdriver.ClusterConfig{
+		Name: "c1", Version: "1.32", RoleArn: "arn:aws:iam::123456789012:role/eks",
+	})
+	if err != nil {
+		t.Fatalf("CreateCluster: %v", err)
 	}
 
-	raw, err := base64.StdEncoding.DecodeString(advertised)
+	raw, err := base64.StdEncoding.DecodeString(c.CertificateAuthority)
 	if err != nil {
 		t.Fatalf("advertised CA is not valid base64: %v", err)
 	}
@@ -43,10 +50,8 @@ func advertisedCAPool(t *testing.T) *x509.CertPool {
 func TestServingTLSConfig_ChainsToAdvertisedCA(t *testing.T) {
 	t.Parallel()
 
-	tlsCfg, err := ServingTLSConfig([]string{"127.0.0.1", "localhost"})
-	if err != nil {
-		t.Fatalf("ServingTLSConfig: %v", err)
-	}
+	pki := kubernetes.NewPKI()
+	tlsCfg := pki.ServingTLSConfig([]string{"127.0.0.1", "localhost"})
 
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(
 		func(w http.ResponseWriter, _ *http.Request) {
@@ -60,7 +65,7 @@ func TestServingTLSConfig_ChainsToAdvertisedCA(t *testing.T) {
 	client := &http.Client{Transport: &http.Transport{
 		TLSClientConfig: &tls.Config{
 			MinVersion: tls.VersionTLS12,
-			RootCAs:    advertisedCAPool(t),
+			RootCAs:    advertisedCAPool(t, pki),
 		},
 	}}
 
@@ -82,18 +87,17 @@ func TestServingTLSConfig_ChainsToAdvertisedCA(t *testing.T) {
 func TestServingTLSConfig_LeafCoversRequestedHosts(t *testing.T) {
 	t.Parallel()
 
-	tlsCfg, err := ServingTLSConfig([]string{"127.0.0.1", "kubernetes.default"})
+	pki := kubernetes.NewPKI()
+
+	cert, err := pki.ServingCertificate([]string{"127.0.0.1", "kubernetes.default"}, "")
 	if err != nil {
-		t.Fatalf("ServingTLSConfig: %v", err)
+		t.Fatalf("ServingCertificate: %v", err)
 	}
 
-	leaf, err := x509.ParseCertificate(tlsCfg.Certificates[0].Certificate[0])
-	if err != nil {
-		t.Fatalf("parse serving leaf: %v", err)
-	}
+	leaf := cert.Leaf
 
 	opts := x509.VerifyOptions{
-		Roots:     advertisedCAPool(t),
+		Roots:     advertisedCAPool(t, pki),
 		KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	}
 	if _, err := leaf.Verify(opts); err != nil {
@@ -124,20 +128,19 @@ func TestServingTLSConfig_LeafCoversRequestedHosts(t *testing.T) {
 func TestServingTLSConfig_RejectsUntrustedRoot(t *testing.T) {
 	t.Parallel()
 
-	tlsCfg, err := ServingTLSConfig([]string{"127.0.0.1"})
+	pki := kubernetes.NewPKI()
+
+	cert, err := pki.ServingCertificate([]string{"127.0.0.1"}, "")
 	if err != nil {
-		t.Fatalf("ServingTLSConfig: %v", err)
+		t.Fatalf("ServingCertificate: %v", err)
 	}
 
-	leaf, err := x509.ParseCertificate(tlsCfg.Certificates[0].Certificate[0])
-	if err != nil {
-		t.Fatalf("parse serving leaf: %v", err)
-	}
+	leaf := cert.Leaf
 
 	if _, err := leaf.Verify(x509.VerifyOptions{
 		Roots:     x509.NewCertPool(),
 		KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	}); err == nil {
-		t.Error("leaf verified against an empty root pool — the check is vacuous")
+		t.Error("leaf verified against an empty root pool: the check is vacuous")
 	}
 }

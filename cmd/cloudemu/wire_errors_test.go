@@ -1092,12 +1092,7 @@ func ociListBuckets(ctx context.Context, inst *servetest.Instance, c *capture) (
 }
 
 func k8sGetConfigMap(ctx context.Context, inst *servetest.Instance, c *capture) (func() error, error) {
-	endpoint, err := eksCluster(ctx, inst, "fault-eks")
-	if err != nil {
-		return nil, err
-	}
-
-	cfg, err := k8sConfig(ctx, inst, endpoint, "")
+	cfg, err := eksCluster(ctx, inst, "fault-eks")
 	if err != nil {
 		return nil, err
 	}
