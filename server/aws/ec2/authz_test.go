@@ -11,7 +11,7 @@ import (
 
 func queryRequest(body string) *http.Request {
 	r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
-	r.Header.Set("Content-Type", formContentType)
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	return r
 }

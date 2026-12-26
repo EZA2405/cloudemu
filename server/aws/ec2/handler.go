@@ -5,20 +5,13 @@ package ec2
 
 import (
 	"net/http"
-	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsquery"
-	"github.com/stackshy/cloudemu/v2/server/wire/sigv4"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
-
-// formContentType is the request Content-Type AWS SDKs use for the query
-// protocol (form-encoded POST). We match this prefix rather than a strict
-// equality because SDKs append "; charset=utf-8".
-const formContentType = "application/x-www-form-urlencoded"
 
 // maxFormBodyBytes caps EC2 form-encoded request bodies. Real EC2 requests
 // are small (a few KB even for deeply nested TagSpecifications), so 1 MiB is
@@ -66,35 +59,13 @@ func New(c computedriver.Compute, v netdriver.Networking, accountID string) *Han
 // signingName is the SigV4 signing name of the service.
 const signingName = "ec2"
 
-// Routes declares EC2 as the query service of last resort: every query call
-// no other query route claimed and that is not signed for another service, so
-// the route is a predicate the router tries in declared order.
+// Routes declares the query calls of EC2 and of Auto Scaling, which this
+// handler serves too.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{
-		{Service: signingName, Owns: claimsRequest},
-	}
-}
-
-// claimsRequest reports whether r is a request this handler serves.
-func claimsRequest(r *http.Request) bool {
-	if r.Header.Get("X-Amz-Target") != "" {
-		return false
-	}
-
-	if scope := sigv4.Service(r); scope != "" && scope != signingName {
-		return false
-	}
-
-	if r.URL.Query().Get("Action") != "" {
-		return true
-	}
-
-	if r.Method == http.MethodPost &&
-		strings.HasPrefix(r.Header.Get("Content-Type"), formContentType) {
-		return true
-	}
-
-	return false
+	return append(
+		server.QueryRoutes(server.QueryAPI{SigningName: signingName, Version: "2016-11-15"}, claimsAction),
+		server.QueryRoutes(server.QueryAPI{SigningName: autoScalingService, Version: autoScalingVersion}, nil)...,
+	)
 }
 
 // routeFunc is a per-resource dispatcher that returns true when it handled

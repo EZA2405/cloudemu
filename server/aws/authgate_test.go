@@ -62,9 +62,9 @@ func newProbeServer(d Drivers) *server.Server {
 		d.STSSessions = stssrv.NewSessionStore(d.Clock)
 	}
 
-	hs, sets := handlers(d)
+	hs, authnOnly := handlers(d)
 
-	return newServer(d, append(hs, principalProbe{}), sets)
+	return newServer(d, append(hs, principalProbe{}), authnOnly)
 }
 
 // TestAuthGatePropagatesPrincipal signs a request with the real aws-sdk-go-v2
