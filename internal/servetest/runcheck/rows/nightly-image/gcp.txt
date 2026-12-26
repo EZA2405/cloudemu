@@ -38,6 +38,7 @@ cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/gcp/operation/gke
 cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/gcp/operation/spanner
 cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/gcp/project/delete-requested
 cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/gcp/scheduler/job
@@ -90,6 +91,7 @@ cmd/cloudemu:TestServeEnginesImage/state/graceful/gcp/operation/gke
 cmd/cloudemu:TestServeEnginesImage/state/graceful/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeEnginesImage/state/graceful/gcp/operation/spanner
 cmd/cloudemu:TestServeEnginesImage/state/graceful/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeEnginesImage/state/graceful/gcp/project/delete-requested
 cmd/cloudemu:TestServeEnginesImage/state/graceful/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeEnginesImage/state/graceful/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeEnginesImage/state/graceful/gcp/scheduler/job
@@ -142,6 +144,7 @@ cmd/cloudemu:TestServeEnginesImage/state/rewind/gcp/operation/gke
 cmd/cloudemu:TestServeEnginesImage/state/rewind/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeEnginesImage/state/rewind/gcp/operation/spanner
 cmd/cloudemu:TestServeEnginesImage/state/rewind/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeEnginesImage/state/rewind/gcp/project/delete-requested
 cmd/cloudemu:TestServeEnginesImage/state/rewind/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeEnginesImage/state/rewind/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeEnginesImage/state/rewind/gcp/scheduler/job
@@ -194,6 +197,7 @@ cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/scheduler/job
@@ -246,6 +250,7 @@ cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/scheduler/job
@@ -298,6 +303,7 @@ cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/scheduler/job

@@ -69,7 +69,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/providers/gcp/workflows"
 	"github.com/stackshy/cloudemu/v2/providers/operations"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
-	resourcemanagerdriver "github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 )
 
 // gkeDiscovery adapts the GKE mock to the resourcediscovery KubernetesClusters
@@ -191,7 +190,8 @@ type Provider struct {
 func New(opts ...config.Option) *Provider {
 	o := config.NewOptions(opts...)
 	ops := operations.New(o.Clock, operations.Limits{})
-	chain := intercept.New(o, "gcp", intercept.WithOperations(ops))
+	projects := resourcemanagerprov.New(o, ops)
+	chain := intercept.New(o, "gcp", intercept.WithOperations(ops), intercept.WithInterceptor(projectCheck{projects}))
 	p := &Provider{
 		GCS:                  gcs.NewAPI(gcs.New(o), chain, "gcs"),
 		GCE:                  compute.NewAPI(compute.New(o), chain, "compute"),
@@ -250,7 +250,7 @@ func New(opts ...config.Option) *Provider {
 		ServiceNetworking:    servicenetworkingprov.NewAPI(servicenetworkingprov.New(o), chain, "servicenetworking"),
 		CloudAsset:           cloudassetprov.NewAPI(cloudassetprov.New(o), chain, "cloudasset"),
 		ResourceIAM:          resourceiam.NewAPI(resourceiam.New(), chain, "resourceiam"),
-		ResourceManager:      resourcemanagerprov.NewAPI(resourcemanagerprov.New(o.Clock, ops), chain, "resourcemanager"),
+		ResourceManager:      resourcemanagerprov.NewAPI(projects, chain, "resourcemanager"),
 		Operations:           operations.NewAPI(ops, chain, "operations"),
 		ProjectID:            o.ProjectID,
 		Region:               o.Region,
@@ -317,13 +317,7 @@ func New(opts ...config.Option) *Provider {
 		},
 	)
 	p.CloudAsset.SetInventory(p.ResourceDiscovery)
-	p.CloudAsset.SetProjectNumberResolver(func(number string) (string, bool) {
-		if number == resourcemanagerdriver.ImplicitProjectNumber { // the number every project reports that was not created
-			return o.ProjectID, true
-		}
-
-		return p.ResourceManager.IDForNumber(number)
-	})
+	p.CloudAsset.SetProjectNumberResolver(p.ResourceManager.Mock.IDForNumber)
 
 	return p
 }

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	cloudemu "github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 )
 
 // TestMatchesLeaveBodyIntact sends a body larger than any Matches peek limit
@@ -17,7 +18,7 @@ import (
 // A gate or a later handler reads the same request, so a Matches that
 // truncates the body would let them see a different request.
 func TestMatchesLeaveBodyIntact(t *testing.T) {
-	hs, _ := handlers(DriversFrom(cloudemu.NewGCP()))
+	hs, _ := handlers(DriversFrom(cloudemu.NewGCP(config.WithGCPProjects("p"))))
 
 	// Bigger than every peek limit (the largest is 8 MiB), and valid JSON so a
 	// peek that parses it keeps going.

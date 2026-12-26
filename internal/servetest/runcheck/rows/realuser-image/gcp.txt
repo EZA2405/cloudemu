@@ -88,6 +88,7 @@ cmd/cloudemu:TestServeEnginesImage/state/admin-restore/gcp/operation/gke
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/gcp/operation/spanner
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeEnginesImage/state/admin-restore/gcp/project/delete-requested
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/gcp/pubsub/schema
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/gcp/pubsub/topic+subscription
@@ -148,6 +149,7 @@ cmd/cloudemu:TestServeEnginesImage/state/crash/gcp/operation/gke
 cmd/cloudemu:TestServeEnginesImage/state/crash/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeEnginesImage/state/crash/gcp/operation/spanner
 cmd/cloudemu:TestServeEnginesImage/state/crash/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeEnginesImage/state/crash/gcp/project/delete-requested
 cmd/cloudemu:TestServeEnginesImage/state/crash/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeEnginesImage/state/crash/gcp/pubsub/schema
 cmd/cloudemu:TestServeEnginesImage/state/crash/gcp/pubsub/topic+subscription
@@ -207,6 +209,7 @@ cmd/cloudemu:TestServeEnginesImage/state/volume/gcp/operation/gke
 cmd/cloudemu:TestServeEnginesImage/state/volume/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeEnginesImage/state/volume/gcp/operation/spanner
 cmd/cloudemu:TestServeEnginesImage/state/volume/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeEnginesImage/state/volume/gcp/project/delete-requested
 cmd/cloudemu:TestServeEnginesImage/state/volume/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeEnginesImage/state/volume/gcp/pubsub/schema
 cmd/cloudemu:TestServeEnginesImage/state/volume/gcp/pubsub/topic+subscription
@@ -280,6 +283,7 @@ cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/schema
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/topic+subscription
@@ -340,6 +344,7 @@ cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/schema
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/topic+subscription
@@ -399,6 +404,7 @@ cmd/cloudemu:TestServeStateRoundTrip/volume/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/volume/gcp/operation/resourcemanager
 cmd/cloudemu:TestServeStateRoundTrip/volume/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/volume/gcp/privateca/pool+authority+certificate
+cmd/cloudemu:TestServeStateRoundTrip/volume/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/volume/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeStateRoundTrip/volume/gcp/pubsub/schema
 cmd/cloudemu:TestServeStateRoundTrip/volume/gcp/pubsub/topic+subscription
