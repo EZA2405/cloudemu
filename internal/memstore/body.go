@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"slices"
 	"sync"
 )
@@ -34,6 +35,13 @@ func (c *Chunk) Len() int { return len(c.data) }
 // Digest returns the hex SHA-256 of the bytes. It is computed on first need
 // and kept.
 func (c *Chunk) Digest() string { return c.digest() }
+
+// WriteTo writes the bytes of c to w.
+func (c *Chunk) WriteTo(w io.Writer) (int64, error) {
+	n, err := w.Write(c.data)
+
+	return int64(n), err
+}
 
 // MarshalJSON writes the bytes as a base64 string.
 func (c *Chunk) MarshalJSON() ([]byte, error) { return json.Marshal(c.data) }
