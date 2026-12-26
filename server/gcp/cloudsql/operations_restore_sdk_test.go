@@ -9,6 +9,7 @@ import (
 	sqladmin "google.golang.org/api/sqladmin/v1"
 
 	cloudemu "github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/persist"
 	"github.com/stackshy/cloudemu/v2/providers/gcp"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
@@ -20,7 +21,7 @@ func TestSQLOperationAfterRestore(t *testing.T) {
 	const project = "demo"
 
 	ctx := t.Context()
-	src, dst := cloudemu.NewGCP(), cloudemu.NewGCP()
+	src, dst := cloudemu.NewGCP(config.WithGCPProjects("demo")), cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	before := sqlServiceOf(t, src)
 
 	create, err := before.Instances.Insert(project, &sqladmin.DatabaseInstance{

@@ -9638,7 +9638,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.Operations.Record(opdriver.Start{Name: gcpOp, Kind: opdriver.KindLRO, Parent: "projects/p/locations/l"}); err != nil {
 					t.Fatal(err)
 				}
@@ -9652,7 +9652,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP(config.WithContainerEngine(nil))
+				p := NewGCP(config.WithGCPProjects("p"), config.WithContainerEngine(nil))
 				if _, err := p.CloudRun.CreateService(t.Context(), rundriver.ServiceConfig{
 					Name: "web", Project: "p", Location: "l", Containers: []rundriver.Container{{Image: "img"}},
 				}); err != nil {
@@ -9668,7 +9668,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.CloudFunctions.CreateFunction(t.Context(), serverlessdriver.FunctionConfig{Name: "f", Runtime: "go121"}); err != nil {
 					t.Fatal(err)
 				}
@@ -9688,7 +9688,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.CloudFunctions.CreateGen2Function(t.Context(), "projects/p/locations/l/functions/f", serverlessdriver.Gen2Function{
 					BuildConfig: &serverlessdriver.Gen2BuildConfig{Runtime: "go121"},
 				}); err != nil {
@@ -9704,7 +9704,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.Filestore.CreateInstance(t.Context(), &filestoredriver.InstanceConfig{
 					Name: "projects/p/locations/l/instances/nfs", Tier: filestoredriver.TierBasicHDD,
 				}); err != nil {
@@ -9745,7 +9745,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.ServiceNetworking.Connect(t.Context(), sndriver.ConnectionConfig{
 					Service: "servicenetworking.googleapis.com", Network: "projects/p/global/networks/n",
 				}); err != nil {
@@ -9761,7 +9761,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if err := p.GCS.CreateBucket(t.Context(), "exported"); err != nil {
 					t.Fatal(err)
 				}
@@ -9809,7 +9809,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.Firestore.CreateFirestoreDatabase(t.Context(), driver.FirestoreDatabase{Project: "p", DatabaseID: "db"}); err != nil {
 					t.Fatal(err)
 				}
@@ -9851,7 +9851,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				ref := ebdriver.EventarcRef{Project: "p", Location: "l", Kind: ebdriver.EventarcChannel, ID: "ch"}
 
 				if _, err := p.Eventarc.CreateEventarcResource(t.Context(), ref, map[string]any{}, false); err != nil {
@@ -10328,9 +10328,7 @@ func TestAzureUnknownSubscriptionRejected(t *testing.T) {
 // A library user who names a project that does not exist gets an error, as over
 // HTTP.
 func TestGCPUnknownProjectRejected(t *testing.T) {
-	gap := &servetest.Gap{Issues: []string{"D3"}, Symptom: "created"}
-
-	servetest.Expect(t, gap, "topic in an unknown project", func() error {
+	servetest.Expect(t, nil, "topic in an unknown project", func() error {
 		_, err := NewGCP().PubSub.CreateQueue(scope.WithProject(context.Background(), "nope-project"), mqdriver.QueueConfig{Name: "t"})
 		if err == nil {
 			return errors.New("the topic was created")

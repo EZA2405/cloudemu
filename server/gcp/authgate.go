@@ -6,6 +6,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/authctx"
 	"github.com/stackshy/cloudemu/v2/server/gcp/iam"
 	"github.com/stackshy/cloudemu/v2/server/gcp/oauth"
@@ -30,6 +31,31 @@ const (
 )
 
 type preDispatch = func(http.ResponseWriter, *http.Request) (*http.Request, bool)
+
+// newPreDispatch builds the hook that runs before routing: the opt-in auth gate
+// (only under EnforceAuth), then the project check.
+func newPreDispatch(d *Drivers, iamH *iam.Handler, srv *server.Server) preDispatch {
+	var steps []preDispatch
+
+	if d.EnforceAuth {
+		steps = append(steps, newAuthGate(newAuthenticator(d, iamH)))
+	}
+
+	if c, ok := newProjectChecker(d, srv); ok {
+		steps = append(steps, c.admit)
+	}
+
+	return func(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
+		for _, step := range steps {
+			var proceed bool
+			if r, proceed = step(w, r); !proceed {
+				return r, false
+			}
+		}
+
+		return r, true
+	}
+}
 
 // newAuthenticator resolves bearer tokens: the admin token, access tokens the
 // provider issued, and self-signed service-account JWTs checked against IAM.
