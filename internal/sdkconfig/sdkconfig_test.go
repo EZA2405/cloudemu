@@ -669,3 +669,28 @@ func TestEnsureAzureSubscriptionSeedsOn404(t *testing.T) {
 		t.Fatalf("seed Authorization = %q, want Bearer admin-token", f.auth[0])
 	}
 }
+
+// TestARMURL: a raw ARM request gets the api-version of its innermost resource
+// type; a URL that carries one, or that is not ARM's, stays as it is.
+func TestARMURL(t *testing.T) {
+	const sub = "/subscriptions/s"
+
+	for in, want := range map[string]string{
+		sub:                          sub + "?api-version=2021-04-01",
+		"https://127.0.0.1:1" + sub:  "https://127.0.0.1:1" + sub + "?api-version=2021-04-01",
+		sub + "/providers?$expand=x": sub + "/providers?$expand=x&api-version=2021-04-01",
+		sub + "/resourceGroups/r/providers/Microsoft.Network/virtualNetworks/v": sub +
+			"/resourceGroups/r/providers/Microsoft.Network/virtualNetworks/v?api-version=2022-01-01",
+		sub + "/providers/Microsoft.Network/dnsZones": sub + "/providers/Microsoft.Network/dnsZones?api-version=2018-05-01",
+		sub + "/providers/Microsoft.Web/sites/a/providers/Microsoft.Authorization/locks/l": sub +
+			"/providers/Microsoft.Web/sites/a/providers/Microsoft.Authorization/locks/l?api-version=2020-05-01",
+		"/providers/Microsoft.Frob/operations":  "/providers/Microsoft.Frob/operations?api-version=2021-04-01",
+		sub + "?api-version=1999-01-01":         sub + "?api-version=1999-01-01",
+		"http://127.0.0.1:1/container/blob?x=1": "http://127.0.0.1:1/container/blob?x=1",
+		"/":                                     "/",
+	} {
+		if got := sdkconfig.ARMURL(in); got != want {
+			t.Errorf("ARMURL(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

@@ -26,9 +26,7 @@ func TestMissingAPIVersionOnUnknownPath(t *testing.T) {
 		"/providers/Microsoft.Frob/operations",
 		"/tenants/t/frobs",
 	} {
-		gap := &servetest.Gap{Issues: []string{"D4"}, Symptom: "501"}
-
-		servetest.Expect(t, gap, path, func() error {
+		servetest.Expect(t, nil, path, func() error {
 			resp, err := ts.Client().Get(ts.URL + path)
 			if err != nil {
 				return err
