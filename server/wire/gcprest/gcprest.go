@@ -144,6 +144,7 @@ type errorBody struct {
 	Message string        `json:"message"`
 	Errors  []errorDetail `json:"errors,omitempty"`
 	Status  string        `json:"status,omitempty"`
+	Details []any         `json:"details,omitempty"`
 }
 
 type errorDetail struct {

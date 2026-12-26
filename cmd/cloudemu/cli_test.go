@@ -46,6 +46,10 @@ func TestCLI(t *testing.T) {
 		{Name: "CL5", Leg: servetest.LegGCP, Run: cliGcloud},
 		{Name: "CL5/storage-ls-missing", Leg: servetest.LegGCP, Run: cliGcloudMissingBucket},
 		{Name: "CL5/disk-delete-attached", Leg: servetest.LegGCP, Run: cliGcloudDeleteAttachedDisk},
+		{
+			Name: "CL5/topic-unknown-project", Leg: servetest.LegGCP, Run: cliGcloudTopicUnknownProject,
+			Gap: &servetest.Gap{Issues: []string{"D3"}, Symptom: "Created topic"},
+		},
 	})
 }
 
@@ -842,7 +846,7 @@ func cliSQSThrottled(t *testing.T, inst *servetest.Instance) error {
 		return err
 	}
 
-	if err := inst.Admin().Inject(ctx, servetest.Fault{Native: "sqs", Code: "Throttled", Message: "injected throttle"}); err != nil {
+	if err := inst.Admin().Inject(ctx, &servetest.Fault{Native: "sqs", Code: "Throttled", Message: "injected throttle"}); err != nil {
 		return err
 	}
 
@@ -1404,6 +1408,25 @@ func cliGcloudMissingBucket(t *testing.T, inst *servetest.Instance) error {
 	return nil
 }
 
+// cliGcloudTopicUnknownProject creates a topic in a project nobody created.
+func cliGcloudTopicUnknownProject(t *testing.T, inst *servetest.Instance) error {
+	gcloud, err := gcloudCLI(t.Context(), t, inst)
+	if err != nil {
+		return err
+	}
+
+	r, err := gcloud.fails(t.Context(), "pubsub", "topics", "create", "cl5-lost", "--project=nope-project")
+	if err != nil {
+		return fmt.Errorf("%w: %s", err, r.errOut)
+	}
+
+	if !strings.Contains(r.errOut, "Requested project not found or user does not have access to it (project=nope-project)") {
+		return fmt.Errorf("%w: gcloud pubsub topics create exited %d: %s", errUnexpected, r.code, r.errOut)
+	}
+
+	return nil
+}
+
 // cliGcloudDeleteAttachedDisk deletes a disk an instance still uses: gcloud
 // names the reason Compute documents for it.
 func cliGcloudDeleteAttachedDisk(t *testing.T, inst *servetest.Instance) error {
@@ -1413,7 +1436,12 @@ func cliGcloudDeleteAttachedDisk(t *testing.T, inst *servetest.Instance) error {
 		return err
 	}
 
-	r, err := gcloudCLI(t, inst).fails(ctx, "compute", "disks", "delete", conflictDisk, "--zone="+conflictZone, "--quiet",
+	gcloud, err := gcloudCLI(ctx, t, inst)
+	if err != nil {
+		return err
+	}
+
+	r, err := gcloud.fails(ctx, "compute", "disks", "delete", conflictDisk, "--zone="+conflictZone, "--quiet",
 		"--log-http", "--project="+defaultProject)
 	if err != nil {
 		return err

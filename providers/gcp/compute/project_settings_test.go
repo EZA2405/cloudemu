@@ -203,7 +203,7 @@ func TestFailedPreconditionReason(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := m.AttachDiskGCP(insts[0].ID, vol.ID, "d0", false); err != nil {
+	if err := m.AttachDiskGCP(t.Context(), insts[0].ID, vol.ID, "d0", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -214,10 +214,10 @@ func TestFailedPreconditionReason(t *testing.T) {
 		err  error
 		want string
 	}{
-		{"attach an attached disk", m.AttachDiskGCP(insts[1].ID, vol.ID, "d0", false), netdriver.GCPReasonResourceInUse},
+		{"attach an attached disk", m.AttachDiskGCP(t.Context(), insts[1].ID, vol.ID, "d0", false), netdriver.GCPReasonResourceInUse},
 		{"delete an attached disk", m.DeleteVolume(ctx, vol.ID), netdriver.GCPReasonResourceInUse},
-		{"stale instance", m.UpdateInstanceGCP(insts[0].ID, stale), netdriver.GCPReasonConditionNotMet},
-		{"stale project metadata", m.SetCommonInstanceMetadataGCP("p1", "stale", nil), netdriver.GCPReasonConditionNotMet},
+		{"stale instance", m.UpdateInstanceGCP(t.Context(), insts[0].ID, stale), netdriver.GCPReasonConditionNotMet},
+		{"stale project metadata", m.SetCommonInstanceMetadataGCP(t.Context(), "p1", "stale", nil), netdriver.GCPReasonConditionNotMet},
 	} {
 		if !cerrors.IsFailedPrecondition(tt.err) || cerrors.ReasonOf(tt.err) != tt.want {
 			t.Errorf("%s: err = %v, reason %q, want %s", tt.name, tt.err, cerrors.ReasonOf(tt.err), tt.want)

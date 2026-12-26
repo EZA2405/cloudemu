@@ -677,6 +677,7 @@ func (a *App) buildProvider(
 				Closer:    cloud,
 				Seed: &seed.Target{
 					Storage: cloud.GCS.Mock, Database: cloud.Firestore.Mock, Secrets: cloud.SecretManager.Mock, Compute: cloud.GCE.Mock,
+					Projects: cloud.ResourceManager.Mock,
 				},
 			},
 			snap: snap,

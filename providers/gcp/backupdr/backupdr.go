@@ -8,7 +8,6 @@ package backupdr
 
 import (
 	"context"
-	"fmt"
 	"maps"
 	"sync"
 

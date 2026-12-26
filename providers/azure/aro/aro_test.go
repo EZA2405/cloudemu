@@ -442,7 +442,7 @@ func TestARO_ClusterVersionFollowsRequestedVersion(t *testing.T) {
 	}
 
 	in.Version = "4.16.1"
-	if _, err := m.CreateOrUpdateCluster(ctx, in); cerrors.ReasonOf(err) != aro.ReasonPropertyChangeNotAllowed ||
+	if _, err := m.CreateOrUpdateCluster(ctx, in); cerrors.ReasonOf(err) != driver.ReasonPropertyChangeNotAllowed ||
 		!strings.Contains(err.Error(), "'properties.clusterProfile.version'") {
 		t.Fatalf("re-PUT with another version: err = %v, want PropertyChangeNotAllowed on the version", err)
 	}

@@ -2,7 +2,6 @@ package vnet
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strings"
 
