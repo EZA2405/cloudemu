@@ -254,7 +254,8 @@ func (m *Mock) checkDeletionsMatch(zoneID string, deletions []driver.RecordInfo)
 		}
 
 		if !sameRecordSet(rec, d) {
-			return cerrors.Newf(cerrors.FailedPrecondition, "the deletion for %s (%s) does not match the existing record set", d.Name, d.Type)
+			return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.ReasonDeletionMismatch,
+				"the deletion for %s (%s) does not match the existing record set", d.Name, d.Type)
 		}
 	}
 
@@ -312,7 +313,8 @@ func (m *Mock) checkCNAME(zoneID string, deletions []driver.RecordInfo, addition
 
 	for i := range additions {
 		if t := types[additions[i].Name]; t[typeCNAME] && len(t) > 1 {
-			return &driver.CNAMEConflictError{Name: additions[i].Name}
+			return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.ReasonCNAMEConflict,
+				"the resource record set at %s would have a CNAME alongside another type", additions[i].Name)
 		}
 	}
 

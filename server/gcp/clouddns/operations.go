@@ -3,7 +3,6 @@ package clouddns
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"net"
 	"net/http"
 	"slices"
@@ -453,13 +452,7 @@ func (h *Handler) deleteZone(w http.ResponseWriter, r *http.Request, rt *route) 
 	// The provider refuses a zone that still holds user record sets (only the
 	// auto-created apex SOA/NS may remain), checking and deleting in one step.
 	if derr := h.dns.DeleteZone(r.Context(), id); derr != nil {
-		if cerrors.IsFailedPrecondition(derr) {
-			gcprest.WriteError(w, http.StatusBadRequest, "containerNotEmpty", cerrors.Message(derr))
-			return
-		}
-
-		gcprest.WriteCErr(w, derr)
-
+		writeChangeErr(w, derr)
 		return
 	}
 
@@ -574,22 +567,9 @@ func (h *Handler) commitChange(r *http.Request, id string, req *changeJSON) (cha
 	return change, nil
 }
 
-// writeChangeErr writes the Cloud DNS error for a change the provider refused:
-// a deletion that no longer matches is 412 conditionNotMet, a CNAME beside
-// another type is cnameResourceRecordSetConflict.
+// writeChangeErr writes the Cloud DNS error for a change the provider refused.
 func writeChangeErr(w http.ResponseWriter, err error) {
-	var cname *dnsdriver.CNAMEConflictError
-
-	switch {
-	case errors.As(err, &cname):
-		gcprest.WriteError(w, http.StatusBadRequest, "cnameResourceRecordSetConflict", cerrors.Message(err))
-	case cerrors.IsFailedPrecondition(err):
-		gcprest.WriteError(w, http.StatusPreconditionFailed, "conditionNotMet", cerrors.Message(err))
-	case cerrors.GetCode(err) == cerrors.Unimplemented:
-		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented", cerrors.Message(err))
-	default:
-		gcprest.WriteCErr(w, err)
-	}
+	gcprest.WriteCErrFrom(w, errorTable(), err)
 }
 
 func dropEmptyTargets(sets []resourceRecordSetJSON) {
@@ -615,11 +595,10 @@ func (h *Handler) checkRecordSets(w http.ResponseWriter, id string, req *changeJ
 			continue
 		}
 
-		var ae *dnsdriver.InvalidAddressError
-		if errors.As(err, &ae) {
+		if bad, ok := cerrors.DetailOf[dnsdriver.InvalidRecordValue](err); ok {
 			gcprest.WriteError(w, http.StatusBadRequest, "invalid",
-				"Invalid value for 'entity.change.additions["+strconv.Itoa(i)+"].rrdata["+strconv.Itoa(ae.Index)+"]': '"+
-					ae.Value+"'")
+				"Invalid value for 'entity.change.additions["+strconv.Itoa(i)+"].rrdata["+strconv.Itoa(bad.Index)+"]': '"+
+					bad.Value+"'")
 
 			return false
 		}

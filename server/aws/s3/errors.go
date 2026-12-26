@@ -1,7 +1,6 @@
 package s3
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 
@@ -47,7 +46,9 @@ func errorTable() wire.Table[awsrestxml.Entry] {
 		http.StatusConflict:                     {"InvalidBucketState", "RestoreAlreadyInProgress"},
 		http.StatusPreconditionFailed:           {"PreconditionFailed"},
 		http.StatusRequestedRangeNotSatisfiable: {"InvalidRange"},
-	})})
+	})}).With(wire.Table[awsrestxml.Entry]{Reasons: map[string]awsrestxml.Entry{
+		driver.S3ReasonTooManyTags: {Status: http.StatusBadRequest, Code: "BadRequest"},
+	}})
 }
 
 // bucketErrorTable holds the answers when the missing resource is the bucket.
@@ -128,14 +129,9 @@ func writeCopyErr(w http.ResponseWriter, err error) {
 	writeErr(w, err)
 }
 
-// writeTableErr writes a rejected tag set with its own S3 code, an archived
-// object as InvalidObjectState and any other error as errs answers it.
+// writeTableErr writes an archived object as InvalidObjectState and any other
+// error as errs answers it.
 func writeTableErr(w http.ResponseWriter, errs wire.Table[awsrestxml.Entry], err error) {
-	var tagErr *driver.TagError
-	if errors.As(err, &tagErr) {
-		err = cerrors.NewReason(cerrors.InvalidArgument, tagErr.Code, tagErr.Message)
-	}
-
 	if writeInvalidObjectState(w, err) {
 		return
 	}
