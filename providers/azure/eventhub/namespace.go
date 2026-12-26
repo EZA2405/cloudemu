@@ -212,7 +212,7 @@ func (m *Mock) GetNamespace(_ context.Context, ref driver.NamespaceRef) (*driver
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteNamespace(ctx context.Context, ref driver.NamespaceRef) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.EventHub/namespaces", ref.Name)
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.EventHub/namespaces", ref.Name)
 
 	return m.deleteIf(namespaceKey(ref.Name), func(d *namespaceData) bool { return d.in(ref) }), nil
 }

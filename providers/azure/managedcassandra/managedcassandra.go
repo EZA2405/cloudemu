@@ -261,7 +261,7 @@ func (m *Mock) UpdateCluster(_ context.Context, rg, name string, patch mcdriver.
 
 // DeleteCluster removes a cluster and cascade-deletes its datacenters.
 func (m *Mock) DeleteCluster(ctx context.Context, rg, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.DocumentDB/cassandraClusters", name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.DocumentDB/cassandraClusters", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

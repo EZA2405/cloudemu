@@ -104,11 +104,46 @@ func TestEmptyGroupHoldsNothing(t *testing.T) {
 	}
 }
 
-// notReported are the deletes of members that report no ARM id, by reason. A
-// delete goes with its parent's id when the resource below it has no ARM id of
-// its own.
+// notReported are the deletes that report no ARM id, by reason.
 func notReported() map[string][]string {
-	return map[string][]string{}
+	return map[string][]string{
+		"data plane: the item has no ARM id": {
+			"acr.DeleteImage", "acr.DeleteRepository", "acr.DeleteTag", "ai.DeleteAssistant", "ai.DeleteThread",
+			"blobstorage.DeleteBlobSnapshots", "blobstorage.DeleteBlobVersion", "blobstorage.DeleteObject",
+			"blobstorage.ReleaseContainerLease", "blobstorage.ReleaseLease", "cache.Delete", "cosmosdb.DeleteItem",
+			"databricks.DeleteCluster", "databricks.DeleteClusterPolicy", "databricks.DeleteInstancePool", "databricks.DeleteJob",
+			"databricks.DeleteRun", "keyvault.DeleteCertificate", "keyvault.DeleteCertificateContacts",
+			"keyvault.DeleteCertificateIssuer", "keyvault.DeleteKey", "keyvault.DeleteKeyVaultSecret", "keyvault.DeleteSecret",
+			"loadbalancer.DeregisterTargets", "loganalytics.DeleteLogStream", "notificationhubs.DeleteRegistration",
+			"search.DeleteAlias", "search.DeleteDataSource", "search.DeleteIndex", "search.DeleteIndexer", "search.DeleteSkillset",
+			"search.DeleteSynonymMap", "servicebus.DeleteMessage", "servicebus.DeleteMessageBatch",
+		},
+		"part of a resource that stays, or that another delete reports": {
+			"acr.DeleteLifecyclePolicy", "blobstorage.DeleteBlobImmutabilityPolicy",
+			"blobstorage.DeleteBucketPolicy", "blobstorage.DeleteBucketTagging", "blobstorage.DeleteCORSConfig",
+			"blobstorage.DeleteObjectTagging", "cosmosdb.DeleteIndex", "functions.DeleteFunctionConcurrency",
+			"functions.DeleteSiteMeta", "search.DeleteQueryKey", "vnet.DeleteAzureNSGMetadata",
+			"vnet.DeleteAzureRouteTableMetadata", "vnet.DeleteAzureVNetMetadata", "vnet.DeleteRoute",
+		},
+		"portable model only: Azure has no such resource": {
+			"dns.DeleteHealthCheck", "functions.DeleteAlias", "functions.DeleteEventSourceMapping", "functions.DeleteLayerVersion",
+			"iam.DeleteAccessKey", "iam.DeleteGroup", "iam.DeleteInstanceProfile", "iam.DeletePolicy", "iam.DeletePolicyVersion",
+			"iam.DeleteRole", "iam.DeleteUser", "loadbalancer.DeleteListener", "loadbalancer.DeleteLoadBalancer",
+			"loadbalancer.DeleteRule", "loadbalancer.DeleteTargetGroup", "loganalytics.DeleteMetricFilter",
+			"loganalytics.DeleteSubscriptionFilter", "mysqlflex.DeleteCluster", "mysqlflex.DeleteClusterSnapshot",
+			"mysqlflex.DeleteSnapshot", "postgresflex.DeleteCluster", "postgresflex.DeleteClusterSnapshot",
+			"postgresflex.DeleteSnapshot", "sql.DeleteClusterSnapshot", "sql.DeleteSnapshot",
+			"virtualmachines.DeleteLaunchTemplate", "virtualmachines.DeleteScalingPolicy", "vnet.DeleteFlowLog",
+			"vnet.DeleteInternetGateway", "vnet.DeleteNetworkACL", "vnet.DeletePeeringConnection", "vnet.DeleteVPCEndpoint",
+		},
+		"the store does not know the ARM id; the delete of the account or database covers it": {
+			"cosmosdb.DeleteTable", "servicebus.DeleteQueue",
+		},
+		"the purge of extensions itself, or the group delete, which reports to the registry": {
+			"eventgrid.DeleteScopedSubscriptionsUnder", "iam.DeleteRoleAssignmentsUnder", "resourcegroups.DeleteResourceGroup",
+			"tagsatscope.Delete",
+		},
+	}
 }
 
 // TestGuardAzureDeletesReported: every delete of a member reports the ARM id, so

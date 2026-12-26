@@ -99,7 +99,7 @@ func (m *Mock) GetScopedSubscription(_ context.Context, scopeID, name string) (*
 
 // DeleteScopedSubscription deletes an event subscription.
 func (m *Mock) DeleteScopedSubscription(ctx context.Context, scopeID, name string) (_ bool, err error) {
-	defer m.DeletedID(ctx, &err, scopeID+"/providers/Microsoft.EventGrid/eventSubscriptions/"+name)
+	defer m.Extensions().DeletedID(ctx, &err, scopeID+"/providers/Microsoft.EventGrid/eventSubscriptions/"+name)
 
 	m.resourceMu.Lock()
 	defer m.resourceMu.Unlock()

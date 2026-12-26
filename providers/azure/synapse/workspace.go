@@ -170,7 +170,7 @@ func (m *Mock) GetWorkspace(_ context.Context, ref driver.WorkspaceRef) (*driver
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteWorkspace(ctx context.Context, ref driver.WorkspaceRef) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.Synapse/workspaces", ref.Name)
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.Synapse/workspaces", ref.Name)
 
 	return m.workspaces.Delete(workspaceKey(ref)), nil
 }

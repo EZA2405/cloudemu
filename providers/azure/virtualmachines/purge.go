@@ -58,7 +58,7 @@ func (m *Mock) DeleteInstances(ctx context.Context, instanceIDs []string) error 
 
 			m.instances.Delete(id)
 			m.sm.Remove(id)
-			m.DeletedID(ctx, nil, armID)
+			m.Extensions().DeletedID(ctx, nil, armID)
 		}
 	}
 

@@ -92,7 +92,7 @@ func (m *Mock) GetProfile(_ context.Context, rg, name string) (*driver.AzureFron
 // DeleteProfile removes the profile and cascades to its endpoints and origin
 // groups.
 func (m *Mock) DeleteProfile(ctx context.Context, rg, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.Cdn/profiles", name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.Cdn/profiles", name)
 
 	if !m.profiles.Delete(profileKey(rg, name)) {
 		return cerrors.Newf(cerrors.NotFound, "front door profile %q not found", name)
@@ -177,7 +177,7 @@ func (m *Mock) GetEndpoint(_ context.Context, rg, profile, name string) (*driver
 
 // DeleteEndpoint removes the stored endpoint.
 func (m *Mock) DeleteEndpoint(ctx context.Context, rg, profile, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.Cdn/profiles/afdEndpoints", profile, name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.Cdn/profiles/afdEndpoints", profile, name)
 
 	if !m.endpoints.Delete(childKey(rg, profile, name)) {
 		return cerrors.Newf(cerrors.NotFound, "front door endpoint %q not found", name)
@@ -243,7 +243,7 @@ func (m *Mock) GetOriginGroup(_ context.Context, rg, profile, name string) (*dri
 
 // DeleteOriginGroup removes the stored origin group.
 func (m *Mock) DeleteOriginGroup(ctx context.Context, rg, profile, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.Cdn/profiles/originGroups", profile, name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.Cdn/profiles/originGroups", profile, name)
 
 	if !m.originGroups.Delete(childKey(rg, profile, name)) {
 		return cerrors.Newf(cerrors.NotFound, "front door origin group %q not found", name)

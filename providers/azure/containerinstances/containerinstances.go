@@ -248,7 +248,7 @@ func (m *Mock) GetContainerGroup(_ context.Context, subscription, resourceGroup,
 // DeleteContainerGroup removes the group scoped to subscription and
 // resourceGroup, tearing down any engine workload.
 func (m *Mock) DeleteContainerGroup(ctx context.Context, subscription, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.ContainerInstance/containerGroups", name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.ContainerInstance/containerGroups", name)
 
 	if !m.removeGroup(ctx, groupKey(subscription, resourceGroup, name)) {
 		return cerrors.Newf(cerrors.NotFound, "container group %q not found", name)

@@ -115,7 +115,8 @@ func (m *Mock) ListDatabases(_ context.Context, cluster driver.ClusterRef) ([]dr
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteDatabase(ctx context.Context, cluster driver.ClusterRef, name string) (existed bool, err error) {
-	defer m.Deleted(ctx, &err, cluster.Subscription, cluster.ResourceGroup, "Microsoft.Kusto/clusters/databases", cluster.Name, name)
+	defer m.Extensions().Deleted(ctx, &err, cluster.Subscription, cluster.ResourceGroup, "Microsoft.Kusto/clusters/databases",
+		cluster.Name, name)
 
 	err = m.mutateDatabases(cluster, func(d *clusterData) error {
 		_, existed = d.Databases[databaseKey(name)]

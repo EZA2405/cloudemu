@@ -238,7 +238,7 @@ func (m *Mock) GetCluster(_ context.Context, sub, rg, name string) (Cluster, err
 
 // DeleteCluster removes the cluster, reporting whether it existed.
 func (m *Mock) DeleteCluster(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.DocumentDB/mongoClusters", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.DocumentDB/mongoClusters", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

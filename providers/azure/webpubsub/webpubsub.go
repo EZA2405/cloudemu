@@ -134,7 +134,7 @@ func (m *Mock) Get(_ context.Context, sub, rg, name string) (driver.WebPubSub, e
 
 // Delete removes the resource, reporting whether it existed.
 func (m *Mock) Delete(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.SignalRService/webPubSub", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.SignalRService/webPubSub", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

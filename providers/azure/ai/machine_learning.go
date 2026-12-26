@@ -97,7 +97,7 @@ func (m *Mock) GetMLWorkspace(_ context.Context, resourceGroup, name string) (*d
 }
 
 func (m *Mock) DeleteMLWorkspace(ctx context.Context, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.MachineLearningServices/workspaces", name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.MachineLearningServices/workspaces", name)
 
 	if !m.mlWorkspaces.Delete(key(resourceGroup, name)) {
 		return errors.Newf(errors.NotFound, "workspace %q not found", name)
@@ -224,7 +224,7 @@ func (m *Mock) GetCompute(_ context.Context, resourceGroup, workspace, name stri
 }
 
 func (m *Mock) DeleteCompute(ctx context.Context, resourceGroup, workspace, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.MachineLearningServices/workspaces/computes", workspace, name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.MachineLearningServices/workspaces/computes", workspace, name)
 
 	if !m.computes.Delete(key(resourceGroup, workspace, "computes", name)) {
 		return errors.Newf(errors.NotFound, "compute %q not found", name)

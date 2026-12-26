@@ -138,7 +138,7 @@ func (m *Mock) Get(_ context.Context, sub, rg, name string) (Identity, error) {
 
 // Delete removes the identity, reporting whether it existed.
 func (m *Mock) Delete(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.ManagedIdentity/userAssignedIdentities", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.ManagedIdentity/userAssignedIdentities", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -146,7 +146,7 @@ func (m *Mock) UpdateFactory(
 
 // DeleteFactory deletes a factory.
 func (m *Mock) DeleteFactory(ctx context.Context, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.DataFactory/factories", name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.DataFactory/factories", name)
 
 	if !m.factories.Delete(key(resourceGroup, name)) {
 		return cerrors.Newf(cerrors.NotFound, "factory %q not found", name)

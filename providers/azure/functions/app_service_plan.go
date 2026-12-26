@@ -170,7 +170,7 @@ func (m *Mock) GetAppServicePlan(_ context.Context, subscription, resourceGroup,
 // with FailedPrecondition (mapped to 409 by the wire layer) rather than
 // silently leaving every site pointing at a plan that no longer exists.
 func (m *Mock) DeleteAppServicePlan(ctx context.Context, subscription, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Web/serverfarms", name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Web/serverfarms", name)
 
 	if _, ok := m.plans.Get(planKey(subscription, resourceGroup, name)); !ok {
 		return cerrors.Newf(cerrors.NotFound, "app service plan %s not found", name)

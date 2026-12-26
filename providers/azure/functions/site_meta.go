@@ -428,7 +428,7 @@ func (m *Mock) GetFunctionScoped(ctx context.Context, subscription, resourceGrou
 // no other resource group can take the name while a function engine removes the
 // code, which runs without sitesMu.
 func (m *Mock) DeleteFunctionScoped(ctx context.Context, subscription, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Web/sites", name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Web/sites", name)
 
 	release := m.engineOps.HoldKeys(ctx, name)
 	defer release()
@@ -543,7 +543,7 @@ func (m *Mock) ListSiteFunctions(_ context.Context, site string) ([]SiteFunction
 
 // DeleteSiteFunction removes a function from a site.
 func (m *Mock) DeleteSiteFunction(ctx context.Context, site, name string) (err error) {
-	defer m.DeletedID(ctx, &err, containers.ChildID(m.siteID(site), "functions", name))
+	defer m.Extensions().DeletedID(ctx, &err, containers.ChildID(m.siteID(site), "functions", name))
 
 	m.sitesMu.Lock()
 	defer m.sitesMu.Unlock()

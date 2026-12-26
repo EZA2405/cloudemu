@@ -86,7 +86,7 @@ func (m *Mock) ListCapacityReservationGroups(
 
 // DeleteCapacityReservationGroup removes a group that holds no reservations.
 func (m *Mock) DeleteCapacityReservationGroup(ctx context.Context, subscription, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/capacityReservationGroups", name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/capacityReservationGroups", name)
 
 	key := scopedKey(subscription, resourceGroup, name)
 
@@ -238,7 +238,8 @@ func (m *Mock) ListCapacityReservations(
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteCapacityReservation(ctx context.Context, subscription, resourceGroup, group, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/capacityReservationGroups/capacityReservations", group, name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/capacityReservationGroups/capacityReservations",
+		group, name)
 
 	m.treeMu.Lock()
 	defer m.treeMu.Unlock()

@@ -170,7 +170,7 @@ func (m *Mock) GetAccount(_ context.Context, sub, rg, name string) (driver.Accou
 // DeleteAccount removes the account and cascades to every pool under it,
 // reporting whether the account existed.
 func (m *Mock) DeleteAccount(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.Batch/batchAccounts", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Batch/batchAccounts", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -212,7 +212,10 @@ func (m *Mock) emitMetric(container string, metrics map[string]float64) {
 
 // New creates a new Cosmos DB mock.
 func New(opts *config.Options) *Mock {
-	return &Mock{tables: make(map[string]*tableData), opts: opts, meta: NewMeta(opts.Clock)}
+	m := &Mock{tables: make(map[string]*tableData), opts: opts, meta: NewMeta(opts.Clock)}
+	m.meta.childDeleted = m.childDeleted
+
+	return m
 }
 
 func itemKey(cfg driver.TableConfig, item map[string]any) string {
@@ -265,7 +268,7 @@ func (m *Mock) DeleteTable(_ context.Context, name string) error {
 //
 //cloudemu:nointercept store teardown of an account delete; no Azure operation
 func (m *Mock) PurgeAccount(ctx context.Context, account string) {
-	defer m.DeletedID(ctx, nil, m.accountID(ctx, account))
+	defer m.Extensions().DeletedID(ctx, nil, m.accountID(ctx, account))
 
 	// Guard against an empty account: prefix "" makes HasPrefix always true, so an
 	// empty account would match and delete every table (a match-all data-loss

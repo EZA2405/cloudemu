@@ -240,7 +240,7 @@ func (m *Mock) CreateVPC(_ context.Context, cfg driver.VPCConfig) (*driver.VPCIn
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteVPC(ctx context.Context, id string) (err error) {
-	defer m.DeletedID(ctx, &err, m.vnetID(ctx, id))
+	defer m.Extensions().DeletedID(ctx, &err, m.vnetID(ctx, id))
 
 	if !m.vpcs.Has(id) {
 		return cerrors.Newf(cerrors.NotFound, "vnet %q not found", id)
@@ -300,7 +300,7 @@ func (m *Mock) CreateSubnet(_ context.Context, cfg driver.SubnetConfig) (*driver
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteSubnet(ctx context.Context, id string) (err error) {
-	defer m.DeletedID(ctx, &err, m.subnetID(ctx, id))
+	defer m.Extensions().DeletedID(ctx, &err, m.subnetID(ctx, id))
 
 	if !m.subnets.Delete(id) {
 		return cerrors.Newf(cerrors.NotFound, "subnet %q not found", id)
@@ -361,7 +361,7 @@ func (m *Mock) CreateSecurityGroup(_ context.Context, cfg driver.SecurityGroupCo
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteSecurityGroup(ctx context.Context, id string) (err error) {
-	defer m.DeletedID(ctx, &err, m.nsgID(ctx, id))
+	defer m.Extensions().DeletedID(ctx, &err, m.nsgID(ctx, id))
 
 	if !m.securityGroups.Delete(id) {
 		return cerrors.Newf(cerrors.NotFound, "network security group %q not found", id)

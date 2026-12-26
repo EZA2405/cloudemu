@@ -62,8 +62,8 @@ func (o *propertyOverlay) lookup(id string) map[string]any {
 // same overlay entry; without this, the differently-cased read would miss and
 // silently drop unmodeled properties. Only the resource-group segment is
 // touched; the rest of the id (including the resource name) is left byte-for-
-// byte, so distinct resources never collide. Applied identically on capture,
-// lookup and evict, so the internal map key is consistent regardless of the
+// byte, so distinct resources never collide. Applied identically on capture
+// and lookup, so the internal map key is consistent regardless of the
 // casing a request used; the response body's id is never altered.
 func normalizeOverlayKey(id string) string {
 	const marker = "/resourceGroups/"
@@ -141,7 +141,6 @@ func (h *overlayHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	succeeded := rec.status >= 200 && rec.status < 300
 
-	debugEvict(r, succeeded)
 	if succeeded && r.Method != http.MethodGet && r.Method != http.MethodHead {
 		for _, o := range h.observers {
 			o.ObserveResourceWrite(r)
@@ -193,56 +192,6 @@ func isDeployment(path string) bool {
 // leak them into every response and read.
 func isAPIManagement(path string) bool {
 	return strings.Contains(strings.ToLower(path), "/providers/microsoft.apimanagement/")
-}
-
-// deletedIDFromPath returns the id a DELETE of urlPath removes: a resource or
-// named sub-resource (see resourceIDFromPath), or a resource group
-// (/subscriptions/{sub}/resourceGroups/{rg}, either spelling). It returns ""
-// for any other path, in which case nothing is evicted.
-func deletedIDFromPath(urlPath string) string {
-	if id := resourceIDFromPath(urlPath); id != "" {
-		return id
-	}
-
-	const rgPathParts = 4
-
-	parts := strings.Split(strings.Trim(urlPath, "/"), "/")
-	if len(parts) == rgPathParts && strings.EqualFold(parts[0], "subscriptions") &&
-		strings.EqualFold(parts[2], "resourceGroups") && parts[1] != "" && parts[3] != "" {
-		return "/" + strings.Join(parts, "/")
-	}
-
-	return ""
-}
-
-// resourceIDFromPath reconstructs the ARM resource id from a request path so a
-// DELETE can evict the matching overlay entry (DELETE responses carry no body
-// to read the id from). Handles both a top-level resource
-// (.../{type}/{name}) and a named sub-resource one level down
-// (.../{type}/{name}/{subResource}/{subResourceName}, e.g. a SQL database
-// under its server): the sub-resource id is built the same way the handlers
-// that create these resources build it (see server/azure/sql childID), so it
-// matches the "id" field the overlay was captured under. Returns "" for a path
-// that isn't a single named resource or named sub-resource, in which case
-// nothing is evicted: e.g. a bodiless action like .../failoverGroups/{n}/
-// failover carries a SubResourceAction and is left alone.
-func resourceIDFromPath(urlPath string) string {
-	rp, ok := azurearm.ParsePath(urlPath)
-	if !ok || rp.ResourceName == "" {
-		return ""
-	}
-
-	id := azurearm.BuildResourceID(rp.Subscription, rp.ResourceGroup, rp.Provider, rp.ResourceType, rp.ResourceName)
-
-	if rp.SubResource == "" {
-		return id
-	}
-
-	if rp.SubResourceName == "" || rp.SubResourceAction != "" {
-		return ""
-	}
-
-	return id + "/" + rp.SubResource + "/" + rp.SubResourceName
 }
 
 // readRequestProperties returns the request body's top-level "properties"

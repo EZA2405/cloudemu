@@ -103,7 +103,7 @@ func (m *Mock) ListStorageAccounts(_ context.Context) ([]driver.StorageAccountRe
 // A default-namespace container that merely shares the account's name is not
 // the account's data and survives.
 func (m *Mock) DeleteStorageAccount(ctx context.Context, name string) (err error) {
-	defer m.DeletedID(ctx, &err, m.accountID(ctx, name))
+	defer m.Extensions().DeletedID(ctx, &err, m.accountID(ctx, name))
 
 	release := m.engineOps.HoldKeys(ctx, name)
 	defer release()

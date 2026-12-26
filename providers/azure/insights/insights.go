@@ -219,7 +219,7 @@ func (m *Mock) putBack(key string, previous *driver.Resource) {
 // DeleteResource removes a resource, reporting whether it existed. An action
 // group that an alert names is refused: a breach could no longer resolve it.
 func (m *Mock) DeleteResource(ctx context.Context, ref driver.ResourceRef) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, ProviderOf(ref.Type)+"/"+ref.Type, ref.Name)
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, ProviderOf(ref.Type)+"/"+ref.Type, ref.Name)
 
 	res, ok, err := m.remove(ref)
 	if err != nil || !ok {

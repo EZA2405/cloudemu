@@ -85,7 +85,7 @@ func (m *Mock) GetAzureFirewall(_ context.Context, rg, name string) (*driver.Azu
 
 // DeleteAzureFirewall removes the stored firewall.
 func (m *Mock) DeleteAzureFirewall(ctx context.Context, rg, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.Network/azureFirewalls", name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.Network/azureFirewalls", name)
 
 	if !m.firewalls.Delete(key(rg, name)) {
 		return cerrors.Newf(cerrors.NotFound, "azure firewall %q not found", name)
@@ -150,7 +150,7 @@ func (m *Mock) GetFirewallPolicy(_ context.Context, rg, name string) (*driver.Fi
 
 // DeleteFirewallPolicy removes the stored policy.
 func (m *Mock) DeleteFirewallPolicy(ctx context.Context, rg, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.Network/firewallPolicies", name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.Network/firewallPolicies", name)
 
 	if !m.policies.Delete(key(rg, name)) {
 		return cerrors.Newf(cerrors.NotFound, "firewall policy %q not found", name)

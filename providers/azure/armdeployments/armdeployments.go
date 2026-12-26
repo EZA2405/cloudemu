@@ -83,7 +83,7 @@ func (m *Mock) Recorded(sub, rg, name string) (*driver.Deployment, bool) {
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteDeployment(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.Resources/deployments", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Resources/deployments", name)
 
 	return m.store.Delete(key(sub, rg, name)), nil
 }

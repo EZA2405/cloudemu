@@ -174,7 +174,7 @@ func (m *Mock) CreateFunction(ctx context.Context, cfg driver.FunctionConfig) (*
 
 // DeleteFunction deletes an Azure Function by name.
 func (m *Mock) DeleteFunction(ctx context.Context, name string) (err error) {
-	defer m.DeletedID(ctx, &err, m.siteID(name))
+	defer m.Extensions().DeletedID(ctx, &err, m.siteID(name))
 
 	release := m.engineOps.HoldKeys(ctx, name)
 	defer release()

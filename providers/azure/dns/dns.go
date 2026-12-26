@@ -125,7 +125,7 @@ func (m *Mock) CreateZone(_ context.Context, cfg driver.ZoneConfig) (*driver.Zon
 
 // DeleteZone deletes an Azure DNS zone by ID.
 func (m *Mock) DeleteZone(ctx context.Context, id string) (err error) {
-	defer m.DeletedID(ctx, &err, id)
+	defer m.Extensions().DeletedID(ctx, &err, id)
 
 	if !m.zones.Delete(id) {
 		return cerrors.Newf(cerrors.NotFound, "zone %q not found", id)
@@ -321,7 +321,7 @@ func (m *Mock) hasCNAMEConflict(zoneID, name, recordType string) bool {
 
 // DeleteRecord deletes a DNS record set from the specified zone.
 func (m *Mock) DeleteRecord(ctx context.Context, zoneID, name, recordType string) (err error) {
-	defer m.DeletedID(ctx, &err, zoneID+"/"+recordType+"/"+name)
+	defer m.Extensions().DeletedID(ctx, &err, zoneID+"/"+recordType+"/"+name)
 
 	m.recordsMu.Lock()
 	defer m.recordsMu.Unlock()
@@ -336,7 +336,7 @@ func (m *Mock) DeleteRecord(ctx context.Context, zoneID, name, recordType string
 // cannot be raced by a concurrent update. Like UpsertRecordAtomic, it is
 // Azure-specific and lives outside the shared driver.DNS interface.
 func (m *Mock) DeleteRecordAtomic(ctx context.Context, zoneID, name, recordType, ifMatch string) (err error) {
-	defer m.DeletedID(ctx, &err, zoneID+"/"+recordType+"/"+name)
+	defer m.Extensions().DeletedID(ctx, &err, zoneID+"/"+recordType+"/"+name)
 
 	m.recordsMu.Lock()
 	defer m.recordsMu.Unlock()

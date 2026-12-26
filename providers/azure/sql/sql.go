@@ -425,7 +425,11 @@ func (m *Mock) ModifyInstance(
 }
 
 // DeleteInstance removes a database.
-func (m *Mock) DeleteInstance(_ context.Context, id string) error {
+func (m *Mock) DeleteInstance(ctx context.Context, id string) (err error) {
+	server, name := m.serverOf(id)
+	at := m.serverScope(server)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/databases", server, name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -623,7 +627,7 @@ func (m *Mock) ModifyCluster(
 // the mock matches that behavior so tests don't have to manually clean up.
 func (m *Mock) DeleteCluster(ctx context.Context, id string) (err error) {
 	at := m.serverScope(id)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers", id)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers", id)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

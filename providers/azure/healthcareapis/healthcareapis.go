@@ -246,7 +246,7 @@ func (m *Mock) GetWorkspace(_ context.Context, sub, rg, name string) (Workspace,
 // DeleteWorkspace removes the workspace and cascades to every FHIR and DICOM
 // service under it, reporting whether the workspace existed.
 func (m *Mock) DeleteWorkspace(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.HealthcareApis/workspaces", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.HealthcareApis/workspaces", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

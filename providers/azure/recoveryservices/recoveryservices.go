@@ -188,7 +188,7 @@ func (m *Mock) GetVault(_ context.Context, sub, rg, name string) (driver.Vault, 
 // DeleteVault removes the vault and cascades to every backup policy and config
 // under it, reporting whether the vault existed.
 func (m *Mock) DeleteVault(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.RecoveryServices/vaults", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.RecoveryServices/vaults", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

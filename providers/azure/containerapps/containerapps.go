@@ -208,7 +208,7 @@ func (m *Mock) GetEnvironment(_ context.Context, sub, rg, name string) (driver.E
 // DeleteEnvironment removes an environment, reporting whether it existed. An
 // environment that still hosts container apps or jobs is FailedPrecondition.
 func (m *Mock) DeleteEnvironment(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.App/managedEnvironments", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.App/managedEnvironments", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -337,7 +337,7 @@ func (m *Mock) GetApp(_ context.Context, sub, rg, name string) (driver.Container
 
 // DeleteApp removes a container app, reporting whether it existed.
 func (m *Mock) DeleteApp(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.App/containerApps", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.App/containerApps", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

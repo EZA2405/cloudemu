@@ -137,7 +137,7 @@ func (m *Mock) ListGalleries(_ context.Context, subscription, resourceGroup stri
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteGallery(ctx context.Context, subscription, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/galleries", name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/galleries", name)
 
 	key := scopedKey(subscription, resourceGroup, name)
 
@@ -335,7 +335,7 @@ func (m *Mock) ListGalleryImages(
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteGalleryImage(ctx context.Context, subscription, resourceGroup, gallery, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/galleries/images", gallery, name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/galleries/images", gallery, name)
 
 	key := childKey(subscription, resourceGroup, gallery, name)
 
@@ -529,7 +529,8 @@ func (m *Mock) ListGalleryImageVersions(
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteGalleryImageVersion(ctx context.Context, subscription, resourceGroup, gallery, image, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/galleries/images/versions", gallery, image, name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/galleries/images/versions",
+		gallery, image, name)
 
 	m.treeMu.Lock()
 	defer m.treeMu.Unlock()

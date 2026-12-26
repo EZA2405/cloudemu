@@ -120,7 +120,7 @@ func (m *Mock) ListFirewallRules(_ context.Context, sub, rg, cluster string) ([]
 
 // DeleteFirewallRule removes a rule, reporting whether it existed.
 func (m *Mock) DeleteFirewallRule(ctx context.Context, sub, rg, cluster, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.DocumentDB/mongoClusters/firewallRules", cluster, name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.DocumentDB/mongoClusters/firewallRules", cluster, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -172,7 +172,7 @@ func (m *Mock) GetJob(_ context.Context, sub, rg, name string) (driver.Streaming
 // DeleteJob removes the job and cascades to every child resource under it,
 // reporting whether the job existed.
 func (m *Mock) DeleteJob(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.StreamAnalytics/streamingjobs", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.StreamAnalytics/streamingjobs", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

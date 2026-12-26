@@ -175,7 +175,7 @@ func (m *Mock) resourceID(cfg *driver.TopicConfig) string {
 // DeleteTopic deletes a hub, or a namespace with every hub under it, along
 // with their authorization rules, PNS credentials and device registrations.
 func (m *Mock) DeleteTopic(ctx context.Context, id string) (err error) {
-	defer m.DeletedID(ctx, &err, m.armID(id))
+	defer m.Extensions().DeletedID(ctx, &err, m.armID(id))
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -325,7 +325,7 @@ func (m *Mock) GetAPI(_ context.Context, sub, rg, svc, apiID string) (driver.Chi
 
 // DeleteAPI removes an API, reporting whether it existed.
 func (m *Mock) DeleteAPI(ctx context.Context, sub, rg, svc, apiID, ifMatch string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.ApiManagement/service/apis", svc, apiID)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.ApiManagement/service/apis", svc, apiID)
 
 	return m.deleteChild(sub, rg, svc, "apis", apiID, ifMatch)
 }
@@ -342,7 +342,7 @@ func (m *Mock) GetProduct(_ context.Context, sub, rg, svc, productID string) (dr
 
 // DeleteProduct removes a product, reporting whether it existed.
 func (m *Mock) DeleteProduct(ctx context.Context, sub, rg, svc, productID, ifMatch string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.ApiManagement/service/products", svc, productID)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.ApiManagement/service/products", svc, productID)
 
 	return m.deleteChild(sub, rg, svc, "products", productID, ifMatch)
 }
@@ -447,7 +447,7 @@ func wellFormedXML(doc string) error {
 
 // DeletePolicy removes the service-level policy, reporting whether one was set.
 func (m *Mock) DeletePolicy(ctx context.Context, sub, rg, svc, ifMatch string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.ApiManagement/service/policies", svc, "policy")
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.ApiManagement/service/policies", svc, "policy")
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -155,7 +155,7 @@ func (m *Mock) bindNATGatewayAllocation(allocationID string) (string, error) {
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteNATGateway(ctx context.Context, id string) (err error) {
-	defer m.DeletedID(ctx, &err, m.natGatewayID(ctx, id))
+	defer m.Extensions().DeletedID(ctx, &err, m.natGatewayID(ctx, id))
 
 	var allocationID string
 

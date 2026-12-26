@@ -196,7 +196,7 @@ func (m *Mock) CreateCache(ctx context.Context, cfg driver.CacheConfig) (*driver
 // DeleteCache deletes an Azure Cache for Redis instance by name.
 func (m *Mock) DeleteCache(ctx context.Context, name string) (err error) {
 	at := m.scopeOf(name)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Cache/redis", name)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Cache/redis", name)
 
 	cd, ok := m.caches.Get(name)
 	if !ok {

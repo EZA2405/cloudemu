@@ -177,7 +177,7 @@ func (m *Mock) GetComponent(_ context.Context, ref driver.ComponentRef) (*driver
 
 // DeleteComponent removes a component, reporting whether it existed.
 func (m *Mock) DeleteComponent(ctx context.Context, ref driver.ComponentRef) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.Insights/components", ref.Name)
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.Insights/components", ref.Name)
 
 	return m.store.Delete(key(ref)), nil
 }

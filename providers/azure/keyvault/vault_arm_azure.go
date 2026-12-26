@@ -141,7 +141,7 @@ func (m *Mock) ListVaults(_ context.Context, filter scope.Scope) ([]driver.KVVau
 // meanwhile.
 func (m *Mock) DeleteVault(ctx context.Context, name string) (err error) {
 	at := m.vaultScope(name)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.KeyVault/vaults", name)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.KeyVault/vaults", name)
 
 	return m.softDelete(name)
 }

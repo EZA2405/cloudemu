@@ -228,7 +228,8 @@ func (m *Mock) GetScaleSetVM(_ context.Context, subscription, resourceGroup, vms
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteScaleSetVM(ctx context.Context, subscription, resourceGroup, vmssName, instanceID string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/virtualMachineScaleSets/virtualMachines", vmssName, instanceID)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/virtualMachineScaleSets/virtualMachines",
+		vmssName, instanceID)
 
 	key, ok := m.findScaleSetKey(subscription, resourceGroup, vmssName)
 	if !ok {
@@ -437,7 +438,7 @@ func powerStateForAction(action string) (string, error) {
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteScaleSet(ctx context.Context, subscription, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/virtualMachineScaleSets", name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/virtualMachineScaleSets", name)
 
 	key, ok := m.findScaleSetKey(subscription, resourceGroup, name)
 	if !ok || !m.scaleSets.Delete(key) {

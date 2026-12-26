@@ -50,7 +50,7 @@ func (m *Mock) GetAzureVirtualNetworkGateway(
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteAzureVirtualNetworkGateway(ctx context.Context, resourceGroup, name string) bool {
-	defer m.Deleted(ctx, nil, "", resourceGroup, "Microsoft.Network/virtualNetworkGateways", name)
+	defer m.Extensions().Deleted(ctx, nil, "", resourceGroup, "Microsoft.Network/virtualNetworkGateways", name)
 
 	return m.azureVNGateways.Delete(gatewayKey(resourceGroup, name))
 }
@@ -105,7 +105,7 @@ func (m *Mock) GetAzureLocalNetworkGateway(
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteAzureLocalNetworkGateway(ctx context.Context, resourceGroup, name string) bool {
-	defer m.Deleted(ctx, nil, "", resourceGroup, "Microsoft.Network/localNetworkGateways", name)
+	defer m.Extensions().Deleted(ctx, nil, "", resourceGroup, "Microsoft.Network/localNetworkGateways", name)
 
 	return m.azureLNGateways.Delete(gatewayKey(resourceGroup, name))
 }
@@ -160,7 +160,7 @@ func (m *Mock) GetAzureVirtualNetworkGatewayConnection(
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteAzureVirtualNetworkGatewayConnection(ctx context.Context, resourceGroup, name string) bool {
-	defer m.Deleted(ctx, nil, "", resourceGroup, "Microsoft.Network/connections", name)
+	defer m.Extensions().Deleted(ctx, nil, "", resourceGroup, "Microsoft.Network/connections", name)
 
 	return m.azureGWConnections.Delete(gatewayKey(resourceGroup, name))
 }

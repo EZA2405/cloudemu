@@ -111,7 +111,7 @@ func (m *Mock) SetAzureApplicationGatewayOperationalState(
 
 // DeleteAzureApplicationGateway removes the stored gateway.
 func (m *Mock) DeleteAzureApplicationGateway(ctx context.Context, rg, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.Network/applicationGateways", name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.Network/applicationGateways", name)
 
 	if !m.gws.Delete(gwKey(rg, name)) {
 		return cerrors.Newf(cerrors.NotFound, "application gateway %q not found", name)

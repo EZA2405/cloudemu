@@ -174,7 +174,7 @@ func (m *Mock) GetWorkspace(_ context.Context, resourceGroup, name string) (*dri
 
 // DeleteWorkspace deletes a workspace by resource group and name.
 func (m *Mock) DeleteWorkspace(ctx context.Context, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.Databricks/workspaces", name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.Databricks/workspaces", name)
 
 	if !m.workspaces.Delete(key(resourceGroup, name)) {
 		return errors.Newf(errors.NotFound, "workspace %q not found", name)

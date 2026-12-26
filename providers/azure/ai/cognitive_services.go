@@ -93,7 +93,7 @@ func (m *Mock) GetDeployment(_ context.Context, resourceGroup, account, name str
 }
 
 func (m *Mock) DeleteDeployment(ctx context.Context, resourceGroup, account, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts/deployments", account, name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts/deployments", account, name)
 
 	if !m.deployments.Delete(childKey(resourceGroup, account, "deployments", name)) {
 		return errors.Newf(errors.NotFound, "deployment %q not found", name)
@@ -159,7 +159,7 @@ func (m *Mock) GetProject(_ context.Context, resourceGroup, account, name string
 }
 
 func (m *Mock) DeleteProject(ctx context.Context, resourceGroup, account, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts/projects", account, name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts/projects", account, name)
 
 	if !m.projects.Delete(childKey(resourceGroup, account, "projects", name)) {
 		return errors.Newf(errors.NotFound, "project %q not found", name)
@@ -224,7 +224,7 @@ func (m *Mock) GetRaiPolicy(_ context.Context, resourceGroup, account, name stri
 }
 
 func (m *Mock) DeleteRaiPolicy(ctx context.Context, resourceGroup, account, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts/raiPolicies", account, name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts/raiPolicies", account, name)
 
 	if !m.raiPolicies.Delete(childKey(resourceGroup, account, "raiPolicies", name)) {
 		return errors.Newf(errors.NotFound, "RAI policy %q not found", name)
@@ -286,7 +286,7 @@ func (m *Mock) GetCommitmentPlan(_ context.Context, resourceGroup, account, name
 }
 
 func (m *Mock) DeleteCommitmentPlan(ctx context.Context, resourceGroup, account, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts/commitmentPlans", account, name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts/commitmentPlans", account, name)
 
 	if !m.commitmentPlans.Delete(childKey(resourceGroup, account, "commitmentPlans", name)) {
 		return errors.Newf(errors.NotFound, "commitment plan %q not found", name)
@@ -348,7 +348,8 @@ func (m *Mock) GetPrivateEndpointConnection(
 }
 
 func (m *Mock) DeletePrivateEndpointConnection(ctx context.Context, resourceGroup, account, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts/privateEndpointConnections", account, name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts/privateEndpointConnections",
+		account, name)
 
 	if !m.privateEndpoints.Delete(childKey(resourceGroup, account, "privateEndpointConnections", name)) {
 		return errors.Newf(errors.NotFound, "private endpoint connection %q not found", name)

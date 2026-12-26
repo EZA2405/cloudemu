@@ -120,7 +120,7 @@ func (m *Mock) GetDicom(_ context.Context, sub, rg, workspace, name string) (Dic
 
 // DeleteDicom removes the DICOM service, reporting whether it existed.
 func (m *Mock) DeleteDicom(ctx context.Context, sub, rg, workspace, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.HealthcareApis/workspaces/dicomservices", workspace, name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.HealthcareApis/workspaces/dicomservices", workspace, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

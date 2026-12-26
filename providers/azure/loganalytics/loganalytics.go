@@ -89,11 +89,14 @@ func metricUnit(name string) string {
 
 // New creates a new Log Analytics mock with the given configuration options.
 func New(opts *config.Options) *Mock {
-	return &Mock{
+	m := &Mock{
 		groups: memstore.New[*logGroup](),
 		arm:    NewARMState(),
 		opts:   opts,
 	}
+	m.arm.extensions = m.Extensions()
+
+	return m
 }
 
 // CreateLogGroup creates a new Log Analytics workspace.
@@ -153,7 +156,7 @@ func (m *Mock) CreateLogGroup(_ context.Context, cfg driver.LogGroupConfig) (*dr
 
 // DeleteLogGroup deletes a Log Analytics workspace by name.
 func (m *Mock) DeleteLogGroup(ctx context.Context, name string) (err error) {
-	defer m.DeletedID(ctx, &err, m.workspaceID(name))
+	defer m.Extensions().DeletedID(ctx, &err, m.workspaceID(name))
 
 	key, _, ok := m.find(name)
 	if !ok || !m.groups.Delete(key) {
@@ -167,7 +170,7 @@ func (m *Mock) DeleteLogGroup(ctx context.Context, name string) (err error) {
 // subscription and resource group, leaving same-named workspaces in other
 // resource groups untouched.
 func (m *Mock) DeleteLogGroupScoped(ctx context.Context, subscription, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.OperationalInsights/workspaces", name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.OperationalInsights/workspaces", name)
 
 	if !m.groups.Delete(m.groupKey(scope.Scope{Subscription: subscription, ResourceGroup: resourceGroup}, name)) {
 		return errors.Newf(errors.NotFound, "log group %q not found", name)

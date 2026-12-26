@@ -226,7 +226,7 @@ func clearEIPAssociation(e *eipData) *eipData {
 func (m *Mock) ReleaseAddress(
 	ctx context.Context, allocationID string,
 ) (err error) {
-	defer m.DeletedID(ctx, &err, m.publicIPID(ctx, allocationID))
+	defer m.Extensions().DeletedID(ctx, &err, m.publicIPID(ctx, allocationID))
 
 	var associated bool
 

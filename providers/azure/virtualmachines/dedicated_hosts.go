@@ -160,7 +160,7 @@ func (m *Mock) ListDedicatedHostGroups(
 
 // DeleteDedicatedHostGroup removes an empty host group.
 func (m *Mock) DeleteDedicatedHostGroup(ctx context.Context, subscription, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/hostGroups", name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/hostGroups", name)
 
 	key := scopedKey(subscription, resourceGroup, name)
 
@@ -309,7 +309,7 @@ func (m *Mock) ListDedicatedHosts(
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteDedicatedHost(ctx context.Context, subscription, resourceGroup, group, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/hostGroups/hosts", group, name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/hostGroups/hosts", group, name)
 
 	m.treeMu.Lock()
 	defer m.treeMu.Unlock()

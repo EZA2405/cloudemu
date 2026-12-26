@@ -139,7 +139,7 @@ func (m *Mock) UpsertAzureNSGRule(_ context.Context, id string, rule driver.Azur
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteAzureNSGRule(ctx context.Context, id, ruleName string) (err error) {
-	defer m.DeletedID(ctx, &err, containers.ChildID(m.nsgID(ctx, id), "securityRules", ruleName))
+	defer m.Extensions().DeletedID(ctx, &err, containers.ChildID(m.nsgID(ctx, id), "securityRules", ruleName))
 
 	ruleMissing := false
 
@@ -245,7 +245,7 @@ func (m *Mock) UpsertAzureRoute(_ context.Context, id string, route driver.Azure
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteAzureRoute(ctx context.Context, id, routeName string) (err error) {
-	defer m.DeletedID(ctx, &err, containers.ChildID(m.routeTableID(ctx, id), "routes", routeName))
+	defer m.Extensions().DeletedID(ctx, &err, containers.ChildID(m.routeTableID(ctx, id), "routes", routeName))
 
 	routeMissing := false
 

@@ -158,7 +158,8 @@ func (m *Mock) ListDatabases(_ context.Context, server string) ([]rdsdriver.Data
 // DeleteDatabase removes a logical database.
 func (m *Mock) DeleteDatabase(ctx context.Context, server, name string) (err error) {
 	at := m.serverScope(server)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.DBforMySQL/flexibleServers/databases", server, name)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.DBforMySQL/flexibleServers/databases",
+		server, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -248,7 +249,8 @@ func (m *Mock) ListFirewallRules(_ context.Context, server string) ([]rdsdriver.
 // DeleteFirewallRule removes a firewall rule.
 func (m *Mock) DeleteFirewallRule(ctx context.Context, server, name string) (err error) {
 	at := m.serverScope(server)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.DBforMySQL/flexibleServers/firewallRules", server, name)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.DBforMySQL/flexibleServers/firewallRules",
+		server, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

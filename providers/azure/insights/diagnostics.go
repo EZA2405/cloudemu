@@ -95,7 +95,7 @@ func (m *Mock) GetDiagnosticSetting(_ context.Context, uri, name string) (*drive
 
 // DeleteDiagnosticSetting removes the named setting, reporting whether it existed.
 func (m *Mock) DeleteDiagnosticSetting(ctx context.Context, uri, name string) (_ bool, err error) {
-	defer m.DeletedID(ctx, &err, driver.NormalizeURI(uri)+"/providers/Microsoft.Insights/diagnosticSettings/"+name)
+	defer m.Extensions().DeletedID(ctx, &err, driver.NormalizeURI(uri)+"/providers/Microsoft.Insights/diagnosticSettings/"+name)
 
 	return m.diagnostics.Delete(diagKey(uri, name)), nil
 }

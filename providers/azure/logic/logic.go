@@ -356,7 +356,7 @@ func (m *Mock) setState(sub, rg, name, state string) (Workflow, error) {
 
 // Delete removes the workflow, reporting whether it existed.
 func (m *Mock) Delete(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.Logic/workflows", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Logic/workflows", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

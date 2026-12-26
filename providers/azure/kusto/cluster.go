@@ -163,7 +163,7 @@ func (m *Mock) ListClusters(_ context.Context, subscription, resourceGroup strin
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteCluster(ctx context.Context, ref driver.ClusterRef) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.Kusto/clusters", ref.Name)
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.Kusto/clusters", ref.Name)
 
 	return m.clusters.Delete(clusterKey(ref)), nil
 }

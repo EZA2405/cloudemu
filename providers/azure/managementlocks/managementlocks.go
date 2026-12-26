@@ -76,7 +76,7 @@ func (m *Mock) GetLock(_ context.Context, lockScope, name string) (*driver.Lock,
 
 // DeleteLock removes the lock at (scope, name), reporting whether it existed.
 func (m *Mock) DeleteLock(ctx context.Context, lockScope, name string) (_ bool, err error) {
-	defer m.DeletedID(ctx, &err, lockScope+"/providers/Microsoft.Authorization/locks/"+name)
+	defer m.Extensions().DeletedID(ctx, &err, lockScope+"/providers/Microsoft.Authorization/locks/"+name)
 
 	return m.store.Delete(key(lockScope, name)), nil
 }

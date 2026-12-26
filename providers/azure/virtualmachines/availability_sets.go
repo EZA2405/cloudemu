@@ -93,7 +93,7 @@ func (m *Mock) ListAvailabilitySets(
 
 // DeleteAvailabilitySet removes an availability set.
 func (m *Mock) DeleteAvailabilitySet(ctx context.Context, subscription, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/availabilitySets", name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/availabilitySets", name)
 
 	if !m.availabilitySets.Delete(availabilitySetKey(subscription, resourceGroup, name)) {
 		return cerrors.Newf(cerrors.NotFound, "availability set %q not found", name)

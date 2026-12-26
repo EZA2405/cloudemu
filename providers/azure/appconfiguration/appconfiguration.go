@@ -124,7 +124,7 @@ func (m *Mock) Get(_ context.Context, sub, rg, name string) (driver.Configuratio
 
 // Delete removes the resource, reporting whether it existed.
 func (m *Mock) Delete(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.AppConfiguration/configurationStores", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.AppConfiguration/configurationStores", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

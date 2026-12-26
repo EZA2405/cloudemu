@@ -257,7 +257,7 @@ func (m *Mock) CreateEventBus(_ context.Context, cfg driver.EventBusConfig) (*dr
 
 // DeleteEventBus deletes an Event Grid topic.
 func (m *Mock) DeleteEventBus(ctx context.Context, name string) (err error) {
-	defer m.DeletedID(ctx, &err, m.topicID(name))
+	defer m.Extensions().DeletedID(ctx, &err, m.topicID(name))
 
 	if !m.buses.Delete(name) {
 		return errors.Newf(errors.NotFound, "topic %q not found", name)
@@ -371,7 +371,9 @@ func (m *Mock) PutRule(_ context.Context, cfg *driver.RuleConfig) (*driver.Rule,
 }
 
 // DeleteRule deletes an event subscription from a topic.
-func (m *Mock) DeleteRule(_ context.Context, eventBus, ruleName string) error {
+func (m *Mock) DeleteRule(ctx context.Context, eventBus, ruleName string) (err error) {
+	defer m.Extensions().DeletedID(ctx, &err, containers.ChildID(m.topicID(eventBus), "eventSubscriptions", ruleName))
+
 	if eventBus == "" {
 		return errors.New(errors.InvalidArgument, "topic name is required")
 	}

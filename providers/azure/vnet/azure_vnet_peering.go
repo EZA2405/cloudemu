@@ -92,7 +92,7 @@ func (m *Mock) ListAzureVNetPeerings(_ context.Context, vnetID string) []driver.
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteAzureVNetPeering(ctx context.Context, vnetID, peeringName string) (err error) {
-	defer m.DeletedID(ctx, &err, containers.ChildID(m.vnetID(ctx, vnetID), "virtualNetworkPeerings", peeringName))
+	defer m.Extensions().DeletedID(ctx, &err, containers.ChildID(m.vnetID(ctx, vnetID), "virtualNetworkPeerings", peeringName))
 
 	if !m.vpcs.Has(vnetID) {
 		return cerrors.Newf(cerrors.NotFound, "virtual network %q not found", vnetID)

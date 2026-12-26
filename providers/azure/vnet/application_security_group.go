@@ -47,7 +47,7 @@ func (m *Mock) GetAzureApplicationSecurityGroup(
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteAzureApplicationSecurityGroup(ctx context.Context, resourceGroup, name string) bool {
-	defer m.Deleted(ctx, nil, "", resourceGroup, "Microsoft.Network/applicationSecurityGroups", name)
+	defer m.Extensions().Deleted(ctx, nil, "", resourceGroup, "Microsoft.Network/applicationSecurityGroups", name)
 
 	return m.azureASGs.Delete(asgKey(resourceGroup, name))
 }

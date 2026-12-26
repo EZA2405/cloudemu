@@ -100,7 +100,8 @@ func (m *Mock) GetPrivateEndpointConnection(
 
 // DeletePrivateEndpointConnection removes a private-endpoint connection.
 func (m *Mock) DeletePrivateEndpointConnection(ctx context.Context, resourceGroup, workspace, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.Databricks/workspaces/privateEndpointConnections", workspace, name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.Databricks/workspaces/privateEndpointConnections",
+		workspace, name)
 
 	if !m.privateEndpoints.Delete(subKey(resourceGroup, workspace, pecType, name)) {
 		return errors.Newf(errors.NotFound, "private endpoint connection %q not found", name)
@@ -249,7 +250,7 @@ func (m *Mock) GetVNetPeering(
 
 // DeleteVNetPeering removes a workspace VNet peering.
 func (m *Mock) DeleteVNetPeering(ctx context.Context, resourceGroup, workspace, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.Databricks/workspaces/virtualNetworkPeerings", workspace, name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.Databricks/workspaces/virtualNetworkPeerings", workspace, name)
 
 	if !m.vnetPeerings.Delete(subKey(resourceGroup, workspace, peeringType, name)) {
 		return errors.Newf(errors.NotFound, "virtual network peering %q not found", name)

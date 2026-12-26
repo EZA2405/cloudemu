@@ -31,42 +31,47 @@ func (r *Registry) PurgeExtensions(ctx context.Context, armID string) error {
 	return errors.Join(errs...)
 }
 
-// Reporter tells the registry which ARM resources a service deleted. A service
-// embeds it and defers Deleted or DeletedID as the first statement of a delete,
-// so the report runs after every lock is released. Without ReportTo it does
-// nothing.
-type Reporter struct {
-	registry     *Registry
-	subscription string
-}
+// Reporter is what a service that deletes ARM resources embeds. Its Extensions
+// tell the registry of each delete. Without ReportTo they do nothing.
+type Reporter struct{ ext Extensions }
 
 // ReportTo sets the registry that hears of the deletes. subscription is the one
 // of a resource whose record and request name none.
 func (r *Reporter) ReportTo(registry *Registry, subscription string) {
-	r.registry, r.subscription = registry, subscription
+	r.ext = Extensions{registry: registry, subscription: subscription}
+}
+
+// Extensions reports the deletes of the service. A delete defers Deleted or
+// DeletedID as its first statement, so the report runs after every lock is
+// released.
+func (r *Reporter) Extensions() *Extensions { return &r.ext }
+
+// Extensions purges what other services keep on the resources of one service.
+type Extensions struct {
+	registry     *Registry
+	subscription string
 }
 
 // Deleted reports the delete of one resource unless *err is set. kind is the
 // provider and the types, such as "Microsoft.Sql/servers/databases", and names
 // has a name for each type. A resource without a group has no ARM id and no
 // extensions.
-func (r *Reporter) Deleted(ctx context.Context, err *error, sub, rg, kind string, names ...string) {
+func (e *Extensions) Deleted(ctx context.Context, err *error, sub, rg, kind string, names ...string) {
 	if rg == "" {
 		return
 	}
 
 	if sub == "" {
-		sub = scope.SubscriptionOr(ctx, r.subscription)
+		sub = scope.SubscriptionOr(ctx, e.subscription)
 	}
 
-	r.DeletedID(ctx, err, armID(sub, rg, kind, names))
+	e.DeletedID(ctx, err, armID(sub, rg, kind, names))
 }
 
 // DeletedID is Deleted for a resource whose ARM id is known. An empty id is
 // no report.
-func (r *Reporter) DeletedID(ctx context.Context, err *error, id string) {
-	debugAdd(id)
-	if r.registry == nil || id == "" || (err != nil && *err != nil) {
+func (e *Extensions) DeletedID(ctx context.Context, err *error, id string) {
+	if e.registry == nil || id == "" || (err != nil && *err != nil) {
 		return
 	}
 
@@ -79,7 +84,7 @@ func (r *Reporter) DeletedID(ctx context.Context, err *error, id string) {
 		return
 	}
 
-	lifecycle.Defer(ctx, func(ctx context.Context) { _ = r.registry.PurgeExtensions(ctx, id) })
+	lifecycle.Defer(ctx, func(ctx context.Context) { _ = e.registry.PurgeExtensions(ctx, id) })
 }
 
 // armID is the id of the resource names of kind: "Microsoft.X/a/b" with the

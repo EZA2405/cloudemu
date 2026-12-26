@@ -341,7 +341,7 @@ func (m *Mock) DeleteService(ctx context.Context, sub, rg, name string) (bool, e
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteServiceIfMatch(ctx context.Context, sub, rg, name, ifMatch string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.ApiManagement/service", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.ApiManagement/service", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

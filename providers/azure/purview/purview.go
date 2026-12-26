@@ -175,7 +175,7 @@ func (m *Mock) ListKeys(_ context.Context, sub, rg, name string) (driver.Keys, e
 
 // Delete removes the resource, reporting whether it existed.
 func (m *Mock) Delete(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.Purview/accounts", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Purview/accounts", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -562,7 +562,7 @@ func setInt(dst, v *int) {
 // DeleteCluster removes a cluster and cascade-deletes its children, tearing down
 // the real Postgres database backing it when a DatabaseEngine is wired in.
 func (m *Mock) DeleteCluster(ctx context.Context, rg, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.DBforPostgreSQL/serverGroupsv2", name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.DBforPostgreSQL/serverGroupsv2", name)
 
 	release := m.engineOps.HoldKeys(ctx, clusterKey(rg, name))
 	defer release()

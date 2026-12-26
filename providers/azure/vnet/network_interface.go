@@ -134,7 +134,7 @@ func (m *Mock) GetNetworkInterface(_ context.Context, resourceGroup, name string
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteNetworkInterface(ctx context.Context, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.Network/networkInterfaces", name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.Network/networkInterfaces", name)
 
 	m.nicMu.Lock()
 	defer m.nicMu.Unlock()

@@ -202,7 +202,7 @@ func (m *Mock) UpdateDataCenter(
 
 // DeleteDataCenter removes a datacenter.
 func (m *Mock) DeleteDataCenter(ctx context.Context, rg, cluster, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.DocumentDB/cassandraClusters/dataCenters", cluster, name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.DocumentDB/cassandraClusters/dataCenters", cluster, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

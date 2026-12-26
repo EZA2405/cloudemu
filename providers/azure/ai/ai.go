@@ -252,7 +252,7 @@ func (m *Mock) GetAccount(_ context.Context, resourceGroup, name string) (*drive
 }
 
 func (m *Mock) DeleteAccount(ctx context.Context, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts", name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.CognitiveServices/accounts", name)
 
 	if !m.accounts.Delete(key(resourceGroup, name)) {
 		return errors.Newf(errors.NotFound, "account %q not found", name)

@@ -32,3 +32,17 @@ func (m *Mock) managedInstanceScope(name string) scope.Scope {
 
 	return mi.Scope
 }
+
+// serverOf splits the id of a portable instance, which is a database, into the
+// server and the name.
+func (m *Mock) serverOf(id string) (server, name string) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	inst, err := m.lookupInstance(id)
+	if err != nil {
+		return "", ""
+	}
+
+	return inst.ClusterID, inst.ID
+}

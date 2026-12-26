@@ -111,7 +111,7 @@ func (m *Mock) GetConsumerGroup(_ context.Context, sub, rg, hub, name string) (C
 // DeleteConsumerGroup removes the named consumer group, reporting whether it
 // existed.
 func (m *Mock) DeleteConsumerGroup(ctx context.Context, sub, rg, hub, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.Devices/IotHubs/eventHubEndpoints/ConsumerGroups", hub, "events", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Devices/IotHubs/eventHubEndpoints/ConsumerGroups", hub, "events", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

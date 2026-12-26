@@ -304,7 +304,7 @@ func (m *Mock) GetHub(_ context.Context, sub, rg, name string) (Hub, error) {
 // DeleteHub removes the hub and cascades to every consumer group under it,
 // reporting whether the hub existed.
 func (m *Mock) DeleteHub(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.Devices/IotHubs", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Devices/IotHubs", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

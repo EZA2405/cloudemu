@@ -259,7 +259,7 @@ func (m *Mock) ListNamespaces(_ context.Context, subscription, resourceGroup str
 // DeleteNamespace deletes a namespace with its queues, topics, subscriptions,
 // rules, authorization rules and messages.
 func (m *Mock) DeleteNamespace(ctx context.Context, ref driver.AzureNamespaceRef) (existed bool, err error) {
-	defer m.Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.ServiceBus/namespaces", ref.Name)
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.ServiceBus/namespaces", ref.Name)
 
 	return m.dropNamespace(ctx, namespaceKey(ref.Name), func(ns *namespaceState) bool { return ns.inScope(ref) }), nil
 }

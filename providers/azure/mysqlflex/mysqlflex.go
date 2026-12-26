@@ -537,7 +537,7 @@ func (m *Mock) Purge(ctx context.Context, in scope.Scope) error {
 // callers are unaffected.
 func (m *Mock) deleteInstanceScoped(ctx context.Context, id string, filter scope.Scope) (err error) {
 	at := m.serverScope(id)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.DBforMySQL/flexibleServers", id)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.DBforMySQL/flexibleServers", id)
 
 	release := m.engineOps.HoldKeys(ctx, id)
 	defer release()

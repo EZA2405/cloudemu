@@ -212,7 +212,7 @@ func (m *Mock) GetService(_ context.Context, resourceGroup, name string) (*drive
 // (indexes, documents, indexers, data sources, skillsets, synonym maps and
 // aliases), so a same-name recreate starts empty.
 func (m *Mock) DeleteService(ctx context.Context, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.Search/searchServices", name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.Search/searchServices", name)
 
 	if !m.services.Has(key(resourceGroup, name)) {
 		return errors.Newf(errors.NotFound, "search service %q not found", name)

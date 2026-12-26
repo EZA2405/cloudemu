@@ -323,7 +323,7 @@ func (m *Mock) ListClusters(_ context.Context, subscription string) []driver.Ope
 
 // DeleteCluster removes a cluster and deregisters its data plane.
 func (m *Mock) DeleteCluster(ctx context.Context, subscription, rg, name string) (err error) {
-	defer m.Deleted(ctx, &err, subscription, rg, "Microsoft.RedHatOpenShift/openShiftClusters", name)
+	defer m.Extensions().Deleted(ctx, &err, subscription, rg, "Microsoft.RedHatOpenShift/openShiftClusters", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -623,7 +623,7 @@ func (m *Mock) UpdateClusterTags(_ context.Context, rg, name string, tags map[st
 
 // DeleteCluster removes a managed cluster and all its sub-resources.
 func (m *Mock) DeleteCluster(ctx context.Context, rg, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.ContainerService/managedClusters", name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.ContainerService/managedClusters", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -899,7 +899,7 @@ func (m *Mock) GetAgentPool(_ context.Context, rg, cluster, pool string) (*drive
 // least one System pool so the control plane always has somewhere to
 // schedule its own components.
 func (m *Mock) DeleteAgentPool(ctx context.Context, rg, cluster, pool string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.ContainerService/managedClusters/agentPools", cluster, pool)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.ContainerService/managedClusters/agentPools", cluster, pool)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -1022,7 +1022,7 @@ func (m *Mock) GetMaintenanceConfig(_ context.Context, rg, cluster, name string)
 
 // DeleteMaintenanceConfig removes a maintenance config.
 func (m *Mock) DeleteMaintenanceConfig(ctx context.Context, rg, cluster, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.ContainerService/managedClusters/maintenanceConfigurations", cluster, name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.ContainerService/managedClusters/maintenanceConfigurations", cluster, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

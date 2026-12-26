@@ -119,7 +119,8 @@ func (m *Mock) GetEventHub(_ context.Context, ref driver.NamespaceRef, name stri
 
 // DeleteEventHub deletes an event hub with its consumer groups and rules.
 func (m *Mock) DeleteEventHub(ctx context.Context, ref driver.NamespaceRef, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.EventHub/namespaces/eventhubs", ref.Name, name)
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.EventHub/namespaces/eventhubs",
+		ref.Name, name)
 
 	existed := false
 

@@ -109,7 +109,7 @@ func (m *Mock) UpdateAccessConnector(
 
 // DeleteAccessConnector deletes an access connector.
 func (m *Mock) DeleteAccessConnector(ctx context.Context, resourceGroup, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", resourceGroup, "Microsoft.Databricks/accessConnectors", name)
+	defer m.Extensions().Deleted(ctx, &err, "", resourceGroup, "Microsoft.Databricks/accessConnectors", name)
 
 	if !m.accessConnectors.Delete(key(resourceGroup, name)) {
 		return errors.Newf(errors.NotFound, "access connector %q not found", name)

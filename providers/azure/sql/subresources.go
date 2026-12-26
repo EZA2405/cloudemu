@@ -159,7 +159,7 @@ func (m *Mock) ListFirewallRules(_ context.Context, server string) ([]rdsdriver.
 // DeleteFirewallRule removes a firewall rule.
 func (m *Mock) DeleteFirewallRule(ctx context.Context, server, name string) (err error) {
 	at := m.serverScope(server)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/firewallRules", server, name)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/firewallRules", server, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -240,7 +240,7 @@ func (m *Mock) ListVNetRules(_ context.Context, server string) ([]rdsdriver.VNet
 // DeleteVNetRule removes a virtual-network rule.
 func (m *Mock) DeleteVNetRule(ctx context.Context, server, name string) (err error) {
 	at := m.serverScope(server)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/virtualNetworkRules", server, name)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/virtualNetworkRules", server, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -365,7 +365,7 @@ func (m *Mock) ListElasticPools(_ context.Context, server string) ([]rdsdriver.E
 // via the portable API.
 func (m *Mock) DeleteElasticPool(ctx context.Context, server, name string) (err error) {
 	at := m.serverScope(server)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/elasticPools", server, name)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/elasticPools", server, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -533,7 +533,7 @@ func (m *Mock) ListFailoverGroups(_ context.Context, server string) ([]rdsdriver
 // DeleteFailoverGroup removes a failover group.
 func (m *Mock) DeleteFailoverGroup(ctx context.Context, server, name string) (err error) {
 	at := m.serverScope(server)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/failoverGroups", server, name)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/failoverGroups", server, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -692,7 +692,8 @@ func (m *Mock) ListAADAdmins(_ context.Context, server string) ([]rdsdriver.AADA
 // DeleteAADAdmin removes the server's Azure AD administrator.
 func (m *Mock) DeleteAADAdmin(ctx context.Context, server, _ string) (err error) {
 	at := m.serverScope(server)
-	defer m.Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/administrators", server, "ActiveDirectory")
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/administrators",
+		server, "ActiveDirectory")
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

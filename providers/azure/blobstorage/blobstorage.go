@@ -469,7 +469,7 @@ func (m *Mock) mutateBlob(container, blob string, fn func(ctr *containerMeta, ob
 
 // DeleteBucket deletes a blob container.
 func (m *Mock) DeleteBucket(ctx context.Context, name string) (err error) {
-	defer m.DeletedID(ctx, &err, m.containerID(ctx, name))
+	defer m.Extensions().DeletedID(ctx, &err, m.containerID(ctx, name))
 
 	ctr, ok := m.containers.Get(name)
 	if !ok {

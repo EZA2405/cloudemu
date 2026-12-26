@@ -58,7 +58,7 @@ func (m *Mock) CreateRouteTable(_ context.Context, cfg driver.RouteTableConfig) 
 //
 //cloudemu:operation arm
 func (m *Mock) DeleteRouteTable(ctx context.Context, id string) (err error) {
-	defer m.DeletedID(ctx, &err, m.routeTableID(ctx, id))
+	defer m.Extensions().DeletedID(ctx, &err, m.routeTableID(ctx, id))
 
 	if !m.routeTables.Delete(id) {
 		return cerrors.Newf(cerrors.NotFound, "route table %q not found", id)

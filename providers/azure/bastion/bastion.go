@@ -116,7 +116,7 @@ func (m *Mock) GetBastionHost(_ context.Context, rg, name string) (*driver.Basti
 
 // DeleteBastionHost removes the stored host.
 func (m *Mock) DeleteBastionHost(ctx context.Context, rg, name string) (err error) {
-	defer m.Deleted(ctx, &err, "", rg, "Microsoft.Network/bastionHosts", name)
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.Network/bastionHosts", name)
 
 	if !m.hosts.Delete(key(rg, name)) {
 		return cerrors.Newf(cerrors.NotFound, "bastion host %q not found", name)

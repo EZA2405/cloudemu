@@ -182,7 +182,7 @@ func (m *Mock) GetCluster(_ context.Context, sub, rg, name string) (driver.Clust
 // DeleteCluster removes the cluster and cascades to every database under it,
 // reporting whether the cluster existed.
 func (m *Mock) DeleteCluster(ctx context.Context, sub, rg, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.Cache/redisEnterprise", name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Cache/redisEnterprise", name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -416,7 +416,7 @@ func (m *Mock) GetDatabase(_ context.Context, sub, rg, cluster, name string) (dr
 
 // DeleteDatabase removes the database, reporting whether it existed.
 func (m *Mock) DeleteDatabase(ctx context.Context, sub, rg, cluster, name string) (_ bool, err error) {
-	defer m.Deleted(ctx, &err, sub, rg, "Microsoft.Cache/redisEnterprise/databases", cluster, name)
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Cache/redisEnterprise/databases", cluster, name)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -997,7 +997,7 @@ func (m *Mock) TerminateInstances(ctx context.Context, instanceIDs []string) err
 	m.dropExtensions(instanceIDs)
 
 	for _, id := range instanceIDs {
-		m.DeletedID(ctx, nil, m.vmID(ctx, id))
+		m.Extensions().DeletedID(ctx, nil, m.vmID(ctx, id))
 	}
 
 	// Tear down the real backing for any engine-backed instances. Every id is now
@@ -1092,7 +1092,7 @@ func (m *Mock) cascadeTerminatedVolumes(ctx context.Context, instanceIDs []strin
 		})
 
 		if deleted {
-			m.DeletedID(ctx, nil, armID)
+			m.Extensions().DeletedID(ctx, nil, armID)
 		}
 	}
 }
@@ -1374,7 +1374,7 @@ func applyVolumeUpdate(vol *driver.VolumeInfo, cfg *driver.VolumeConfig) error {
 
 //cloudemu:operation arm
 func (m *Mock) DeleteVolume(ctx context.Context, id string) (err error) {
-	defer m.DeletedID(ctx, &err, m.volumeID(ctx, id))
+	defer m.Extensions().DeletedID(ctx, &err, m.volumeID(ctx, id))
 
 	vol, ok := m.volumes.Get(id)
 	if !ok {
@@ -1556,7 +1556,7 @@ func (m *Mock) CreateSnapshot(_ context.Context, cfg driver.SnapshotConfig) (*dr
 
 //cloudemu:operation arm
 func (m *Mock) DeleteSnapshot(ctx context.Context, id string) (err error) {
-	defer m.DeletedID(ctx, &err, m.snapshotID(ctx, id))
+	defer m.Extensions().DeletedID(ctx, &err, m.snapshotID(ctx, id))
 
 	if !m.snapshots.Delete(id) {
 		return cerrors.Newf(cerrors.NotFound, "snapshot %q not found", id)
@@ -1625,7 +1625,7 @@ func (m *Mock) UpdateImageTags(_ context.Context, id string, tags map[string]str
 
 //cloudemu:operation arm
 func (m *Mock) DeregisterImage(ctx context.Context, id string) (err error) {
-	defer m.DeletedID(ctx, &err, m.imageID(ctx, id))
+	defer m.Extensions().DeletedID(ctx, &err, m.imageID(ctx, id))
 
 	if !m.images.Delete(id) {
 		return cerrors.Newf(cerrors.NotFound, "image %q not found", id)
@@ -1764,7 +1764,7 @@ func (m *Mock) updateKeyPairAt(key, name string, publicKey *string, tags map[str
 
 // DeleteKeyPair deletes a key pair by name.
 func (m *Mock) DeleteKeyPair(ctx context.Context, name string) (err error) {
-	defer m.DeletedID(ctx, &err, m.keyPairID(ctx, name))
+	defer m.Extensions().DeletedID(ctx, &err, m.keyPairID(ctx, name))
 
 	key, _, ok := m.findKeyPair(name)
 	if !ok || !m.keyPairs.Delete(key) {
