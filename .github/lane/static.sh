@@ -1,5 +1,6 @@
 go build ./...
-go vet ./server/... ./cmd/cloudemu
 golangci-lint run --timeout=9m --new-from-rev=3341a4211 ./server/... ./cmd/cloudemu/...
-go generate ./... && git status --short -- docs providers services server internal && git diff --exit-code -- docs providers services server internal
+test -z "$(gofmt -l server cmd)"
+go generate ./... && git diff --exit-code -- docs providers services server internal
 go run ./internal/compatgen && git diff --exit-code -- docs/compat
+go vet ./server/... ./cmd/cloudemu

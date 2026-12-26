@@ -6,7 +6,6 @@ import (
 	"go/token"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"testing"
 )
 
@@ -22,7 +21,7 @@ func TestClaimsActionCoversDispatch(t *testing.T) {
 	served := 0
 
 	for _, name := range files {
-		if strings.HasSuffix(name, "_test.go") || name == "actions.go" {
+		if ok, _ := filepath.Match("*_test.go", name); ok {
 			continue
 		}
 

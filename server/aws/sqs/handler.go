@@ -96,14 +96,12 @@ func (h *Handler) senderID(r *http.Request) string {
 // the query protocol, and the queue URL path, where older clients send a
 // query call for that queue.
 func (*Handler) Routes() []server.Route {
-	routes := []server.Route{
-		{Service: iamService, Match: server.Match{TargetPrefix: targetPrefix}},
-		{Service: iamService, Match: server.Match{Template: "/{account}/{queue}"}, Owns: func(r *http.Request) bool {
+	return append(server.QueryRoutes(server.QueryAPI{SigningName: iamService, Version: "2012-11-05"}, claimsAction),
+		server.Route{Service: iamService, Match: server.Match{TargetPrefix: targetPrefix}},
+		server.Route{Service: iamService, Match: server.Match{Template: "/{account}/{queue}"}, Owns: func(r *http.Request) bool {
 			return server.IsUnsignedQuery(r) && queuePath.MatchString(r.URL.Path)
 		}},
-	}
-
-	return append(routes, server.QueryRoutes(server.QueryAPI{SigningName: iamService, Version: "2012-11-05"}, claimsAction)...)
+	)
 }
 
 // queuePath is the path of a queue URL (/<account>/<queue>).
@@ -112,10 +110,14 @@ var queuePath = regexp.MustCompile(`^/\d{12}/[A-Za-z0-9_-]{1,80}(\.fifo)?/?$`)
 // claimsAction reports whether a query call that names no service, only
 // action, is SQS's.
 func claimsAction(action string) bool {
+	switch action {
+	case "AddPermission", "RemovePermission": //nolint:goconst // SNS has the permission verbs too
+		return false
+	}
+
 	_, served := queueOps[action]
 
-	// SNS has the permission verbs too.
-	return served && action != "AddPermission" && action != "RemovePermission"
+	return served
 }
 
 // ServeHTTP serves an SQS request in the JSON protocol, or in the query

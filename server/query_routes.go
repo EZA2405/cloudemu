@@ -33,7 +33,7 @@ type QueryAPI struct {
 func QueryRoutes(api QueryAPI, actions func(action string) bool) []Route {
 	mine := func(r *http.Request) bool { return !slices.Contains(api.OtherVersions, formValue(r, paramVersion)) }
 
-	routes := []Route{
+	return []Route{
 		{Service: api.SigningName, Match: Match{SigningName: api.SigningName}, Owns: func(r *http.Request) bool {
 			return isQueryCall(r) && mine(r)
 		}},
@@ -41,15 +41,11 @@ func QueryRoutes(api QueryAPI, actions func(action string) bool) []Route {
 		{Service: api.SigningName, Match: Match{Hosts: []string{api.SigningName + ".*"}}, Owns: func(r *http.Request) bool {
 			return IsUnsignedQuery(r) && mine(r)
 		}},
+		{Service: api.SigningName, Owns: func(r *http.Request) bool {
+			return actions != nil && IsUnsignedQuery(r) && !isQueryVersion(formValue(r, paramVersion)) &&
+				actions(formValue(r, paramAction))
+		}},
 	}
-
-	if actions == nil {
-		return routes
-	}
-
-	return append(routes, Route{Service: api.SigningName, Owns: func(r *http.Request) bool {
-		return IsUnsignedQuery(r) && !isQueryVersion(formValue(r, paramVersion)) && actions(formValue(r, paramAction))
-	}})
 }
 
 // Parameters every AWS query call has.
