@@ -241,11 +241,6 @@ func actionKind(action string) routeKind {
 	return kindNone
 }
 
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
 // claims accepts resource-group requests and the poll of a group delete; the
 // operations handler answers every other poll.
 // A path that continues into /providers/... is a resource inside the group (and
