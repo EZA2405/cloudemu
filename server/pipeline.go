@@ -69,6 +69,7 @@ func (p *Pipeline) stages(r *http.Request, c *Call) (*http.Request, error) {
 	}
 
 	c.Stage = StageAdmit
+
 	err = p.gates.Admit.Admit(r, c)
 	if err != nil {
 		return r, err
