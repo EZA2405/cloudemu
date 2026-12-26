@@ -79,14 +79,20 @@ func (h *Handler) Routes() []server.Route {
 }
 
 // vaultRoutes declares the data-plane collections under prefixes, narrowed by
-// owns.
+// owns. The REST reference marks api-version as required on each of them.
 func vaultRoutes(owns func(*http.Request) bool, prefixes ...string) []server.Route {
 	routes := make([]server.Route, 0, 2*len(prefixes)) //nolint:mnd // a host route and a path route per prefix
 
 	for _, p := range prefixes {
 		routes = append(routes,
-			server.Route{Service: vaultProviderName, Match: server.Match{Hosts: vaultHosts(), Template: p + "/**"}, Owns: owns},
-			server.Route{Service: vaultProviderName, Match: server.Match{Template: "/{vault}" + p + "/**"}, Owns: owns},
+			server.Route{
+				Service: vaultProviderName, Match: server.Match{Hosts: vaultHosts(), Template: p + "/**"}, Owns: owns,
+				APIVersion: server.APIVersionPresent,
+			},
+			server.Route{
+				Service: vaultProviderName, Match: server.Match{Template: "/{vault}" + p + "/**"}, Owns: owns,
+				APIVersion: server.APIVersionPresent,
+			},
 		)
 	}
 
