@@ -107,8 +107,10 @@ func (d *DataPlane) rec(op string, input, output any, err error, dur time.Durati
 }
 
 // CreateInstancePool creates an instance pool.
-func (d *DataPlane) CreateInstancePool(ctx context.Context, cfg driver.InstancePoolConfig) (*driver.InstancePool, error) {
-	out, err := d.do(ctx, "CreateInstancePool", cfg, func() (any, error) { return d.driver.CreateInstancePool(ctx, cfg) })
+func (d *DataPlane) CreateInstancePool(
+	ctx context.Context, workspaceID string, cfg driver.InstancePoolConfig,
+) (*driver.InstancePool, error) {
+	out, err := d.do(ctx, "CreateInstancePool", cfg, func() (any, error) { return d.driver.CreateInstancePool(ctx, workspaceID, cfg) })
 	if err != nil {
 		return nil, err
 	}
@@ -117,8 +119,8 @@ func (d *DataPlane) CreateInstancePool(ctx context.Context, cfg driver.InstanceP
 }
 
 // GetInstancePool retrieves an instance pool by ID.
-func (d *DataPlane) GetInstancePool(ctx context.Context, id string) (*driver.InstancePool, error) {
-	out, err := d.do(ctx, "GetInstancePool", id, func() (any, error) { return d.driver.GetInstancePool(ctx, id) })
+func (d *DataPlane) GetInstancePool(ctx context.Context, workspaceID, id string) (*driver.InstancePool, error) {
+	out, err := d.do(ctx, "GetInstancePool", id, func() (any, error) { return d.driver.GetInstancePool(ctx, workspaceID, id) })
 	if err != nil {
 		return nil, err
 	}
@@ -127,8 +129,8 @@ func (d *DataPlane) GetInstancePool(ctx context.Context, id string) (*driver.Ins
 }
 
 // ListInstancePools lists all instance pools.
-func (d *DataPlane) ListInstancePools(ctx context.Context) ([]driver.InstancePool, error) {
-	out, err := d.do(ctx, "ListInstancePools", nil, func() (any, error) { return d.driver.ListInstancePools(ctx) })
+func (d *DataPlane) ListInstancePools(ctx context.Context, workspaceID string) ([]driver.InstancePool, error) {
+	out, err := d.do(ctx, "ListInstancePools", nil, func() (any, error) { return d.driver.ListInstancePools(ctx, workspaceID) })
 	if err != nil {
 		return nil, err
 	}
@@ -137,15 +139,15 @@ func (d *DataPlane) ListInstancePools(ctx context.Context) ([]driver.InstancePoo
 }
 
 // EditInstancePool updates an instance pool.
-func (d *DataPlane) EditInstancePool(ctx context.Context, id string, cfg driver.InstancePoolConfig) error {
-	_, err := d.do(ctx, "EditInstancePool", id, func() (any, error) { return nil, d.driver.EditInstancePool(ctx, id, cfg) })
+func (d *DataPlane) EditInstancePool(ctx context.Context, workspaceID, id string, cfg driver.InstancePoolConfig) error {
+	_, err := d.do(ctx, "EditInstancePool", id, func() (any, error) { return nil, d.driver.EditInstancePool(ctx, workspaceID, id, cfg) })
 
 	return err
 }
 
 // DeleteInstancePool deletes an instance pool by ID.
-func (d *DataPlane) DeleteInstancePool(ctx context.Context, id string) error {
-	_, err := d.do(ctx, "DeleteInstancePool", id, func() (any, error) { return nil, d.driver.DeleteInstancePool(ctx, id) })
+func (d *DataPlane) DeleteInstancePool(ctx context.Context, workspaceID, id string) error {
+	_, err := d.do(ctx, "DeleteInstancePool", id, func() (any, error) { return nil, d.driver.DeleteInstancePool(ctx, workspaceID, id) })
 
 	return err
 }
@@ -153,8 +155,8 @@ func (d *DataPlane) DeleteInstancePool(ctx context.Context, id string) error {
 // CreateCluster creates a cluster.
 //
 //nolint:gocritic // cfg matches the driver.DataPlane interface signature (by value)
-func (d *DataPlane) CreateCluster(ctx context.Context, cfg driver.ClusterConfig) (*driver.Cluster, error) {
-	out, err := d.do(ctx, "CreateCluster", cfg, func() (any, error) { return d.driver.CreateCluster(ctx, cfg) })
+func (d *DataPlane) CreateCluster(ctx context.Context, workspaceID string, cfg driver.ClusterConfig) (*driver.Cluster, error) {
+	out, err := d.do(ctx, "CreateCluster", cfg, func() (any, error) { return d.driver.CreateCluster(ctx, workspaceID, cfg) })
 	if err != nil {
 		return nil, err
 	}
@@ -163,8 +165,8 @@ func (d *DataPlane) CreateCluster(ctx context.Context, cfg driver.ClusterConfig)
 }
 
 // GetCluster retrieves a cluster by ID.
-func (d *DataPlane) GetCluster(ctx context.Context, id string) (*driver.Cluster, error) {
-	out, err := d.do(ctx, "GetCluster", id, func() (any, error) { return d.driver.GetCluster(ctx, id) })
+func (d *DataPlane) GetCluster(ctx context.Context, workspaceID, id string) (*driver.Cluster, error) {
+	out, err := d.do(ctx, "GetCluster", id, func() (any, error) { return d.driver.GetCluster(ctx, workspaceID, id) })
 	if err != nil {
 		return nil, err
 	}
@@ -173,8 +175,8 @@ func (d *DataPlane) GetCluster(ctx context.Context, id string) (*driver.Cluster,
 }
 
 // ListClusters lists all clusters.
-func (d *DataPlane) ListClusters(ctx context.Context) ([]driver.Cluster, error) {
-	out, err := d.do(ctx, "ListClusters", nil, func() (any, error) { return d.driver.ListClusters(ctx) })
+func (d *DataPlane) ListClusters(ctx context.Context, workspaceID string) ([]driver.Cluster, error) {
+	out, err := d.do(ctx, "ListClusters", nil, func() (any, error) { return d.driver.ListClusters(ctx, workspaceID) })
 	if err != nil {
 		return nil, err
 	}
@@ -185,45 +187,45 @@ func (d *DataPlane) ListClusters(ctx context.Context) ([]driver.Cluster, error) 
 // EditCluster updates a cluster.
 //
 //nolint:gocritic // cfg matches the driver.DataPlane interface signature (by value)
-func (d *DataPlane) EditCluster(ctx context.Context, id string, cfg driver.ClusterConfig) error {
-	_, err := d.do(ctx, "EditCluster", id, func() (any, error) { return nil, d.driver.EditCluster(ctx, id, cfg) })
+func (d *DataPlane) EditCluster(ctx context.Context, workspaceID, id string, cfg driver.ClusterConfig) error {
+	_, err := d.do(ctx, "EditCluster", id, func() (any, error) { return nil, d.driver.EditCluster(ctx, workspaceID, id, cfg) })
 
 	return err
 }
 
 // DeleteCluster terminates a cluster.
-func (d *DataPlane) DeleteCluster(ctx context.Context, id string) error {
-	_, err := d.do(ctx, "DeleteCluster", id, func() (any, error) { return nil, d.driver.DeleteCluster(ctx, id) })
+func (d *DataPlane) DeleteCluster(ctx context.Context, workspaceID, id string) error {
+	_, err := d.do(ctx, "DeleteCluster", id, func() (any, error) { return nil, d.driver.DeleteCluster(ctx, workspaceID, id) })
 
 	return err
 }
 
 // PermanentDeleteCluster permanently removes a cluster.
-func (d *DataPlane) PermanentDeleteCluster(ctx context.Context, id string) error {
+func (d *DataPlane) PermanentDeleteCluster(ctx context.Context, workspaceID, id string) error {
 	_, err := d.do(ctx, "PermanentDeleteCluster", id, func() (any, error) {
-		return nil, d.driver.PermanentDeleteCluster(ctx, id)
+		return nil, d.driver.PermanentDeleteCluster(ctx, workspaceID, id)
 	})
 
 	return err
 }
 
 // StartCluster starts a cluster.
-func (d *DataPlane) StartCluster(ctx context.Context, id string) error {
-	_, err := d.do(ctx, "StartCluster", id, func() (any, error) { return nil, d.driver.StartCluster(ctx, id) })
+func (d *DataPlane) StartCluster(ctx context.Context, workspaceID, id string) error {
+	_, err := d.do(ctx, "StartCluster", id, func() (any, error) { return nil, d.driver.StartCluster(ctx, workspaceID, id) })
 
 	return err
 }
 
 // RestartCluster restarts a cluster.
-func (d *DataPlane) RestartCluster(ctx context.Context, id string) error {
-	_, err := d.do(ctx, "RestartCluster", id, func() (any, error) { return nil, d.driver.RestartCluster(ctx, id) })
+func (d *DataPlane) RestartCluster(ctx context.Context, workspaceID, id string) error {
+	_, err := d.do(ctx, "RestartCluster", id, func() (any, error) { return nil, d.driver.RestartCluster(ctx, workspaceID, id) })
 
 	return err
 }
 
 // CreateJob creates a job and returns its ID.
-func (d *DataPlane) CreateJob(ctx context.Context, cfg driver.JobConfig) (int64, error) {
-	out, err := d.do(ctx, "CreateJob", cfg.Name, func() (any, error) { return d.driver.CreateJob(ctx, cfg) })
+func (d *DataPlane) CreateJob(ctx context.Context, workspaceID string, cfg driver.JobConfig) (int64, error) {
+	out, err := d.do(ctx, "CreateJob", cfg.Name, func() (any, error) { return d.driver.CreateJob(ctx, workspaceID, cfg) })
 	if err != nil {
 		return 0, err
 	}
@@ -232,8 +234,8 @@ func (d *DataPlane) CreateJob(ctx context.Context, cfg driver.JobConfig) (int64,
 }
 
 // GetJob retrieves a job by ID.
-func (d *DataPlane) GetJob(ctx context.Context, id int64) (*driver.Job, error) {
-	out, err := d.do(ctx, "GetJob", id, func() (any, error) { return d.driver.GetJob(ctx, id) })
+func (d *DataPlane) GetJob(ctx context.Context, workspaceID string, id int64) (*driver.Job, error) {
+	out, err := d.do(ctx, "GetJob", id, func() (any, error) { return d.driver.GetJob(ctx, workspaceID, id) })
 	if err != nil {
 		return nil, err
 	}
@@ -242,8 +244,8 @@ func (d *DataPlane) GetJob(ctx context.Context, id int64) (*driver.Job, error) {
 }
 
 // ListJobs lists all jobs.
-func (d *DataPlane) ListJobs(ctx context.Context) ([]driver.Job, error) {
-	out, err := d.do(ctx, "ListJobs", nil, func() (any, error) { return d.driver.ListJobs(ctx) })
+func (d *DataPlane) ListJobs(ctx context.Context, workspaceID string) ([]driver.Job, error) {
+	out, err := d.do(ctx, "ListJobs", nil, func() (any, error) { return d.driver.ListJobs(ctx, workspaceID) })
 	if err != nil {
 		return nil, err
 	}
@@ -252,29 +254,29 @@ func (d *DataPlane) ListJobs(ctx context.Context) ([]driver.Job, error) {
 }
 
 // UpdateJob applies partial settings to a job.
-func (d *DataPlane) UpdateJob(ctx context.Context, id int64, cfg driver.JobConfig) error {
-	_, err := d.do(ctx, "UpdateJob", id, func() (any, error) { return nil, d.driver.UpdateJob(ctx, id, cfg) })
+func (d *DataPlane) UpdateJob(ctx context.Context, workspaceID string, id int64, cfg driver.JobConfig) error {
+	_, err := d.do(ctx, "UpdateJob", id, func() (any, error) { return nil, d.driver.UpdateJob(ctx, workspaceID, id, cfg) })
 
 	return err
 }
 
 // ResetJob overwrites a job's settings.
-func (d *DataPlane) ResetJob(ctx context.Context, id int64, cfg driver.JobConfig) error {
-	_, err := d.do(ctx, "ResetJob", id, func() (any, error) { return nil, d.driver.ResetJob(ctx, id, cfg) })
+func (d *DataPlane) ResetJob(ctx context.Context, workspaceID string, id int64, cfg driver.JobConfig) error {
+	_, err := d.do(ctx, "ResetJob", id, func() (any, error) { return nil, d.driver.ResetJob(ctx, workspaceID, id, cfg) })
 
 	return err
 }
 
 // DeleteJob deletes a job by ID.
-func (d *DataPlane) DeleteJob(ctx context.Context, id int64) error {
-	_, err := d.do(ctx, "DeleteJob", id, func() (any, error) { return nil, d.driver.DeleteJob(ctx, id) })
+func (d *DataPlane) DeleteJob(ctx context.Context, workspaceID string, id int64) error {
+	_, err := d.do(ctx, "DeleteJob", id, func() (any, error) { return nil, d.driver.DeleteJob(ctx, workspaceID, id) })
 
 	return err
 }
 
 // RunJobNow triggers a job run and returns its run ID.
-func (d *DataPlane) RunJobNow(ctx context.Context, id int64) (int64, error) {
-	out, err := d.do(ctx, "RunJobNow", id, func() (any, error) { return d.driver.RunJobNow(ctx, id) })
+func (d *DataPlane) RunJobNow(ctx context.Context, workspaceID string, id int64) (int64, error) {
+	out, err := d.do(ctx, "RunJobNow", id, func() (any, error) { return d.driver.RunJobNow(ctx, workspaceID, id) })
 	if err != nil {
 		return 0, err
 	}
@@ -283,9 +285,9 @@ func (d *DataPlane) RunJobNow(ctx context.Context, id int64) (int64, error) {
 }
 
 // GetPermissions returns the permissions on an object.
-func (d *DataPlane) GetPermissions(ctx context.Context, objectType, objectID string) (*driver.ObjectPermissions, error) {
+func (d *DataPlane) GetPermissions(ctx context.Context, workspaceID, objectType, objectID string) (*driver.ObjectPermissions, error) {
 	out, err := d.do(ctx, "GetPermissions", objectType+"/"+objectID, func() (any, error) {
-		return d.driver.GetPermissions(ctx, objectType, objectID)
+		return d.driver.GetPermissions(ctx, workspaceID, objectType, objectID)
 	})
 	if err != nil {
 		return nil, err
@@ -296,10 +298,10 @@ func (d *DataPlane) GetPermissions(ctx context.Context, objectType, objectID str
 
 // SetPermissions replaces the access-control list on an object.
 func (d *DataPlane) SetPermissions(
-	ctx context.Context, objectType, objectID string, acl []driver.AccessControl,
+	ctx context.Context, workspaceID, objectType, objectID string, acl []driver.AccessControl,
 ) (*driver.ObjectPermissions, error) {
 	out, err := d.do(ctx, "SetPermissions", objectType+"/"+objectID, func() (any, error) {
-		return d.driver.SetPermissions(ctx, objectType, objectID, acl)
+		return d.driver.SetPermissions(ctx, workspaceID, objectType, objectID, acl)
 	})
 	if err != nil {
 		return nil, err
@@ -310,10 +312,10 @@ func (d *DataPlane) SetPermissions(
 
 // UpdatePermissions merges entries into an object's access-control list.
 func (d *DataPlane) UpdatePermissions(
-	ctx context.Context, objectType, objectID string, acl []driver.AccessControl,
+	ctx context.Context, workspaceID, objectType, objectID string, acl []driver.AccessControl,
 ) (*driver.ObjectPermissions, error) {
 	out, err := d.do(ctx, "UpdatePermissions", objectType+"/"+objectID, func() (any, error) {
-		return d.driver.UpdatePermissions(ctx, objectType, objectID, acl)
+		return d.driver.UpdatePermissions(ctx, workspaceID, objectType, objectID, acl)
 	})
 	if err != nil {
 		return nil, err
@@ -323,8 +325,8 @@ func (d *DataPlane) UpdatePermissions(
 }
 
 // GetRun retrieves a job run by ID.
-func (d *DataPlane) GetRun(ctx context.Context, runID int64) (*driver.Run, error) {
-	out, err := d.do(ctx, "GetRun", runID, func() (any, error) { return d.driver.GetRun(ctx, runID) })
+func (d *DataPlane) GetRun(ctx context.Context, workspaceID string, runID int64) (*driver.Run, error) {
+	out, err := d.do(ctx, "GetRun", runID, func() (any, error) { return d.driver.GetRun(ctx, workspaceID, runID) })
 	if err != nil {
 		return nil, err
 	}
@@ -333,8 +335,8 @@ func (d *DataPlane) GetRun(ctx context.Context, runID int64) (*driver.Run, error
 }
 
 // ListRuns lists runs, optionally filtered by job ID (0 = all).
-func (d *DataPlane) ListRuns(ctx context.Context, jobID int64) ([]driver.Run, error) {
-	out, err := d.do(ctx, "ListRuns", jobID, func() (any, error) { return d.driver.ListRuns(ctx, jobID) })
+func (d *DataPlane) ListRuns(ctx context.Context, workspaceID string, jobID int64) ([]driver.Run, error) {
+	out, err := d.do(ctx, "ListRuns", jobID, func() (any, error) { return d.driver.ListRuns(ctx, workspaceID, jobID) })
 	if err != nil {
 		return nil, err
 	}
@@ -343,15 +345,15 @@ func (d *DataPlane) ListRuns(ctx context.Context, jobID int64) ([]driver.Run, er
 }
 
 // CancelRun cancels a job run.
-func (d *DataPlane) CancelRun(ctx context.Context, runID int64) error {
-	_, err := d.do(ctx, "CancelRun", runID, func() (any, error) { return nil, d.driver.CancelRun(ctx, runID) })
+func (d *DataPlane) CancelRun(ctx context.Context, workspaceID string, runID int64) error {
+	_, err := d.do(ctx, "CancelRun", runID, func() (any, error) { return nil, d.driver.CancelRun(ctx, workspaceID, runID) })
 
 	return err
 }
 
 // GetRunOutput retrieves a run's output.
-func (d *DataPlane) GetRunOutput(ctx context.Context, runID int64) (*driver.RunOutput, error) {
-	out, err := d.do(ctx, "GetRunOutput", runID, func() (any, error) { return d.driver.GetRunOutput(ctx, runID) })
+func (d *DataPlane) GetRunOutput(ctx context.Context, workspaceID string, runID int64) (*driver.RunOutput, error) {
+	out, err := d.do(ctx, "GetRunOutput", runID, func() (any, error) { return d.driver.GetRunOutput(ctx, workspaceID, runID) })
 	if err != nil {
 		return nil, err
 	}
@@ -360,8 +362,10 @@ func (d *DataPlane) GetRunOutput(ctx context.Context, runID int64) (*driver.RunO
 }
 
 // CreateClusterPolicy creates a cluster policy.
-func (d *DataPlane) CreateClusterPolicy(ctx context.Context, cfg driver.ClusterPolicyConfig) (*driver.ClusterPolicy, error) {
-	out, err := d.do(ctx, "CreateClusterPolicy", cfg, func() (any, error) { return d.driver.CreateClusterPolicy(ctx, cfg) })
+func (d *DataPlane) CreateClusterPolicy(
+	ctx context.Context, workspaceID string, cfg driver.ClusterPolicyConfig,
+) (*driver.ClusterPolicy, error) {
+	out, err := d.do(ctx, "CreateClusterPolicy", cfg, func() (any, error) { return d.driver.CreateClusterPolicy(ctx, workspaceID, cfg) })
 	if err != nil {
 		return nil, err
 	}
@@ -370,8 +374,8 @@ func (d *DataPlane) CreateClusterPolicy(ctx context.Context, cfg driver.ClusterP
 }
 
 // GetClusterPolicy retrieves a cluster policy by ID.
-func (d *DataPlane) GetClusterPolicy(ctx context.Context, policyID string) (*driver.ClusterPolicy, error) {
-	out, err := d.do(ctx, "GetClusterPolicy", policyID, func() (any, error) { return d.driver.GetClusterPolicy(ctx, policyID) })
+func (d *DataPlane) GetClusterPolicy(ctx context.Context, workspaceID, policyID string) (*driver.ClusterPolicy, error) {
+	out, err := d.do(ctx, "GetClusterPolicy", policyID, func() (any, error) { return d.driver.GetClusterPolicy(ctx, workspaceID, policyID) })
 	if err != nil {
 		return nil, err
 	}
@@ -380,26 +384,26 @@ func (d *DataPlane) GetClusterPolicy(ctx context.Context, policyID string) (*dri
 }
 
 // EditClusterPolicy updates a cluster policy.
-func (d *DataPlane) EditClusterPolicy(ctx context.Context, policyID string, cfg driver.ClusterPolicyConfig) error {
+func (d *DataPlane) EditClusterPolicy(ctx context.Context, workspaceID, policyID string, cfg driver.ClusterPolicyConfig) error {
 	_, err := d.do(ctx, "EditClusterPolicy", policyID, func() (any, error) {
-		return nil, d.driver.EditClusterPolicy(ctx, policyID, cfg)
+		return nil, d.driver.EditClusterPolicy(ctx, workspaceID, policyID, cfg)
 	})
 
 	return err
 }
 
 // DeleteClusterPolicy deletes a cluster policy by ID.
-func (d *DataPlane) DeleteClusterPolicy(ctx context.Context, policyID string) error {
+func (d *DataPlane) DeleteClusterPolicy(ctx context.Context, workspaceID, policyID string) error {
 	_, err := d.do(ctx, "DeleteClusterPolicy", policyID, func() (any, error) {
-		return nil, d.driver.DeleteClusterPolicy(ctx, policyID)
+		return nil, d.driver.DeleteClusterPolicy(ctx, workspaceID, policyID)
 	})
 
 	return err
 }
 
 // ListClusterPolicies lists all cluster policies.
-func (d *DataPlane) ListClusterPolicies(ctx context.Context) ([]driver.ClusterPolicy, error) {
-	out, err := d.do(ctx, "ListClusterPolicies", nil, func() (any, error) { return d.driver.ListClusterPolicies(ctx) })
+func (d *DataPlane) ListClusterPolicies(ctx context.Context, workspaceID string) ([]driver.ClusterPolicy, error) {
+	out, err := d.do(ctx, "ListClusterPolicies", nil, func() (any, error) { return d.driver.ListClusterPolicies(ctx, workspaceID) })
 	if err != nil {
 		return nil, err
 	}
@@ -408,27 +412,27 @@ func (d *DataPlane) ListClusterPolicies(ctx context.Context) ([]driver.ClusterPo
 }
 
 // InstallLibraries installs libraries on a cluster.
-func (d *DataPlane) InstallLibraries(ctx context.Context, clusterID string, libs []driver.LibrarySpec) error {
+func (d *DataPlane) InstallLibraries(ctx context.Context, workspaceID, clusterID string, libs []driver.LibrarySpec) error {
 	_, err := d.do(ctx, "InstallLibraries", clusterID, func() (any, error) {
-		return nil, d.driver.InstallLibraries(ctx, clusterID, libs)
+		return nil, d.driver.InstallLibraries(ctx, workspaceID, clusterID, libs)
 	})
 
 	return err
 }
 
 // UninstallLibraries marks libraries for removal on a cluster.
-func (d *DataPlane) UninstallLibraries(ctx context.Context, clusterID string, libs []driver.LibrarySpec) error {
+func (d *DataPlane) UninstallLibraries(ctx context.Context, workspaceID, clusterID string, libs []driver.LibrarySpec) error {
 	_, err := d.do(ctx, "UninstallLibraries", clusterID, func() (any, error) {
-		return nil, d.driver.UninstallLibraries(ctx, clusterID, libs)
+		return nil, d.driver.UninstallLibraries(ctx, workspaceID, clusterID, libs)
 	})
 
 	return err
 }
 
 // ClusterLibraryStatuses returns the library statuses for one cluster.
-func (d *DataPlane) ClusterLibraryStatuses(ctx context.Context, clusterID string) ([]driver.LibraryStatus, error) {
+func (d *DataPlane) ClusterLibraryStatuses(ctx context.Context, workspaceID, clusterID string) ([]driver.LibraryStatus, error) {
 	out, err := d.do(ctx, "ClusterLibraryStatuses", clusterID, func() (any, error) {
-		return d.driver.ClusterLibraryStatuses(ctx, clusterID)
+		return d.driver.ClusterLibraryStatuses(ctx, workspaceID, clusterID)
 	})
 	if err != nil {
 		return nil, err
@@ -438,9 +442,9 @@ func (d *DataPlane) ClusterLibraryStatuses(ctx context.Context, clusterID string
 }
 
 // AllClusterLibraryStatuses returns library statuses across all clusters.
-func (d *DataPlane) AllClusterLibraryStatuses(ctx context.Context) ([]driver.ClusterLibraryStatuses, error) {
+func (d *DataPlane) AllClusterLibraryStatuses(ctx context.Context, workspaceID string) ([]driver.ClusterLibraryStatuses, error) {
 	out, err := d.do(ctx, "AllClusterLibraryStatuses", nil, func() (any, error) {
-		return d.driver.AllClusterLibraryStatuses(ctx)
+		return d.driver.AllClusterLibraryStatuses(ctx, workspaceID)
 	})
 	if err != nil {
 		return nil, err
@@ -450,31 +454,31 @@ func (d *DataPlane) AllClusterLibraryStatuses(ctx context.Context) ([]driver.Clu
 }
 
 // ResizeCluster changes a cluster's worker count or autoscale bounds.
-func (d *DataPlane) ResizeCluster(ctx context.Context, id string, numWorkers, autoscaleMin, autoscaleMax int32) error {
+func (d *DataPlane) ResizeCluster(ctx context.Context, workspaceID, id string, numWorkers, autoscaleMin, autoscaleMax int32) error {
 	_, err := d.do(ctx, "ResizeCluster", id, func() (any, error) {
-		return nil, d.driver.ResizeCluster(ctx, id, numWorkers, autoscaleMin, autoscaleMax)
+		return nil, d.driver.ResizeCluster(ctx, workspaceID, id, numWorkers, autoscaleMin, autoscaleMax)
 	})
 
 	return err
 }
 
 // PinCluster pins a cluster.
-func (d *DataPlane) PinCluster(ctx context.Context, id string) error {
-	_, err := d.do(ctx, "PinCluster", id, func() (any, error) { return nil, d.driver.PinCluster(ctx, id) })
+func (d *DataPlane) PinCluster(ctx context.Context, workspaceID, id string) error {
+	_, err := d.do(ctx, "PinCluster", id, func() (any, error) { return nil, d.driver.PinCluster(ctx, workspaceID, id) })
 
 	return err
 }
 
 // UnpinCluster unpins a cluster.
-func (d *DataPlane) UnpinCluster(ctx context.Context, id string) error {
-	_, err := d.do(ctx, "UnpinCluster", id, func() (any, error) { return nil, d.driver.UnpinCluster(ctx, id) })
+func (d *DataPlane) UnpinCluster(ctx context.Context, workspaceID, id string) error {
+	_, err := d.do(ctx, "UnpinCluster", id, func() (any, error) { return nil, d.driver.UnpinCluster(ctx, workspaceID, id) })
 
 	return err
 }
 
 // ListNodeTypes returns the available node-type catalog.
-func (d *DataPlane) ListNodeTypes(ctx context.Context) ([]driver.NodeType, error) {
-	out, err := d.do(ctx, "ListNodeTypes", nil, func() (any, error) { return d.driver.ListNodeTypes(ctx) })
+func (d *DataPlane) ListNodeTypes(ctx context.Context, workspaceID string) ([]driver.NodeType, error) {
+	out, err := d.do(ctx, "ListNodeTypes", nil, func() (any, error) { return d.driver.ListNodeTypes(ctx, workspaceID) })
 	if err != nil {
 		return nil, err
 	}
@@ -483,8 +487,8 @@ func (d *DataPlane) ListNodeTypes(ctx context.Context) ([]driver.NodeType, error
 }
 
 // ListSparkVersions returns the available runtime versions.
-func (d *DataPlane) ListSparkVersions(ctx context.Context) ([]driver.SparkVersion, error) {
-	out, err := d.do(ctx, "ListSparkVersions", nil, func() (any, error) { return d.driver.ListSparkVersions(ctx) })
+func (d *DataPlane) ListSparkVersions(ctx context.Context, workspaceID string) ([]driver.SparkVersion, error) {
+	out, err := d.do(ctx, "ListSparkVersions", nil, func() (any, error) { return d.driver.ListSparkVersions(ctx, workspaceID) })
 	if err != nil {
 		return nil, err
 	}
@@ -493,14 +497,14 @@ func (d *DataPlane) ListSparkVersions(ctx context.Context) ([]driver.SparkVersio
 }
 
 // ListZones returns the availability zones and the default zone.
-func (d *DataPlane) ListZones(ctx context.Context) (zones []string, defaultZone string, err error) {
+func (d *DataPlane) ListZones(ctx context.Context, workspaceID string) (zones []string, defaultZone string, err error) {
 	type zonesResult struct {
 		zones       []string
 		defaultZone string
 	}
 
 	out, err := d.do(ctx, "ListZones", nil, func() (any, error) {
-		zs, def, zErr := d.driver.ListZones(ctx)
+		zs, def, zErr := d.driver.ListZones(ctx, workspaceID)
 
 		return zonesResult{zones: zs, defaultZone: def}, zErr
 	})
@@ -514,8 +518,8 @@ func (d *DataPlane) ListZones(ctx context.Context) (zones []string, defaultZone 
 }
 
 // SubmitRun submits a one-time run and returns its ID.
-func (d *DataPlane) SubmitRun(ctx context.Context, runName string) (int64, error) {
-	out, err := d.do(ctx, "SubmitRun", runName, func() (any, error) { return d.driver.SubmitRun(ctx, runName) })
+func (d *DataPlane) SubmitRun(ctx context.Context, workspaceID, runName string) (int64, error) {
+	out, err := d.do(ctx, "SubmitRun", runName, func() (any, error) { return d.driver.SubmitRun(ctx, workspaceID, runName) })
 	if err != nil {
 		return 0, err
 	}
@@ -524,22 +528,22 @@ func (d *DataPlane) SubmitRun(ctx context.Context, runName string) (int64, error
 }
 
 // CancelAllRuns cancels all runs for a job.
-func (d *DataPlane) CancelAllRuns(ctx context.Context, jobID int64) error {
-	_, err := d.do(ctx, "CancelAllRuns", jobID, func() (any, error) { return nil, d.driver.CancelAllRuns(ctx, jobID) })
+func (d *DataPlane) CancelAllRuns(ctx context.Context, workspaceID string, jobID int64) error {
+	_, err := d.do(ctx, "CancelAllRuns", jobID, func() (any, error) { return nil, d.driver.CancelAllRuns(ctx, workspaceID, jobID) })
 
 	return err
 }
 
 // DeleteRun deletes a run by ID.
-func (d *DataPlane) DeleteRun(ctx context.Context, runID int64) error {
-	_, err := d.do(ctx, "DeleteRun", runID, func() (any, error) { return nil, d.driver.DeleteRun(ctx, runID) })
+func (d *DataPlane) DeleteRun(ctx context.Context, workspaceID string, runID int64) error {
+	_, err := d.do(ctx, "DeleteRun", runID, func() (any, error) { return nil, d.driver.DeleteRun(ctx, workspaceID, runID) })
 
 	return err
 }
 
 // RepairRun repairs a run and returns the repair ID.
-func (d *DataPlane) RepairRun(ctx context.Context, runID int64) (int64, error) {
-	out, err := d.do(ctx, "RepairRun", runID, func() (any, error) { return d.driver.RepairRun(ctx, runID) })
+func (d *DataPlane) RepairRun(ctx context.Context, workspaceID string, runID int64) (int64, error) {
+	out, err := d.do(ctx, "RepairRun", runID, func() (any, error) { return d.driver.RepairRun(ctx, workspaceID, runID) })
 	if err != nil {
 		return 0, err
 	}
