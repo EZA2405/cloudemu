@@ -50,9 +50,9 @@ func TestMatchesNarrowing(t *testing.T) {
 	}
 }
 
-// TestMatchesLeavesOperationsToPoller: server/gcp/lro answers every operation
+// TestMatchesOperationsYieldToPoller: server/gcp/lro answers every operation
 // poll, also with 404 for a name nobody made, so this handler claims none.
-func TestMatchesLeavesOperationsToPoller(t *testing.T) {
+func TestMatchesOperationsYieldToPoller(t *testing.T) {
 	if newHandler().Matches(request(http.MethodGet, "/v1/projects/p/locations/us-central1/operations/op-1")) {
 		t.Fatal("handler claims an operation poll")
 	}

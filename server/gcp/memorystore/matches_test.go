@@ -7,10 +7,10 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/gcp/memorystore"
 )
 
-// TestHandlerLeavesOperationsToPoller: server/gcp/lro answers every verb on an
+// TestHandlerStopsClaimingOperationsWhenRegistryWired: server/gcp/lro answers every verb on an
 // operation name, also with 404 for one nobody made, so this handler claims
 // none of them.
-func TestHandlerLeavesOperationsToPoller(t *testing.T) {
+func TestHandlerStopsClaimingOperationsWhenRegistryWired(t *testing.T) {
 	h := memorystore.New(nil)
 
 	const base = "/v1/projects/demo/locations/us-central1/"
