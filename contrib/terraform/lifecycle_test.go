@@ -141,6 +141,7 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "codeartifact", Leg: legAWS, Backends: both},
 		{Name: "core-services", Leg: legAWS, Backends: both},
 		{Name: "databricks-core", Leg: legAzure, Backends: serve},
+		{Name: "databricks-pipelines", Leg: legAzure, Backends: serve},
 		{Name: "databricks-scim", Leg: legAzure, Backends: serve},
 		{Name: "databricks-uc", Leg: legAzure, Backends: serve},
 		{Name: "ecr", Leg: legAWS, Backends: both},
@@ -1095,6 +1096,8 @@ func importMissingErrors() map[string]string {
 		// The databricks provider drops a missing object on a refresh only; an
 		// import reports the API's error, "job 1 not found".
 		"databricks_job":               "not found",
+		"databricks_pipeline":          "not found",
+		"databricks_model_serving":     "does not exist",
 		"databricks_user":              "does not exist",
 		"databricks_group":             "does not exist",
 		"databricks_group_member":      "does not exist",
