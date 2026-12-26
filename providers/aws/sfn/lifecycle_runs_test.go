@@ -106,7 +106,7 @@ func TestCloseCancelsParkedRuns(t *testing.T) {
 
 // A run that was parked when the state was saved comes back ABORTED, and the
 // Close of the replaced provider stops the run itself.
-func TestRestoredParkedRunIsAborted(t *testing.T) {
+func TestRestoreCancelsParkedRuns(t *testing.T) {
 	p := newAWS(t)
 	ctx := context.Background()
 
