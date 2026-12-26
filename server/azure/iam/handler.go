@@ -32,7 +32,6 @@ import (
 	azureiam "github.com/stackshy/cloudemu/v2/providers/azure/iam"
 	"github.com/stackshy/cloudemu/v2/server"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
-	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // Driver is what this handler needs from its backing IAM mock: the role
@@ -47,21 +46,6 @@ type Driver interface {
 	GetRoleAssignment(ctx context.Context, id string) (*azureiam.RoleAssignmentInfo, error)
 	DeleteRoleAssignment(ctx context.Context, id string) (*azureiam.RoleAssignmentInfo, error)
 	ListRoleAssignments(ctx context.Context) ([]azureiam.RoleAssignmentInfo, error)
-}
-
-// orphanDeleter is the optional driver capability MoveTree uses.
-// *providers/azure/iam.Mock implements it.
-type orphanDeleter interface {
-	DeleteRoleAssignmentsUnder(id string)
-}
-
-// MoveTree deletes the role assignments scoped at a resource that moved to
-// another resource group, and under it (resourcegroups.IDRekeyer). Azure does
-// not move role assignments with a resource: they are orphaned and removed.
-func (h *Handler) MoveTree(mv scope.Move) {
-	if d, ok := h.iam.(orphanDeleter); ok {
-		d.DeleteRoleAssignmentsUnder(mv.ResourceID)
-	}
 }
 
 const (
