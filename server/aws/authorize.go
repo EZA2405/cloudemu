@@ -32,8 +32,8 @@ type authorizer struct {
 	authnOnly map[server.Handler]bool
 }
 
-func newAuthorizer(d *Drivers, iam iamdriver.IAM, sets *authzSets) authorizer {
-	return authorizer{iam: iam, scope: serverScope(d), clock: d.Clock, jsonRPC: sets.jsonRPC, authnOnly: sets.authnOnly}
+func newAuthorizer(d *Drivers, iam iamdriver.IAM, sets *authzSets) *authorizer {
+	return &authorizer{iam: iam, scope: serverScope(d), clock: d.Clock, jsonRPC: sets.jsonRPC, authnOnly: sets.authnOnly}
 }
 
 // Authorize implements server.Authorizer. The plan is bound to the handler
@@ -50,7 +50,7 @@ func newAuthorizer(d *Drivers, iam iamdriver.IAM, sets *authzSets) authorizer {
 //
 // The context it returns carries the evaluation, which a handler with
 // resource policies finishes.
-func (a authorizer) Authorize(r *http.Request, c *server.Call) (context.Context, error) {
+func (a *authorizer) Authorize(r *http.Request, c *server.Call) (context.Context, error) {
 	ctx := r.Context()
 
 	p, ok := authctx.PrincipalFrom(ctx)
@@ -74,8 +74,9 @@ func (a authorizer) Authorize(r *http.Request, c *server.Call) (context.Context,
 
 	ev := awsauthz.Evaluation{Principal: p, CondCtx: awsauthz.ConditionContext(r, &p, a.scope, a.clock.Now())}
 	awsauthz.MergeContext(ev.CondCtx, plan.cond, iamService(c.Handler))
+
 	strict := kind == stssrv.KindRole
-	shortcut := !strict && (isAdminPrincipal(p) || !principalHasPolicies(r, p, a.iam))
+	shortcut := !strict && (isAdminPrincipal(&p) || !principalHasPolicies(r, &p, a.iam))
 
 	if msg := a.decide(r, &p, plan, &ev, shortcut); msg != "" {
 		return nil, errAccessDenied(msg)
@@ -103,7 +104,7 @@ func probe(r *http.Request) *http.Request {
 // decide evaluates the plans that depend on the caller's policies. It
 // returns a deny message, or "" to allow, and records the ResourcePolicy
 // decisions in ev.
-func (a authorizer) decide(r *http.Request, p *authctx.Principal, plan authzPlan, ev *awsauthz.Evaluation, shortcut bool) string {
+func (a *authorizer) decide(r *http.Request, p *authctx.Principal, plan authzPlan, ev *awsauthz.Evaluation, shortcut bool) string {
 	var msg string
 
 	switch plan.kind {
@@ -124,7 +125,7 @@ func (a authorizer) decide(r *http.Request, p *authctx.Principal, plan authzPlan
 // evaluateChecks evaluates each check against the caller's identity policies.
 // It returns the decisions recorded for ResourcePolicy checks, and a deny
 // message when a check denies the request.
-func (a authorizer) evaluateChecks(
+func (a *authorizer) evaluateChecks(
 	r *http.Request, p *authctx.Principal, checks []awsauthz.Check, cctx map[string]string, shortcut bool,
 ) (decisions map[awsauthz.Check]awsauthz.Decision, denied string) {
 	decisions = map[awsauthz.Check]awsauthz.Decision{}
@@ -161,7 +162,7 @@ func messageResource(c awsauthz.Check) string {
 
 // evaluateServiceWide allows the caller only when its policies grant every
 // action of the service on every resource. action is "<svc>:*".
-func (a authorizer) evaluateServiceWide(
+func (a *authorizer) evaluateServiceWide(
 	r *http.Request, p *authctx.Principal, action string, cctx map[string]string, shortcut bool,
 ) string {
 	if shortcut {
@@ -183,7 +184,7 @@ func (a authorizer) evaluateServiceWide(
 
 // evaluate returns the identity decision for one check. An empty Resource is
 // evaluated as an unknown resource.
-func (a authorizer) evaluate(r *http.Request, p *authctx.Principal, c awsauthz.Check, cctx map[string]string) awsauthz.Decision {
+func (a *authorizer) evaluate(r *http.Request, p *authctx.Principal, c awsauthz.Check, cctx map[string]string) awsauthz.Decision {
 	if pe, ok := a.iam.(iamdriver.PermissionEvaluator); ok {
 		return awsauthz.Decision(pe.EvaluatePermission(r.Context(), iamdriver.EvalRequest{
 			Principal: p.UserName, Action: c.Action, Resource: c.Resource, ResourceKnown: c.Resource != "", Context: cctx,
@@ -222,7 +223,7 @@ func checkPermission(
 // access). A verified long-term key always resolves to a named IAM user, so in
 // practice this guards an explicit root identity and the defensive empty-name
 // case.
-func isAdminPrincipal(p authctx.Principal) bool {
+func isAdminPrincipal(p *authctx.Principal) bool {
 	return p.UserName == "" || p.UserName == "root" || strings.HasSuffix(p.ARN, ":root")
 }
 
@@ -230,7 +231,7 @@ func isAdminPrincipal(p authctx.Principal) bool {
 // effect for p. When the driver cannot be inspected, or the principal has no
 // policies at all, authorization is left unenforced so a freshly created
 // key-only user is not locked out before any policy is written.
-func principalHasPolicies(r *http.Request, p authctx.Principal, iamDriver iamdriver.IAM) bool {
+func principalHasPolicies(r *http.Request, p *authctx.Principal, iamDriver iamdriver.IAM) bool {
 	inspector, ok := iamDriver.(iamdriver.PolicyInspector)
 	if !ok {
 		return false

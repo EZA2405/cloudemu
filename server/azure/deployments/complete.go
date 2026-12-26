@@ -87,7 +87,7 @@ func apiVersionFor(typ string, tree []planned) string {
 // A what-if reads the locks, because it must not try the delete.
 func (h *Handler) isLocked(r *http.Request, id string) bool {
 	for _, filter := range []string{"atScope()", ""} {
-		q := url.Values{"api-version": {locksAPIVersion}}
+		q := url.Values{apiVersionParam: {locksAPIVersion}}
 		if filter != "" {
 			q.Set("$filter", filter)
 		}

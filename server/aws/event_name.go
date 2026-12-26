@@ -28,7 +28,7 @@ func managementEvent(h server.Handler, r *http.Request) (ev *cloudtraildriver.Ev
 	}
 
 	readOnly := isReadOnlyEvent(name)
-	if svc == "cloudtrail" && readOnly {
+	if svc == serviceCloudTrail && readOnly {
 		return nil, false
 	}
 

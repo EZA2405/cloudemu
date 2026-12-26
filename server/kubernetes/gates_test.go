@@ -8,8 +8,8 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 )
 
-// TestGuardStagesPerCloud pins the adapter behind every stage of the pipeline.
-func TestGuardStagesPerCloud(t *testing.T) {
+// TestGuardStagesPerCloudKubernetes pins the adapter behind every stage of the pipeline.
+func TestGuardStagesPerCloudKubernetes(t *testing.T) {
 	g := newGates(NewGate(k8s.NewAPIServer(), "", nil))
 
 	servetest.CheckStages(t, &g, "server/kubernetes", map[server.Stage]string{

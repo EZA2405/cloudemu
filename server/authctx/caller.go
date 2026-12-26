@@ -29,6 +29,8 @@ type Caller struct {
 type callerKey struct{}
 
 // WithCaller returns a copy of ctx carrying c.
+//
+//nolint:gocritic // by value like the other principals.
 func WithCaller(ctx context.Context, c Caller) context.Context {
 	return context.WithValue(ctx, callerKey{}, c)
 }

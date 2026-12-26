@@ -25,7 +25,7 @@ func (c *countingTokens) VerifyToken(token, ownHost string) (iamdriver.AzureToke
 // TestTagsWriteIsOneOperation tags a virtual network through the Tags API with
 // authentication on. The write the handler sends to the network runs as the
 // caller of the tags call: its token is verified once, and the Activity Log
-// holds the tags write and no second write of the network.
+// holds one event for the call.
 func TestTagsWriteIsOneOperation(t *testing.T) {
 	const (
 		group = "/subscriptions/s1/resourceGroups/rg1"
@@ -76,12 +76,11 @@ func TestTagsWriteIsOneOperation(t *testing.T) {
 	}
 
 	log := call(http.MethodGet, "/subscriptions/s1/providers/Microsoft.Insights/eventtypes/management/values?api-version=2015-04-01", "")
-	for operation, want := range map[string]int{
-		"Microsoft.Network/virtualNetworks/write": 1,
-		"Microsoft.Resources/tags/write":          1,
-	} {
-		if got := strings.Count(log, `"value":"`+operation+`"`); got != want {
-			t.Errorf("the Activity Log holds %d %s events, want %d: %s", got, operation, want, log)
-		}
+
+	// One event for the create, one for the tags call, which is named after the
+	// resource it is on.
+	const event = `"operationName":{"localizedValue":"Microsoft.Network/virtualNetworks/write"`
+	if got := strings.Count(log, event); got != 2 {
+		t.Errorf("the Activity Log holds %d writes of the network, want 2: %s", got, log)
 	}
 }

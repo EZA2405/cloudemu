@@ -73,10 +73,12 @@ type entry struct {
 // handler must declare at least one route. ns run once, in order, before each
 // Resolve.
 func NewRouter(hs []Handler, ns ...Normalizer) (*Router, error) {
-	var tiers [tierCount][]*entry
+	var (
+		tiers    [tierCount][]*entry
+		declared []*entry
+	)
 
 	groups := map[string]*entry{}
-	var declared []*entry
 
 	for _, h := range hs {
 		routes := h.Routes()

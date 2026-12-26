@@ -69,7 +69,8 @@ func (p *Pipeline) stages(r *http.Request, c *Call) (*http.Request, error) {
 	}
 
 	c.Stage = StageAdmit
-	if err = p.gates.Admit.Admit(r, c); err != nil {
+	err = p.gates.Admit.Admit(r, c)
+	if err != nil {
 		return r, err
 	}
 
@@ -98,7 +99,9 @@ func (p *Pipeline) choose(r *http.Request, c *Call) (*http.Request, error) {
 	c.Stage = StageChoose
 
 	first := c.Route
-	if c.Route, c.Handler, _ = p.router.pick(r); c.Handler == nil {
+
+	c.Route, c.Handler, _ = p.router.pick(r)
+	if c.Handler == nil {
 		return r, errUnknownRoute
 	}
 

@@ -51,11 +51,14 @@ func (h *Handler) reader(r *http.Request) template.ReferenceReader {
 	}
 }
 
+// apiVersionParam is the query parameter every ARM call carries.
+const apiVersionParam = "api-version"
+
 // call sends method to an ARM resource id through the router, keeping the
 // caller. The audit stage records each write, as ARM logs every resource a
 // deployment touches.
 func (h *Handler) call(r *http.Request, method, id, apiVersion string, body []byte) *httptest.ResponseRecorder {
-	return h.callQuery(r, method, id, url.Values{"api-version": {apiVersion}}, body)
+	return h.callQuery(r, method, id, url.Values{apiVersionParam: {apiVersion}}, body)
 }
 
 func (h *Handler) callQuery(r *http.Request, method, id string, q url.Values, body []byte) *httptest.ResponseRecorder {
@@ -135,7 +138,7 @@ func operationID(rt *route, resourceID string) string {
 }
 
 func apiVersion(r *http.Request) string {
-	if v := r.URL.Query().Get("api-version"); v != "" {
+	if v := r.URL.Query().Get(apiVersionParam); v != "" {
 		return v
 	}
 

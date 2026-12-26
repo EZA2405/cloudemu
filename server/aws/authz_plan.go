@@ -10,6 +10,12 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/wire/awsauthz"
 )
 
+// IAM service prefixes named in more than one place.
+const (
+	serviceCloudTrail = "cloudtrail"
+	serviceDynamoDB   = "dynamodb"
+)
+
 // jsonRPCServiceByTarget maps a JSON-RPC X-Amz-Target prefix (the part before
 // the operation, e.a. "DynamoDB_20120810." or "TrentService.") to the IAM
 // service the operation belongs to. It is read only for handlers registered
@@ -20,15 +26,15 @@ import (
 //
 //nolint:gochecknoglobals // static protocol lookup table
 var jsonRPCServiceByTarget = map[string]string{
-	"DynamoDB_20120810.":                    "dynamodb",
-	"DynamoDBStreams_20120810.":             "dynamodb",
-	"AmazonSQS.":                            "sqs",
+	"DynamoDB_20120810.":                    serviceDynamoDB,
+	"DynamoDBStreams_20120810.":             serviceDynamoDB,
+	"AmazonSQS.":                            querySQS,
 	"AmazonSSM.":                            "ssm",
 	"TrentService.":                         "kms",
 	"CertificateManager.":                   "acm",
 	"AWSStepFunctions.":                     "states",
 	"Kinesis_20131202.":                     "kinesis",
-	"CloudTrail_20131101.":                  "cloudtrail",
+	"CloudTrail_20131101.":                  serviceCloudTrail,
 	"AWSGlue.":                              "glue",
 	"OpenSearchServerless.":                 "aoss",
 	"AWSKendraFrontendService.":             "kendra",
@@ -98,7 +104,7 @@ type authzPlan struct {
 }
 
 // resolvePlan picks the plan from the handler that will serve probe. parsed=false means the request did not parse.
-func (a authorizer) resolvePlan(probe *http.Request, h server.Handler, parsed bool) authzPlan {
+func (a *authorizer) resolvePlan(probe *http.Request, h server.Handler, parsed bool) authzPlan {
 	if !parsed {
 		return authzPlan{kind: planUnmapped}
 	}
@@ -125,7 +131,7 @@ func (a authorizer) resolvePlan(probe *http.Request, h server.Handler, parsed bo
 // resolverPlan is the plan of a handler that names its own checks (a
 // Resolver, or a ContextResolver that also returns condition keys). ok=false
 // when h is neither.
-func (a authorizer) resolverPlan(probe *http.Request, h server.Handler) (authzPlan, bool) {
+func (a *authorizer) resolverPlan(probe *http.Request, h server.Handler) (authzPlan, bool) {
 	var (
 		checks []awsauthz.Check
 		cond   map[string]string
@@ -152,7 +158,7 @@ func (a authorizer) resolverPlan(probe *http.Request, h server.Handler) (authzPl
 // table. The service the header names must be the handler's own, or the
 // request fails closed. The resource is unknown: a JSON-RPC handler that can
 // name its resources does so as a Resolver.
-func (authorizer) jsonRPCPlan(probe *http.Request, h server.Handler) authzPlan {
+func (*authorizer) jsonRPCPlan(probe *http.Request, h server.Handler) authzPlan {
 	service, op, ok := jsonRPCTarget(probe)
 	if !ok || service != iamService(h) {
 		return authzPlan{kind: planJSONDeny, action: service + ":" + op}

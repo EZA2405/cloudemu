@@ -7,8 +7,8 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 )
 
-// TestGuardStagesPerCloud pins the adapter behind every stage of the pipeline.
-func TestGuardStagesPerCloud(t *testing.T) {
+// TestGuardStagesPerCloudGCP pins the adapter behind every stage of the pipeline.
+func TestGuardStagesPerCloudGCP(t *testing.T) {
 	g := newGates(&Drivers{}, nil)
 
 	servetest.CheckStages(t, &g, "server/gcp", map[server.Stage]string{
