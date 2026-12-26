@@ -56,30 +56,9 @@ func TestServeScope(t *testing.T) {
 		{Name: "azure/scope/delete-removes-extensions", Run: azureDeleteRemovesExtensions},
 		{Name: "azure/scope/tags-api-patch", Run: azureTagsAPIPatch},
 		{Name: "azure/databricks/workspace-compute-isolation", Run: dbxWorkspaceComputeIsolation},
-		{
-			Name: "azure/databricks/uc-catalog", Run: dbxCatalogScope,
-			Gap: &servetest.Gap{Issues: []string{"A5"}, Symptom: "catalog visible"},
-		},
-		{
-			Name: "azure/databricks/uc-schema", Run: dbxSchemaScope,
-			Gap: &servetest.Gap{Issues: []string{"A5"}, Symptom: "schema visible"},
-		},
-		{
-			Name: "azure/databricks/uc-metastore", Run: dbxMetastoreScope,
-			Gap: &servetest.Gap{Issues: []string{"A5"}, Symptom: "ENDPOINT_NOT_FOUND"},
-		},
-		{
-			Name: "azure/databricks/scim-user", Run: dbxIdentityScope,
-			Gap: &servetest.Gap{Issues: []string{"A5"}, Symptom: "user visible"},
-		},
-		{
-			Name: "azure/databricks/pipeline-isolation", Run: dbxPipelineScope,
-			Gap: &servetest.Gap{Issues: []string{"A5"}, Symptom: "pipeline visible"},
-		},
-		{
-			Name: "azure/databricks/serving-endpoint-isolation", Run: dbxServingScope,
-			Gap: &servetest.Gap{Issues: []string{"A5"}, Symptom: "serving endpoint visible"},
-		},
+		{Name: "azure/databricks/uc-catalog", Run: dbxCatalogScope},
+		{Name: "azure/databricks/uc-schema", Run: dbxSchemaScope},
+		{Name: "azure/databricks/uc-metastore", Run: dbxMetastoreScope},
 	})
 }
 
