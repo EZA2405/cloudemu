@@ -197,15 +197,15 @@ func testConfig(t *testing.T, engines engineSelection) appConfig {
 
 	return appConfig{
 		CommonConfig: serveflags.CommonConfig{
-			Host:              "127.0.0.1",
-			AWSPort:           freePortStr(t),
-			AzurePort:         freePortStr(t),
-			GCPPort:           freePortStr(t),
-			AccountID:         "000000000000",
+			Host:               "127.0.0.1",
+			AWSPort:            freePortStr(t),
+			AzurePort:          freePortStr(t),
+			GCPPort:            freePortStr(t),
+			AccountID:          "000000000000",
 			AzureSubscriptions: []string{"00000000-0000-0000-0000-000000000000"},
-			Region:            "us-east-1",
-			ProjectID:         "cloudemu-local",
-			ShutdownTimeout:   10 * time.Second,
+			Region:             "us-east-1",
+			ProjectID:          "cloudemu-local",
+			ShutdownTimeout:    10 * time.Second,
 		},
 		engines:   engines,
 		providers: []string{"aws", "azure", "gcp"},

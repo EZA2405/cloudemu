@@ -5,23 +5,17 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/server/azure/subscriptions"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/resourcegroups/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 	subdriver "github.com/stackshy/cloudemu/v2/services/subscriptions/driver"
 )
 
-// SubscriptionStore is what the server needs of the subscription provider. The
-// provider's *subscriptions.API satisfies it.
-type SubscriptionStore interface {
-	subdriver.Subscriptions
-	subdriver.Directory
-}
-
 // newSubscriptionGate refuses every ARM request in a subscription that does not
 // exist with the 404 SubscriptionNotFound ARM answers before it looks at the
 // resource group or the resource type. Without a store there is no gate.
-func newSubscriptionGate(subs SubscriptionStore) preDispatch {
+func newSubscriptionGate(subs subscriptions.Backend) preDispatch {
 	if subs == nil {
 		return nil
 	}

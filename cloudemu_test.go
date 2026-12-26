@@ -9789,7 +9789,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewAzure()
+				p := NewAzure(config.WithAzureSubscriptions("sub-1"))
 				ctx := scope.WithSubscription(t.Context(), "sub-1")
 
 				if _, err := p.VirtualMachines.CreateVolume(ctx, computedriver.VolumeConfig{Size: 8}); err != nil {

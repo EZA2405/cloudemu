@@ -53,10 +53,11 @@ type Subscriptions interface {
 	ListTenants(ctx context.Context) ([]Tenant, error)
 }
 
-// Directory is what the server reads on every request in a subscription. State
-// reports false for a subscription that does not exist.
+// Directory is what the server reads on every request in a subscription.
 type Directory interface {
-	scope.Containers
+	// State reports the state of the subscription s names, and false when it
+	// does not exist.
+	State(ctx context.Context, s scope.Scope) (scope.State, bool)
 }
 
 // NotFound is the error of a request in a subscription that does not exist.

@@ -414,7 +414,9 @@ func azureSubscriptionScope(t *testing.T, inst *servetest.Instance) error {
 // azureUnknownSubscription is G22b: a resource group create in a subscription
 // that serve was not started with is refused.
 func azureUnknownSubscription(t *testing.T, inst *servetest.Instance) error {
-	groups, err := armresources.NewResourceGroupsClient("dddddddd-0000-0000-0000-000000000004", sdkconfig.AzureCredential(), azureOpts(inst))
+	const unknown = "dddddddd-0000-0000-0000-000000000004"
+
+	groups, err := armresources.NewResourceGroupsClient(unknown, sdkconfig.AzureCredential(), azureOpts(inst))
 	if err != nil {
 		return err
 	}

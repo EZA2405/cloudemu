@@ -129,11 +129,11 @@ type CommonConfig struct {
 	OCIPort       string
 	K8sPort       string
 
-	AccountID         string
+	AccountID          string
 	AzureSubscriptions []string
-	OCITenancy        string
-	Region            string
-	ProjectID         string
+	OCITenancy         string
+	Region             string
+	ProjectID          string
 
 	OCIKMSEndpointDomain string
 

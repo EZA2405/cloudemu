@@ -360,7 +360,7 @@ type Drivers struct {
 	// Subscriptions holds the subscriptions that exist: requests in any other
 	// answer 404 SubscriptionNotFound. Leave nil to accept every subscription id
 	// and omit the subscription and tenant endpoints. DriversFrom sets it.
-	Subscriptions SubscriptionStore
+	Subscriptions subscriptions.Backend
 	// ResourceGroups stores ARM resource groups. Leave nil for a private
 	// in-memory store that is not part of any snapshot.
 	ResourceGroups resourcegroups.Backend

@@ -204,7 +204,7 @@ func (f Fixtures) Validate(t Target) error {
 }
 
 var (
-	errNoIAMDriver  = errors.New("fixtures declare iamUsers but Target.IAM is nil")
+	errNoIAMDriver          = errors.New("fixtures declare iamUsers but Target.IAM is nil")
 	errNoSubscriptionDriver = errors.New("fixtures declare azureSubscriptions but Target.Subscriptions is nil")
 	errSubscriptionID       = errors.New("azureSubscriptions: an id is required")
 

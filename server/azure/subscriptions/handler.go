@@ -34,6 +34,13 @@ const (
 	partsLocations = 3
 )
 
+// Backend is what the server needs of the subscription provider: the
+// subscriptions, and the check it makes on every ARM request.
+type Backend interface {
+	driver.Subscriptions
+	driver.Directory
+}
+
 // Handler serves the subscriptions collection, a single subscription, and the
 // per-subscription locations list.
 type Handler struct {

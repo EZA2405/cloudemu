@@ -181,6 +181,8 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 		}
 	}
 
+	m.store.Clear()
+
 	if err := m.store.LoadSnapshot(seg.State); err != nil {
 		return fmt.Errorf("subscriptions: restore store: %w", err)
 	}
