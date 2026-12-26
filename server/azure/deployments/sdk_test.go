@@ -21,6 +21,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/storage/armstorage"
 
 	cloudemu "github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
 )
 
@@ -45,7 +46,7 @@ type env struct {
 func newEnv(t *testing.T) *env {
 	t.Helper()
 
-	provider := cloudemu.NewAzure()
+	provider := cloudemu.NewAzure(config.WithAzureSubscriptions(testSub))
 	ts := httptest.NewTLSServer(azureserver.New(azureserver.DriversFrom(provider)))
 	t.Cleanup(ts.Close)
 

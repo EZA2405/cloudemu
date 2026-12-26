@@ -19,6 +19,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/containers"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
@@ -491,7 +492,7 @@ func TestGroupDeleteWaitsForMove(t *testing.T) {
 // and a delete in either group get 409 ResourcesBeingMoved and a read shows the
 // state.
 func TestConcurrentWriteDuringMove(t *testing.T) {
-	cloud := cloudemu.NewAzure()
+	cloud := cloudemu.NewAzure(config.WithAzureSubscriptions(subID))
 	slow := blockingMover{started: make(chan struct{}), release: make(chan struct{})}
 	registry := containers.NewRegistry(containers.Cascade)
 	registry.Register(slow)
