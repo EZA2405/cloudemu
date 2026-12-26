@@ -31,7 +31,7 @@ func TestVaultOperations(t *testing.T) {
 	}{
 		{"CREATE_VAULT", "vault", v.ID, ociwork.Created, func() (opdriver.Start, bool) { return m.createVaultOperation(ctx, nil, v) }},
 		{"UPDATE_VAULT", "vault", v.ID, ociwork.Updated, func() (opdriver.Start, bool) {
-			return m.updateVaultOperation(ctx, v.ID, Update{}, v)
+			return m.updateVaultOperation(ctx, v.ID, driver.OCIVaultUpdate{}, v)
 		}},
 		{"SCHEDULE_VAULT_DELETION", "vault", v.ID, ociwork.Updated, func() (opdriver.Start, bool) {
 			return m.scheduleVaultDeletionOperation(ctx, v.ID, "", "", v)
@@ -43,7 +43,7 @@ func TestVaultOperations(t *testing.T) {
 			return m.changeVaultCompartmentOperation(ctx, v.ID, compartment, "", "")
 		}},
 		{"CREATE_KEY", "key", k.ID, ociwork.Created, func() (opdriver.Start, bool) { return m.createKeyOperation(ctx, nil, k) }},
-		{"UPDATE_KEY", "key", k.ID, ociwork.Updated, func() (opdriver.Start, bool) { return m.updateKeyOperation(ctx, k.ID, Update{}, k) }},
+		{"UPDATE_KEY", "key", k.ID, ociwork.Updated, func() (opdriver.Start, bool) { return m.updateKeyOperation(ctx, k.ID, driver.OCIVaultUpdate{}, k) }},
 		{"ENABLE_KEY", "key", k.ID, ociwork.Updated, func() (opdriver.Start, bool) { return m.enableKeyOperation(ctx, k.ID, "", k) }},
 		{"DISABLE_KEY", "key", k.ID, ociwork.Updated, func() (opdriver.Start, bool) { return m.disableKeyOperation(ctx, k.ID, "", k) }},
 		{"SCHEDULE_KEY_DELETION", "key", k.ID, ociwork.Updated, func() (opdriver.Start, bool) {
