@@ -3,7 +3,6 @@ package loganalytics
 
 import (
 	"context"
-	"github.com/stackshy/cloudemu/v2/services/scope"
 	"maps"
 	"slices"
 	"strings"
@@ -11,10 +10,12 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/logging/driver"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -41,6 +42,8 @@ type logGroup struct {
 
 // Mock is an in-memory mock implementation of Azure Log Analytics.
 type Mock struct {
+	containers.Reporter
+
 	groups     *memstore.Store[*logGroup]
 	arm        *ARMState
 	opts       *config.Options
@@ -86,11 +89,14 @@ func metricUnit(name string) string {
 
 // New creates a new Log Analytics mock with the given configuration options.
 func New(opts *config.Options) *Mock {
-	return &Mock{
+	m := &Mock{
 		groups: memstore.New[*logGroup](),
 		arm:    NewARMState(),
 		opts:   opts,
 	}
+	m.arm.extensions = m.Extensions()
+
+	return m
 }
 
 // CreateLogGroup creates a new Log Analytics workspace.
@@ -149,7 +155,9 @@ func (m *Mock) CreateLogGroup(_ context.Context, cfg driver.LogGroupConfig) (*dr
 }
 
 // DeleteLogGroup deletes a Log Analytics workspace by name.
-func (m *Mock) DeleteLogGroup(_ context.Context, name string) error {
+func (m *Mock) DeleteLogGroup(ctx context.Context, name string) (err error) {
+	defer m.Extensions().DeletedID(ctx, &err, m.workspaceID(name))
+
 	key, _, ok := m.find(name)
 	if !ok || !m.groups.Delete(key) {
 		return errors.Newf(errors.NotFound, "log group %q not found", name)
@@ -161,7 +169,9 @@ func (m *Mock) DeleteLogGroup(_ context.Context, name string) error {
 // DeleteLogGroupScoped deletes the workspace of that name in the given
 // subscription and resource group, leaving same-named workspaces in other
 // resource groups untouched.
-func (m *Mock) DeleteLogGroupScoped(_ context.Context, subscription, resourceGroup, name string) error {
+func (m *Mock) DeleteLogGroupScoped(ctx context.Context, subscription, resourceGroup, name string) (err error) {
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.OperationalInsights/workspaces", name)
+
 	if !m.groups.Delete(m.groupKey(scope.Scope{Subscription: subscription, ResourceGroup: resourceGroup}, name)) {
 		return errors.Newf(errors.NotFound, "log group %q not found", name)
 	}

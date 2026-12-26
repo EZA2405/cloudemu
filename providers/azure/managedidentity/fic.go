@@ -120,7 +120,10 @@ func (m *Mock) GetFIC(_ context.Context, sub, rg, identity, name string) (Federa
 }
 
 // DeleteFIC removes a credential, reporting whether it existed.
-func (m *Mock) DeleteFIC(_ context.Context, sub, rg, identity, name string) bool {
+func (m *Mock) DeleteFIC(ctx context.Context, sub, rg, identity, name string) bool {
+	defer m.Extensions().Deleted(ctx, nil, sub, rg, "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+		identity, name)
+
 	return m.fics.Delete(ficKey(sub, rg, identity, name))
 }
 
