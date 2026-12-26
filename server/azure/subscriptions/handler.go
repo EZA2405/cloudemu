@@ -25,6 +25,7 @@ const (
 	basePath = "/subscriptions"
 
 	authorizationSource = "RoleBased"
+	publicOffer         = "Public_2014-09-01"
 
 	kindList      = "list"
 	kindGet       = "get"
@@ -175,8 +176,8 @@ func render(s *driver.Subscription) subscriptionJSON {
 		TenantID:            s.TenantID,
 		AuthorizationSource: authorizationSource,
 		Policies: policiesJSON{
-			LocationPlacementID: "Public_2014-09-01",
-			QuotaID:             "Public_2014-09-01",
+			LocationPlacementID: publicOffer,
+			QuotaID:             publicOffer,
 			SpendingLimit:       "Off",
 		},
 	}
