@@ -471,12 +471,12 @@ func assemble(d Drivers) http.Handler {
 			panic("azure: EnforceAuth needs Drivers.Tokens to verify bearer tokens")
 		}
 
-		authGate = newAuthGate(d.Tokens)
+		authGate = newAuthGate(d.Tokens, srv.Resolve)
 	}
 
-	srv.SetNotImplemented(writeNotImplemented)
-	srv.SetPreDispatch(composePreDispatch(authGate, newAPIVersionGate(d.Clock),
-		newRegistrationGate(wired.providers), newResourceGroupGate(rgHandler),
+	srv.SetNotImplemented(azurearm.ARM.WriteNotImplemented)
+	srv.SetPreDispatch(composePreDispatch(authGate, newAPIVersionGate(d.Clock, srv.Resolve),
+		newRegistrationGate(wired.providers, srv.Resolve), newResourceGroupGate(rgHandler, srv.Resolve),
 		newLockGate(locksHandler, srv.Resolve), stampSubscription))
 
 	// When the monitoring backend can record Activity Log events, observe every
