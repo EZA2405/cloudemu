@@ -14,8 +14,6 @@ import (
 )
 
 // Google's 401 messages, verbatim.
-//
-//nolint:gosec // G101: public error text, not credentials.
 const (
 	missingCredentialMsg = "Request is missing required authentication credential. " +
 		"Expected OAuth 2 access token, login cookie or other valid authentication credential. " +

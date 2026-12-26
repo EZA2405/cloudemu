@@ -40,7 +40,13 @@ func (c Codec) WriteError(w http.ResponseWriter, _ *http.Request, err error) {
 	c.write(w, err)
 }
 
-// WriteNotImplemented answers an operation cloudemu does not have.
+// WriteNotImplemented answers an operation cloudemu does not have. An extension
+// resource, which only the Resource Manager has, is named by its type.
 func (c Codec) WriteNotImplemented(w http.ResponseWriter, r *http.Request) {
+	if rp, ok := ParsePath(r.URL.Path); ok && rp.IsExtension() {
+		WriteExtensionNotImplemented(w, &rp)
+		return
+	}
+
 	c.WriteError(w, r, wire.NotImplementedError(r))
 }

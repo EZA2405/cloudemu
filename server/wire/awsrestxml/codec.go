@@ -7,6 +7,9 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/wire/sigv4"
 )
 
+// unknownKey is S3's code for an access key id nobody owns.
+const unknownKey = "InvalidAccessKeyId"
+
 // Codec writes the errors of one REST-XML service. S3 and ErrorResponse build
 // it.
 type Codec struct {
@@ -22,7 +25,7 @@ func S3(errs wire.Table[Entry]) Codec {
 
 	return Codec{s3: true, errs: commonAuthAnswers().With(wire.Table[Entry]{Reasons: map[string]Entry{
 		sigv4.ReasonMissingToken:   denied,
-		sigv4.ReasonUnknownKey:     {http.StatusForbidden, "InvalidAccessKeyId"},
+		sigv4.ReasonUnknownKey:     {http.StatusForbidden, unknownKey},
 		sigv4.ReasonIncomplete:     {http.StatusBadRequest, "AuthorizationHeaderMalformed"},
 		sigv4.ReasonExpiredToken:   {http.StatusBadRequest, sigv4.ReasonExpiredToken},
 		sigv4.ReasonRequestExpired: denied,

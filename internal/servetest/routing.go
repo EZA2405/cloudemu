@@ -437,7 +437,7 @@ func CheckNoCatchAll(tb testing.TB, cloud string, handlers []server.Handler, pro
 	for name, probe := range probes {
 		for _, h := range handlers {
 			route := claimedBy(h, probe())
-			if route == nil || (route.Catchall && slices.Contains(storage, name)) {
+			if route == nil || isStorageAnswer(route, name, storage) {
 				continue
 			}
 
@@ -460,6 +460,12 @@ func CheckNoCatchAll(tb testing.TB, cloud string, handlers []server.Handler, pro
 	}
 }
 
+// isStorageAnswer reports whether route is an object store's catch-all and
+// probe one it may answer.
+func isStorageAnswer(route *server.Route, probe string, storage []string) bool {
+	return route.Catchall && slices.Contains(storage, probe)
+}
+
 // wirePackages is where the codec of a protocol lives.
 const wirePackages = "github.com/stackshy/cloudemu/v2/server/wire/"
 
@@ -475,14 +481,15 @@ func CheckCodecs(tb testing.TB, handlers []server.Handler, own ...string) {
 	}
 
 	for _, h := range handlers {
-		for _, route := range h.Routes() {
-			codec := route.Codec
+		routes := h.Routes()
+		for i := range routes {
+			codec := routes[i].Codec
 			if pick, ok := codec.(server.PickCodec); ok {
-				codec = pick(httptest.NewRequest(http.MethodGet, "/", http.NoBody))
+				codec = pick(httptest.NewRequestWithContext(tb.Context(), http.MethodGet, "/", http.NoBody))
 			}
 
 			if codec == nil {
-				tb.Errorf("%T: a route of %s has no codec", h, route.Service)
+				tb.Errorf("%T: a route of %s has no codec", h, routes[i].Service)
 
 				continue
 			}
@@ -533,7 +540,7 @@ func CheckBodyIntact(tb testing.TB, handlers []server.Handler) {
 
 	for _, h := range handlers {
 		for _, sh := range shapes {
-			req := httptest.NewRequest(sh.method, sh.path, bytes.NewReader(body))
+			req := httptest.NewRequestWithContext(tb.Context(), sh.method, sh.path, bytes.NewReader(body))
 			req.Header.Set("Content-Type", sh.ctype)
 
 			claimedBy(h, req)

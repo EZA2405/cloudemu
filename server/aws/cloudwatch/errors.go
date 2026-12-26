@@ -156,7 +156,8 @@ func codecOf(r *http.Request) server.Codec {
 		return awsquery.Query(queryNamespace, queryErrorTable())
 	case protoJSON:
 		return awsjson.RPC(awsjson.Errors())
-	default:
-		return awscbor.RPCv2(errorTable())
+	case protoCBOR:
 	}
+
+	return awscbor.RPCv2(errorTable())
 }

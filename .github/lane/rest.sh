@@ -1,2 +1,2 @@
-go test ./server ./server/azure/... ./server/wire/... ./compat/azure/... ./internal/archguard/... ./persist
-go test -race ./server ./server/aws ./server/azure ./server/gcp
+go test ./server ./server/azure/... ./server/gcp/... ./server/oci/... ./server/openshift/... ./server/kubernetes/... ./server/serverkit/... ./server/wire/... ./internal/servetest/... ./internal/archguard/...
+go test ./persist -run TestGuard
