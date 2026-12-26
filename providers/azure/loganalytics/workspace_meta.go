@@ -95,8 +95,8 @@ type ARMState struct {
 	meta     *memstore.Store[*WorkspaceMeta]
 	children *memstore.Store[*ChildResource]
 
-	// extensions hears of the deleted children; nil in a state of its own.
-	extensions *containers.Extensions
+	// reporter hears of the deleted children; nil in a state of its own.
+	reporter *containers.Reporter
 }
 
 // NewARMState returns empty ARM state.
@@ -214,9 +214,9 @@ func (s *ARMState) Child(workspace, kind, name string) (*ChildResource, bool) {
 
 // DeleteChild removes a workspace child, reporting whether it existed.
 func (s *ARMState) DeleteChild(workspace, kind, name string) bool {
-	if sub, rest, ok := strings.Cut(workspace, "/"); ok && s.extensions != nil {
+	if sub, rest, ok := strings.Cut(workspace, "/"); ok && s.reporter != nil {
 		rg, ws, _ := strings.Cut(rest, "/")
-		defer s.extensions.Deleted(context.Background(), nil, sub, rg, "Microsoft.OperationalInsights/workspaces/"+kind, ws, name)
+		defer s.reporter.Extensions().Deleted(context.Background(), nil, sub, rg, "Microsoft.OperationalInsights/workspaces/"+kind, ws, name)
 	}
 
 	return s.children.Delete(childKey(workspace, kind, name))

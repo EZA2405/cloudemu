@@ -94,7 +94,7 @@ func New(opts *config.Options) *Mock {
 		arm:    NewARMState(),
 		opts:   opts,
 	}
-	m.arm.extensions = m.Extensions()
+	m.arm.reporter = &m.Reporter
 
 	return m
 }

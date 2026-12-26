@@ -29,6 +29,8 @@ func asMember(f reflect.Value) scope.Member {
 // resources in resource groups is in the member table. Without it, its
 // resources outlive their group and are missing from the group's list.
 func TestGuardAzureMembersRegistered(t *testing.T) {
+	t.Run("deletes report", checkDeletesReported)
+
 	p := New()
 	inTable := map[reflect.Type]bool{}
 
@@ -146,10 +148,10 @@ func notReported() map[string][]string {
 	}
 }
 
-// TestGuardAzureDeletesReported: every delete of a member reports the ARM id, so
+// checkDeletesReported: every delete of a member reports the ARM id, so
 // the tags, locks, event subscriptions and diagnostic settings on the resource
 // go with it. A delete without a report must be in notReported with its reason.
-func TestGuardAzureDeletesReported(t *testing.T) {
+func checkDeletesReported(t *testing.T) {
 	allowed := map[string]bool{}
 
 	for _, names := range notReported() {

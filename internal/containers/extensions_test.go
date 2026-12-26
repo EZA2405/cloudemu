@@ -22,7 +22,7 @@ func (e *extensions) PurgeTree(_ context.Context, id string) error {
 	return e.err
 }
 
-func newReporter(e *extensions) (*Registry, *Extensions) {
+func newReporter(e *extensions) (*Registry, Extensions) {
 	r := NewRegistry(Cascade)
 	r.Register(e)
 

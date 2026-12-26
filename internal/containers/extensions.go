@@ -38,25 +38,39 @@ type Reporter struct{ ext Extensions }
 // ReportTo sets the registry that hears of the deletes. subscription is the one
 // of a resource whose record and request name none.
 func (r *Reporter) ReportTo(registry *Registry, subscription string) {
-	r.ext = Extensions{registry: registry, subscription: subscription}
+	r.ext = &reports{registry: registry, subscription: subscription}
 }
 
 // Extensions reports the deletes of the service. A delete defers Deleted or
 // DeletedID as its first statement, so the report runs after every lock is
 // released.
-func (r *Reporter) Extensions() *Extensions { return &r.ext }
+func (r *Reporter) Extensions() Extensions {
+	if r.ext == nil {
+		return &reports{}
+	}
+
+	return r.ext
+}
 
 // Extensions purges what other services keep on the resources of one service.
-type Extensions struct {
+type Extensions interface {
+	// Deleted reports the delete of one resource unless *err is set. kind is the
+	// provider and the types, such as "Microsoft.Sql/servers/databases", and names
+	// has a name for each type. A resource without a group has no ARM id and no
+	// extensions.
+	Deleted(ctx context.Context, err *error, sub, rg, kind string, names ...string)
+	// DeletedID is Deleted for a resource whose ARM id is known. An empty id is
+	// no report.
+	DeletedID(ctx context.Context, err *error, id string)
+}
+
+type reports struct {
 	registry     *Registry
 	subscription string
 }
 
-// Deleted reports the delete of one resource unless *err is set. kind is the
-// provider and the types, such as "Microsoft.Sql/servers/databases", and names
-// has a name for each type. A resource without a group has no ARM id and no
-// extensions.
-func (e *Extensions) Deleted(ctx context.Context, err *error, sub, rg, kind string, names ...string) {
+//nolint:gocritic // a deferred report reads the named result
+func (e *reports) Deleted(ctx context.Context, err *error, sub, rg, kind string, names ...string) {
 	if rg == "" {
 		return
 	}
@@ -68,9 +82,8 @@ func (e *Extensions) Deleted(ctx context.Context, err *error, sub, rg, kind stri
 	e.DeletedID(ctx, err, armID(sub, rg, kind, names))
 }
 
-// DeletedID is Deleted for a resource whose ARM id is known. An empty id is
-// no report.
-func (e *Extensions) DeletedID(ctx context.Context, err *error, id string) {
+//nolint:gocritic // a deferred report reads the named result
+func (e *reports) DeletedID(ctx context.Context, err *error, id string) {
 	if e.registry == nil || id == "" || (err != nil && *err != nil) {
 		return
 	}
@@ -115,8 +128,10 @@ func (r *Registry) collectDeleted(ctx context.Context) (collecting context.Conte
 	c := memstore.NewCell[[]string](nil)
 
 	return context.WithValue(ctx, collectKey{}, c), func() error {
-		var errs []error
-		for _, id := range c.Load() {
+		ids := c.Load()
+		errs := make([]error, 0, len(ids))
+
+		for _, id := range ids {
 			errs = append(errs, r.PurgeExtensions(ctx, id))
 		}
 
