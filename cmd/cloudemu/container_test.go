@@ -35,14 +35,8 @@ func TestServeContainers(t *testing.T) {
 		{Name: "azure/container/rg-cascade", Run: azureResourceGroupCascade},
 		{Name: "aws/container/dependency-errors", Run: awsDependencyErrors},
 		{Name: "azure/container/missing-parent", Run: azureMissingParent},
-		{
-			Name: "gcp/container/never-created-project", Run: gcpNeverCreatedProject,
-			Gap: &servetest.Gap{Issues: []string{"D3"}, Symptom: "answered 200"},
-		},
-		{
-			Name: "gcp/container/pending-deletion", Run: gcpPendingDeletion,
-			Gap: &servetest.Gap{Issues: []string{"D3"}, Symptom: "answered 200"},
-		},
+		{Name: "gcp/container/never-created-project", Run: gcpNeverCreatedProject},
+		{Name: "gcp/container/pending-deletion", Run: gcpPendingDeletion},
 	})
 }
 
