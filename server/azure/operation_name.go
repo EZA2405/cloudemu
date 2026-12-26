@@ -56,3 +56,10 @@ func isAdministrative(operation string, rp *azurearm.ResourcePath) bool {
 	return verbOf(operation) != verbRead && rp.Provider != "" && rp.ResourceType != "" &&
 		!strings.EqualFold(rp.Provider, "Microsoft.Insights")
 }
+
+// isControlPlane reports whether a request path is an ARM control-plane path
+// (under /subscriptions/). Data-plane URLs (blob/queue/table/Cosmos data) do
+// not carry this prefix, so the containers and locks stages leave them alone.
+func isControlPlane(urlPath string) bool {
+	return strings.HasPrefix(strings.ToLower(urlPath), "/subscriptions/")
+}

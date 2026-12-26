@@ -2,7 +2,6 @@ package azure
 
 import (
 	"context"
-	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
@@ -53,11 +52,4 @@ func (k containerChecker) checkGroup(subscription, group string) error {
 
 	return cerrors.NewReasonf(cerrors.NotFound, azurearm.ReasonResourceGroupNotFound,
 		"Resource group '%s' could not be found.", group)
-}
-
-// isControlPlane reports whether a request path is an ARM control-plane path
-// (under /subscriptions/). Data-plane URLs (blob/queue/table/Cosmos data) do
-// not carry this prefix, so the containers and locks stages leave them alone.
-func isControlPlane(urlPath string) bool {
-	return strings.HasPrefix(strings.ToLower(urlPath), "/subscriptions/")
 }

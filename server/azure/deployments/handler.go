@@ -83,7 +83,7 @@ type Handler struct {
 
 // Registrar registers a provider namespace for a subscription, as ARM does for
 // the namespaces of the resources a deployment creates.
-// providers/azure/rpregistration implements it.
+// The providers API handler implements it.
 type Registrar interface {
 	Register(subscription, namespace string)
 }

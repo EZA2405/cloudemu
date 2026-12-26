@@ -12,6 +12,12 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
+// auditLogName is the log real Cloud Audit Logs writes the Admin Activity
+// entries of a project to.
+func auditLogName(project string) string {
+	return "projects/" + project + "/logs/cloudaudit.googleapis.com%2Factivity"
+}
+
 const (
 	auditLoggingService = "logging"
 	verbCreate          = "create"

@@ -83,29 +83,37 @@ func (p *Pipeline) stages(r *http.Request, c *Call) (*http.Request, error) {
 	}
 
 	if grouped {
-		c.Stage = StageChoose
-		if c.Route, c.Handler = p.router.pick(r); c.Handler == nil {
-			return r, errUnknownRoute
+		if r, err = p.choose(r, c); err != nil {
+			return r, err
 		}
 	}
 
 	return p.decide(r, c)
 }
 
-// find routes r without reading stored state. grouped reports that the route
-// is one of a group whose member is chosen after scope.
+// choose routes a request of a group again, now that the scope is on its
+// context: a member may read the project or account. The caller authenticated
+// for the first route, so another one authenticates again.
+func (p *Pipeline) choose(r *http.Request, c *Call) (*http.Request, error) {
+	c.Stage = StageChoose
+
+	first := c.Route
+	if c.Route, c.Handler, _ = p.router.pick(r); c.Handler == nil {
+		return r, errUnknownRoute
+	}
+
+	if c.Route == first {
+		return r, nil
+	}
+
+	return p.authenticate(r, c)
+}
+
+// find routes r. grouped reports that the route is a member of a group, which
+// is chosen again after scope.
 func (p *Pipeline) find(r *http.Request) (route *Route, h Handler, grouped bool) {
 	if route, h, decided := p.picked(r); decided {
 		return route, h, false
-	}
-
-	return p.router.pickStateless(r)
-}
-
-// pick routes r fully, the choice inside a group included.
-func (p *Pipeline) pick(r *http.Request) (*Route, Handler) {
-	if route, h, decided := p.picked(r); decided {
-		return route, h
 	}
 
 	return p.router.pick(r)

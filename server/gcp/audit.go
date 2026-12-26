@@ -10,9 +10,6 @@ import (
 )
 
 const (
-	// auditLogID is the log real Cloud Audit Logs writes Admin Activity
-	// entries to.
-	auditLogID = "cloudaudit.googleapis.com%2Factivity"
 	// defaultAuditPrincipal is the caller recorded when a request carries no
 	// identity the emulator can attribute (auth is accepted but not verified).
 	defaultAuditPrincipal = "cloudemu@localhost"
@@ -83,7 +80,7 @@ func (a *auditor) record(call *auditCall, res server.Result) {
 
 	_ = a.logs.WriteEntries(context.Background(), &logdriver.WriteEntriesRequest{
 		Entries: []logdriver.GCPLogEntry{{
-			LogName:      "projects/" + project + "/logs/" + auditLogID,
+			LogName:      auditLogName(project),
 			Severity:     severity,
 			Timestamp:    a.clock.Now().UTC(),
 			Resource:     &logdriver.MonitoredResource{Type: call.resourceType, Labels: call.labels},

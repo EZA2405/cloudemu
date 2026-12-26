@@ -116,7 +116,7 @@ func NewRouter(hs []Handler, ns ...Normalizer) (*Router, error) {
 // claims the request.
 func (rt *Router) Resolve(r *http.Request) (*http.Request, *Route, Handler) {
 	r = rt.normalize(r)
-	route, h := rt.pick(r)
+	route, h, _ := rt.pick(r)
 
 	return r, route, h
 }
@@ -131,29 +131,18 @@ func (rt *Router) normalize(r *http.Request) *http.Request {
 }
 
 // pick returns the route that claims a normalized request, and its handler.
-func (rt *Router) pick(r *http.Request) (*Route, Handler) {
-	return rt.pickKeys(newRequestKeys(r))
-}
-
-// pickStateless is pick without the probes of groups, which read stored
-// state. probed reports that the route is a group member whose probe was
-// skipped: pick may give another route.
-func (rt *Router) pickStateless(r *http.Request) (route *Route, h Handler, probed bool) {
+// probed reports that the choice read stored state: a member of a group was
+// asked, so the answer may differ once the scope is known.
+func (rt *Router) pick(r *http.Request) (route *Route, h Handler, probed bool) {
 	k := newRequestKeys(r)
-	k.stateless = true
-	route, h = rt.pickKeys(k)
 
-	return route, h, k.skippedProbe
-}
-
-func (rt *Router) pickKeys(k *requestKeys) (*Route, Handler) {
 	for t := range rt.tiers {
 		if e := rt.resolveTier(t, k); e != nil {
-			return &e.route, e.handler
+			return &e.route, e.handler, k.probed
 		}
 	}
 
-	return nil, nil
+	return nil, nil, k.probed
 }
 
 // routeOf returns the route of h for a request that was given to h without the
@@ -444,17 +433,13 @@ func (e *entry) claim(k *requestKeys) *entry {
 	return nil
 }
 
-// probe asks the route's Probe about the request. A stateless pick takes the
-// member without asking and notes that it did.
+// probe asks the route's Probe about the request.
 func (e *entry) probe(k *requestKeys) bool {
 	if e.route.Probe == nil {
 		return true
 	}
 
-	if k.stateless {
-		k.skippedProbe = true
-		return true
-	}
+	k.probed = true
 
 	return e.route.Probe(k.r)
 }
@@ -517,8 +502,7 @@ type requestKeys struct {
 	signed   bool
 	q        url.Values
 	queryErr bool
-	// stateless skips the probes of groups; skippedProbe reports one was.
-	stateless, skippedProbe bool
+	probed   bool // a Probe was asked
 }
 
 func newRequestKeys(r *http.Request) *requestKeys {

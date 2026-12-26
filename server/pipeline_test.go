@@ -146,12 +146,16 @@ func do(h http.Handler, ctx context.Context, method, target string) *httptest.Re
 // in which order, and what a refusal at each stage skips.
 func TestPipelineStageOrder(t *testing.T) {
 	all := []string{
-		"normalize", "auth-scope", "authenticate", "admit", "scope", "probe", "authorize", "containers", "locks",
+		"normalize", "probe", "auth-scope", "authenticate", "admit", "scope", "probe", "authorize", "containers", "locks",
 		"audit-begin", "handler", "audit-end",
 	}
 
 	upTo := func(name string, more ...string) []string {
 		return append(slices.Clone(all[:slices.Index(all, name)+1]), more...)
+	}
+
+	without := func(steps []string, names ...string) []string {
+		return slices.DeleteFunc(slices.Clone(steps), func(s string) bool { return slices.Contains(names, s) })
 	}
 
 	tests := []struct {
@@ -164,26 +168,26 @@ func TestPipelineStageOrder(t *testing.T) {
 		{name: "served", path: "/group", want: all, status: http.StatusOK},
 		{
 			name: "authentication off keeps scoped credentials", path: "/group", noAuth: true, status: http.StatusOK,
-			want: slices.DeleteFunc(slices.Clone(all), func(s string) bool { return s == "authenticate" }),
+			want: without(all, "authenticate"),
 		},
 		{
 			name: "public route", path: "/public", status: http.StatusOK,
-			want: slices.DeleteFunc(slices.Clone(all), func(s string) bool { return s == "authenticate" || s == "probe" }),
+			want: without(all, "authenticate", "probe"),
 		},
 		{
 			name: "unknown route after admit", path: "/unknown", status: http.StatusNotImplemented,
-			want: upTo("admit", "write-not-implemented"),
+			want: without(upTo("admit", "write-not-implemented"), "probe"),
 		},
 		{
 			name: "unknown route authenticates first", path: "/unknown", fail: "authenticate", status: http.StatusForbidden,
-			want: upTo("authenticate", "write-error"),
+			want: without(upTo("authenticate", "write-error"), "probe"),
 		},
 		{name: "scoped credential refused", path: "/group", fail: "auth-scope", want: upTo("auth-scope", "write-error"), status: http.StatusForbidden},
 		{name: "admit refused", path: "/group", fail: "admit", want: upTo("admit", "write-error"), status: http.StatusForbidden},
 		{name: "scope refused", path: "/group", fail: "scope", want: upTo("scope", "write-error"), status: http.StatusForbidden},
 		{
 			name: "no member of the group", path: "/group", fail: "probe", status: http.StatusNotImplemented,
-			want: upTo("probe", "write-not-implemented"),
+			want: upTo("admit", "write-not-implemented"),
 		},
 		{name: "authorize refused", path: "/group", fail: "authorize", want: upTo("authorize", "write-error"), status: http.StatusForbidden},
 		{name: "containers refused", path: "/group", fail: "containers", want: upTo("containers", "write-error"), status: http.StatusForbidden},
@@ -219,6 +223,26 @@ func TestPipelineStageOrder(t *testing.T) {
 				t.Errorf("status = %d, want %d", w.Code, tc.status)
 			}
 		})
+	}
+}
+
+// TestChooseAuthenticatesAnotherRoute: when the scope moves a request of a
+// group from a public member to a private one, the private one still needs
+// credentials.
+func TestChooseAuthenticatesAnotherRoute(t *testing.T) {
+	g := &recorder{fail: "authenticate"}
+	asked := 0
+	h := &routed{
+		routes: []Route{
+			{Service: "open", Match: Match{PathPrefix: "/group"}, Group: "g", Public: Always,
+				Probe: func(*http.Request) bool { asked++; return asked == 1 }},
+			{Service: "private", Match: Match{PathPrefix: "/group"}, Group: "g"},
+		},
+		serve: func(http.ResponseWriter, *http.Request) { t.Error("the private member served an anonymous request") },
+	}
+
+	if w := do(MustNew(g.gates(), h), t.Context(), http.MethodGet, "/group"); w.Code != http.StatusForbidden {
+		t.Errorf("status = %d, want 403", w.Code)
 	}
 }
 

@@ -438,12 +438,6 @@ func assemble(d Drivers) http.Handler {
 		d.AppInsights = aiprov.New(d.Clock)
 	}
 
-	// Deployments and the providers API share the registrations, so a private
-	// default is built here too.
-	if d.RPRegistration == nil {
-		d.RPRegistration = rpregistration.New()
-	}
-
 	if d.EnforceAuth && d.Tokens == nil {
 		panic("azure: EnforceAuth needs Drivers.Tokens to verify bearer tokens")
 	}
@@ -932,7 +926,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 
 	// ARM deployments (Microsoft.Resources/deployments) at resource-group and
 	// subscription scope.
-	deploymentsHandler := deploymentssrv.New(d.ARMDeployments, tenantID, d.RPRegistration)
+	deploymentsHandler := deploymentssrv.New(d.ARMDeployments, tenantID, providersHandler)
 	deploymentsHandler.SetRouter(internal)
 	hs = append(hs, joined.purging(deploymentsHandler))
 
