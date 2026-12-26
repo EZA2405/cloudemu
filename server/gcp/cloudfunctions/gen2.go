@@ -335,7 +335,7 @@ func (h *Handler) createV2(w http.ResponseWriter, r *http.Request, p v2Path) {
 	if err := h.deployRunService(r.Context(), p, &fn); err != nil {
 		_ = h.fn.DeleteFunction(r.Context(), name)
 
-		writeDeployErr(w, err)
+		writeErr(w, err)
 
 		return
 	}
@@ -426,7 +426,7 @@ func (h *Handler) patchV2(w http.ResponseWriter, r *http.Request, p v2Path) {
 
 	updated, err := h.redeployGen2(r.Context(), p, &body, parseUpdateMask(r.URL.Query()))
 	if err != nil {
-		writeDeployErr(w, err)
+		writeErr(w, err)
 		return
 	}
 

@@ -121,7 +121,7 @@ func TestMalformedDestinationRejected(t *testing.T) {
 	for _, dest := range []string{"w1", "/subscriptions/s/resourceGroups/r", "not/a/resource/id"} {
 		_, _, err := New(nil).CreateOrUpdateDiagnosticSetting(t.Context(), ws, "d", map[string]any{"workspaceId": dest})
 		if err == nil || cerrors.ReasonOf(err) != "" {
-			t.Fatalf("destination %q: err=%v code=%q, want plain InvalidArgument", dest, err, cerrors.ReasonOf(err))
+			t.Fatalf("destination %q: err=%v reason=%q, want plain InvalidArgument", dest, err, cerrors.ReasonOf(err))
 		}
 	}
 }

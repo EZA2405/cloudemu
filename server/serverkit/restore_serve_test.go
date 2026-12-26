@@ -176,15 +176,17 @@ func TestRestoreStoppedProviders(t *testing.T) {
 
 	ctx := t.Context()
 	if err := errors.Join(
-		all.targets["aws"].Storage.CreateBucket(ctx, "aaa"),
-		all.targets["azure"].Storage.CreateBucket(ctx, "zzz"),
-		all.targets["gcp"].Storage.CreateBucket(ctx, "ggg"),
+		all.currentSet().backend("aws").Seed.Storage.CreateBucket(ctx, "aaa"),
+		all.currentSet().backend("azure").Seed.Storage.CreateBucket(ctx, "zzz"),
+		all.currentSet().backend("gcp").Seed.Storage.CreateBucket(ctx, "ggg"),
 	); err != nil {
 		t.Fatal(err)
 	}
 
 	full := mustExport(t, src)
-	full.Kubernetes = json.RawMessage(`{"clusters":{"c-1":{}}}`)
+	full.Providers["kubernetes"] = persist.ProviderState{Services: map[string]json.RawMessage{
+		"dataplane": json.RawMessage(`{"clusters":{"c-1":{"name":"c-1"}}}`),
+	}}
 
 	refuseRestore(t, onlyAWS, full, "azure: not running", "gcp: not running", "kubernetes: not running")
 	refuseRestore(t, onlyGCP, full, "aws@us-east-1: not running", "azure: not running", "kubernetes: not running")
