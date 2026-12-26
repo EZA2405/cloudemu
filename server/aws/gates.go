@@ -37,6 +37,6 @@ func newGates(d *Drivers, sets *authzSets) server.Gates {
 		Authorize:      newAuthorizer(d, iam, sets),
 		Containers:     server.NoContainers{},
 		Locks:          server.NoLocks{},
-		Audit:          newEventLog(recorder),
+		Audit:          resultSink{events: newEventLog(recorder)},
 	}
 }

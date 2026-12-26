@@ -481,7 +481,7 @@ func (h *hijackable) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 // and hands over the connection.
 func TestResultWriterForwards(t *testing.T) {
 	below := &hijackable{ResponseRecorder: httptest.NewRecorder()}
-	w := &resultWriter{ResponseWriter: below}
+	w := newResultWriter(below, config.NewFakeClock(time.Unix(0, 0)))
 
 	if _, err := w.ReadFrom(strings.NewReader("body")); err != nil || below.Body.String() != "body" {
 		t.Errorf("ReadFrom: %v, body %q", err, below.Body)
@@ -493,7 +493,7 @@ func TestResultWriterForwards(t *testing.T) {
 		t.Errorf("flushed %v, status %d", below.Flushed, w.status)
 	}
 
-	w = &resultWriter{ResponseWriter: below}
+	w = newResultWriter(below, config.NewFakeClock(time.Unix(0, 0)))
 
 	if _, _, err := http.NewResponseController(w).Hijack(); err != nil || !below.hijacked {
 		t.Errorf("Hijack: %v, reached the writer below: %v", err, below.hijacked)
