@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/stackshy/cloudemu/v2/server"
+	kustosrv "github.com/stackshy/cloudemu/v2/server/azure/kusto"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
@@ -69,6 +70,17 @@ type dataPlaneMember struct {
 	id func(ctx context.Context, key string) (string, error)
 	// writeError writes an error of id the way the service does.
 	writeError func(w http.ResponseWriter, err error)
+}
+
+// dataPlaneMembers returns the providers that resolve a kind.
+func dataPlaneMembers(d *Drivers) map[string]dataPlaneMember {
+	members := map[string]dataPlaneMember{}
+
+	if d.Kusto != nil {
+		members[scope.DataPlaneKusto] = dataPlaneMember{id: d.Kusto.ResolveCluster, writeError: kustosrv.WriteError}
+	}
+
+	return members
 }
 
 // dataPlaneScope finds the parent resource of data-plane calls. The scope stage
