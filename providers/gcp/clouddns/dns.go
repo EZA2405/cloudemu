@@ -239,7 +239,7 @@ func (m *Mock) removeZone(id string) error {
 
 	for key := range records {
 		if !isApexRecordSet(&zone, records[key].Name, records[key].Type) {
-			return cerrors.New(cerrors.FailedPrecondition,
+			return cerrors.NewReason(cerrors.FailedPrecondition, driver.ReasonZoneNotEmpty,
 				"the managed zone still has user-created record sets and cannot be deleted")
 		}
 	}
