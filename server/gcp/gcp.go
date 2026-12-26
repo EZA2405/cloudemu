@@ -458,7 +458,7 @@ func assemble(d Drivers) *server.Server {
 		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented",
 			"cloudemu does not implement "+r.Method+" "+r.URL.Path+".")
 	})
-	srv.SetPreDispatch(newPreDispatch(&d, iamH))
+	srv.SetPreDispatch(newPreDispatch(&d, iamH, srv.Match))
 
 	if d.EnforceAuth && d.K8sVerifiers != nil {
 		d.K8sVerifiers.Register(kubernetes.DistributionGKE, gkeTokenVerifier(newAuthenticator(&d, iamH)))

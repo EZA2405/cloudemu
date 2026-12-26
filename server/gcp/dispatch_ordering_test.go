@@ -24,13 +24,14 @@ import (
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 )
 
 func fullGCPServer(t *testing.T) *httptest.Server {
 	t.Helper()
 
-	srv := gcpserver.NewFromProvider(cloudemu.NewGCP())
+	srv := gcpserver.NewFromProvider(cloudemu.NewGCP(config.WithGCPProjects("demo")))
 	ts := httptest.NewServer(srv)
 	t.Cleanup(ts.Close)
 
