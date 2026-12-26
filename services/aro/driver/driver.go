@@ -4,11 +4,7 @@
 // provider implementation.
 package driver
 
-import (
-	"time"
-
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-)
+import "time"
 
 // OpenShiftCluster is a stored ARO cluster.
 type OpenShiftCluster struct {
@@ -48,19 +44,6 @@ type ClusterUpdate struct {
 	APIServerVisibility string
 }
 
-// PropertyChangeError reports an attempt to change a property that ARM does not
-// let a PUT or PATCH change. The ARM handler answers it with 400
-// PropertyChangeNotAllowed, the code the ARO RP uses.
-type PropertyChangeError struct {
-	Property string
-}
-
-func (e *PropertyChangeError) Error() string {
-	return "Changing property '" + e.Property + "' is not allowed."
-}
-
-// Unwrap makes a PropertyChangeError an InvalidArgument for callers that check
-// cerrors codes.
-func (e *PropertyChangeError) Unwrap() error {
-	return cerrors.New(cerrors.InvalidArgument, e.Error())
-}
+// ReasonPropertyChangeNotAllowed is an InvalidArgument for a change of a property
+// that ARM does not let a PUT or PATCH change.
+const ReasonPropertyChangeNotAllowed = "PropertyChangeNotAllowed"
