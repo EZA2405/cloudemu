@@ -1,0 +1,3 @@
+go test -count=1 ./internal/archguard/... ./persist
+golangci-lint run --timeout=9m --new-from-rev=40257e10a ./providers/azure/databricks/... ./server/azure/... ./services/databricks/... ./cmd/cloudemu/...
+bash -c "git add -A;go generate ./...;git diff --stat;git diff --exit-code "

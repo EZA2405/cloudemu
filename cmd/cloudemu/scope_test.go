@@ -59,10 +59,7 @@ func TestServeScope(t *testing.T) {
 		{Name: "azure/scope/delete-removes-extensions", Run: azureDeleteRemovesExtensions},
 		{Name: "azure/scope/tags-api-patch", Run: azureTagsAPIPatch},
 		{Name: "azure/databricks/workspace-compute-isolation", Run: dbxWorkspaceComputeIsolation},
-		{
-			Name: "azure/databricks/workspace-secrets-isolation", Run: dbxWorkspaceSecretsIsolation,
-			Gap: &servetest.Gap{Issues: []string{"A2", "A5"}, Symptom: "secret scope visible"},
-		},
+		{Name: "azure/databricks/workspace-secrets-isolation", Run: dbxWorkspaceSecretsIsolation},
 	})
 }
 

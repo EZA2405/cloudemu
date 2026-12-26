@@ -5,9 +5,9 @@ import "context"
 // CurrentUsers says who the caller of a workspace is.
 // It is an optional capability of a DataPlane, found by type assertion.
 type CurrentUsers interface {
-	// CurrentUser returns the caller as a user of a workspace, whose id is the
-	// one the DataPlane methods take. The caller comes from WithCaller; without
-	// one it is a workspace admin.
+	// CurrentUser returns the caller as a user of a workspace.
+	// workspaceID is the id the DataPlane methods take. The caller comes from
+	// WithCaller; without one it is a workspace admin.
 	CurrentUser(ctx context.Context, workspaceID string) (*CurrentUserInfo, error)
 }
 

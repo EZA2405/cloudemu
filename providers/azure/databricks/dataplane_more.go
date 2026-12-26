@@ -264,30 +264,15 @@ func (m *Mock) ListClusterPolicies(_ context.Context, workspaceID string) ([]dri
 
 // InstallLibraries marks libraries installed on a cluster.
 func (m *Mock) InstallLibraries(_ context.Context, workspaceID, clusterID string, libs []driver.LibrarySpec) error {
-	ws, done, err := m.openWorkspace(workspaceID)
-	if err != nil {
-		return err
-	}
-	defer done()
-
-	if !m.clusters.Has(ws.key(clusterID)) {
-		return errors.Newf(errors.NotFound, "cluster %q not found", clusterID)
-	}
-
-	statuses, _ := m.libraries.Get(ws.key(clusterID))
-	current := cloneStatuses(statuses)
-
-	for i := range libs {
-		current = upsertLibrary(current, &libs[i], driver.LibraryInstalled)
-	}
-
-	m.libraries.Set(ws.key(clusterID), current)
-
-	return nil
+	return m.setLibraries(workspaceID, clusterID, libs, driver.LibraryInstalled)
 }
 
 // UninstallLibraries marks libraries for removal on the next restart.
 func (m *Mock) UninstallLibraries(_ context.Context, workspaceID, clusterID string, libs []driver.LibrarySpec) error {
+	return m.setLibraries(workspaceID, clusterID, libs, driver.LibraryUninstallOnRestart)
+}
+
+func (m *Mock) setLibraries(workspaceID, clusterID string, libs []driver.LibrarySpec, status string) error {
 	ws, done, err := m.openWorkspace(workspaceID)
 	if err != nil {
 		return err
@@ -302,7 +287,7 @@ func (m *Mock) UninstallLibraries(_ context.Context, workspaceID, clusterID stri
 	current := cloneStatuses(statuses)
 
 	for i := range libs {
-		current = upsertLibrary(current, &libs[i], driver.LibraryUninstallOnRestart)
+		current = upsertLibrary(current, &libs[i], status)
 	}
 
 	m.libraries.Set(ws.key(clusterID), current)

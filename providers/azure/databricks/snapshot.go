@@ -29,6 +29,11 @@ type databricksSnapshot struct {
 	VNetPeerings     json.RawMessage `json:"vnetPeerings,omitempty"`
 	JobSeq           int64           `json:"jobSeq,omitempty"`
 	RunSeq           int64           `json:"runSeq,omitempty"`
+	SecretScopes     json.RawMessage `json:"secretScopes,omitempty"`
+	Tokens           json.RawMessage `json:"tokens,omitempty"`
+	TokenSeq         int64           `json:"tokenSeq,omitempty"`
+	GitCredentials   json.RawMessage `json:"gitCredentials,omitempty"`
+	GitCredentialSeq int64           `json:"gitCredentialSeq,omitempty"`
 }
 
 // Snapshot captures the mock's entire state as JSON. IncludeBodies is unused:
@@ -41,6 +46,8 @@ func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen,
 
 	snap.JobSeq = m.jobSeq.Load()
 	snap.RunSeq = m.runSeq.Load()
+	snap.TokenSeq = m.tokenSeq.Load()
+	snap.GitCredentialSeq = m.gitCredentialSeq.Load()
 
 	return snapshot.Encoded(snap)
 }
@@ -61,6 +68,9 @@ func (m *Mock) snapshotStores(snap *databricksSnapshot) error {
 		{&snap.AccessConnectors, m.accessConnectors.Snapshot},
 		{&snap.PrivateEndpoints, m.privateEndpoints.Snapshot},
 		{&snap.VNetPeerings, m.vnetPeerings.Snapshot},
+		{&snap.SecretScopes, m.secretScopes.Snapshot},
+		{&snap.Tokens, m.tokens.Snapshot},
+		{&snap.GitCredentials, m.gitCredentials.Snapshot},
 	}
 
 	for _, d := range dumps {
@@ -89,6 +99,8 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 
 	m.jobSeq.Store(snap.JobSeq)
 	m.runSeq.Store(snap.RunSeq)
+	m.tokenSeq.Store(snap.TokenSeq)
+	m.gitCredentialSeq.Store(snap.GitCredentialSeq)
 
 	return nil
 }
@@ -109,6 +121,9 @@ func (m *Mock) restoreStores(snap *databricksSnapshot) error {
 		{snap.AccessConnectors, m.accessConnectors.LoadSnapshot},
 		{snap.PrivateEndpoints, m.privateEndpoints.LoadSnapshot},
 		{snap.VNetPeerings, m.vnetPeerings.LoadSnapshot},
+		{snap.SecretScopes, m.secretScopes.LoadSnapshot},
+		{snap.Tokens, m.tokens.LoadSnapshot},
+		{snap.GitCredentials, m.gitCredentials.LoadSnapshot},
 	}
 
 	for _, l := range loads {

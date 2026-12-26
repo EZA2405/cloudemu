@@ -56,6 +56,12 @@ type Mock struct {
 	libraries   *memstore.Store[[]driver.LibraryStatus]
 	permissions *memstore.Store[*driver.ObjectPermissions]
 
+	secretScopes     *memstore.Store[*secretScope]
+	tokens           *memstore.Store[driver.TokenInfo]
+	tokenSeq         atomic.Int64
+	gitCredentials   *memstore.Store[driver.GitCredential]
+	gitCredentialSeq atomic.Int64
+
 	// Extended ARM control-plane resources (issue #209).
 	accessConnectors *memstore.Store[*driver.AccessConnector]
 	privateEndpoints *memstore.Store[*driver.PrivateEndpointConnection]
@@ -78,6 +84,10 @@ func New(opts *config.Options) *Mock {
 		policies:    memstore.New[*driver.ClusterPolicy](),
 		libraries:   memstore.New[[]driver.LibraryStatus](),
 		permissions: memstore.New[*driver.ObjectPermissions](),
+
+		secretScopes:   memstore.New[*secretScope](),
+		tokens:         memstore.New[driver.TokenInfo](),
+		gitCredentials: memstore.New[driver.GitCredential](),
 
 		accessConnectors: memstore.New[*driver.AccessConnector](),
 		privateEndpoints: memstore.New[*driver.PrivateEndpointConnection](),
