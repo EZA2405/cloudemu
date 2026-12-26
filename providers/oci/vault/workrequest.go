@@ -88,7 +88,9 @@ func (m *Mock) createOCISecretOperation(_ context.Context, _ *driver.OCISecretSp
 	return m.work("CREATE_SECRET", ociwork.Created, entitySecret, out.CompartmentID, out.ID), true
 }
 
-func (m *Mock) updateOCISecretOperation(_ context.Context, _ string, _ *driver.OCISecretUpdate, out *driver.OCISecretInfo) (opdriver.Start, bool) {
+func (m *Mock) updateOCISecretOperation(
+	_ context.Context, _ string, _ *driver.OCISecretUpdate, out *driver.OCISecretInfo,
+) (opdriver.Start, bool) {
 	return m.work("UPDATE_SECRET", ociwork.Updated, entitySecret, out.CompartmentID, out.ID), true
 }
 
