@@ -24977,16 +24977,34 @@
   },
   {
     "service": "subscriptions",
-    "interface": "provider-native",
+    "interface": "Subscriptions",
     "operations": [
       {
-        "name": "Get"
+        "name": "CreateSubscription",
+        "doc": "CreateSubscription adds an enabled subscription, or fails with"
       },
       {
-        "name": "List"
+        "name": "GetSubscription",
+        "doc": "GetSubscription returns NotFound with ReasonNotFound for a subscription"
       },
       {
-        "name": "ListLocations"
+        "name": "ListSubscriptions",
+        "doc": "ListSubscriptions lists the configured subscriptions in their order, then"
+      },
+      {
+        "name": "ListTenants"
+      }
+    ],
+    "optionalCapabilities": [
+      {
+        "name": "Directory",
+        "doc": "Directory is what the server reads on every request in a subscription.",
+        "operations": [
+          {
+            "name": "State",
+            "doc": "State reports the state of the subscription s names, and false when it"
+          }
+        ]
       }
     ],
     "providers": {

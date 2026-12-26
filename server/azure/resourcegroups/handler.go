@@ -320,7 +320,7 @@ func writeErr(w http.ResponseWriter, err error) {
 		return
 	}
 
-	if cerrors.IsNotFound(err) {
+	if cerrors.IsNotFound(err) && cerrors.ReasonOf(err) == "" {
 		azurearm.WriteError(w, http.StatusNotFound, "ResourceGroupNotFound", cerrors.Message(err))
 		return
 	}

@@ -186,7 +186,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `storageaccount` | - | [Storageaccount](./azure/storageaccount.md) | - | - | 10 |
 | `streamanalytics` | - | [StreamAnalytics](./azure/streamanalytics.md) | - | - | 14 |
 | `sts` | [STS](./aws/sts.md) | - | - | - | 8 |
-| `subscriptions` | - | [Subscriptions](./azure/subscriptions.md) | - | - | 3 |
+| `subscriptions` | - | [Subscriptions](./azure/subscriptions.md) | - | - | 4 |
 | `synapse` | - | [Synapse](./azure/synapse.md) | - | - | 26 |
 | `tablestorage` | - | [TableStorage](./azure/tablestorage.md) | - | - | 9 |
 | `tags` | - | [Tags](./azure/tags.md) | - | - | 4 |

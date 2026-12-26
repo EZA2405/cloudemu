@@ -22828,6 +22828,15 @@
               "provisioningState": "Succeeded"
             },
             "type": "Microsoft.Resources/resourceGroups"
+          },
+          "eeeeeeee-0000-0000-0000-000000000005/rt-rg-seeded": {
+            "id": "/subscriptions/eeeeeeee-0000-0000-0000-000000000005/resourceGroups/rt-rg-seeded",
+            "location": "eastus",
+            "name": "rt-rg-seeded",
+            "properties": {
+              "provisioningState": "Succeeded"
+            },
+            "type": "Microsoft.Resources/resourceGroups"
           }
         },
         "rpregistration": {
@@ -23327,6 +23336,20 @@
               },
               "etag": "7c6e5908-6b82-a03b-8ea4-08c3c5a059b0"
             }
+          }
+        },
+        "subscriptions": {
+          "00000000-0000-0000-0000-000000000000": {
+            "id": "00000000-0000-0000-0000-000000000000",
+            "displayName": "CloudEmu Subscription",
+            "state": "Enabled",
+            "tenantId": "11111111-1111-1111-1111-111111111111"
+          },
+          "eeeeeeee-0000-0000-0000-000000000005": {
+            "id": "eeeeeeee-0000-0000-0000-000000000005",
+            "displayName": "CloudEmu Subscription",
+            "state": "Enabled",
+            "tenantId": "11111111-1111-1111-1111-111111111111"
           }
         },
         "synapse": {

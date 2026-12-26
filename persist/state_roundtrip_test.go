@@ -246,7 +246,7 @@ func TestAzureHandlerStateSurvivesRestore(t *testing.T) {
 
 	putRG := wireCall{http.MethodPut, rg + apiVer, `{"location":"eastus"}`}
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ab"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
@@ -288,7 +288,7 @@ func TestAzureDeploymentSurvivesRestore(t *testing.T) {
 
 	putRG := wireCall{http.MethodPut, rg + apiVer, `{"location":"eastus"}`}
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ac"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{putRG, {http.MethodPut, dep + apiVer, body}})
@@ -321,7 +321,7 @@ func TestAzureDeploymentSnapshotHoldsNoSecureParameter(t *testing.T) {
 			`"template":{"$schema":"s","contentVersion":"1.0.0.0","parameters":{"pw":{"type":"securestring"}},"resources":[]}}}`
 	)
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ad"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
@@ -374,7 +374,7 @@ func TestAzureDriverlessHandlerStateSurvivesRestore(t *testing.T) {
 
 	putRG := wireCall{http.MethodPut, rg + apiVer, `{"location":"eastus"}`}
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ae"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
@@ -428,7 +428,7 @@ func TestAzureOperationPollSurvivesRestore(t *testing.T) {
 		apiVer = "?api-version=2021-04-01"
 	)
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000af"))
 	srcSrv := azureserver.NewFromProvider(src)
 	mustWire(t, srcSrv, []wireCall{{http.MethodPut, rg + apiVer, `{"location":"eastus"}`}})
 
@@ -486,7 +486,7 @@ func TestServiceBusSurvivesRestore(t *testing.T) {
 		apiVer = "?api-version=2024-01-01"
 	)
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ab"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
@@ -527,7 +527,7 @@ func TestAzureEventHubSynapseSurviveRestore(t *testing.T) {
 
 	putRG := wireCall{http.MethodPut, rg + ehAPI, `{"location":"eastus"}`}
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ae"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
