@@ -1,0 +1,3 @@
+go build ./...
+go test -count=1 ./internal/containers ./providers/azure ./server/azure
+go test -count=1 -run "TestAzure" .
