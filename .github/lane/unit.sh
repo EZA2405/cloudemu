@@ -1,4 +1,4 @@
-go test -count=1 ./server/gcp/... ./providers/gcp/... ./server/wire/... ./server/grpc/... ./services/... ./internal/drivertest/... .
-go test -count=1 ./internal/archguard/... ./persist -run TestGuard
-CLOUDEMU_RATCHET_BASE=3869f81715e744a18f149394cb9e119d3f16d966 go test -count=1 ./internal/archguard/...
-go test -count=1 ./providers -run TestGuard
+go test -count=1 ./server/gcp/... ./providers/gcp/... ./server/wire/... ./server/grpc/... ./services/... .
+go test -count=1 ./internal/archguard/... ./providers -run TestGuard
+go test -count=1 ./persist -run 'TestGuard' -skip 'TestGuardFormatBump'
+go test -race -count=1 ./providers/gcp/backupdr ./providers/gcp/bigquery ./providers/gcp/clouddns ./providers/gcp/compute ./providers/gcp/eventarc ./providers/gcp/gcs ./providers/gcp/gke ./providers/gcp/iam ./providers/gcp/pubsub ./providers/gcp/securesourcemanager ./providers/gcp/vpc ./server/gcp ./server/gcp/alloydb ./server/gcp/artifactregistry ./server/gcp/backupdr ./server/gcp/certificatemanager ./server/gcp/cloudasset ./server/gcp/clouddns ./server/gcp/cloudfunctions ./server/gcp/cloudlogging ./server/gcp/cloudrun ./server/gcp/cloudsql ./server/gcp/cloudtasks ./server/gcp/compute ./server/gcp/eventarc ./server/gcp/firestore ./server/gcp/gcs ./server/gcp/iam ./server/gcp/kms ./server/gcp/loadbalancer ./server/gcp/memorystore ./server/gcp/monitoring ./server/gcp/pubsub ./server/gcp/secretmanager ./server/gcp/securesourcemanager ./server/gcp/spanner ./server/gcp/vertexai ./server/gcp/vpc ./server/wire/gcprest

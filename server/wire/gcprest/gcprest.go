@@ -408,7 +408,7 @@ func camelReasonToCode(reason string) string {
 		return codeAlreadyExists
 	case "invalid", "invalidArgument", "badRequest", "required":
 		return codeInvalidArgument
-	case reasonConditionNotMet, "failedPrecondition", reasonResourceInUse,
+	case reasonConditionNotMet, reasonFailedPrecondition, reasonResourceInUse,
 		"containerNotEmpty", "cnameResourceRecordSetConflict":
 		return codeFailedPrecondition
 	case "aborted":
@@ -460,12 +460,13 @@ const reasonRateLimit = "rateLimitExceeded"
 // subnetwork has no free IP left.
 const reasonIPSpaceExhausted = "IP_SPACE_EXHAUSTED"
 
-// Reasons of a failed precondition with an answer of its own: a fingerprint or
-// generation that is not the current one, and a resource still in use.
+// Reasons of a failed precondition: the general one, a fingerprint or generation
+// that is not the current one, and a resource still in use.
 const (
-	reasonConditionNotMet = "conditionNotMet"
-	reasonResourceInUse   = "resourceInUseByAnotherResource"
-	reasonDatasetInUse    = "resourceInUse"
+	reasonFailedPrecondition = "failedPrecondition"
+	reasonConditionNotMet    = "conditionNotMet"
+	reasonResourceInUse      = "resourceInUseByAnotherResource"
+	reasonDatasetInUse       = "resourceInUse"
 )
 
 // Entry is how a Google REST API answers one error: the HTTP status, the
@@ -486,7 +487,7 @@ func Errors() wire.Table[Entry] {
 			cerrors.NotFound:           {http.StatusNotFound, codeNotFound, "notFound"},
 			cerrors.AlreadyExists:      {http.StatusConflict, codeAlreadyExists, "alreadyExists"},
 			cerrors.InvalidArgument:    {http.StatusBadRequest, codeInvalidArgument, "invalid"},
-			cerrors.FailedPrecondition: {http.StatusBadRequest, codeFailedPrecondition, "failedPrecondition"},
+			cerrors.FailedPrecondition: {http.StatusBadRequest, codeFailedPrecondition, reasonFailedPrecondition},
 			cerrors.PermissionDenied:   {http.StatusForbidden, codePermissionDenied, "forbidden"},
 			cerrors.Throttled:          {http.StatusTooManyRequests, codeResourceExhausted, reasonRateLimit},
 			cerrors.Internal:           {http.StatusInternalServerError, codeInternal, "internalError"},
