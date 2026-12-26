@@ -619,7 +619,7 @@ func (a *App) newDataPlane() *kubernetes.APIServer {
 		return nil
 	}
 
-	k8s := kubernetes.NewAPIServer()
+	k8s := kubernetes.NewAPIServer(a.baseOpts...)
 	// Tell the data plane the address it is reachable on, so the
 	// managed-Kubernetes control planes can advertise an endpoint that actually
 	// answers. https, because the listener is served with a cert signed by the CA
