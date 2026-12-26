@@ -211,9 +211,9 @@ func (h *Handler) claims(r *http.Request) bool {
 // Routes declares the ARM resource types the handler serves and the
 // messaging data plane. On a {namespace}.servicebus.windows.net host every
 // /messages path is Service Bus's, even when the entity is missing, so it gets
-// the Service Bus 404. On any other host whether a /messages or /sessions path names a Service
-// Bus entity or a storage queue shows only in stored state, so the data plane
-// is a group the router asks.
+// the Service Bus 404. On any other host, whether a /messages or /sessions path
+// names a Service Bus entity or a storage queue shows only in stored state, so
+// the data plane is a group the router asks.
 func (h *Handler) Routes() []server.Route {
 	return append(server.ARMRoutes(providerName, claimsARM, resourceType, checkNamePath),
 		server.Route{Service: providerName, DataPlane: scope.DataPlaneServiceBus,
