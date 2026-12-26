@@ -7,13 +7,14 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/services/eventhub/driver"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -27,6 +28,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) CheckNamespaceName(ctx context.Context, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CheckNamespaceName(ctx, name)
 	}
@@ -37,6 +41,9 @@ func (a *API) CheckNamespaceName(ctx context.Context, name string) (bool, error)
 }
 
 func (a *API) CreateOrUpdateAuthorizationRule(ctx context.Context, owner driver.RuleOwner, name string, rights []string) (*driver.AuthorizationRule, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateAuthorizationRule(ctx, owner, name, rights)
 	}
@@ -49,6 +56,9 @@ func (a *API) CreateOrUpdateAuthorizationRule(ctx context.Context, owner driver.
 }
 
 func (a *API) CreateOrUpdateConsumerGroup(ctx context.Context, ref driver.HubRef, name string, userMetadata string) (*driver.ConsumerGroup, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateConsumerGroup(ctx, ref, name, userMetadata)
 	}
@@ -61,6 +71,9 @@ func (a *API) CreateOrUpdateConsumerGroup(ctx context.Context, ref driver.HubRef
 }
 
 func (a *API) CreateOrUpdateEventHub(ctx context.Context, ref driver.NamespaceRef, name string, in driver.HubInput) (*driver.Hub, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateEventHub(ctx, ref, name, in)
 	}
@@ -73,6 +86,9 @@ func (a *API) CreateOrUpdateEventHub(ctx context.Context, ref driver.NamespaceRe
 }
 
 func (a *API) CreateOrUpdateNamespace(ctx context.Context, ref driver.NamespaceRef, in driver.NamespaceInput) (*driver.Namespace, bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateNamespace(ctx, ref, in)
 	}
@@ -88,6 +104,9 @@ func (a *API) CreateOrUpdateNamespace(ctx context.Context, ref driver.NamespaceR
 }
 
 func (a *API) DeleteAuthorizationRule(ctx context.Context, owner driver.RuleOwner, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteAuthorizationRule(ctx, owner, name)
 	}
@@ -98,6 +117,9 @@ func (a *API) DeleteAuthorizationRule(ctx context.Context, owner driver.RuleOwne
 }
 
 func (a *API) DeleteConsumerGroup(ctx context.Context, ref driver.HubRef, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteConsumerGroup(ctx, ref, name)
 	}
@@ -108,6 +130,9 @@ func (a *API) DeleteConsumerGroup(ctx context.Context, ref driver.HubRef, name s
 }
 
 func (a *API) DeleteEventHub(ctx context.Context, ref driver.NamespaceRef, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteEventHub(ctx, ref, name)
 	}
@@ -118,6 +143,9 @@ func (a *API) DeleteEventHub(ctx context.Context, ref driver.NamespaceRef, name 
 }
 
 func (a *API) DeleteNamespace(ctx context.Context, ref driver.NamespaceRef) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteNamespace(ctx, ref)
 	}
@@ -131,6 +159,9 @@ func (a *API) DeleteNamespace(ctx context.Context, ref driver.NamespaceRef) (boo
 }
 
 func (a *API) GetAuthorizationRule(ctx context.Context, owner driver.RuleOwner, name string) (*driver.AuthorizationRule, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetAuthorizationRule(ctx, owner, name)
 	}
@@ -143,6 +174,9 @@ func (a *API) GetAuthorizationRule(ctx context.Context, owner driver.RuleOwner, 
 }
 
 func (a *API) GetConsumerGroup(ctx context.Context, ref driver.HubRef, name string) (*driver.ConsumerGroup, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetConsumerGroup(ctx, ref, name)
 	}
@@ -155,6 +189,9 @@ func (a *API) GetConsumerGroup(ctx context.Context, ref driver.HubRef, name stri
 }
 
 func (a *API) GetEventHub(ctx context.Context, ref driver.NamespaceRef, name string) (*driver.Hub, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetEventHub(ctx, ref, name)
 	}
@@ -165,6 +202,9 @@ func (a *API) GetEventHub(ctx context.Context, ref driver.NamespaceRef, name str
 }
 
 func (a *API) GetNamespace(ctx context.Context, ref driver.NamespaceRef) (*driver.Namespace, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetNamespace(ctx, ref)
 	}
@@ -175,6 +215,9 @@ func (a *API) GetNamespace(ctx context.Context, ref driver.NamespaceRef) (*drive
 }
 
 func (a *API) GetNetworkRuleSet(ctx context.Context, ref driver.NamespaceRef) (*driver.NetworkRuleSet, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetNetworkRuleSet(ctx, ref)
 	}
@@ -185,6 +228,9 @@ func (a *API) GetNetworkRuleSet(ctx context.Context, ref driver.NamespaceRef) (*
 }
 
 func (a *API) ListAuthorizationRules(ctx context.Context, owner driver.RuleOwner) ([]driver.AuthorizationRule, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListAuthorizationRules(ctx, owner)
 	}
@@ -197,6 +243,9 @@ func (a *API) ListAuthorizationRules(ctx context.Context, owner driver.RuleOwner
 }
 
 func (a *API) ListConsumerGroups(ctx context.Context, ref driver.HubRef) ([]driver.ConsumerGroup, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListConsumerGroups(ctx, ref)
 	}
@@ -207,6 +256,9 @@ func (a *API) ListConsumerGroups(ctx context.Context, ref driver.HubRef) ([]driv
 }
 
 func (a *API) ListEventHubs(ctx context.Context, ref driver.NamespaceRef) ([]driver.Hub, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListEventHubs(ctx, ref)
 	}
@@ -217,6 +269,9 @@ func (a *API) ListEventHubs(ctx context.Context, ref driver.NamespaceRef) ([]dri
 }
 
 func (a *API) ListKeys(ctx context.Context, owner driver.RuleOwner, name string) (*driver.AccessKeys, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListKeys(ctx, owner, name)
 	}
@@ -227,6 +282,9 @@ func (a *API) ListKeys(ctx context.Context, owner driver.RuleOwner, name string)
 }
 
 func (a *API) ListNamespaces(ctx context.Context, subscription string, resourceGroup string) ([]driver.Namespace, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListNamespaces(ctx, subscription, resourceGroup)
 	}
@@ -241,6 +299,9 @@ func (a *API) ListNamespaces(ctx context.Context, subscription string, resourceG
 }
 
 func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resourceGroup string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup)
 	}
@@ -253,6 +314,9 @@ func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resou
 }
 
 func (a *API) PutNetworkRuleSet(ctx context.Context, ref driver.NamespaceRef, in *driver.NetworkRuleSet) (*driver.NetworkRuleSet, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PutNetworkRuleSet(ctx, ref, in)
 	}
@@ -265,6 +329,9 @@ func (a *API) PutNetworkRuleSet(ctx context.Context, ref driver.NamespaceRef, in
 }
 
 func (a *API) RegenerateKeys(ctx context.Context, owner driver.RuleOwner, name string, keyType string, key string) (*driver.AccessKeys, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RegenerateKeys(ctx, owner, name, keyType, key)
 	}
@@ -279,6 +346,9 @@ func (a *API) RegenerateKeys(ctx context.Context, owner driver.RuleOwner, name s
 }
 
 func (a *API) UpdateNamespace(ctx context.Context, ref driver.NamespaceRef, in driver.NamespaceInput) (*driver.Namespace, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateNamespace(ctx, ref, in)
 	}

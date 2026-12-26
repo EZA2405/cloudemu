@@ -7,13 +7,14 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	mcdriver "github.com/stackshy/cloudemu/v2/services/managedcassandra/driver"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -27,6 +28,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) ClusterStatus(ctx context.Context, rg string, name string) (*mcdriver.ClusterStatus, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ClusterStatus(ctx, rg, name)
 	}
@@ -37,6 +41,9 @@ func (a *API) ClusterStatus(ctx context.Context, rg string, name string) (*mcdri
 }
 
 func (a *API) CreateOrUpdateCluster(ctx context.Context, cfg mcdriver.CreateClusterConfig) (*mcdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateCluster(ctx, cfg)
 	}
@@ -47,6 +54,9 @@ func (a *API) CreateOrUpdateCluster(ctx context.Context, cfg mcdriver.CreateClus
 }
 
 func (a *API) CreateOrUpdateDataCenter(ctx context.Context, cfg mcdriver.CreateDataCenterConfig) (*mcdriver.DataCenter, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateDataCenter(ctx, cfg)
 	}
@@ -59,6 +69,9 @@ func (a *API) CreateOrUpdateDataCenter(ctx context.Context, cfg mcdriver.CreateD
 }
 
 func (a *API) DeallocateCluster(ctx context.Context, rg string, name string) (*mcdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeallocateCluster(ctx, rg, name)
 	}
@@ -72,6 +85,9 @@ func (a *API) DeallocateCluster(ctx context.Context, rg string, name string) (*m
 }
 
 func (a *API) DeleteCluster(ctx context.Context, rg string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteCluster(ctx, rg, name)
 	}
@@ -82,6 +98,9 @@ func (a *API) DeleteCluster(ctx context.Context, rg string, name string) error {
 }
 
 func (a *API) DeleteDataCenter(ctx context.Context, rg string, cluster string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteDataCenter(ctx, rg, cluster, name)
 	}
@@ -92,6 +111,9 @@ func (a *API) DeleteDataCenter(ctx context.Context, rg string, cluster string, n
 }
 
 func (a *API) GetCluster(ctx context.Context, rg string, name string) (*mcdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetCluster(ctx, rg, name)
 	}
@@ -102,6 +124,9 @@ func (a *API) GetCluster(ctx context.Context, rg string, name string) (*mcdriver
 }
 
 func (a *API) GetDataCenter(ctx context.Context, rg string, cluster string, name string) (*mcdriver.DataCenter, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetDataCenter(ctx, rg, cluster, name)
 	}
@@ -114,6 +139,9 @@ func (a *API) GetDataCenter(ctx context.Context, rg string, cluster string, name
 }
 
 func (a *API) InvokeCommand(ctx context.Context, rg string, name string, command string, host string) (string, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.InvokeCommand(ctx, rg, name, command, host)
 	}
@@ -127,6 +155,9 @@ func (a *API) InvokeCommand(ctx context.Context, rg string, name string, command
 }
 
 func (a *API) ListClustersByResourceGroup(ctx context.Context, rg string) ([]mcdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListClustersByResourceGroup(ctx, rg)
 	}
@@ -139,6 +170,9 @@ func (a *API) ListClustersByResourceGroup(ctx context.Context, rg string) ([]mcd
 }
 
 func (a *API) ListClustersBySubscription(ctx context.Context) ([]mcdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListClustersBySubscription(ctx)
 	}
@@ -149,6 +183,9 @@ func (a *API) ListClustersBySubscription(ctx context.Context) ([]mcdriver.Cluste
 }
 
 func (a *API) ListDataCenters(ctx context.Context, rg string, cluster string) ([]mcdriver.DataCenter, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListDataCenters(ctx, rg, cluster)
 	}
@@ -161,6 +198,9 @@ func (a *API) ListDataCenters(ctx context.Context, rg string, cluster string) ([
 }
 
 func (a *API) StartCluster(ctx context.Context, rg string, name string) (*mcdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StartCluster(ctx, rg, name)
 	}
@@ -174,6 +214,9 @@ func (a *API) StartCluster(ctx context.Context, rg string, name string) (*mcdriv
 }
 
 func (a *API) UpdateCluster(ctx context.Context, rg string, name string, patch mcdriver.ClusterPatch) (*mcdriver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateCluster(ctx, rg, name, patch)
 	}
@@ -186,6 +229,9 @@ func (a *API) UpdateCluster(ctx context.Context, rg string, name string, patch m
 }
 
 func (a *API) UpdateDataCenter(ctx context.Context, rg string, cluster string, name string, patch mcdriver.DataCenterPatch) (*mcdriver.DataCenter, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateDataCenter(ctx, rg, cluster, name, patch)
 	}

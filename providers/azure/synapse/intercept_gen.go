@@ -8,13 +8,14 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 	"github.com/stackshy/cloudemu/v2/services/synapse/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -28,6 +29,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) CreateOrUpdateBigDataPool(ctx context.Context, ws driver.WorkspaceRef, name string, in *driver.BigDataPoolInput) (*driver.BigDataPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateBigDataPool(ctx, ws, name, in)
 	}
@@ -43,6 +47,9 @@ func (a *API) CreateOrUpdateBigDataPool(ctx context.Context, ws driver.Workspace
 }
 
 func (a *API) CreateOrUpdateIntegrationRuntime(ctx context.Context, ws driver.WorkspaceRef, name string, properties json.RawMessage) (*driver.IntegrationRuntime, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateIntegrationRuntime(ctx, ws, name, properties)
 	}
@@ -58,6 +65,9 @@ func (a *API) CreateOrUpdateIntegrationRuntime(ctx context.Context, ws driver.Wo
 }
 
 func (a *API) CreateOrUpdateSQLPool(ctx context.Context, ws driver.WorkspaceRef, name string, in *driver.SQLPoolInput) (*driver.SQLPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateSQLPool(ctx, ws, name, in)
 	}
@@ -73,6 +83,9 @@ func (a *API) CreateOrUpdateSQLPool(ctx context.Context, ws driver.WorkspaceRef,
 }
 
 func (a *API) CreateOrUpdateWorkspace(ctx context.Context, ref driver.WorkspaceRef, in *driver.WorkspaceInput) (*driver.Workspace, bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateWorkspace(ctx, ref, in)
 	}
@@ -88,6 +101,9 @@ func (a *API) CreateOrUpdateWorkspace(ctx context.Context, ref driver.WorkspaceR
 }
 
 func (a *API) DeleteBigDataPool(ctx context.Context, ws driver.WorkspaceRef, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteBigDataPool(ctx, ws, name)
 	}
@@ -101,6 +117,9 @@ func (a *API) DeleteBigDataPool(ctx context.Context, ws driver.WorkspaceRef, nam
 }
 
 func (a *API) DeleteIntegrationRuntime(ctx context.Context, ws driver.WorkspaceRef, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteIntegrationRuntime(ctx, ws, name)
 	}
@@ -114,6 +133,9 @@ func (a *API) DeleteIntegrationRuntime(ctx context.Context, ws driver.WorkspaceR
 }
 
 func (a *API) DeleteSQLPool(ctx context.Context, ws driver.WorkspaceRef, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteSQLPool(ctx, ws, name)
 	}
@@ -127,6 +149,9 @@ func (a *API) DeleteSQLPool(ctx context.Context, ws driver.WorkspaceRef, name st
 }
 
 func (a *API) DeleteWorkspace(ctx context.Context, ref driver.WorkspaceRef) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteWorkspace(ctx, ref)
 	}
@@ -140,6 +165,9 @@ func (a *API) DeleteWorkspace(ctx context.Context, ref driver.WorkspaceRef) (boo
 }
 
 func (a *API) GetBigDataPool(ctx context.Context, ws driver.WorkspaceRef, name string) (*driver.BigDataPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetBigDataPool(ctx, ws, name)
 	}
@@ -150,6 +178,9 @@ func (a *API) GetBigDataPool(ctx context.Context, ws driver.WorkspaceRef, name s
 }
 
 func (a *API) GetIntegrationRuntime(ctx context.Context, ws driver.WorkspaceRef, name string) (*driver.IntegrationRuntime, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetIntegrationRuntime(ctx, ws, name)
 	}
@@ -162,6 +193,9 @@ func (a *API) GetIntegrationRuntime(ctx context.Context, ws driver.WorkspaceRef,
 }
 
 func (a *API) GetSQLPool(ctx context.Context, ws driver.WorkspaceRef, name string) (*driver.SQLPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetSQLPool(ctx, ws, name)
 	}
@@ -172,6 +206,9 @@ func (a *API) GetSQLPool(ctx context.Context, ws driver.WorkspaceRef, name strin
 }
 
 func (a *API) GetWorkspace(ctx context.Context, ref driver.WorkspaceRef) (*driver.Workspace, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetWorkspace(ctx, ref)
 	}
@@ -182,6 +219,9 @@ func (a *API) GetWorkspace(ctx context.Context, ref driver.WorkspaceRef) (*drive
 }
 
 func (a *API) ListBigDataPools(ctx context.Context, ws driver.WorkspaceRef) ([]driver.BigDataPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListBigDataPools(ctx, ws)
 	}
@@ -192,6 +232,9 @@ func (a *API) ListBigDataPools(ctx context.Context, ws driver.WorkspaceRef) ([]d
 }
 
 func (a *API) ListIntegrationRuntimes(ctx context.Context, ws driver.WorkspaceRef) ([]driver.IntegrationRuntime, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListIntegrationRuntimes(ctx, ws)
 	}
@@ -204,6 +247,9 @@ func (a *API) ListIntegrationRuntimes(ctx context.Context, ws driver.WorkspaceRe
 }
 
 func (a *API) ListSQLPools(ctx context.Context, ws driver.WorkspaceRef) ([]driver.SQLPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListSQLPools(ctx, ws)
 	}
@@ -214,6 +260,9 @@ func (a *API) ListSQLPools(ctx context.Context, ws driver.WorkspaceRef) ([]drive
 }
 
 func (a *API) ListWorkspaces(ctx context.Context, subscription string, resourceGroup string) ([]driver.Workspace, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListWorkspaces(ctx, subscription, resourceGroup)
 	}
@@ -228,6 +277,9 @@ func (a *API) ListWorkspaces(ctx context.Context, subscription string, resourceG
 }
 
 func (a *API) PauseSQLPool(ctx context.Context, ws driver.WorkspaceRef, name string) (*driver.SQLPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PauseSQLPool(ctx, ws, name)
 	}
@@ -241,6 +293,9 @@ func (a *API) PauseSQLPool(ctx context.Context, ws driver.WorkspaceRef, name str
 }
 
 func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resourceGroup string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup)
 	}
@@ -253,6 +308,9 @@ func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resou
 }
 
 func (a *API) ResumeSQLPool(ctx context.Context, ws driver.WorkspaceRef, name string) (*driver.SQLPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ResumeSQLPool(ctx, ws, name)
 	}
@@ -266,6 +324,9 @@ func (a *API) ResumeSQLPool(ctx context.Context, ws driver.WorkspaceRef, name st
 }
 
 func (a *API) StartIntegrationRuntime(ctx context.Context, ws driver.WorkspaceRef, name string) (*driver.IntegrationRuntimeStatus, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StartIntegrationRuntime(ctx, ws, name)
 	}
@@ -281,6 +342,9 @@ func (a *API) StartIntegrationRuntime(ctx context.Context, ws driver.WorkspaceRe
 }
 
 func (a *API) StopIntegrationRuntime(ctx context.Context, ws driver.WorkspaceRef, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StopIntegrationRuntime(ctx, ws, name)
 	}
@@ -294,6 +358,9 @@ func (a *API) StopIntegrationRuntime(ctx context.Context, ws driver.WorkspaceRef
 }
 
 func (a *API) UpdateSQLPool(ctx context.Context, ws driver.WorkspaceRef, name string, in *driver.SQLPoolInput) (*driver.SQLPool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateSQLPool(ctx, ws, name, in)
 	}
@@ -304,6 +371,9 @@ func (a *API) UpdateSQLPool(ctx context.Context, ws driver.WorkspaceRef, name st
 }
 
 func (a *API) UpdateWorkspace(ctx context.Context, ref driver.WorkspaceRef, in *driver.WorkspaceInput) (*driver.Workspace, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateWorkspace(ctx, ref, in)
 	}

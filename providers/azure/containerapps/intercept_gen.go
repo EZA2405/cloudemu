@@ -7,12 +7,13 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -26,6 +27,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) ActivateRevision(ctx context.Context, sub string, rg string, appName string, revName string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ActivateRevision(ctx, sub, rg, appName, revName)
 	}
@@ -38,6 +42,9 @@ func (a *API) ActivateRevision(ctx context.Context, sub string, rg string, appNa
 }
 
 func (a *API) CreateOrUpdateApp(ctx context.Context, sub string, rg string, name string, in *AppInput) (ContainerApp, bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateApp(ctx, sub, rg, name, in)
 	}
@@ -53,6 +60,9 @@ func (a *API) CreateOrUpdateApp(ctx context.Context, sub string, rg string, name
 }
 
 func (a *API) CreateOrUpdateEnvironment(ctx context.Context, sub string, rg string, name string, in EnvironmentInput) (Environment, bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateEnvironment(ctx, sub, rg, name, in)
 	}
@@ -68,6 +78,9 @@ func (a *API) CreateOrUpdateEnvironment(ctx context.Context, sub string, rg stri
 }
 
 func (a *API) CreateOrUpdateJob(ctx context.Context, sub string, rg string, name string, in *JobInput) (Job, bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateJob(ctx, sub, rg, name, in)
 	}
@@ -81,6 +94,9 @@ func (a *API) CreateOrUpdateJob(ctx context.Context, sub string, rg string, name
 }
 
 func (a *API) DeactivateRevision(ctx context.Context, sub string, rg string, appName string, revName string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeactivateRevision(ctx, sub, rg, appName, revName)
 	}
@@ -93,6 +109,9 @@ func (a *API) DeactivateRevision(ctx context.Context, sub string, rg string, app
 }
 
 func (a *API) DeleteApp(ctx context.Context, sub string, rg string, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteApp(ctx, sub, rg, name)
 	}
@@ -103,6 +122,9 @@ func (a *API) DeleteApp(ctx context.Context, sub string, rg string, name string)
 }
 
 func (a *API) DeleteDaprComponent(ctx context.Context, sub string, rg string, env string, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteDaprComponent(ctx, sub, rg, env, name)
 	}
@@ -113,6 +135,9 @@ func (a *API) DeleteDaprComponent(ctx context.Context, sub string, rg string, en
 }
 
 func (a *API) DeleteEnvStorage(ctx context.Context, sub string, rg string, env string, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteEnvStorage(ctx, sub, rg, env, name)
 	}
@@ -123,6 +148,9 @@ func (a *API) DeleteEnvStorage(ctx context.Context, sub string, rg string, env s
 }
 
 func (a *API) DeleteEnvironment(ctx context.Context, sub string, rg string, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteEnvironment(ctx, sub, rg, name)
 	}
@@ -133,6 +161,9 @@ func (a *API) DeleteEnvironment(ctx context.Context, sub string, rg string, name
 }
 
 func (a *API) DeleteJob(ctx context.Context, sub string, rg string, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteJob(ctx, sub, rg, name)
 	}
@@ -143,6 +174,9 @@ func (a *API) DeleteJob(ctx context.Context, sub string, rg string, name string)
 }
 
 func (a *API) DiscoverApps(ctx context.Context) ([]ContainerApp, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DiscoverApps(ctx)
 	}
@@ -153,6 +187,9 @@ func (a *API) DiscoverApps(ctx context.Context) ([]ContainerApp, error) {
 }
 
 func (a *API) DiscoverEnvironments(ctx context.Context) ([]Environment, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DiscoverEnvironments(ctx)
 	}
@@ -163,6 +200,9 @@ func (a *API) DiscoverEnvironments(ctx context.Context) ([]Environment, error) {
 }
 
 func (a *API) DiscoverJobs(ctx context.Context) ([]Job, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DiscoverJobs(ctx)
 	}
@@ -173,6 +213,9 @@ func (a *API) DiscoverJobs(ctx context.Context) ([]Job, error) {
 }
 
 func (a *API) GetApp(ctx context.Context, sub string, rg string, name string) (ContainerApp, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetApp(ctx, sub, rg, name)
 	}
@@ -183,6 +226,9 @@ func (a *API) GetApp(ctx context.Context, sub string, rg string, name string) (C
 }
 
 func (a *API) GetDaprComponent(ctx context.Context, sub string, rg string, env string, name string) (DaprComponent, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetDaprComponent(ctx, sub, rg, env, name)
 	}
@@ -195,6 +241,9 @@ func (a *API) GetDaprComponent(ctx context.Context, sub string, rg string, env s
 }
 
 func (a *API) GetEnvStorage(ctx context.Context, sub string, rg string, env string, name string) (EnvStorage, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetEnvStorage(ctx, sub, rg, env, name)
 	}
@@ -205,6 +254,9 @@ func (a *API) GetEnvStorage(ctx context.Context, sub string, rg string, env stri
 }
 
 func (a *API) GetEnvironment(ctx context.Context, sub string, rg string, name string) (Environment, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetEnvironment(ctx, sub, rg, name)
 	}
@@ -215,6 +267,9 @@ func (a *API) GetEnvironment(ctx context.Context, sub string, rg string, name st
 }
 
 func (a *API) GetJob(ctx context.Context, sub string, rg string, name string) (Job, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetJob(ctx, sub, rg, name)
 	}
@@ -225,6 +280,9 @@ func (a *API) GetJob(ctx context.Context, sub string, rg string, name string) (J
 }
 
 func (a *API) GetJobExecution(ctx context.Context, sub string, rg string, name string, execution string) (JobExecution, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetJobExecution(ctx, sub, rg, name, execution)
 	}
@@ -239,6 +297,9 @@ func (a *API) GetJobExecution(ctx context.Context, sub string, rg string, name s
 }
 
 func (a *API) GetRevision(ctx context.Context, sub string, rg string, appName string, revName string) (Revision, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetRevision(ctx, sub, rg, appName, revName)
 	}
@@ -251,6 +312,9 @@ func (a *API) GetRevision(ctx context.Context, sub string, rg string, appName st
 }
 
 func (a *API) ListAppSecrets(ctx context.Context, sub string, rg string, name string) ([]AppSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListAppSecrets(ctx, sub, rg, name)
 	}
@@ -261,6 +325,9 @@ func (a *API) ListAppSecrets(ctx context.Context, sub string, rg string, name st
 }
 
 func (a *API) ListAppsByResourceGroup(ctx context.Context, sub string, rg string) ([]ContainerApp, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListAppsByResourceGroup(ctx, sub, rg)
 	}
@@ -271,6 +338,9 @@ func (a *API) ListAppsByResourceGroup(ctx context.Context, sub string, rg string
 }
 
 func (a *API) ListAppsBySubscription(ctx context.Context, sub string) ([]ContainerApp, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListAppsBySubscription(ctx, sub)
 	}
@@ -281,6 +351,9 @@ func (a *API) ListAppsBySubscription(ctx context.Context, sub string) ([]Contain
 }
 
 func (a *API) ListDaprComponents(ctx context.Context, sub string, rg string, env string) ([]DaprComponent, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListDaprComponents(ctx, sub, rg, env)
 	}
@@ -293,6 +366,9 @@ func (a *API) ListDaprComponents(ctx context.Context, sub string, rg string, env
 }
 
 func (a *API) ListEnvStorages(ctx context.Context, sub string, rg string, env string) ([]EnvStorage, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListEnvStorages(ctx, sub, rg, env)
 	}
@@ -303,6 +379,9 @@ func (a *API) ListEnvStorages(ctx context.Context, sub string, rg string, env st
 }
 
 func (a *API) ListEnvironmentsByResourceGroup(ctx context.Context, sub string, rg string) ([]Environment, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListEnvironmentsByResourceGroup(ctx, sub, rg)
 	}
@@ -315,6 +394,9 @@ func (a *API) ListEnvironmentsByResourceGroup(ctx context.Context, sub string, r
 }
 
 func (a *API) ListEnvironmentsBySubscription(ctx context.Context, sub string) ([]Environment, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListEnvironmentsBySubscription(ctx, sub)
 	}
@@ -327,6 +409,9 @@ func (a *API) ListEnvironmentsBySubscription(ctx context.Context, sub string) ([
 }
 
 func (a *API) ListJobExecutions(ctx context.Context, sub string, rg string, name string) ([]JobExecution, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListJobExecutions(ctx, sub, rg, name)
 	}
@@ -337,6 +422,9 @@ func (a *API) ListJobExecutions(ctx context.Context, sub string, rg string, name
 }
 
 func (a *API) ListJobSecrets(ctx context.Context, sub string, rg string, name string) ([]AppSecret, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListJobSecrets(ctx, sub, rg, name)
 	}
@@ -347,6 +435,9 @@ func (a *API) ListJobSecrets(ctx context.Context, sub string, rg string, name st
 }
 
 func (a *API) ListJobsByResourceGroup(ctx context.Context, sub string, rg string) ([]Job, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListJobsByResourceGroup(ctx, sub, rg)
 	}
@@ -357,6 +448,9 @@ func (a *API) ListJobsByResourceGroup(ctx context.Context, sub string, rg string
 }
 
 func (a *API) ListJobsBySubscription(ctx context.Context, sub string) ([]Job, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListJobsBySubscription(ctx, sub)
 	}
@@ -367,6 +461,9 @@ func (a *API) ListJobsBySubscription(ctx context.Context, sub string) ([]Job, er
 }
 
 func (a *API) ListRevisions(ctx context.Context, sub string, rg string, appName string) ([]Revision, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListRevisions(ctx, sub, rg, appName)
 	}
@@ -377,6 +474,9 @@ func (a *API) ListRevisions(ctx context.Context, sub string, rg string, appName 
 }
 
 func (a *API) PurgeResourceGroup(ctx context.Context, sub string, rg string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeResourceGroup(ctx, sub, rg)
 	}
@@ -387,6 +487,9 @@ func (a *API) PurgeResourceGroup(ctx context.Context, sub string, rg string) err
 }
 
 func (a *API) PutDaprComponent(ctx context.Context, sub string, rg string, env string, c *DaprComponent) (DaprComponent, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PutDaprComponent(ctx, sub, rg, env, c)
 	}
@@ -397,6 +500,9 @@ func (a *API) PutDaprComponent(ctx context.Context, sub string, rg string, env s
 }
 
 func (a *API) PutEnvStorage(ctx context.Context, sub string, rg string, env string, s *EnvStorage) (EnvStorage, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PutEnvStorage(ctx, sub, rg, env, s)
 	}
@@ -407,6 +513,9 @@ func (a *API) PutEnvStorage(ctx context.Context, sub string, rg string, env stri
 }
 
 func (a *API) RestartRevision(ctx context.Context, sub string, rg string, appName string, revName string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RestartRevision(ctx, sub, rg, appName, revName)
 	}
@@ -419,6 +528,9 @@ func (a *API) RestartRevision(ctx context.Context, sub string, rg string, appNam
 }
 
 func (a *API) StartJob(ctx context.Context, sub string, rg string, name string, override *JobTemplate) (JobExecution, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StartJob(ctx, sub, rg, name, override)
 	}
@@ -429,6 +541,9 @@ func (a *API) StartJob(ctx context.Context, sub string, rg string, name string, 
 }
 
 func (a *API) StopJob(ctx context.Context, sub string, rg string, name string) ([]JobExecution, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StopJob(ctx, sub, rg, name)
 	}
@@ -439,6 +554,9 @@ func (a *API) StopJob(ctx context.Context, sub string, rg string, name string) (
 }
 
 func (a *API) StopJobExecution(ctx context.Context, sub string, rg string, name string, execution string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StopJobExecution(ctx, sub, rg, name, execution)
 	}
@@ -451,6 +569,9 @@ func (a *API) StopJobExecution(ctx context.Context, sub string, rg string, name 
 }
 
 func (a *API) UpdateApp(ctx context.Context, sub string, rg string, name string, change func(ContainerApp) (*AppInput, error)) (ContainerApp, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateApp(ctx, sub, rg, name, change)
 	}
@@ -461,6 +582,9 @@ func (a *API) UpdateApp(ctx context.Context, sub string, rg string, name string,
 }
 
 func (a *API) UpdateEnvironment(ctx context.Context, sub string, rg string, name string, change func(Environment) (EnvironmentInput, error)) (Environment, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateEnvironment(ctx, sub, rg, name, change)
 	}
@@ -473,6 +597,9 @@ func (a *API) UpdateEnvironment(ctx context.Context, sub string, rg string, name
 }
 
 func (a *API) UpdateJob(ctx context.Context, sub string, rg string, name string, change func(Job) (*JobInput, error)) (Job, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateJob(ctx, sub, rg, name, change)
 	}
