@@ -10157,3 +10157,22 @@ func TestAzureCostQueryFromLibrary(t *testing.T) {
 		t.Errorf("rows = %v, want one Virtual Machines row for each day up to 2026-03-04", res.Rows)
 	}
 }
+
+// A library user who names a project that does not exist gets an error, as over
+// HTTP.
+func TestGCPUnknownProjectRejected(t *testing.T) {
+	gap := &servetest.Gap{Issues: []string{"D3"}, Symptom: "created"}
+
+	servetest.Expect(t, gap, "topic in an unknown project", func() error {
+		_, err := NewGCP().PubSub.CreateQueue(scope.WithProject(context.Background(), "nope-project"), mqdriver.QueueConfig{Name: "t"})
+		if err == nil {
+			return errors.New("the topic was created")
+		}
+
+		if !cerrors.IsNotFound(err) || cerrors.ReasonOf(err) != "ProjectNotFound" {
+			return fmt.Errorf("got %w, want ProjectNotFound", err)
+		}
+
+		return nil
+	})
+}
