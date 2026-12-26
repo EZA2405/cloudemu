@@ -14,12 +14,14 @@
 package databricks
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/authctx"
 	dbxdriver "github.com/stackshy/cloudemu/v2/services/databricks/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
@@ -243,9 +245,21 @@ func dpError(w http.ResponseWriter, status int, code, msg string) {
 // server uses it for a request whose workspace does not exist.
 func WriteDataPlaneError(w http.ResponseWriter, err error) { dpWriteErr(w, err) }
 
+// CallerContext returns ctx with the authenticated caller for the driver.
+func CallerContext(ctx context.Context) context.Context {
+	p, ok := authctx.AzurePrincipalFrom(ctx)
+	if !ok {
+		return ctx
+	}
+
+	return dbxdriver.WithCaller(ctx, dbxdriver.Caller{ObjectID: p.ObjectID, AppID: p.AppID})
+}
+
 // dpWriteErr maps a cloudemu canonical error to a Databricks error response.
 func dpWriteErr(w http.ResponseWriter, err error) {
 	switch {
+	case cerrors.IsNotFound(err) && cerrors.ReasonOf(err) == dbxdriver.ReasonMetastoreDoesNotExist:
+		dpError(w, http.StatusNotFound, "METASTORE_DOES_NOT_EXIST", cerrors.Message(err))
 	case cerrors.IsNotFound(err):
 		dpError(w, http.StatusNotFound, "RESOURCE_DOES_NOT_EXIST", cerrors.Message(err))
 	case cerrors.IsAlreadyExists(err):
