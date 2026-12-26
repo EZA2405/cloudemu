@@ -11,6 +11,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/monitoring/alarmeval"
 	"github.com/stackshy/cloudemu/v2/services/monitoring/driver"
@@ -81,6 +82,8 @@ type Mock struct {
 	opts             *config.Options
 	webhookDeliverer WebhookDeliverer
 	pubsubPublisher  PubSubPublisher
+	// webhooks runs the webhook deliveries; Close and Restore stop them.
+	webhooks *lifecycle.Pool
 }
 
 // New creates a new Cloud Monitoring mock with the given configuration options.
@@ -96,11 +99,12 @@ func New(opts *config.Options) *Mock {
 		resources:        memstore.New[*resource](),
 		opts:             opts,
 		webhookDeliverer: newHTTPWebhookDeliverer(),
+		webhooks:         lifecycle.NewPool(opts, "monitoring incident webhook", maxDeliveries, lifecycle.DefaultQueue),
 	}
 }
 
 // PutMetricData stores metric data points (time series data) and evaluates any matching alarms.
-func (m *Mock) PutMetricData(_ context.Context, data []driver.MetricDatum) error {
+func (m *Mock) PutMetricData(ctx context.Context, data []driver.MetricDatum) error {
 	if len(data) == 0 {
 		return cerrors.Newf(cerrors.InvalidArgument, "metric data is required")
 	}
@@ -123,7 +127,7 @@ func (m *Mock) PutMetricData(_ context.Context, data []driver.MetricDatum) error
 		seen[metricKey{Namespace: data[i].Namespace, MetricName: data[i].MetricName}] = true
 	}
 
-	m.evaluateMetricAlarms(seen)
+	m.evaluateMetricAlarms(ctx, seen)
 
 	return nil
 }
@@ -293,13 +297,13 @@ func (m *Mock) ListMetrics(_ context.Context, namespace string) ([]string, error
 // CreateAlarm creates or updates an alert policy with the given configuration.
 //
 //nolint:gocritic // hugeParam: interface method signature cannot be changed.
-func (m *Mock) CreateAlarm(_ context.Context, cfg driver.AlarmConfig) error {
+func (m *Mock) CreateAlarm(ctx context.Context, cfg driver.AlarmConfig) error {
 	fire, err := m.putAlarm(cfg)
 	if err != nil {
 		return err
 	}
 
-	m.deliver([]*incidentFire{fire})
+	m.deliver(ctx, []*incidentFire{fire})
 
 	return nil
 }
@@ -365,8 +369,8 @@ func (m *Mock) DeleteAlarm(_ context.Context, name string) error {
 }
 
 // DescribeAlarms returns alert policies matching the given names, or all policies if names is empty.
-func (m *Mock) DescribeAlarms(_ context.Context, names []string) ([]driver.AlarmInfo, error) {
-	m.evaluateDue(m.opts.Clock.Now())
+func (m *Mock) DescribeAlarms(ctx context.Context, names []string) ([]driver.AlarmInfo, error) {
+	m.evaluateDue(ctx, m.opts.Clock.Now())
 
 	m.alarmMu.Lock()
 	defer m.alarmMu.Unlock()
@@ -398,7 +402,7 @@ func (m *Mock) DescribeAlarms(_ context.Context, names []string) ([]driver.Alarm
 
 // SetAlarmState manually sets the state of an alert policy. Like a metric-driven
 // transition, a state change records a history entry.
-func (m *Mock) SetAlarmState(_ context.Context, name, state, reason string) error {
+func (m *Mock) SetAlarmState(ctx context.Context, name, state, reason string) error {
 	if !alarmeval.ValidState(state) {
 		return cerrors.Newf(cerrors.InvalidArgument, "invalid alarm state %q: must be OK, ALARM or INSUFFICIENT_DATA", state)
 	}
@@ -424,7 +428,7 @@ func (m *Mock) SetAlarmState(_ context.Context, name, state, reason string) erro
 		return cerrors.Newf(cerrors.NotFound, "alert policy %q not found", name)
 	}
 
-	m.deliver([]*incidentFire{fire})
+	m.deliver(ctx, []*incidentFire{fire})
 
 	return nil
 }
@@ -541,8 +545,8 @@ func (m *Mock) ListNotificationChannels(_ context.Context) ([]driver.Notificatio
 // GetAlarmHistory returns an alert policy's history entries newest-first (matching
 // CloudWatch's default TimestampDescending order); when limit > 0 it keeps the
 // newest limit entries.
-func (m *Mock) GetAlarmHistory(_ context.Context, alarmName string, limit int) ([]driver.AlarmHistoryEntry, error) {
-	m.evaluateDue(m.opts.Clock.Now())
+func (m *Mock) GetAlarmHistory(ctx context.Context, alarmName string, limit int) ([]driver.AlarmHistoryEntry, error) {
+	m.evaluateDue(ctx, m.opts.Clock.Now())
 
 	m.mu.RLock()
 	defer m.mu.RUnlock()

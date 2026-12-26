@@ -7,13 +7,14 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/services/loadbalancer/driver"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -27,6 +28,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) CreateListener(ctx context.Context, cfg driver.ListenerConfig) (*driver.ListenerInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateListener(ctx, cfg)
 	}
@@ -37,6 +41,9 @@ func (a *API) CreateListener(ctx context.Context, cfg driver.ListenerConfig) (*d
 }
 
 func (a *API) CreateLoadBalancer(ctx context.Context, cfg driver.LBConfig) (*driver.LBInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateLoadBalancer(ctx, cfg)
 	}
@@ -47,6 +54,9 @@ func (a *API) CreateLoadBalancer(ctx context.Context, cfg driver.LBConfig) (*dri
 }
 
 func (a *API) CreateOrUpdateAzureLoadBalancer(ctx context.Context, rg string, name string, lb driver.AzureLoadBalancer) (*driver.AzureLoadBalancer, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateAzureLoadBalancer(ctx, rg, name, lb)
 	}
@@ -62,6 +72,9 @@ func (a *API) CreateOrUpdateAzureLoadBalancer(ctx context.Context, rg string, na
 }
 
 func (a *API) CreateRule(ctx context.Context, cfg driver.RuleConfig) (*driver.RuleInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateRule(ctx, cfg)
 	}
@@ -72,6 +85,9 @@ func (a *API) CreateRule(ctx context.Context, cfg driver.RuleConfig) (*driver.Ru
 }
 
 func (a *API) CreateTargetGroup(ctx context.Context, cfg driver.TargetGroupConfig) (*driver.TargetGroupInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateTargetGroup(ctx, cfg)
 	}
@@ -82,6 +98,9 @@ func (a *API) CreateTargetGroup(ctx context.Context, cfg driver.TargetGroupConfi
 }
 
 func (a *API) DeleteAzureLBBackendPool(ctx context.Context, rg string, name string, poolName string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteAzureLBBackendPool(ctx, rg, name, poolName)
 	}
@@ -92,6 +111,9 @@ func (a *API) DeleteAzureLBBackendPool(ctx context.Context, rg string, name stri
 }
 
 func (a *API) DeleteAzureLBNatRule(ctx context.Context, rg string, name string, natRuleName string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteAzureLBNatRule(ctx, rg, name, natRuleName)
 	}
@@ -102,6 +124,9 @@ func (a *API) DeleteAzureLBNatRule(ctx context.Context, rg string, name string, 
 }
 
 func (a *API) DeleteAzureLoadBalancer(ctx context.Context, rg string, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteAzureLoadBalancer(ctx, rg, name)
 	}
@@ -112,6 +137,9 @@ func (a *API) DeleteAzureLoadBalancer(ctx context.Context, rg string, name strin
 }
 
 func (a *API) DeleteListener(ctx context.Context, arn string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteListener(ctx, arn)
 	}
@@ -122,6 +150,9 @@ func (a *API) DeleteListener(ctx context.Context, arn string) error {
 }
 
 func (a *API) DeleteLoadBalancer(ctx context.Context, arn string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteLoadBalancer(ctx, arn)
 	}
@@ -132,6 +163,9 @@ func (a *API) DeleteLoadBalancer(ctx context.Context, arn string) error {
 }
 
 func (a *API) DeleteRule(ctx context.Context, ruleARN string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteRule(ctx, ruleARN)
 	}
@@ -142,6 +176,9 @@ func (a *API) DeleteRule(ctx context.Context, ruleARN string) error {
 }
 
 func (a *API) DeleteTargetGroup(ctx context.Context, arn string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteTargetGroup(ctx, arn)
 	}
@@ -152,6 +189,9 @@ func (a *API) DeleteTargetGroup(ctx context.Context, arn string) error {
 }
 
 func (a *API) DeregisterTargets(ctx context.Context, targetGroupARN string, targets []driver.Target) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeregisterTargets(ctx, targetGroupARN, targets)
 	}
@@ -162,6 +202,9 @@ func (a *API) DeregisterTargets(ctx context.Context, targetGroupARN string, targ
 }
 
 func (a *API) DescribeListeners(ctx context.Context, lbARN string) ([]driver.ListenerInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DescribeListeners(ctx, lbARN)
 	}
@@ -172,6 +215,9 @@ func (a *API) DescribeListeners(ctx context.Context, lbARN string) ([]driver.Lis
 }
 
 func (a *API) DescribeLoadBalancers(ctx context.Context, arns []string) ([]driver.LBInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DescribeLoadBalancers(ctx, arns)
 	}
@@ -182,6 +228,9 @@ func (a *API) DescribeLoadBalancers(ctx context.Context, arns []string) ([]drive
 }
 
 func (a *API) DescribeRules(ctx context.Context, listenerARN string) ([]driver.RuleInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DescribeRules(ctx, listenerARN)
 	}
@@ -192,6 +241,9 @@ func (a *API) DescribeRules(ctx context.Context, listenerARN string) ([]driver.R
 }
 
 func (a *API) DescribeTargetGroups(ctx context.Context, arns []string) ([]driver.TargetGroupInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DescribeTargetGroups(ctx, arns)
 	}
@@ -204,6 +256,9 @@ func (a *API) DescribeTargetGroups(ctx context.Context, arns []string) ([]driver
 }
 
 func (a *API) DescribeTargetHealth(ctx context.Context, targetGroupARN string) ([]driver.TargetHealth, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DescribeTargetHealth(ctx, targetGroupARN)
 	}
@@ -216,6 +271,9 @@ func (a *API) DescribeTargetHealth(ctx context.Context, targetGroupARN string) (
 }
 
 func (a *API) GetAzureLoadBalancer(ctx context.Context, rg string, name string) (*driver.AzureLoadBalancer, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetAzureLoadBalancer(ctx, rg, name)
 	}
@@ -228,6 +286,9 @@ func (a *API) GetAzureLoadBalancer(ctx context.Context, rg string, name string) 
 }
 
 func (a *API) GetLBAttributes(ctx context.Context, lbARN string) (*driver.LBAttributes, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetLBAttributes(ctx, lbARN)
 	}
@@ -238,6 +299,9 @@ func (a *API) GetLBAttributes(ctx context.Context, lbARN string) (*driver.LBAttr
 }
 
 func (a *API) ListAzureLoadBalancers(ctx context.Context, rg string) ([]driver.AzureLoadBalancer, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListAzureLoadBalancers(ctx, rg)
 	}
@@ -250,6 +314,9 @@ func (a *API) ListAzureLoadBalancers(ctx context.Context, rg string) ([]driver.A
 }
 
 func (a *API) ModifyListener(ctx context.Context, input driver.ModifyListenerInput) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ModifyListener(ctx, input)
 	}
@@ -260,6 +327,9 @@ func (a *API) ModifyListener(ctx context.Context, input driver.ModifyListenerInp
 }
 
 func (a *API) PutLBAttributes(ctx context.Context, lbARN string, attrs driver.LBAttributes) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PutLBAttributes(ctx, lbARN, attrs)
 	}
@@ -270,6 +340,9 @@ func (a *API) PutLBAttributes(ctx context.Context, lbARN string, attrs driver.LB
 }
 
 func (a *API) RegisterTargets(ctx context.Context, targetGroupARN string, targets []driver.Target) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RegisterTargets(ctx, targetGroupARN, targets)
 	}
@@ -280,6 +353,9 @@ func (a *API) RegisterTargets(ctx context.Context, targetGroupARN string, target
 }
 
 func (a *API) SetTargetHealth(ctx context.Context, targetGroupARN string, targetID string, state string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.SetTargetHealth(ctx, targetGroupARN, targetID, state)
 	}
@@ -292,6 +368,9 @@ func (a *API) SetTargetHealth(ctx context.Context, targetGroupARN string, target
 }
 
 func (a *API) UpsertAzureLBBackendPool(ctx context.Context, rg string, name string, poolName string) (*driver.AzureLoadBalancer, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpsertAzureLBBackendPool(ctx, rg, name, poolName)
 	}
@@ -307,6 +386,9 @@ func (a *API) UpsertAzureLBBackendPool(ctx context.Context, rg string, name stri
 }
 
 func (a *API) UpsertAzureLBNatRule(ctx context.Context, rg string, name string, natRuleName string, rule driver.AzureLBNatRule) (*driver.AzureLoadBalancer, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpsertAzureLBNatRule(ctx, rg, name, natRuleName, rule)
 	}
