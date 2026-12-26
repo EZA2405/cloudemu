@@ -157,7 +157,6 @@ import (
 	redisentdriver "github.com/stackshy/cloudemu/v2/services/redisenterprise/driver"
 	rdbdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
-	"github.com/stackshy/cloudemu/v2/services/scope"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 	signalrdriver "github.com/stackshy/cloudemu/v2/services/signalr/driver"
@@ -487,23 +486,7 @@ func assemble(d Drivers) http.Handler {
 		srv.SetObserver(func(r *http.Request) { recordActivityLogEvent(rec, r) })
 	}
 
-	rgHandler.SetMovers(wired.movers)
-
-	if locksHandler != nil {
-		rgHandler.SetLockChecker(locksHandler)
-	}
-
 	overlay := newPropertyOverlay(d.PropertyOverlay)
-
-	// A moved resource takes what the server keeps by its id along: its
-	// unmodeled properties, its management locks and its scope tags.
-	rgHandler.SetMoveObserver(func(mv scope.Move) {
-		overlay.moveTree(mv)
-
-		for _, k := range wired.rekeyers {
-			k.MoveTree(mv)
-		}
-	})
 
 	router := echoUnmodeledProperties(srv, overlay, wired.observers)
 
@@ -570,8 +553,6 @@ type wiring struct {
 // TestEveryHookHandlerIsWired fails for a handler that implements a hook and
 // did not join it.
 type hooks struct {
-	movers    []resourcegroups.ResourceMover
-	rekeyers  []resourcegroups.IDRekeyer
 	observers []resourceWriteObserver
 }
 
@@ -635,7 +616,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// backs the enforcement gate wired via SetPreDispatch below.
 	if locksHandler != nil {
 		hs = append(hs, locksHandler)
-		joined.rekeyers = append(joined.rekeyers, locksHandler)
 	}
 
 	// IAM matches /providers/Microsoft.Authorization/role{Definitions,Assignments}
@@ -671,7 +651,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 
 		iamHandler = iam.New(drv)
 		hs = append(hs, iamHandler)
-		joined.rekeyers = append(joined.rekeyers, iamHandler)
 	}
 
 	// Build the per-service handlers that own resource-group-scoped resources up
@@ -953,7 +932,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	if d.ScopeTags != nil {
 		tagsHandler = tagssrv.New(d.ScopeTags)
 		hs = append(hs, tagsHandler)
-		joined.rekeyers = append(joined.rekeyers, tagsHandler)
 	}
 
 	// ARM deployments (Microsoft.Resources/deployments) at resource-group and
@@ -982,7 +960,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	if d.Insights != nil {
 		diagSettings := monitor.NewDiagnosticSettingsHandler(d.Insights)
 		hs = append(hs, diagSettings)
-		joined.rekeyers = append(joined.rekeyers, diagSettings)
 
 		routed = append(routed, diagSettings)
 	}
@@ -1063,7 +1040,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		egHandler := eventgridsrv.New(d.EventGrid)
 		hs = append(hs, egHandler)
 		routed = append(routed, egHandler)
-		joined.rekeyers = append(joined.rekeyers, egHandler)
 		joined.observers = append(joined.observers, egHandler)
 		// Data-plane publish endpoint (POST /api/events, topic taken from the request
 		// Host).
@@ -1350,7 +1326,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// Storage-account ARM control plane (Microsoft.Storage/storageAccounts).
 	if storageHandler != nil {
 		hs = append(hs, storageHandler)
-		joined.movers = append(joined.movers, storageHandler)
 	}
 
 	if d.BlobStorage != nil {

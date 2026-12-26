@@ -20,7 +20,6 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
-	"sync"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	azrg "github.com/stackshy/cloudemu/v2/providers/azure/resourcegroups"
@@ -68,23 +67,6 @@ type Handler struct {
 	// from. Nil disables exportTemplate's resource enumeration (it still
 	// returns a valid, empty template): callers that don't wire discovery.
 	engine *resourcediscovery.Engine
-	// movers re-scope the resources a moveResources request lists into the
-	// target group.
-	movers []ResourceMover
-	// moveObserver re-keys server-side state kept by resource id after a
-	// resource moves. Nil skips it.
-	moveObserver MoveObserver
-	// locks are the management locks a move checks on its target group (and,
-	// through it, the target subscription). Nil checks none.
-	locks LockChecker
-	// moveMu serializes move requests, so a move's check and re-scope see the
-	// same inventory, and a group delete waits for a move in progress. Unlike
-	// Azure, writes to resources inside the source and target groups are not
-	// held off during a move; a move runs in memory and is over in
-	// microseconds, and a write that does land in between can make a later
-	// resource of the move fail, which leaves the move partial as a provider
-	// failure does in Azure.
-	moveMu sync.RWMutex
 }
 
 // New returns a resource-group handler. engine is the cross-service inventory
@@ -326,8 +308,15 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request, sub, name string) 
 // refused write is the conflict its reason names.
 func writeErr(w http.ResponseWriter, err error) {
 	switch reason := cerrors.ReasonOf(err); reason {
-	case driver.ReasonBeingDeleted, driver.ReasonInvalidLocation:
+	case driver.ReasonBeingDeleted, driver.ReasonBeingMoved, driver.ReasonInvalidLocation,
+		driver.ReasonMoveNotSupported, driver.ReasonMoveValidation, driver.ReasonScopeLocked:
 		azurearm.WriteError(w, http.StatusConflict, reason, cerrors.Message(err))
+		return
+	case driver.ReasonInvalidMove:
+		azurearm.WriteError(w, http.StatusBadRequest, reason, cerrors.Message(err))
+		return
+	case driver.ReasonResourceNotFound:
+		azurearm.WriteError(w, http.StatusNotFound, reason, cerrors.Message(err))
 		return
 	}
 
