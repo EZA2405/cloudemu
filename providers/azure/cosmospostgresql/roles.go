@@ -81,19 +81,5 @@ func roleKey(role *cpgdriver.Role) string {
 func (m *Mock) DeleteRole(ctx context.Context, rg, cluster, name string) (err error) {
 	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.DBforPostgreSQL/serverGroupsv2/roles", cluster, name)
 
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if err := m.requireClusterLocked(rg, cluster); err != nil {
-		return err
-	}
-
-	key := childKey(rg, cluster, name)
-	if !m.roles.Has(key) {
-		return cerrors.Newf(cerrors.NotFound, "role %q not found", name)
-	}
-
-	m.roles.Delete(key)
-
-	return nil
+	return deleteChild(m, m.roles, "role", rg, cluster, name)
 }

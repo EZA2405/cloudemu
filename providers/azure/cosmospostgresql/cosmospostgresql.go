@@ -92,6 +92,21 @@ func clusterKey(rg, name string) string { return rg + "/" + name }
 
 func childKey(rg, cluster, name string) string { return rg + "/" + cluster + "/" + name }
 
+func deleteChild[T any](m *Mock, items *memstore.Store[T], what, rg, cluster, name string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if err := m.requireClusterLocked(rg, cluster); err != nil {
+		return err
+	}
+
+	if !items.Delete(childKey(rg, cluster, name)) {
+		return cerrors.Newf(cerrors.NotFound, "%s %q not found", what, name)
+	}
+
+	return nil
+}
+
 // requireClusterLocked returns NotFound if the parent cluster doesn't exist.
 // Real Azure returns 404 for a missing parent on every child operation. The
 // caller holds a lock.

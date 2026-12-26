@@ -144,22 +144,7 @@ func (m *Mock) DeleteAzureNSGRule(ctx context.Context, id, ruleName string) (err
 	ruleMissing := false
 
 	ok := m.azureNSGMeta.Update(id, func(meta driver.AzureNSGMetadata) driver.AzureNSGMetadata {
-		idx := -1
-
-		for i := range meta.SecurityRules {
-			if meta.SecurityRules[i].Name == ruleName {
-				idx = i
-				break
-			}
-		}
-
-		if idx == -1 {
-			ruleMissing = true
-
-			return meta
-		}
-
-		meta.SecurityRules = append(append([]driver.AzureNSGRule(nil), meta.SecurityRules[:idx]...), meta.SecurityRules[idx+1:]...)
+		meta.SecurityRules, ruleMissing = withoutNamed(meta.SecurityRules, func(v *driver.AzureNSGRule) bool { return v.Name == ruleName })
 
 		return meta
 	})
@@ -250,22 +235,7 @@ func (m *Mock) DeleteAzureRoute(ctx context.Context, id, routeName string) (err 
 	routeMissing := false
 
 	ok := m.azureRouteTableMeta.Update(id, func(meta driver.AzureRouteTableMetadata) driver.AzureRouteTableMetadata {
-		idx := -1
-
-		for i := range meta.Routes {
-			if meta.Routes[i].Name == routeName {
-				idx = i
-				break
-			}
-		}
-
-		if idx == -1 {
-			routeMissing = true
-
-			return meta
-		}
-
-		meta.Routes = append(append([]driver.AzureRoute(nil), meta.Routes[:idx]...), meta.Routes[idx+1:]...)
+		meta.Routes, routeMissing = withoutNamed(meta.Routes, func(v *driver.AzureRoute) bool { return v.Name == routeName })
 
 		return meta
 	})
@@ -331,4 +301,16 @@ func cloneNSGMeta(meta driver.AzureNSGMetadata) driver.AzureNSGMetadata {
 	}
 
 	return out
+}
+
+// withoutNamed returns a copy of items without the first one is accepts, and
+// whether there was none.
+func withoutNamed[T any](items []T, is func(*T) bool) (rest []T, missing bool) {
+	for i := range items {
+		if is(&items[i]) {
+			return append(append([]T(nil), items[:i]...), items[i+1:]...), false
+		}
+	}
+
+	return items, true
 }
