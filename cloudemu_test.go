@@ -21,6 +21,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/features/metrics"
 	"github.com/stackshy/cloudemu/v2/features/ratelimit"
 	"github.com/stackshy/cloudemu/v2/features/recorder"
+	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/providers/gcp"
 	gcpcompute "github.com/stackshy/cloudemu/v2/providers/gcp/compute"
@@ -9894,7 +9895,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 					t.Fatalf("operations = %+v, %v; want one", ops, err)
 				}
 
-				return azureserver.NewFromProvider(p), ops[0].ResultPath
+				return azureserver.NewFromProvider(p), sdkconfig.WithAPIVersion(ops[0].ResultPath, "2024-07-01")
 			},
 			want: `"status":"Succeeded"`,
 		},
