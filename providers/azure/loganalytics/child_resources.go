@@ -110,6 +110,11 @@ func (s *ARMState) Child(workspace, kind, name string) (*driver.ChildResource, b
 
 // DeleteChild removes a workspace child, reporting whether it existed.
 func (s *ARMState) DeleteChild(workspace, kind, name string) bool {
+	if sub, rest, ok := strings.Cut(workspace, "/"); ok && s.reporter != nil {
+		rg, ws, _ := strings.Cut(rest, "/")
+		defer s.reporter.Extensions().Deleted(context.Background(), nil, sub, rg, "Microsoft.OperationalInsights/workspaces/"+kind, ws, name)
+	}
+
 	return s.children.Delete(childKey(workspace, kind, name))
 }
 

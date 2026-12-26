@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/logging/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -29,6 +30,9 @@ const (
 type ARMState struct {
 	meta     *memstore.Store[*driver.WorkspaceMeta]
 	children *memstore.Store[*driver.ChildResource]
+
+	// reporter hears of the deleted children; nil in a state of its own.
+	reporter *containers.Reporter
 }
 
 // NewARMState returns empty ARM state.
