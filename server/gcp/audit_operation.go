@@ -2,27 +2,17 @@ package gcp
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"reflect"
 	"strings"
 
-	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/server"
-	logdriver "github.com/stackshy/cloudemu/v2/services/logging/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
-	// auditLogID is the log real Cloud Audit Logs writes Admin Activity
-	// entries to.
-	auditLogID = "cloudaudit.googleapis.com%2Factivity"
-	// defaultAuditPrincipal is the caller recorded when a request carries no
-	// identity the emulator can attribute (auth is accepted but not verified).
-	defaultAuditPrincipal = "cloudemu@localhost"
-
 	auditLoggingService = "logging"
 	verbCreate          = "create"
 	verbInsert          = "insert"
@@ -34,8 +24,6 @@ const (
 	projectsSegment     = "projects"
 	labelProject        = "project_id"
 	labelService        = "service"
-	keyCode             = "code"
-	keyMessage          = "message"
 	auditedResource     = "audited_resource"
 	subresourceACL      = "acl"
 
@@ -48,34 +36,6 @@ type auditCall struct {
 	project, service, method, resource string
 	resourceType                       string
 	labels                             map[string]string
-}
-
-// auditor writes Cloud Audit Log Admin Activity entries for served requests.
-type auditor struct {
-	logs           logdriver.GCPLogging
-	defaultProject string
-	clock          config.Clock
-	// buckets resolves the project of a Cloud Storage bucket; nil when the
-	// storage backend cannot.
-	buckets bucketProjects
-}
-
-type bucketProjects interface {
-	BucketProject(ctx context.Context, name string) (string, error)
-}
-
-// serve runs a request and records it when it is an Admin Activity. The call
-// is described before the handler runs, while a resource it deletes exists.
-func (a *auditor) serve(h server.Handler, w http.ResponseWriter, r *http.Request) {
-	call, ok := a.describe(h, r)
-	if !ok {
-		h.ServeHTTP(w, r)
-		return
-	}
-
-	rec := &auditRecorder{ResponseWriter: w, status: http.StatusOK}
-	h.ServeHTTP(rec, r)
-	a.record(&call, rec)
 }
 
 // describe names the audited call. ok is false for reads and data access,
@@ -105,105 +65,6 @@ func (a *auditor) describe(h server.Handler, r *http.Request) (auditCall, bool) 
 		resourceType: auditedResource,
 		labels:       map[string]string{labelService: service + ".googleapis.com", "method": method},
 	}, true
-}
-
-func (a *auditor) record(call *auditCall, rec *auditRecorder) {
-	project := call.project
-	if project == "" {
-		project = a.defaultProject
-	}
-
-	serviceName := call.service + ".googleapis.com"
-	payload := map[string]any{
-		"@type":              "type.googleapis.com/google.cloud.audit.AuditLog",
-		"serviceName":        serviceName,
-		"methodName":         call.method,
-		"resourceName":       call.resource,
-		"authenticationInfo": map[string]any{"principalEmail": defaultAuditPrincipal},
-	}
-
-	severity := "NOTICE"
-	if rec.status >= http.StatusBadRequest {
-		severity, payload["status"] = "ERROR", rec.rpcStatus()
-	}
-
-	call.labels[labelProject] = project
-
-	_ = a.logs.WriteEntries(context.Background(), &logdriver.WriteEntriesRequest{
-		Entries: []logdriver.GCPLogEntry{{
-			LogName:      "projects/" + project + "/logs/" + auditLogID,
-			Severity:     severity,
-			Timestamp:    a.clock.Now().UTC(),
-			Resource:     &logdriver.MonitoredResource{Type: call.resourceType, Labels: call.labels},
-			ProtoPayload: payload,
-		}},
-	})
-}
-
-// auditRecorder keeps the status of a response and the error its handler
-// noted. It leaves Write to the underlying writer.
-type auditRecorder struct {
-	http.ResponseWriter
-	status          int
-	errName, errMsg string
-}
-
-func (a *auditRecorder) WriteHeader(status int) {
-	a.status = status
-	a.ResponseWriter.WriteHeader(status)
-}
-
-// NoteError implements wire.ErrorNoter.
-func (a *auditRecorder) NoteError(code, message string) {
-	a.errName, a.errMsg = code, message
-}
-
-// Unwrap lets http.ResponseController reach the underlying writer.
-func (a *auditRecorder) Unwrap() http.ResponseWriter { return a.ResponseWriter }
-
-// Flush keeps streaming handlers working through the recorder.
-func (a *auditRecorder) Flush() {
-	if f, ok := a.ResponseWriter.(http.Flusher); ok {
-		f.Flush()
-	}
-}
-
-// rpcStatus is the google.rpc.Status of a failed response. A handler that did
-// not note its error leaves the message empty and the code follows the HTTP
-// status.
-func (a *auditRecorder) rpcStatus() map[string]any {
-	return map[string]any{keyCode: rpcCode(a.status, a.errName), keyMessage: a.errMsg}
-}
-
-// rpcCode is the google.rpc.Code of a failure, preferring the canonical name
-// the body carries over the HTTP status.
-func rpcCode(httpStatus int, name string) int {
-	const (
-		invalidArgument, notFound, alreadyExists, permissionDenied = 3, 5, 6, 7
-		resourceExhausted, failedPrecondition, aborted             = 8, 9, 10
-		unimplemented, internal, unavailable, unauthenticated      = 12, 13, 14, 16
-	)
-
-	byName := map[string]int{
-		"INVALID_ARGUMENT": invalidArgument, "NOT_FOUND": notFound, "ALREADY_EXISTS": alreadyExists,
-		"PERMISSION_DENIED": permissionDenied, "FAILED_PRECONDITION": failedPrecondition, "ABORTED": aborted,
-	}
-	if code, ok := byName[name]; ok {
-		return code
-	}
-
-	byStatus := map[int]int{
-		http.StatusBadRequest: invalidArgument, http.StatusUnauthorized: unauthenticated,
-		http.StatusForbidden: permissionDenied, http.StatusNotFound: notFound,
-		http.StatusConflict: alreadyExists, http.StatusPreconditionFailed: failedPrecondition,
-		http.StatusTooManyRequests: resourceExhausted, http.StatusNotImplemented: unimplemented,
-		http.StatusServiceUnavailable: unavailable,
-	}
-	if code, ok := byStatus[httpStatus]; ok {
-		return code
-	}
-
-	return internal
 }
 
 // isLoggingOperation reports whether a path writes, reads or deletes logs,

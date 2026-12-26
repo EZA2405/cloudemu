@@ -8,11 +8,13 @@ import (
 	"time"
 
 	"github.com/stackshy/cloudemu/v2/config"
+	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
-func TestAPIVersionGate(t *testing.T) {
+func TestVersionAdmitter(t *testing.T) {
 	clock := config.NewFakeClock(time.Date(2026, time.June, 1, 0, 0, 0, 0, time.UTC))
-	gate := newAPIVersionGate(clock, unrouted)
+	admitter := newVersionAdmitter(clock)
 
 	const sub = "/subscriptions/s"
 
@@ -44,19 +46,21 @@ func TestAPIVersionGate(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		rec := httptest.NewRecorder()
-		_, pass := gate(rec, httptest.NewRequest(http.MethodGet, c.path, nil))
+		err := admitter.Admit(httptest.NewRequest(http.MethodGet, c.path, nil), &server.Call{})
 
 		if c.code == "" {
-			if !pass {
-				t.Errorf("%s: blocked with %s, want pass", c.path, rec.Body.String())
+			if err != nil {
+				t.Errorf("%s: %v, want pass", c.path, err)
 			}
 
 			continue
 		}
 
-		if pass || rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), c.code) {
-			t.Errorf("%s: pass=%v status=%d body=%s, want 400 %s", c.path, pass, rec.Code, rec.Body.String(), c.code)
+		rec := httptest.NewRecorder()
+		azurearm.ARM.WriteError(rec, httptest.NewRequest(http.MethodGet, c.path, nil), err)
+
+		if err == nil || rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), c.code) {
+			t.Errorf("%s: err=%v status=%d body=%s, want 400 %s", c.path, err, rec.Code, rec.Body.String(), c.code)
 		}
 	}
 }

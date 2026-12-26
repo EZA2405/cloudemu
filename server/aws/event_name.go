@@ -13,37 +13,31 @@ import (
 	cloudtraildriver "github.com/stackshy/cloudemu/v2/services/cloudtrail/driver"
 )
 
-// recordManagementEvent derives a CloudTrail management event from a served
-// request and records it. It runs as the server's post-dispatch observer, so
-// LookupEvents reflects real API activity. Requests whose operation cannot be
-// determined (e.g. an unrecognized shape) are skipped rather than logged blank.
-func recordManagementEvent(rec cloudtraildriver.EventRecorder, h server.Handler, r *http.Request) {
+// managementEvent derives the CloudTrail management event of a request h
+// served. ok is false when the operation cannot be determined (an
+// unrecognized shape), and for CloudTrail's own reads: a client polling
+// LookupEvents would fill and evict the bounded log with them, crowding out the
+// API activity it is trying to observe.
+func managementEvent(h server.Handler, r *http.Request) (ev *cloudtraildriver.Event, ok bool) {
 	auth := r.Header.Get("Authorization")
 	svc := awsquery.CredentialScopeService(auth)
 
 	name := eventName(h, r, svc)
 	if name == "" {
-		return
+		return nil, false
 	}
 
 	readOnly := isReadOnlyEvent(name)
-
-	// Don't record CloudTrail's own read-only operations (LookupEvents polling,
-	// ListTrails, ...). Otherwise a client polling LookupEvents would fill and
-	// evict the bounded log with its own reads, crowding out the API activity it
-	// is trying to observe.
 	if svc == "cloudtrail" && readOnly {
-		return
+		return nil, false
 	}
 
-	source := eventSource(h, svc)
-
-	rec.RecordEvent(&cloudtraildriver.Event{
+	return &cloudtraildriver.Event{
 		EventName:   name,
-		EventSource: source,
+		EventSource: eventSource(h, svc),
 		AccessKeyID: credentialAccessKeyID(auth),
 		ReadOnly:    strconv.FormatBool(readOnly),
-	})
+	}, true
 }
 
 // eventName resolves the operation of a request. Query and JSON-RPC requests

@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/deployments/template"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
@@ -51,8 +52,13 @@ func (h *Handler) reader(r *http.Request) template.ReferenceReader {
 }
 
 // call sends method to an ARM resource id through the router, keeping the
-// caller's host and credentials.
+// caller. The audit stage records each write, as ARM logs every resource a
+// deployment touches.
 func (h *Handler) call(r *http.Request, method, id, apiVersion string, body []byte) *httptest.ResponseRecorder {
+	return h.callQuery(r, method, id, url.Values{"api-version": {apiVersion}}, body)
+}
+
+func (h *Handler) callQuery(r *http.Request, method, id string, q url.Values, body []byte) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 
 	if h.router == nil {
@@ -60,11 +66,11 @@ func (h *Handler) call(r *http.Request, method, id, apiVersion string, body []by
 		return rec
 	}
 
-	req := r.Clone(r.Context())
+	req := r.Clone(server.WithInnerAudit(r.Context(), true))
 	req.Method = method
 	req.URL.Path = id
 	req.URL.RawPath = ""
-	req.URL.RawQuery = url.Values{"api-version": {apiVersion}}.Encode()
+	req.URL.RawQuery = q.Encode()
 	req.RequestURI = ""
 	req.Body = http.NoBody
 	req.ContentLength = int64(len(body))

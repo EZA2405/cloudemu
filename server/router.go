@@ -42,6 +42,8 @@ const (
 // declare. Inside a tier the most specific route wins; routes with the same
 // specificity keep their declared order.
 type Router struct {
+	// declared holds every route, in declared order.
+	declared    []*entry
 	tiers       [tierCount][]*entry
 	normalizers []Normalizer
 	// pathIndex maps a first path segment to the path-tier routes whose
@@ -49,8 +51,6 @@ type Router struct {
 	// tiers[tierPath], ascending.
 	pathIndex map[string][]int
 	pathOther []int
-	// declared holds every route, in declared order.
-	declared []*entry
 }
 
 // entry is one declared route with what the router derives from it.
@@ -75,9 +75,8 @@ type entry struct {
 func NewRouter(hs []Handler, ns ...Normalizer) (*Router, error) {
 	var tiers [tierCount][]*entry
 
-	var declared []*entry
-
 	groups := map[string]*entry{}
+	var declared []*entry
 
 	for _, h := range hs {
 		routes := h.Routes()
@@ -133,8 +132,21 @@ func (rt *Router) normalize(r *http.Request) *http.Request {
 
 // pick returns the route that claims a normalized request, and its handler.
 func (rt *Router) pick(r *http.Request) (*Route, Handler) {
-	k := newRequestKeys(r)
+	return rt.pickKeys(newRequestKeys(r))
+}
 
+// pickStateless is pick without the probes of groups, which read stored
+// state. probed reports that the route is a group member whose probe was
+// skipped: pick may give another route.
+func (rt *Router) pickStateless(r *http.Request) (route *Route, h Handler, probed bool) {
+	k := newRequestKeys(r)
+	k.stateless = true
+	route, h = rt.pickKeys(k)
+
+	return route, h, k.skippedProbe
+}
+
+func (rt *Router) pickKeys(k *requestKeys) (*Route, Handler) {
 	for t := range rt.tiers {
 		if e := rt.resolveTier(t, k); e != nil {
 			return &e.route, e.handler
@@ -146,7 +158,7 @@ func (rt *Router) pick(r *http.Request) (*Route, Handler) {
 
 // routeOf returns the route of h for a request that was given to h without the
 // routes: the one of its routes that claims r, else a private one with the
-// service and codec of its first. It is nil when h declared none.
+// service, codec and scheme of its first. It is nil when h declared none.
 func (rt *Router) routeOf(h Handler, r *http.Request) *Route {
 	var first *entry
 
@@ -170,7 +182,7 @@ func (rt *Router) routeOf(h Handler, r *http.Request) *Route {
 		return nil
 	}
 
-	return &Route{Service: first.route.Service, Codec: first.route.Codec}
+	return &Route{Service: first.route.Service, Codec: first.route.Codec, Auth: first.route.Auth}
 }
 
 func (rt *Router) resolveTier(t int, k *requestKeys) *entry {
@@ -424,12 +436,27 @@ func (e *entry) claim(k *requestKeys) *entry {
 	}
 
 	for _, m := range e.members {
-		if (m.route.Owns == nil || m.route.Owns(k.r)) && (m.route.Probe == nil || m.route.Probe(k.r)) {
+		if (m.route.Owns == nil || m.route.Owns(k.r)) && m.probe(k) {
 			return m
 		}
 	}
 
 	return nil
+}
+
+// probe asks the route's Probe about the request. A stateless pick takes the
+// member without asking and notes that it did.
+func (e *entry) probe(k *requestKeys) bool {
+	if e.route.Probe == nil {
+		return true
+	}
+
+	if k.stateless {
+		k.skippedProbe = true
+		return true
+	}
+
+	return e.route.Probe(k.r)
 }
 
 // keysMatch reports whether every key of the route matches k.
@@ -490,6 +517,8 @@ type requestKeys struct {
 	signed   bool
 	q        url.Values
 	queryErr bool
+	// stateless skips the probes of groups; skippedProbe reports one was.
+	stateless, skippedProbe bool
 }
 
 func newRequestKeys(r *http.Request) *requestKeys {

@@ -74,37 +74,34 @@ type Store interface {
 
 // Handler serves resource-group deployments.
 type Handler struct {
-	store  Store
-	tenant string
-	router http.Handler
-	now    func() time.Time
-	// register registers a provider namespace for a subscription; locked
-	// reports whether a lock forbids deleting a resource. Both are optional.
-	register func(sub, namespace string)
-	locked   func(resourceID string) bool
+	store     Store
+	tenant    string
+	router    http.Handler
+	now       func() time.Time
+	registrar Registrar
 }
 
-// New returns a deployments handler over store. A nil store gives the handler a
-// private one. tenantID is what subscription().tenantId evaluates to.
-func New(store Store, tenantID string) *Handler {
+// Registrar registers a provider namespace for a subscription, as ARM does for
+// the namespaces of the resources a deployment creates.
+// providers/azure/rpregistration implements it.
+type Registrar interface {
+	Register(subscription, namespace string)
+}
+
+// New returns a deployments handler over store that registers namespaces with
+// registrar. A nil store gives the handler a private one. tenantID is what
+// subscription().tenantId evaluates to.
+func New(store Store, tenantID string, registrar Registrar) *Handler {
 	if store == nil {
 		store = armdeployments.NewDefault()
 	}
 
-	return &Handler{store: store, tenant: tenantID, now: time.Now}
+	return &Handler{store: store, tenant: tenantID, now: time.Now, registrar: registrar}
 }
 
 // SetRouter installs the ARM router that deployed resources are created
 // through. Until it is set, a deployment of any resource fails.
 func (h *Handler) SetRouter(router http.Handler) { h.router = router }
-
-// SetRegistrar installs the provider registration a deployment performs for
-// the namespaces of the resources it deploys.
-func (h *Handler) SetRegistrar(fn func(sub, namespace string)) { h.register = fn }
-
-// SetLockCheck installs the check Complete mode uses to keep resources a
-// management lock protects from deletion.
-func (h *Handler) SetLockCheck(fn func(resourceID string) bool) { h.locked = fn }
 
 // PurgeResourceGroup removes a resource group's deployment history, so deleting
 // the group does not leave its deployments readable.
