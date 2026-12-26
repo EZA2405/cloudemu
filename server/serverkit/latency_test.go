@@ -149,7 +149,7 @@ func newLatencyApp(t *testing.T, provider string) *latencyApp {
 		Admin:       true,
 		Latency:     countedLatency,
 		GCPGRPCPort: "0",
-		BaseOptions: []config.Option{config.WithClock(l.clock), config.WithInterceptors(l.calls)},
+		BaseOptions: []config.Option{config.WithClock(l.clock), config.WithInterceptors(l.calls), config.WithProjectID("cloudemu-local")},
 	})
 
 	return l
