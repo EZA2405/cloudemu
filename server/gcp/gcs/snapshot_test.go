@@ -9,6 +9,7 @@ import (
 	"cloud.google.com/go/storage"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
 	"github.com/stackshy/cloudemu/v2/persist"
 	gcpprovider "github.com/stackshy/cloudemu/v2/providers/gcp"
@@ -36,7 +37,7 @@ func clientFor(t *testing.T, cloud *gcpprovider.Provider) *storage.Client {
 // ETag and checksums; without them it is an empty object.
 func TestSDKObjectBodiesSurviveProviderRestore(t *testing.T) {
 	ctx := context.Background()
-	src := cloudemu.NewGCP()
+	src := cloudemu.NewGCP(config.WithGCPProjects("p1"))
 	b := mustCreateBucket(t, ctx, clientFor(t, src), "kept")
 	data := bytes.Repeat([]byte("object"), 5000)
 
@@ -94,7 +95,7 @@ func restoredGCP(t *testing.T, src *gcpprovider.Provider, opts persist.Options) 
 		t.Fatalf("export: %v", err)
 	}
 
-	dst := cloudemu.NewGCP()
+	dst := cloudemu.NewGCP(config.WithGCPProjects("p1"))
 
 	to, err := dst.SnapshotServices()
 	if err != nil {

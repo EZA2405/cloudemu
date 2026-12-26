@@ -10,6 +10,7 @@ import (
 	"google.golang.org/api/option"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/persist"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
@@ -33,7 +34,7 @@ func restoredURL(t *testing.T, first snapshotter) string {
 		t.Fatalf("export: %v", err)
 	}
 
-	fresh := cloudemu.NewGCP()
+	fresh := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	freshServices, err := fresh.SnapshotServices()
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +60,7 @@ type snapshotter interface {
 // the next account gets a new id.
 func TestBillingSurvivesProviderRestore(t *testing.T) {
 	ctx := context.Background()
-	p := cloudemu.NewGCP()
+	p := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 
 	ts := httptest.NewServer(gcpserver.NewFromProvider(p))
 	t.Cleanup(ts.Close)

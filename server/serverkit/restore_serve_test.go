@@ -176,9 +176,9 @@ func TestRestoreStoppedProviders(t *testing.T) {
 
 	ctx := t.Context()
 	if err := errors.Join(
-		all.targets["aws"].Storage.CreateBucket(ctx, "aaa"),
-		all.targets["azure"].Storage.CreateBucket(ctx, "zzz"),
-		all.targets["gcp"].Storage.CreateBucket(ctx, "ggg"),
+		all.currentSet().backend("aws").Seed.Storage.CreateBucket(ctx, "aaa"),
+		all.currentSet().backend("azure").Seed.Storage.CreateBucket(ctx, "zzz"),
+		all.currentSet().backend("gcp").Seed.Storage.CreateBucket(ctx, "ggg"),
 	); err != nil {
 		t.Fatal(err)
 	}

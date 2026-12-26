@@ -63,6 +63,7 @@ import (
 func gcpRows() []servetest.Case {
 	return []servetest.Case{
 		{Name: "gcp/gcs/bucket+object", Create: gcsCreate, Read: gcsRead, Check: gcsCheck, Want: gcsWant()},
+		{Name: "gcp/project/delete-requested", Create: projectDeletedCreate, Read: projectDeletedRead, Want: projectDeletedWant()},
 		{Name: "gcp/pubsub/topic+subscription", Create: pubsubCreate, Read: pubsubRead, Want: pubsubWant()},
 		{Name: "gcp/pubsub/schema", Create: schemaCreate, Read: schemaRead, Check: schemaCheck, Want: schemaWant()},
 		{
@@ -1347,6 +1348,46 @@ func crmOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetes
 	obs := servetest.Observed{}
 
 	return obs, observe(obs, "operation", op)
+}
+
+// projectDeletedCreate leaves a project pending deletion.
+func projectDeletedCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	const project = "rt-deleted-project"
+
+	svc, err := crm.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := gcpEnsureProject(ctx, e.Inst, project); err != nil {
+		return nil, err
+	}
+
+	if _, err := svc.Projects.Delete("projects/" + project).Context(ctx).Do(); err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"project": "projects/" + project}, nil
+}
+
+func projectDeletedWant() servetest.Observed {
+	return servetest.Observed{"project.projectId": `"rt-deleted-project"`, "project.state": `"DELETE_REQUESTED"`}
+}
+
+func projectDeletedRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := crm.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := svc.Projects.Get(r["project"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "project", p)
 }
 
 // snOpCreate connects a network and keeps the name of the connect operation.

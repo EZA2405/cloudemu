@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 )
 
@@ -14,7 +15,7 @@ import (
 // assembled server: Resource Manager registers first, so other services that
 // share /v1/projects/ and /v1/operations/ must still answer their own traffic.
 func TestResourceManagerDoesNotShadowOtherServices(t *testing.T) {
-	srv := gcpserver.New(gcpserver.DriversFrom(cloudemu.NewGCP()))
+	srv := gcpserver.New(gcpserver.DriversFrom(cloudemu.NewGCP(config.WithGCPProjects("dispatch-proj"))))
 
 	do := func(method, path, body string) (int, string) {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))

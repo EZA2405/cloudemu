@@ -9635,7 +9635,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.Operations.Record(opdriver.Start{Name: gcpOp, Kind: opdriver.KindLRO, Parent: "projects/p/locations/l"}); err != nil {
 					t.Fatal(err)
 				}
@@ -9649,7 +9649,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP(config.WithContainerEngine(nil))
+				p := NewGCP(config.WithGCPProjects("p"), config.WithContainerEngine(nil))
 				if _, err := p.CloudRun.CreateService(t.Context(), rundriver.ServiceConfig{
 					Name: "web", Project: "p", Location: "l", Containers: []rundriver.Container{{Image: "img"}},
 				}); err != nil {
@@ -9665,7 +9665,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if err := p.CloudFunctions.WriteFunctionDocument(t.Context(), serverlessdriver.FunctionDocumentWrite{
 					Generation: serverlessdriver.FunctionGen2, Name: "projects/p/locations/l/functions/f", Verb: "create",
 					Document: []byte(`{"function":{"name":"projects/p/locations/l/functions/f"}}`),
@@ -9682,7 +9682,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.ServiceNetworking.Connect(t.Context(), sndriver.ConnectionConfig{
 					Service: "servicenetworking.googleapis.com", Network: "projects/p/global/networks/n",
 				}); err != nil {
@@ -9698,7 +9698,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if err := p.GCS.CreateBucket(t.Context(), "exported"); err != nil {
 					t.Fatal(err)
 				}
@@ -9746,7 +9746,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.Firestore.CreateFirestoreDatabase(t.Context(), driver.FirestoreDatabase{Project: "p", DatabaseID: "db"}); err != nil {
 					t.Fatal(err)
 				}
@@ -9788,7 +9788,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				ref := ebdriver.EventarcRef{Project: "p", Location: "l", Kind: ebdriver.EventarcChannel, ID: "ch"}
 
 				if _, err := p.Eventarc.CreateEventarcResource(t.Context(), ref, map[string]any{}, false); err != nil {
