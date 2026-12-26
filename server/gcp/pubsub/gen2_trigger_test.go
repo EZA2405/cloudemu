@@ -14,6 +14,7 @@ import (
 	pubsubv1 "google.golang.org/api/pubsub/v1"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/recursionguard"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/cloudfunctions"
@@ -235,7 +236,7 @@ func TestGen2FunctionDoesNotFireAfterDelete(t *testing.T) {
 // object-change notifications use, keeping ctx (and its recursion depth)
 // flowing on one goroutine's call stack, the scenario the guard exists for.
 func TestGen2PubsubTriggerRecursionBounded(t *testing.T) {
-	cloud := cloudemu.NewGCP()
+	cloud := cloudemu.NewGCP(config.WithGCPProjects(project))
 
 	psHandler := pubsub.New(cloud.PubSub, "")
 	cfHandler := cloudfunctions.New(cloud.CloudFunctions)
