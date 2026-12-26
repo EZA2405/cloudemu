@@ -111,6 +111,7 @@ func (m *Mock) Get(sub, name string) (map[string]any, bool) {
 // holds m.mu.
 func (m *Mock) view(k string, stored map[string]any) map[string]any {
 	body := clone(stored)
+
 	switch {
 	case m.deleting[k]:
 		body["properties"] = map[string]any{"provisioningState": stateDeleting}
