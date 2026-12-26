@@ -88,15 +88,15 @@ type Extras interface {
 	GetGroup(ctx context.Context, id string) (*logdriver.OCILogGroup, error)
 	ListGroups(ctx context.Context, compartmentID, displayName string) ([]logdriver.OCILogGroup, error)
 	UpdateGroup(ctx context.Context, id string, u logdriver.OCILogGroupUpdate) (*logdriver.OCILogGroup, error)
-	DeleteGroup(ctx context.Context, id string) (*logprovider.LogGroup, error)
+	DeleteGroup(ctx context.Context, id string) (*logdriver.OCILogGroup, error)
 	MoveGroup(ctx context.Context, id, compartmentID string) error
 
 	CreateLog(ctx context.Context, groupID string, spec logdriver.OCILogSpec) (*logdriver.OCILog, error)
 	GetLog(ctx context.Context, groupID, logID string) (*logdriver.OCILog, error)
 	ListLogs(ctx context.Context, groupID string, f logdriver.OCILogFilter) ([]logdriver.OCILog, error)
 	UpdateLog(ctx context.Context, groupID, logID string, u logdriver.OCILogUpdate) (*logdriver.OCILog, error)
-	DeleteLog(ctx context.Context, groupID, logID string) (*logprovider.Log, error)
-	MoveLog(ctx context.Context, groupID, logID, targetGroupID string) (*logprovider.Log, error)
+	DeleteLog(ctx context.Context, groupID, logID string) (*logdriver.OCILog, error)
+	MoveLog(ctx context.Context, groupID, logID, targetGroupID string) (*logdriver.OCILog, error)
 
 	PutLogs(ctx context.Context, logID string, batches []logdriver.OCILogEntryBatch) error
 	SearchLogs(ctx context.Context, req logdriver.OCILogSearchRequest) (*logdriver.OCILogSearchResult, error)

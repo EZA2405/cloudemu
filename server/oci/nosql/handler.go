@@ -96,8 +96,8 @@ type Extras interface {
 	UpdateOCITable(
 		ctx context.Context, compartmentID, nameOrID string, upd dbdriver.OCITableUpdate,
 	) (*dbdriver.OCITable, error)
-	DeleteOCITable(ctx context.Context, compartmentID, nameOrID string, ifExists bool) (*nosqlprovider.Table, error)
-	ChangeOCITableCompartment(ctx context.Context, compartmentID, nameOrID, toCompartmentID string) (*nosqlprovider.Table, error)
+	DeleteOCITable(ctx context.Context, compartmentID, nameOrID string, ifExists bool) (*dbdriver.OCITable, error)
+	ChangeOCITableCompartment(ctx context.Context, compartmentID, nameOrID, toCompartmentID string) (*dbdriver.OCITable, error)
 
 	CreateOCIIndex(
 		ctx context.Context, compartmentID, nameOrID string, spec dbdriver.OCIIndexSpec, ifNotExists bool,

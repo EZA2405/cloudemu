@@ -99,7 +99,7 @@ type Compartments interface {
 	ListCompartments(ctx context.Context, parentID string, inSubtree bool) ([]iamdriver.OCICompartmentInfo, error)
 	UpdateCompartment(ctx context.Context, id string, upd iamdriver.OCIUpdate) (
 		*iamdriver.OCICompartmentInfo, error)
-	DeleteCompartment(ctx context.Context, id string) (*identityprovider.CompartmentInfo, error)
+	DeleteCompartment(ctx context.Context, id string) (*iamdriver.OCICompartmentInfo, error)
 }
 
 // OCIIdentity is the OCI-shaped user and group surface. The portable interface

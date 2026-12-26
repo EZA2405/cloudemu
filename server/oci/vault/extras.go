@@ -1,7 +1,6 @@
 package vault
 
 import (
-	"context"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 )
 

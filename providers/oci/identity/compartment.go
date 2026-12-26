@@ -155,7 +155,7 @@ func (m *Mock) UpdateCompartment(
 // anything still lives in it. It returns the compartment it deleted.
 //
 //cloudemu:operation workrequest
-func (m *Mock) DeleteCompartment(_ context.Context, id string) (*CompartmentInfo, error) {
+func (m *Mock) DeleteCompartment(_ context.Context, id string) (*driver.OCICompartmentInfo, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 

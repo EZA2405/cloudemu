@@ -355,7 +355,7 @@ func isKeyColumn(t *tableData, name string) bool {
 // the caller did.
 //
 //cloudemu:operation workrequest
-func (m *Mock) DeleteOCITable(_ context.Context, compartmentID, nameOrID string, ifExists bool) (*Table, error) {
+func (m *Mock) DeleteOCITable(_ context.Context, compartmentID, nameOrID string, ifExists bool) (*driver.OCITable, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -366,7 +366,7 @@ func (m *Mock) DeleteOCITable(_ context.Context, compartmentID, nameOrID string,
 
 	if err != nil {
 		if ifExists && cerrors.IsNotFound(err) {
-			return &Table{ID: nameOrID, CompartmentID: compartmentID}, nil
+			return &driver.OCITable{ID: nameOrID, CompartmentID: compartmentID}, nil
 		}
 
 		return nil, err
@@ -382,7 +382,7 @@ func (m *Mock) DeleteOCITable(_ context.Context, compartmentID, nameOrID string,
 // of that name.
 //
 //cloudemu:operation workrequest
-func (m *Mock) ChangeOCITableCompartment(_ context.Context, compartmentID, nameOrID, toCompartmentID string) (*Table, error) {
+func (m *Mock) ChangeOCITableCompartment(_ context.Context, compartmentID, nameOrID, toCompartmentID string) (*driver.OCITable, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 

@@ -3,7 +3,6 @@
 package monitoring
 
 import (
-	"maps"
 	"slices"
 )
 

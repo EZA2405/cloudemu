@@ -274,7 +274,7 @@ func (m *Mock) validateLogUpdate(
 // the target group's compartment.
 //
 //cloudemu:operation workrequest
-func (m *Mock) MoveLog(_ context.Context, groupID, logID, targetGroupID string) (*Log, error) {
+func (m *Mock) MoveLog(_ context.Context, groupID, logID, targetGroupID string) (*driver.OCILog, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -317,7 +317,7 @@ func (m *Mock) MoveLog(_ context.Context, groupID, logID, targetGroupID string) 
 // returns the log.
 //
 //cloudemu:operation workrequest
-func (m *Mock) DeleteLog(_ context.Context, groupID, logID string) (*Log, error) {
+func (m *Mock) DeleteLog(_ context.Context, groupID, logID string) (*driver.OCILog, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 

@@ -149,7 +149,7 @@ func (m *Mock) changeGroup(id string, fn func(*driver.OCILogGroup)) *driver.OCIL
 // path that cascades. It returns the group it deleted.
 //
 //cloudemu:operation workrequest
-func (m *Mock) DeleteGroup(_ context.Context, id string) (*LogGroup, error) {
+func (m *Mock) DeleteGroup(_ context.Context, id string) (*driver.OCILogGroup, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
