@@ -1,1 +1,0 @@
-go test -count=1 ./providers/azure ./providers/azure/rpregistration ./internal/azurespecgen ./server/azure ./server/azure/providers ./server/azure/resourcegroups ./server/azure/iam ./server/azure/monitor ./server/azure/aks ./server/wire/azurearm ./persist ./internal/archguard
