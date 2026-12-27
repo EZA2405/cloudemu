@@ -44,10 +44,10 @@ func TestErrorsGolden(t *testing.T) {
 	codes("writeAdminKeys", func(w http.ResponseWriter, r *http.Request, err error) { writeAdminKeys(w, new(driver.AdminKeys), err) })
 	codes("writeQueryKeys", func(w http.ResponseWriter, r *http.Request, err error) { writeQueryKeys(w, nil, err) })
 	pair("azurearm.WriteError 400 InvalidPath", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteError(w, 400, "InvalidPath", servetest.ErrorGoldenMessage)
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, servetest.ErrorGoldenMessage))
 	})
 	pair("azurearm.WriteError 405 MethodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteError(w, 405, "MethodNotAllowed", servetest.ErrorGoldenMessage)
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
 	})
 	pair("dpErr 400", func(w http.ResponseWriter, r *http.Request) { dpErr(w, 400, servetest.ErrorGoldenMessage) })
 	pair("dpErr 404", func(w http.ResponseWriter, r *http.Request) { dpErr(w, 404, servetest.ErrorGoldenMessage) })
