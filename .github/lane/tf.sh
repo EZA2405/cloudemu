@@ -22,7 +22,7 @@ provider "google" {
   region = "us-central1"
   zone = "us-central1-a"
   user_project_override = false
-  resource_manager_custom_endpoint = "${local.g}/v1/"
+  resource_manager_custom_endpoint = "${local.g}/"
   resource_manager_v3_custom_endpoint = "${local.g}/v3/"
   service_usage_custom_endpoint = "${local.g}/"
   cloud_billing_custom_endpoint = "${local.g}/v1/"
