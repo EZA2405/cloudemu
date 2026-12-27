@@ -31,11 +31,12 @@ type catalog struct {
 }
 
 // providerTypes are the types of one namespace, by lower-case name. The
-// versions of a type are in ascending order.
+// versions of a type are in ascending order; all holds those of every type.
 type providerTypes struct {
 	namespace string
 	names     []string
 	versions  map[string][]string
+	all       map[string]bool
 }
 
 var loadCatalog = sync.OnceValue(parseCatalog) //nolint:gochecknoglobals // immutable catalog, parsed once
@@ -51,9 +52,13 @@ func parseCatalog() *catalog {
 	c := &catalog{namespaces: sortedFold(raw), providers: make(map[string]*providerTypes, len(raw))}
 
 	for namespace, types := range raw {
-		p := &providerTypes{namespace: namespace, names: sortedFold(types), versions: make(map[string][]string, len(types))}
+		p := &providerTypes{namespace: namespace, names: sortedFold(types), versions: make(map[string][]string, len(types)), all: map[string]bool{}}
 		for name, versions := range types {
 			p.versions[strings.ToLower(name)] = versions
+
+			for _, v := range versions {
+				p.all[strings.ToLower(v)] = true
+			}
 		}
 
 		c.providers[strings.ToLower(namespace)] = p
@@ -125,6 +130,32 @@ func (p *providerTypes) known(typ string) []string {
 	}
 
 	return out
+}
+
+// has reports whether one of the known types of resourceType has version. The
+// same word can be a type and an action of its parent. A poll of an operation
+// carries the version of the call that started it, which can be of any type.
+func (p *providerTypes) has(known []string, resourceType, version string) bool {
+	if isPoll(resourceType) && p.all[strings.ToLower(version)] {
+		return true
+	}
+
+	for _, typ := range known {
+		if slices.ContainsFunc(p.versions[typ], func(v string) bool { return strings.EqualFold(v, version) }) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// isPoll reports a type operations are polled under, such as
+// locations/operationStatuses.
+func isPoll(resourceType string) bool {
+	typ := strings.ToLower(resourceType)
+	last := typ[strings.LastIndexByte(typ, '/')+1:]
+
+	return strings.HasPrefix(typ, "locations/") || strings.HasPrefix(last, "operation") || last == "azureasyncoperation"
 }
 
 // ListProviders returns every resource provider Azure publishes.
@@ -212,11 +243,8 @@ func (m *Mock) CheckAPIVersion(namespace, resourceType, version string) error {
 			"The resource type '%s' could not be found in the namespace '%s' for api version '%s'.", resourceType, namespace, version)
 	}
 
-	// The same word can be a type and an action of its parent.
-	for _, typ := range known {
-		if slices.ContainsFunc(p.versions[typ], func(v string) bool { return strings.EqualFold(v, version) }) {
-			return nil
-		}
+	if p.has(known, resourceType, version) {
+		return nil
 	}
 
 	versions := p.versions[known[0]]

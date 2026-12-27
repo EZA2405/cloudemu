@@ -65,7 +65,7 @@ func TestRun(t *testing.T) {
     "subscriptions/resources": ["2021-04-01"]
   },
   "Microsoft.Sql": {
-    "servers": ["2021-11-01","2022-02-01-preview"],
+    "Servers": ["2021-11-01","2022-02-01-preview"],
     "servers/databases": ["2021-11-01"]
   }
 }
