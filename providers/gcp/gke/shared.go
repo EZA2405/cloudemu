@@ -1,5 +1,11 @@
 package gke
 
+import (
+	"context"
+
+	"github.com/stackshy/cloudemu/v2/providers/operations"
+)
+
 // The server picks one of the services that share a REST path with these
 // lookups, before the call the client made. They are no operation of the API, so
 // an interceptor neither sees them nor changes which service answers.
@@ -37,10 +43,9 @@ func (m *Mock) HasClusterNamed(name string) bool {
 //
 //cloudemu:nointercept route probe
 func (m *Mock) HasOperation(name string) bool {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
+	_, err := operations.Owned(context.Background(), m.ops, operationService, name)
 
-	return m.operations.Has(name)
+	return err == nil
 }
 
 // anyCluster reports whether a stored cluster satisfies match.

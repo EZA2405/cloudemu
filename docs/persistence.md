@@ -125,7 +125,8 @@ Details:
 
 A snapshot keeps the OCI work requests and the operations of the GCP services.
 A client that started one before a restart can still poll it afterwards, and list
-it where the API has a list.
+it where the API has a list. The provider keeps the newest 1,000 operations of
+each parent of a GCP service, such as a project's location.
 
 ### A state file serve cannot read or write
 

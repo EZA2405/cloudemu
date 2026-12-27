@@ -8,6 +8,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
+	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/providers/operations"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/ocirest"
@@ -67,5 +68,5 @@ func (everything) Routes() []server.Route {
 // Serve serves every request with h through the server's dispatcher, which is
 // what gives a request the slot its work request is rendered from.
 func Serve(h server.Handler) http.Handler {
-	return server.MustNew(server.Gates{Cloud: "oci"}, everything{h})
+	return server.MustNew(servetest.OpenGates("oci"), everything{h})
 }

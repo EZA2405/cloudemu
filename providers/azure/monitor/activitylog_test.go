@@ -84,7 +84,8 @@ func TestForwardsResourceEvents(t *testing.T) {
 		})
 	}
 
-	log := m.ListActivityLogEvents(driver.ActivityLogQuery{})
+	log, err := m.ListActivityLogEvents(t.Context(), driver.ActivityLogQuery{})
+	require.NoError(t, err)
 	require.Len(t, log, 3)
 	require.Len(t, got.ops, 1)
 

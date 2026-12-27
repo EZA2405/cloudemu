@@ -11,6 +11,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	spannerprovider "github.com/stackshy/cloudemu/v2/providers/gcp/spanner"
+	"github.com/stackshy/cloudemu/v2/providers/operations"
 	spdriver "github.com/stackshy/cloudemu/v2/services/spanner/driver"
 )
 
@@ -18,7 +19,8 @@ func newHandlerWithInstance(t *testing.T) *Handler {
 	t.Helper()
 
 	fc := config.NewFakeClock(time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC))
-	mock := spannerprovider.New(config.NewOptions(config.WithClock(fc), config.WithProjectID("p")))
+	mock := spannerprovider.New(config.NewOptions(config.WithClock(fc), config.WithProjectID("p")),
+		operations.New(fc, operations.Limits{}))
 
 	if _, _, err := mock.CreateInstance(context.Background(), spdriver.CreateInstanceConfig{
 		Name:        "projects/p/instances/known",

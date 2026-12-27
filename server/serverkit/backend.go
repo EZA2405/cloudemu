@@ -10,7 +10,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/features/topology"
 	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/persist"
-	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/seed"
 	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"

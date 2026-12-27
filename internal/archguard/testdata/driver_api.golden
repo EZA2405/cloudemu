@@ -1674,52 +1674,61 @@ services/databricks/driver.ARMResources.ListVNetPeerings(context.Context, string
 services/databricks/driver.ARMResources.PutPrivateEndpointConnection(context.Context, string, string, string, string, string) (*PrivateEndpointConnection, error)
 services/databricks/driver.ARMResources.UpdateAccessConnector(context.Context, string, string, map[string]string, *ManagedIdentity) (*AccessConnector, error)
 services/databricks/driver.CurrentUsers.CurrentUser(context.Context, string) (*CurrentUserInfo, error)
-services/databricks/driver.DataPlane.AllClusterLibraryStatuses(context.Context) ([]ClusterLibraryStatuses, error)
-services/databricks/driver.DataPlane.CancelAllRuns(context.Context, int64) error
-services/databricks/driver.DataPlane.CancelRun(context.Context, int64) error
-services/databricks/driver.DataPlane.ClusterLibraryStatuses(context.Context, string) ([]LibraryStatus, error)
-services/databricks/driver.DataPlane.CreateCluster(context.Context, ClusterConfig) (*Cluster, error)
-services/databricks/driver.DataPlane.CreateClusterPolicy(context.Context, ClusterPolicyConfig) (*ClusterPolicy, error)
-services/databricks/driver.DataPlane.CreateInstancePool(context.Context, InstancePoolConfig) (*InstancePool, error)
-services/databricks/driver.DataPlane.CreateJob(context.Context, JobConfig) (int64, error)
-services/databricks/driver.DataPlane.DeleteCluster(context.Context, string) error
-services/databricks/driver.DataPlane.DeleteClusterPolicy(context.Context, string) error
-services/databricks/driver.DataPlane.DeleteInstancePool(context.Context, string) error
-services/databricks/driver.DataPlane.DeleteJob(context.Context, int64) error
-services/databricks/driver.DataPlane.DeleteRun(context.Context, int64) error
-services/databricks/driver.DataPlane.EditCluster(context.Context, string, ClusterConfig) error
-services/databricks/driver.DataPlane.EditClusterPolicy(context.Context, string, ClusterPolicyConfig) error
-services/databricks/driver.DataPlane.EditInstancePool(context.Context, string, InstancePoolConfig) error
-services/databricks/driver.DataPlane.GetCluster(context.Context, string) (*Cluster, error)
-services/databricks/driver.DataPlane.GetClusterPolicy(context.Context, string) (*ClusterPolicy, error)
-services/databricks/driver.DataPlane.GetInstancePool(context.Context, string) (*InstancePool, error)
-services/databricks/driver.DataPlane.GetJob(context.Context, int64) (*Job, error)
-services/databricks/driver.DataPlane.GetPermissions(context.Context, string, string) (*ObjectPermissions, error)
-services/databricks/driver.DataPlane.GetRun(context.Context, int64) (*Run, error)
-services/databricks/driver.DataPlane.GetRunOutput(context.Context, int64) (*RunOutput, error)
-services/databricks/driver.DataPlane.InstallLibraries(context.Context, string, []LibrarySpec) error
-services/databricks/driver.DataPlane.ListClusterPolicies(context.Context) ([]ClusterPolicy, error)
-services/databricks/driver.DataPlane.ListClusters(context.Context) ([]Cluster, error)
-services/databricks/driver.DataPlane.ListInstancePools(context.Context) ([]InstancePool, error)
-services/databricks/driver.DataPlane.ListJobs(context.Context) ([]Job, error)
-services/databricks/driver.DataPlane.ListNodeTypes(context.Context) ([]NodeType, error)
-services/databricks/driver.DataPlane.ListRuns(context.Context, int64) ([]Run, error)
-services/databricks/driver.DataPlane.ListSparkVersions(context.Context) ([]SparkVersion, error)
-services/databricks/driver.DataPlane.ListZones(context.Context) ([]string, string, error)
-services/databricks/driver.DataPlane.PermanentDeleteCluster(context.Context, string) error
-services/databricks/driver.DataPlane.PinCluster(context.Context, string) error
-services/databricks/driver.DataPlane.RepairRun(context.Context, int64) (int64, error)
-services/databricks/driver.DataPlane.ResetJob(context.Context, int64, JobConfig) error
-services/databricks/driver.DataPlane.ResizeCluster(context.Context, string, int32, int32, int32) error
-services/databricks/driver.DataPlane.RestartCluster(context.Context, string) error
-services/databricks/driver.DataPlane.RunJobNow(context.Context, int64) (int64, error)
-services/databricks/driver.DataPlane.SetPermissions(context.Context, string, string, []AccessControl) (*ObjectPermissions, error)
-services/databricks/driver.DataPlane.StartCluster(context.Context, string) error
-services/databricks/driver.DataPlane.SubmitRun(context.Context, string) (int64, error)
-services/databricks/driver.DataPlane.UninstallLibraries(context.Context, string, []LibrarySpec) error
-services/databricks/driver.DataPlane.UnpinCluster(context.Context, string) error
-services/databricks/driver.DataPlane.UpdateJob(context.Context, int64, JobConfig) error
-services/databricks/driver.DataPlane.UpdatePermissions(context.Context, string, string, []AccessControl) (*ObjectPermissions, error)
+services/databricks/driver.DBFS.AppendDBFSStream(context.Context, string, int64, []byte) error
+services/databricks/driver.DBFS.CloseDBFSStream(context.Context, string, int64) error
+services/databricks/driver.DBFS.DeleteDBFS(context.Context, string, string, bool) error
+services/databricks/driver.DBFS.GetDBFSStatus(context.Context, string, string) (*DBFSEntry, error)
+services/databricks/driver.DBFS.ListDBFS(context.Context, string, string) ([]DBFSEntry, error)
+services/databricks/driver.DBFS.MakeDBFSDirs(context.Context, string, string) error
+services/databricks/driver.DBFS.OpenDBFSStream(context.Context, string, string, bool) (int64, error)
+services/databricks/driver.DBFS.PutDBFSFile(context.Context, string, string, []byte, bool) error
+services/databricks/driver.DBFS.ReadDBFSFile(context.Context, string, string, int64, int64) ([]byte, error)
+services/databricks/driver.DataPlane.AllClusterLibraryStatuses(context.Context, string) ([]ClusterLibraryStatuses, error)
+services/databricks/driver.DataPlane.CancelAllRuns(context.Context, string, int64) error
+services/databricks/driver.DataPlane.CancelRun(context.Context, string, int64) error
+services/databricks/driver.DataPlane.ClusterLibraryStatuses(context.Context, string, string) ([]LibraryStatus, error)
+services/databricks/driver.DataPlane.CreateCluster(context.Context, string, ClusterConfig) (*Cluster, error)
+services/databricks/driver.DataPlane.CreateClusterPolicy(context.Context, string, ClusterPolicyConfig) (*ClusterPolicy, error)
+services/databricks/driver.DataPlane.CreateInstancePool(context.Context, string, InstancePoolConfig) (*InstancePool, error)
+services/databricks/driver.DataPlane.CreateJob(context.Context, string, JobConfig) (int64, error)
+services/databricks/driver.DataPlane.DeleteCluster(context.Context, string, string) error
+services/databricks/driver.DataPlane.DeleteClusterPolicy(context.Context, string, string) error
+services/databricks/driver.DataPlane.DeleteInstancePool(context.Context, string, string) error
+services/databricks/driver.DataPlane.DeleteJob(context.Context, string, int64) error
+services/databricks/driver.DataPlane.DeleteRun(context.Context, string, int64) error
+services/databricks/driver.DataPlane.EditCluster(context.Context, string, string, ClusterConfig) error
+services/databricks/driver.DataPlane.EditClusterPolicy(context.Context, string, string, ClusterPolicyConfig) error
+services/databricks/driver.DataPlane.EditInstancePool(context.Context, string, string, InstancePoolConfig) error
+services/databricks/driver.DataPlane.GetCluster(context.Context, string, string) (*Cluster, error)
+services/databricks/driver.DataPlane.GetClusterPolicy(context.Context, string, string) (*ClusterPolicy, error)
+services/databricks/driver.DataPlane.GetInstancePool(context.Context, string, string) (*InstancePool, error)
+services/databricks/driver.DataPlane.GetJob(context.Context, string, int64) (*Job, error)
+services/databricks/driver.DataPlane.GetPermissions(context.Context, string, string, string) (*ObjectPermissions, error)
+services/databricks/driver.DataPlane.GetRun(context.Context, string, int64) (*Run, error)
+services/databricks/driver.DataPlane.GetRunOutput(context.Context, string, int64) (*RunOutput, error)
+services/databricks/driver.DataPlane.InstallLibraries(context.Context, string, string, []LibrarySpec) error
+services/databricks/driver.DataPlane.ListClusterPolicies(context.Context, string) ([]ClusterPolicy, error)
+services/databricks/driver.DataPlane.ListClusters(context.Context, string) ([]Cluster, error)
+services/databricks/driver.DataPlane.ListInstancePools(context.Context, string) ([]InstancePool, error)
+services/databricks/driver.DataPlane.ListJobs(context.Context, string) ([]Job, error)
+services/databricks/driver.DataPlane.ListNodeTypes(context.Context, string) ([]NodeType, error)
+services/databricks/driver.DataPlane.ListRuns(context.Context, string, int64) ([]Run, error)
+services/databricks/driver.DataPlane.ListSparkVersions(context.Context, string) ([]SparkVersion, error)
+services/databricks/driver.DataPlane.ListZones(context.Context, string) ([]string, string, error)
+services/databricks/driver.DataPlane.PermanentDeleteCluster(context.Context, string, string) error
+services/databricks/driver.DataPlane.PinCluster(context.Context, string, string) error
+services/databricks/driver.DataPlane.RepairRun(context.Context, string, int64) (int64, error)
+services/databricks/driver.DataPlane.ResetJob(context.Context, string, int64, JobConfig) error
+services/databricks/driver.DataPlane.ResizeCluster(context.Context, string, string, int32, int32, int32) error
+services/databricks/driver.DataPlane.RestartCluster(context.Context, string, string) error
+services/databricks/driver.DataPlane.RunJobNow(context.Context, string, int64) (int64, error)
+services/databricks/driver.DataPlane.SetPermissions(context.Context, string, string, string, []AccessControl) (*ObjectPermissions, error)
+services/databricks/driver.DataPlane.StartCluster(context.Context, string, string) error
+services/databricks/driver.DataPlane.SubmitRun(context.Context, string, string) (int64, error)
+services/databricks/driver.DataPlane.UninstallLibraries(context.Context, string, string, []LibrarySpec) error
+services/databricks/driver.DataPlane.UnpinCluster(context.Context, string, string) error
+services/databricks/driver.DataPlane.UpdateJob(context.Context, string, int64, JobConfig) error
+services/databricks/driver.DataPlane.UpdatePermissions(context.Context, string, string, string, []AccessControl) (*ObjectPermissions, error)
 services/databricks/driver.Databricks embeds ARMResources
 services/databricks/driver.Databricks.CreateWorkspace(context.Context, WorkspaceConfig) (*Workspace, error)
 services/databricks/driver.Databricks.DeleteWorkspace(context.Context, string, string) error
@@ -1727,6 +1736,101 @@ services/databricks/driver.Databricks.GetWorkspace(context.Context, string, stri
 services/databricks/driver.Databricks.ListWorkspaces(context.Context) ([]Workspace, error)
 services/databricks/driver.Databricks.ListWorkspacesByResourceGroup(context.Context, string) ([]Workspace, error)
 services/databricks/driver.Databricks.UpdateWorkspaceTags(context.Context, string, string, map[string]string) (*Workspace, error)
+services/databricks/driver.GitCredentials.CreateGitCredential(context.Context, string, GitCredentialConfig) (*GitCredential, error)
+services/databricks/driver.GitCredentials.DeleteGitCredential(context.Context, string, int64) error
+services/databricks/driver.GitCredentials.GetGitCredential(context.Context, string, int64) (*GitCredential, error)
+services/databricks/driver.GitCredentials.ListGitCredentials(context.Context, string) ([]GitCredential, error)
+services/databricks/driver.GitCredentials.UpdateGitCredential(context.Context, string, int64, GitCredentialConfig) error
+services/databricks/driver.Identities.CreatePrincipal(context.Context, string, Principal) (*Principal, error)
+services/databricks/driver.Identities.DeletePrincipal(context.Context, string, PrincipalKind, string) error
+services/databricks/driver.Identities.GetPrincipal(context.Context, string, PrincipalKind, string) (*Principal, error)
+services/databricks/driver.Identities.ListPrincipals(context.Context, string, PrincipalKind) ([]Principal, error)
+services/databricks/driver.Identities.PatchPrincipal(context.Context, string, PrincipalKind, string, []PrincipalChange) (*Principal, error)
+services/databricks/driver.Identities.ReplacePrincipal(context.Context, string, Principal) (*Principal, error)
+services/databricks/driver.Metastores.AssignMetastore(context.Context, string, MetastoreAssignment) error
+services/databricks/driver.Metastores.CreateMetastore(context.Context, string, MetastoreConfig) (*Metastore, error)
+services/databricks/driver.Metastores.CurrentMetastore(context.Context, string) (*MetastoreAssignment, error)
+services/databricks/driver.Metastores.DeleteMetastore(context.Context, string, string, bool) error
+services/databricks/driver.Metastores.GetMetastore(context.Context, string, string) (*Metastore, error)
+services/databricks/driver.Metastores.ListMetastores(context.Context, string) ([]Metastore, error)
+services/databricks/driver.Metastores.MetastoreSummary(context.Context, string) (*Metastore, error)
+services/databricks/driver.Metastores.UnassignMetastore(context.Context, string, string, string) error
+services/databricks/driver.Metastores.UpdateMetastore(context.Context, string, string, MetastoreUpdate) (*Metastore, error)
+services/databricks/driver.Pipelines.CreatePipeline(context.Context, string, PipelineSpec) (*Pipeline, error)
+services/databricks/driver.Pipelines.DeletePipeline(context.Context, string, string) error
+services/databricks/driver.Pipelines.EditPipeline(context.Context, string, string, PipelineSpec) error
+services/databricks/driver.Pipelines.GetPipeline(context.Context, string, string) (*Pipeline, error)
+services/databricks/driver.Pipelines.ListPipelines(context.Context, string) ([]Pipeline, error)
+services/databricks/driver.Pipelines.StartPipelineUpdate(context.Context, string, string) (*PipelineUpdate, error)
+services/databricks/driver.Pipelines.StopPipeline(context.Context, string, string) error
+services/databricks/driver.Repos.CreateRepo(context.Context, string, RepoConfig) (*Repo, error)
+services/databricks/driver.Repos.DeleteRepo(context.Context, string, int64) error
+services/databricks/driver.Repos.GetRepo(context.Context, string, int64) (*Repo, error)
+services/databricks/driver.Repos.ListRepos(context.Context, string) ([]Repo, error)
+services/databricks/driver.Repos.UpdateRepo(context.Context, string, int64, RepoRef) (*Repo, error)
+services/databricks/driver.SQLWarehouses.CreateSQLWarehouse(context.Context, string, *SQLWarehouseConfig) (*SQLWarehouse, error)
+services/databricks/driver.SQLWarehouses.DeleteSQLWarehouse(context.Context, string, string) error
+services/databricks/driver.SQLWarehouses.EditSQLWarehouse(context.Context, string, string, SQLWarehouseEdit) error
+services/databricks/driver.SQLWarehouses.GetSQLWarehouse(context.Context, string, string) (*SQLWarehouse, error)
+services/databricks/driver.SQLWarehouses.ListSQLWarehouses(context.Context, string) ([]SQLWarehouse, error)
+services/databricks/driver.SQLWarehouses.StartSQLWarehouse(context.Context, string, string) error
+services/databricks/driver.SQLWarehouses.StopSQLWarehouse(context.Context, string, string) error
+services/databricks/driver.Secrets.CreateSecretScope(context.Context, string, SecretScope) error
+services/databricks/driver.Secrets.DeleteSecret(context.Context, string, string, string) error
+services/databricks/driver.Secrets.DeleteSecretACL(context.Context, string, string, string) error
+services/databricks/driver.Secrets.DeleteSecretScope(context.Context, string, string) error
+services/databricks/driver.Secrets.GetSecret(context.Context, string, string, string) (string, error)
+services/databricks/driver.Secrets.GetSecretACL(context.Context, string, string, string) (*SecretACL, error)
+services/databricks/driver.Secrets.ListSecretACLs(context.Context, string, string) ([]SecretACL, error)
+services/databricks/driver.Secrets.ListSecretScopes(context.Context, string) ([]SecretScope, error)
+services/databricks/driver.Secrets.ListSecrets(context.Context, string, string) ([]SecretMetadata, error)
+services/databricks/driver.Secrets.PutSecret(context.Context, string, string, string, string) error
+services/databricks/driver.Secrets.PutSecretACL(context.Context, string, string, SecretACL) error
+services/databricks/driver.ServingEndpoints.CreateServingEndpoint(context.Context, string, ServingEndpointConfig) (*ServingEndpoint, error)
+services/databricks/driver.ServingEndpoints.DeleteServingEndpoint(context.Context, string, string) error
+services/databricks/driver.ServingEndpoints.GetServingEndpoint(context.Context, string, string) (*ServingEndpoint, error)
+services/databricks/driver.ServingEndpoints.ListServingEndpoints(context.Context, string) ([]ServingEndpoint, error)
+services/databricks/driver.ServingEndpoints.PatchServingTags(context.Context, string, string, []ServingTag, []string) ([]ServingTag, error)
+services/databricks/driver.ServingEndpoints.UpdateServingConfig(context.Context, string, string, ServingConfig) (*ServingEndpoint, error)
+services/databricks/driver.Tokens.CreateToken(context.Context, string, string, time.Duration) (string, *TokenInfo, error)
+services/databricks/driver.Tokens.DeleteToken(context.Context, string, string) error
+services/databricks/driver.Tokens.ListTokens(context.Context, string) ([]TokenInfo, error)
+services/databricks/driver.UCStorage.CreateExternalLocation(context.Context, string, ExternalLocationConfig) (*ExternalLocation, error)
+services/databricks/driver.UCStorage.CreateStorageCredential(context.Context, string, StorageCredentialConfig) (*StorageCredential, error)
+services/databricks/driver.UCStorage.CreateVolume(context.Context, string, VolumeConfig) (*Volume, error)
+services/databricks/driver.UCStorage.DeleteExternalLocation(context.Context, string, string) error
+services/databricks/driver.UCStorage.DeleteStorageCredential(context.Context, string, string, bool) error
+services/databricks/driver.UCStorage.DeleteVolume(context.Context, string, string) error
+services/databricks/driver.UCStorage.GetExternalLocation(context.Context, string, string) (*ExternalLocation, error)
+services/databricks/driver.UCStorage.GetStorageCredential(context.Context, string, string) (*StorageCredential, error)
+services/databricks/driver.UCStorage.GetVolume(context.Context, string, string) (*Volume, error)
+services/databricks/driver.UCStorage.ListExternalLocations(context.Context, string) ([]ExternalLocation, error)
+services/databricks/driver.UCStorage.ListStorageCredentials(context.Context, string) ([]StorageCredential, error)
+services/databricks/driver.UCStorage.ListVolumes(context.Context, string, string, string) ([]Volume, error)
+services/databricks/driver.UCStorage.UpdateExternalLocation(context.Context, string, string, ExternalLocationUpdate) (*ExternalLocation, error)
+services/databricks/driver.UCStorage.UpdateStorageCredential(context.Context, string, string, StorageCredentialUpdate) (*StorageCredential, error)
+services/databricks/driver.UCStorage.UpdateVolume(context.Context, string, string, VolumeUpdate) (*Volume, error)
+services/databricks/driver.UnityCatalogs.CreateCatalog(context.Context, string, CatalogConfig) (*Catalog, error)
+services/databricks/driver.UnityCatalogs.CreateSchema(context.Context, string, SchemaConfig) (*Schema, error)
+services/databricks/driver.UnityCatalogs.CreateTable(context.Context, string, TableConfig) (*Table, error)
+services/databricks/driver.UnityCatalogs.DeleteCatalog(context.Context, string, string, bool) error
+services/databricks/driver.UnityCatalogs.DeleteSchema(context.Context, string, string, bool) error
+services/databricks/driver.UnityCatalogs.DeleteTable(context.Context, string, string) error
+services/databricks/driver.UnityCatalogs.GetCatalog(context.Context, string, string) (*Catalog, error)
+services/databricks/driver.UnityCatalogs.GetSchema(context.Context, string, string) (*Schema, error)
+services/databricks/driver.UnityCatalogs.GetTable(context.Context, string, string) (*Table, error)
+services/databricks/driver.UnityCatalogs.ListCatalogs(context.Context, string) ([]Catalog, error)
+services/databricks/driver.UnityCatalogs.ListSchemas(context.Context, string, string) ([]Schema, error)
+services/databricks/driver.UnityCatalogs.ListTables(context.Context, string, string, string) ([]Table, error)
+services/databricks/driver.UnityCatalogs.UpdateCatalog(context.Context, string, string, CatalogUpdate) (*Catalog, error)
+services/databricks/driver.UnityCatalogs.UpdateSchema(context.Context, string, string, SchemaUpdate) (*Schema, error)
+services/databricks/driver.WorkspaceFiles.DeleteWorkspaceObject(context.Context, string, string, bool) error
+services/databricks/driver.WorkspaceFiles.ExportWorkspaceObject(context.Context, string, string) ([]byte, error)
+services/databricks/driver.WorkspaceFiles.GetWorkspaceObject(context.Context, string, string) (*WorkspaceObject, error)
+services/databricks/driver.WorkspaceFiles.ImportWorkspaceObject(context.Context, string, *WorkspaceImport) error
+services/databricks/driver.WorkspaceFiles.ListWorkspaceObjects(context.Context, string, string) ([]WorkspaceObject, error)
+services/databricks/driver.WorkspaceFiles.MakeWorkspaceDirs(context.Context, string, string) error
+services/databricks/driver.WorkspaceResolver.ResolveWorkspace(context.Context, string) (string, error)
 services/datacatalog/driver.DataCatalog.CreateEntry(context.Context, *EntryConfig) (*Entry, error)
 services/datacatalog/driver.DataCatalog.CreateEntryGroup(context.Context, *EntryGroupConfig) (*EntryGroup, error)
 services/datacatalog/driver.DataCatalog.CreateTag(context.Context, *TagConfig) (*Tag, error)
@@ -2704,6 +2808,7 @@ services/kusto/driver.Databases.UpdateDatabase(context.Context, ClusterRef, stri
 services/kusto/driver.Kusto embeds Clusters
 services/kusto/driver.Kusto embeds Databases
 services/kusto/driver.Kusto embeds Tables
+services/kusto/driver.Tables.ResolveCluster(context.Context, string) (string, error)
 services/kusto/driver.Tables.RunControlCommand(context.Context, QueryDatabase, string) ([]Table, error)
 services/kusto/driver.Tables.RunQuery(context.Context, QueryDatabase, string) (*Table, error)
 services/loadbalancer/driver.AccountLimitsDescriber.DescribeAccountLimits(context.Context) ([]AccountLimit, error)
@@ -3132,6 +3237,7 @@ services/messagequeue/driver.PubSubSubscriptions.Pull(context.Context, string, i
 services/messagequeue/driver.PubSubSubscriptions.SetSubscriptionIAMPolicy(context.Context, string, *PubSubIAMPolicy) (*PubSubIAMPolicy, error)
 services/messagequeue/driver.PubSubSubscriptions.UpdateSubscription(context.Context, string, *PubSubSubscriptionSettings, []string) (*PubSubSubscription, error)
 services/messagequeue/driver.PubSubTopicLogs.AppendMessages(string, string, []PubSubMessage) PubSubTopicLog
+services/messagequeue/driver.PubSubTopicLogs.PublishEvent(context.Context, string, string, *PubSubMessage) PubSubMessage
 services/messagequeue/driver.PubSubTopicLogs.TopicLog(string, string) PubSubTopicLog
 services/messagequeue/driver.PubSubTopicLogs.TrimTopicLog(string, string, int)
 services/messagequeue/driver.PubSubTopics.CreateTopic(context.Context, string, *PubSubTopicSettings) (*PubSubTopic, error)

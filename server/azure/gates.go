@@ -26,7 +26,7 @@ func newGates(d *Drivers, w *wiring) server.Gates {
 		DefaultAuth:    authBearer,
 		Authenticators: map[server.AuthScheme]server.Authenticator{authBearer: newBearerAuthenticator(d.Tokens)},
 		Admit:          newVersionAdmitter(d.Clock),
-		Scope:          newScopeResolver(),
+		Scope:          newScopeResolver(dataPlaneScope{kinds: dataPlaneKinds(), members: dataPlaneMembers(d)}),
 		Authorize:      server.AuthorizationNotModeled{Deferral: "D1-def-authz"},
 		Containers:     newContainerChecker(w.providers, w.rg),
 		Locks:          newLockChecker(w.locks),

@@ -31,7 +31,7 @@ func (h queryHandler) Routes() []Route {
 func TestQueryRoutes(t *testing.T) {
 	lb := &queryHandler{api: QueryAPI{SigningName: "lb", Version: "2015-12-01", OtherVersions: []string{"2012-06-01"}}, actions: []string{"Create"}}
 	users := &queryHandler{api: QueryAPI{SigningName: "users", Version: "2010-05-08"}, actions: []string{"Create", "List"}}
-	srv := MustNew(Gates{Cloud: "aws"}, lb, users)
+	srv := MustNew(testGates(), lb, users)
 
 	const form = "application/x-www-form-urlencoded; charset=utf-8"
 
@@ -102,7 +102,7 @@ func TestQueryRoutes(t *testing.T) {
 // request without an Action is no query call.
 func TestQueryRoutesInURL(t *testing.T) {
 	h := &queryHandler{api: QueryAPI{SigningName: "users", Version: "2010-05-08"}, actions: []string{"List"}}
-	srv := MustNew(Gates{Cloud: "aws"}, h)
+	srv := MustNew(testGates(), h)
 
 	for target, want := range map[string]Handler{
 		"/?Action=List":                    h,

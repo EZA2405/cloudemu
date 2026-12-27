@@ -178,6 +178,7 @@ pipeline.go  gates.go            # server/: the request stages and their adapter
 <cloud>.go                       # the cloud's handler list and server assembly
 gates.go                         # the cloud's gates: one adapter per request stage
 <stage>.go                       # one file per request stage, for example authenticate.go, locks.go
+data_plane_scope.go              # Azure: how a data-plane request names its parent (kinds of `services/scope/data_plane_scope.go`)
 ```
 
 `server/kubernetes` is the HTTP layer of the Kubernetes data plane. Every cloud's

@@ -20,6 +20,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // Path segment positions after splitting on "/": [api, ver, sql, history, queries].
@@ -52,7 +53,8 @@ func (*Handler) claims(r *http.Request) bool {
 // Routes declares the query history API.
 func (h *Handler) Routes() []server.Route {
 	return server.WithCodec(azurearm.JSONDataPlane(azurearm.DatabricksErrors()), []server.Route{{
-		Service: "Microsoft.Databricks", Match: server.Match{Template: "/api/{version}/sql/history/queries"}, Owns: h.claims,
+		Service: "Microsoft.Databricks", DataPlane: scope.DataPlaneDatabricks,
+		Match: server.Match{Template: "/api/{version}/sql/history/queries"}, Owns: h.claims,
 	}})
 }
 

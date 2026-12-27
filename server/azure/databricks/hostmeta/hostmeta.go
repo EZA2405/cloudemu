@@ -17,6 +17,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/databricks/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // metadataPath is the discovery endpoint the SDK fetches at {host}/...
@@ -32,8 +33,8 @@ type Handler struct {
 	workspaces driver.CurrentUsers
 }
 
-// New returns a host-metadata handler. workspaces resolves the workspace id of
-// the requested host, the same number SCIM /Me reports; with nil the document
+// New returns a host-metadata handler. workspaces tells the workspace id of
+// the request, the same number SCIM /Me reports; with nil the document
 // has none.
 func New(workspaces driver.CurrentUsers) *Handler { return &Handler{workspaces: workspaces} }
 
@@ -45,7 +46,8 @@ func (*Handler) claims(r *http.Request) bool {
 // Routes declares the host metadata document.
 func (h *Handler) Routes() []server.Route {
 	return server.WithCodec(azurearm.JSONDataPlane(azurearm.DatabricksErrors()), []server.Route{{
-		Service: "Microsoft.Databricks", Match: server.Match{Template: metadataPath, Methods: []string{http.MethodGet}}, Owns: h.claims,
+		Service: "Microsoft.Databricks", DataPlane: scope.DataPlaneDatabricks,
+		Match: server.Match{Template: metadataPath, Methods: []string{http.MethodGet}}, Owns: h.claims,
 	}})
 }
 
@@ -88,13 +90,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// workspaceID returns the id of the workspace r's host names.
+// workspaceID returns the id of the workspace r belongs to.
 func (h *Handler) workspaceID(r *http.Request) (string, error) {
 	if h.workspaces == nil {
 		return "", nil
 	}
 
-	u, err := h.workspaces.CurrentUser(r.Context(), r.Host)
+	u, err := h.workspaces.CurrentUser(r.Context(), scope.DataPlaneID(r.Context()))
 	if err != nil {
 		return "", err
 	}
