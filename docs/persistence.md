@@ -89,7 +89,10 @@ The two belong together: move, copy or delete both. A symbolic link as
 
 - A save writes the services that changed and the bodies that are new, and then
   replaces the manifest. Files no longer in use are removed after that. When
-  nothing changed, it writes nothing, so reads leave the disk alone.
+  nothing changed, it writes nothing, so reads leave the disk alone. Many
+  services count their writes. A save does not encode one whose count stands
+  still, so a large one that nobody uses costs nothing. Without bodies
+  (`--persist-metadata-only`) every service is encoded.
 - One server uses a state at a time. A second one refuses to start. On a file
   system without locks serve warns and starts.
 - When something else changes or removes the state file while serve runs, saves
@@ -474,6 +477,9 @@ it through the cloud's API, and save it again.
   or move it away and start empty. A file of a newer format stops start the same
   way, and an admin restore or `cloudemu snapshot load` of another format answers
   with the same error.
+- A GCP project has to exist, also after a restore. A state file saved when any
+  project id was accepted keeps its resources, but the projects it does not hold
+  must be created or named with `--gcp-project` before their resources can be read.
 - The golden state `cmd/cloudemu/testdata/state_golden.json` holds every state
   row's resources in format 6, and `TestGoldenStateRestores` restores it on every
   run, with its times moved from `meta.createdAt` to now so nothing in it has

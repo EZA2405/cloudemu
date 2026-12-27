@@ -15,6 +15,7 @@ import (
 	computev1 "google.golang.org/api/compute/v1"
 	"google.golang.org/api/option"
 
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/persist"
 	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 )
@@ -231,6 +232,7 @@ const schema5Network = `{"schemaVersion":5,"providers":{"gcp":{"services":{"vpc"
 func TestAdminRestoreRefusesSubnetsWithoutLeases(t *testing.T) {
 	app := newTestApp(t, Config{
 		Providers: []string{"gcp"}, Host: "127.0.0.1", Ports: map[string]string{"gcp": "0"}, Admin: true,
+		BaseOptions: []config.Option{config.WithGCPProjects("p")},
 	})
 
 	srv := httptest.NewServer(app.handlerFor(app.backends["gcp"], nil))
@@ -274,8 +276,8 @@ func TestAdminRestoreRefusesSubnetsWithoutLeases(t *testing.T) {
 	}
 
 	subs, err := svc.Subnetworks.List("p", "us-central1").Do()
-	if err != nil || len(subs.Items) != 1 || subs.Items[0].Name != "live" {
-		t.Fatalf("subnetworks after a refused restore = %v, err %v, want only the live one", subs, err)
+	if err != nil || len(subs.Items) != 2 || subs.Items[0].Name != "default" || subs.Items[1].Name != "live" {
+		t.Fatalf("subnetworks after a refused restore = %v, err %v, want only the default and the live one", subs, err)
 	}
 
 	if _, err := svc.Subnetworks.Delete("p", "us-central1", "live").Do(); err == nil {

@@ -34,7 +34,7 @@ func (h *Handler) routeRoute(w http.ResponseWriter, r *http.Request, rp azurearm
 
 	if rp.SubResourceName == "" {
 		if r.Method != http.MethodGet {
-			azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
+			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
 			return
 		}
 
@@ -51,7 +51,7 @@ func (h *Handler) routeRoute(w http.ResponseWriter, r *http.Request, rp azurearm
 	case http.MethodDelete:
 		h.deleteRoute(w, r, rp)
 	default:
-		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
 	}
 }
 
@@ -85,15 +85,14 @@ func (h *Handler) getRoute(w http.ResponseWriter, r *http.Request, rp azurearm.R
 		}
 	}
 
-	azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound", "route "+rp.SubResourceName+" not found")
+	azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "route "+rp.SubResourceName+" not found"))
 }
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) putRoute(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	meta, ok := h.azureMeta()
 	if !ok {
-		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
-			"route tables are not supported by this networking driver")
+		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "route tables are not supported by this networking driver"))
 
 		return
 	}
@@ -134,8 +133,7 @@ func (h *Handler) putRoute(w http.ResponseWriter, r *http.Request, rp azurearm.R
 func (h *Handler) deleteRoute(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	meta, ok := h.azureMeta()
 	if !ok {
-		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
-			"route tables are not supported by this networking driver")
+		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "route tables are not supported by this networking driver"))
 
 		return
 	}

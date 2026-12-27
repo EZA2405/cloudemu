@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
-	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
 
@@ -36,8 +36,8 @@ func writePutErr(w http.ResponseWriter, err error) {
 		return
 	}
 
-	if cerrors.ReasonOf(err) == computedriver.AzureCodeNetworkInterfaceNotFound {
-		azurearm.WriteError(w, http.StatusBadRequest, computedriver.AzureCodeNetworkInterfaceNotFound, cerrors.Message(err))
+	if cerrors.ReasonOf(err) == netdriver.AzureReasonNICNotFound {
+		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonNetworkInterfaceNotFound))
 		return
 	}
 
@@ -92,15 +92,10 @@ func childID(subscription, resourceGroup, parentType, parentName string, segs ..
 func writeVMPutErr(w http.ResponseWriter, subscription string, err error) {
 	if inUse, ok := cerrors.DetailOf[netdriver.AzureNICHolder](err); ok {
 		nicID := azurearm.BuildResourceID(subscription, inUse.ResourceGroup, "Microsoft.Network", "networkInterfaces", inUse.Name)
-		azurearm.WriteError(w, http.StatusBadRequest, "NicInUse", "Network Interface "+nicID+
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonNicInUse, "Network Interface "+nicID+
 			" is used by existing resource "+inUse.VMID+". In order to delete the network interface, it must be"+
-			" dissociated from the resource. To learn more, see aka.ms/deletenic.")
+			" dissociated from the resource. To learn more, see aka.ms/deletenic."))
 
-		return
-	}
-
-	if cerrors.ReasonOf(err) == computedriver.AzureCodeNetworkInterfaceNotFound {
-		azurearm.WriteError(w, http.StatusBadRequest, computedriver.AzureCodeNetworkInterfaceNotFound, cerrors.Message(err))
 		return
 	}
 

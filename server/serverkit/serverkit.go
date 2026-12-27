@@ -49,6 +49,7 @@ import (
 	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	gcpprovider "github.com/stackshy/cloudemu/v2/providers/gcp"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
+	ociprovider "github.com/stackshy/cloudemu/v2/providers/oci"
 	"github.com/stackshy/cloudemu/v2/seed"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/admin"
@@ -664,77 +665,64 @@ func (a *App) buildProvider(
 		cloud, d := a.newGCP(k8s, opts)
 		set.gcpBigtable = d.Bigtable
 
-		snap, err := cloud.SnapshotServices()
-		if err != nil {
-			return builtProvider{backend: Backend{Closer: cloud}}, err
-		}
-
-		return builtProvider{
-			backend: Backend{
-				Handler:   gcpserver.New(d),
-				Topology:  topology.New(cloud.GCE, cloud.VPC, cloud.CloudDNS),
-				Inventory: oneInventory(cloud.ResourceDiscovery),
-				Ticks:     a.serviceTicks(cloud.Tickables),
-				Closer:    cloud,
-				Seed: &seed.Target{
-					Storage: cloud.GCS.Mock, Database: cloud.Firestore.Mock, Secrets: cloud.SecretManager.Mock, Compute: cloud.GCE.Mock,
-				},
+		return a.wholeCloud(cloud, &Backend{
+			Handler:   gcpserver.New(d),
+			Topology:  topology.New(cloud.GCE, cloud.VPC, cloud.CloudDNS),
+			Inventory: oneInventory(cloud.ResourceDiscovery),
+			Seed: &seed.Target{
+				Storage: cloud.GCS.Mock, Database: cloud.Firestore.Mock, Secrets: cloud.SecretManager.Mock, Compute: cloud.GCE.Mock,
+				Projects: cloud.ResourceManager,
 			},
-			snap: snap,
-		}, nil
+		})
 	case providerAzure:
 		cloud, d := a.newAzure(k8s, opts)
 
-		snap, err := cloud.SnapshotServices()
-		if err != nil {
-			return builtProvider{backend: Backend{Closer: cloud}}, err
-		}
-
-		return builtProvider{
-			backend: Backend{
-				Handler:   azureserver.New(d),
-				Topology:  topology.New(cloud.VirtualMachines, cloud.VNet, cloud.DNS),
-				Inventory: oneInventory(cloud.ResourceDiscovery),
-				Ticks:     a.serviceTicks(cloud.Tickables),
-				Closer:    cloud,
-				Seed: &seed.Target{
-					Storage: cloud.BlobStorage.Mock, Database: cloud.CosmosDB.Mock, Secrets: cloud.KeyVault.Mock,
-					Compute: cloud.VirtualMachines.Mock, Subscriptions: cloud.Subscriptions,
-				},
+		return a.wholeCloud(cloud, &Backend{
+			Handler:   azureserver.New(d),
+			Topology:  topology.New(cloud.VirtualMachines, cloud.VNet, cloud.DNS),
+			Inventory: oneInventory(cloud.ResourceDiscovery),
+			Seed: &seed.Target{
+				Storage: cloud.BlobStorage.Mock, Database: cloud.CosmosDB.Mock, Secrets: cloud.KeyVault.Mock,
+				Compute: cloud.VirtualMachines.Mock, Subscriptions: cloud.Subscriptions,
 			},
-			snap: snap,
-		}, nil
+		})
 	case providerOCI:
-		cloud := cloudemu.NewOCI(opts...)
-		d := ociserver.DriversFrom(cloud)
-		d.K8sServer = k8s.server
+		// The provider is closed like the others, which stops any background work.
+		cloud, d := a.newOCI(k8s, opts)
 
-		d.KMSEndpointDomain = a.cfg.OCIKMSEndpointDomain
-		d.AdminToken = a.adminToken
-		// OCI has no managed-Kubernetes service, so no SetK8sAPI here. Its
-		// provider is closed like the others, which stops any background work.
-		snap, err := cloud.SnapshotServices()
-		if err != nil {
-			return builtProvider{backend: Backend{Closer: cloud}}, err
-		}
-
-		return builtProvider{
-			backend: Backend{
-				Handler:   ociserver.New(d),
-				Topology:  topology.New(cloud.Compute, cloud.VCN, cloud.DNS),
-				Inventory: oneInventory(cloud.ResourceDiscovery),
-				Ticks:     a.serviceTicks(cloud.Tickables),
-				Closer:    cloud,
-				Seed: &seed.Target{
-					Storage: cloud.ObjectStorage.Mock, Database: cloud.NoSQL.Mock,
-					Secrets: cloud.Vault.Mock, Compute: cloud.Compute.Mock,
-				},
+		return a.wholeCloud(cloud, &Backend{
+			Handler:   ociserver.New(d),
+			Topology:  topology.New(cloud.Compute, cloud.VCN, cloud.DNS),
+			Inventory: oneInventory(cloud.ResourceDiscovery),
+			Seed: &seed.Target{
+				Storage: cloud.ObjectStorage.Mock, Database: cloud.NoSQL.Mock,
+				Secrets: cloud.Vault.Mock, Compute: cloud.Compute.Mock,
 			},
-			snap: snap,
-		}, nil
+		})
 	}
 
 	return builtProvider{}, nil
+}
+
+// wholeCloudProvider is a cloud with one provider for all its regions.
+type wholeCloudProvider interface {
+	io.Closer
+	SnapshotServices() (snapshot.Services, error)
+	Tickables() []config.Tickable
+}
+
+// wholeCloud adds to b what every single-provider cloud gets the same way: its
+// ticks, its closer and the services a snapshot saves.
+func (a *App) wholeCloud(cloud wholeCloudProvider, b *Backend) (builtProvider, error) {
+	snap, err := cloud.SnapshotServices()
+	if err != nil {
+		return builtProvider{backend: Backend{Closer: cloud}}, err
+	}
+
+	b.Ticks = a.serviceTicks(cloud.Tickables)
+	b.Closer = cloud
+
+	return builtProvider{backend: *b, snap: snap}, nil
 }
 
 // newGCP builds the GCP provider and its drivers on the shared Kubernetes data
@@ -770,6 +758,19 @@ func (a *App) newAzure(k8s kubeFront, opts []config.Option) (*azureprovider.Prov
 
 	d := azureserver.DriversFrom(cloud)
 	d.K8sServer = k8s.server
+
+	return cloud, d
+}
+
+// newOCI builds the OCI provider and its server drivers. OCI has no
+// managed-Kubernetes service, so only the server gets the Kubernetes data plane.
+func (a *App) newOCI(k8s kubeFront, opts []config.Option) (*ociprovider.Provider, ociserver.Drivers) {
+	cloud := cloudemu.NewOCI(opts...)
+
+	d := ociserver.DriversFrom(cloud)
+	d.K8sServer = k8s.server
+	d.KMSEndpointDomain = a.cfg.OCIKMSEndpointDomain
+	d.AdminToken = a.adminToken
 
 	return cloud, d
 }

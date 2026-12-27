@@ -88,7 +88,7 @@ const (
 //nolint:gocritic // rp is a request-scoped value; pointer chain isn't worth the noise
 func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
 		return
 	}
 
@@ -98,28 +98,27 @@ func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp azur
 		return
 	}
 
-	refs, ae := h.precheckVM(r.Context(), rp, &req)
-	if ae != nil {
-		azurearm.WriteError(w, ae.status, ae.code, ae.message)
+	if ae := h.precheckVM(r.Context(), rp, &req); ae != nil {
+		azurearm.WriteCErr(w, ae)
 		return
 	}
 
 	cfg := computedriver.InstanceConfig{
-		ImageID:           imageRefToID(req.Properties.StorageProfile),
-		InstanceType:      hardwareSize(req.Properties.HardwareProfile),
-		SubnetID:          firstNicID(req.Properties.NetworkProfile),
-		KeyName:           computerName(req.Properties.OSProfile),
-		UserData:          decodeCustomData(customData(req.Properties.OSProfile)),
-		Tags:              mergeTags(req.Tags, rp.ResourceName, rp.Subscription),
-		Priority:          req.Properties.Priority,
-		LicenseType:       req.Properties.LicenseType,
-		OSType:            osTypeFromStorage(req.Properties.StorageProfile),
-		Zones:             req.Zones,
-		Region:            req.Location,
-		ResourceGroup:     rp.ResourceGroup,
-		Identity:          toDriverIdentity(req.Identity),
-		Plan:              toDriverPlan(req.Plan),
-		NetworkInterfaces: refs,
+		ImageID:       imageRefToID(req.Properties.StorageProfile),
+		InstanceType:  hardwareSize(req.Properties.HardwareProfile),
+		KeyName:       computerName(req.Properties.OSProfile),
+		UserData:      decodeCustomData(customData(req.Properties.OSProfile)),
+		Tags:          mergeTags(req.Tags, rp.ResourceName, rp.Subscription),
+		Priority:      req.Properties.Priority,
+		LicenseType:   req.Properties.LicenseType,
+		OSType:        osTypeFromStorage(req.Properties.StorageProfile),
+		Zones:         req.Zones,
+		Region:        req.Location,
+		ResourceGroup: rp.ResourceGroup,
+		Identity:      toDriverIdentity(req.Identity),
+		Plan:          toDriverPlan(req.Plan),
+
+		NetworkInterfaceIDs: h.nicIDs(req.Properties.NetworkProfile),
 	}
 
 	if as := req.Properties.AvailabilitySet; as != nil && as.ID != "" {
@@ -136,8 +135,8 @@ func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp azur
 		// A VM's availability set is fixed at create: moving it needs a
 		// delete and recreate.
 		if !strings.EqualFold(existing.Tags[availabilitySetTag], cfg.Tags[availabilitySetTag]) {
-			azurearm.WriteError(w, http.StatusConflict, "PropertyChangeNotAllowed",
-				"Changing property 'availabilitySet.id' is not allowed.")
+			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonPropertyChangeNotAllowed,
+				"Changing property 'availabilitySet.id' is not allowed."))
 
 			return
 		}
@@ -164,7 +163,7 @@ func (h *Handler) createNew(
 	}
 
 	if len(instances) == 0 {
-		azurearm.WriteError(w, http.StatusInternalServerError, "InternalError", "driver returned zero instances")
+		azurearm.WriteCErr(w, cerrors.New(cerrors.Internal, "driver returned zero instances"))
 		return
 	}
 
@@ -188,54 +187,20 @@ func (h *Handler) createNew(
 	azurearm.WriteJSON(w, http.StatusCreated, h.buildVMResponse(r.Context(), &instances[0], rp, req, provisioningCreating))
 }
 
-// precheckVM runs the request-side checks of a VM PUT: body completeness,
-// the availability-set and proximity-placement-group references. It returns the
-// decoded NIC refs, which the provider checks.
+// precheckVM runs the request-side checks of a VM PUT: body completeness
+// and the availability-set and proximity-placement-group references.
 //
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) precheckVM(ctx context.Context, rp azurearm.ResourcePath, req *vmRequest) ([]computedriver.AzureNICRef, *armError) {
+func (h *Handler) precheckVM(ctx context.Context, rp azurearm.ResourcePath, req *vmRequest) *cerrors.Error {
 	if ae := validateVMBody(&req.Properties); ae != nil {
-		return nil, ae
-	}
-
-	refs, ae := h.nicRefs(req.Properties.NetworkProfile)
-	if ae != nil {
-		return nil, ae
+		return ae
 	}
 
 	if ae := h.checkAvailabilitySet(ctx, rp, req.Properties.AvailabilitySet, req.Location); ae != nil {
-		return nil, ae
+		return ae
 	}
 
-	return refs, h.checkProximityPlacementGroup(ctx, req.Properties.ProximityPlacementGroup, req.Location)
-}
-
-// nicRefs decodes the network interface ids of a networkProfile into the
-// (resourceGroup, name) pairs the provider checks and attaches.
-func (h *Handler) nicRefs(np *networkProfile) ([]computedriver.AzureNICRef, *armError) {
-	if np == nil || !h.networkServed {
-		return nil, nil
-	}
-
-	refs := make([]computedriver.AzureNICRef, 0, len(np.NetworkInterfaces))
-
-	for _, nic := range np.NetworkInterfaces {
-		if nic.ID == "" {
-			continue
-		}
-
-		pp, ok := azurearm.ParsePath(nic.ID)
-		if !ok || pp.ResourceName == "" {
-			return nil, &armError{
-				http.StatusBadRequest, computedriver.AzureCodeNetworkInterfaceNotFound,
-				fmt.Sprintf("malformed networkInterface id %q", nic.ID),
-			}
-		}
-
-		refs = append(refs, computedriver.AzureNICRef{ResourceGroup: pp.ResourceGroup, Name: pp.ResourceName})
-	}
-
-	return refs, nil
+	return h.checkProximityPlacementGroup(ctx, req.Properties.ProximityPlacementGroup, req.Location)
 }
 
 // updateExisting applies an idempotent CreateOrUpdate to an already-provisioned
@@ -1038,8 +1003,8 @@ func (h *Handler) generalize(w http.ResponseWriter, r *http.Request, rp azurearm
 	// generalized; generalizing a running (or otherwise not-stopped) VM is
 	// rejected with OperationNotAllowed / 409 Conflict.
 	if power := powerCode(inst); power != powerCodeStopped && power != powerCodeDeallocated {
-		azurearm.WriteError(w, http.StatusConflict, "OperationNotAllowed",
-			"the virtual machine must be stopped or deallocated before it can be generalized")
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonOperationNotAllowed,
+			"the virtual machine must be stopped or deallocated before it can be generalized"))
 
 		return
 	}
@@ -1072,8 +1037,8 @@ func (h *Handler) capture(w http.ResponseWriter, r *http.Request, rp azurearm.Re
 	}
 
 	if !inst.Generalized {
-		azurearm.WriteError(w, http.StatusConflict, "OperationNotAllowed",
-			"the virtual machine must be generalized before it can be captured")
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonOperationNotAllowed,
+			"the virtual machine must be generalized before it can be captured"))
 
 		return
 	}
@@ -1150,7 +1115,7 @@ func (h *Handler) serialConsoleLog(w http.ResponseWriter, r *http.Request, rp az
 
 	reader, ok := h.compute.(computedriver.ConsoleReader)
 	if !ok {
-		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented", "boot diagnostics not supported")
+		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "boot diagnostics not supported"))
 		return
 	}
 
@@ -1257,14 +1222,6 @@ func hardwareSize(p *hardwareProfile) string {
 	}
 
 	return p.VMSize
-}
-
-func firstNicID(n *networkProfile) string {
-	if n == nil || len(n.NetworkInterfaces) == 0 {
-		return ""
-	}
-
-	return n.NetworkInterfaces[0].ID
 }
 
 func computerName(o *osProfile) string {
