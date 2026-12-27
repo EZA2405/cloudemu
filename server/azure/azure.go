@@ -477,7 +477,7 @@ func assemble(d Drivers) http.Handler {
 	})
 
 	for i, h := range hs {
-		hs[i] = &overlayHandler{Handler: h, overlay: overlay, evicters: wired.evicters, observers: wired.observers}
+		hs[i] = &overlayHandler{Handler: h, overlay: overlay, evicters: wired.evicters}
 	}
 
 	srv := server.MustNew(newGates(&d, &wired), hs...)
@@ -503,11 +503,10 @@ type wiring struct {
 // TestEveryHookHandlerIsWired fails for a handler that implements a hook and
 // did not join it.
 type hooks struct {
-	purgers   []resourcegroups.ResourceGroupPurger
-	movers    []resourcegroups.ResourceMover
-	rekeyers  []resourcegroups.IDRekeyer
-	evicters  []treeEvicter
-	observers []resourceWriteObserver
+	purgers  []resourcegroups.ResourceGroupPurger
+	movers   []resourcegroups.ResourceMover
+	rekeyers []resourcegroups.IDRekeyer
+	evicters []treeEvicter
 }
 
 // purging adds h to the resource-group cascade and returns it for the
@@ -1026,7 +1025,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		egHandler.SetRouter(internal)
 		joined.rekeyers = append(joined.rekeyers, egHandler)
 		joined.evicters = append(joined.evicters, egHandler)
-		joined.observers = append(joined.observers, egHandler)
 		// Data-plane publish endpoint (POST /api/events, topic taken from the request
 		// Host).
 		hs = append(hs, eventgridsrv.NewPublishHandler(d.EventGrid))
