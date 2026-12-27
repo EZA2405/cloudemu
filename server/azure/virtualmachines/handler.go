@@ -30,7 +30,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/azure/operations"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
-	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 )
 
@@ -65,10 +64,6 @@ const (
 // Handler serves ARM JSON requests for Microsoft.Compute/virtualMachines.
 type Handler struct {
 	compute computedriver.Compute
-	// net is the networking driver used to validate that a VM's networkProfile
-	// references an existing NIC. It is optional: a nil net (or one that does
-	// not implement AzureNetworkInterfaces) skips the existence check.
-	net netdriver.Networking
 	// keyVault validates a disk encryption set's key vault and key. It is
 	// optional: nil skips the check.
 	keyVault secretsdriver.Secrets
@@ -78,11 +73,9 @@ type Handler struct {
 // validated against. Without it the key reference is stored unchecked.
 func (h *Handler) SetKeyVault(kv secretsdriver.Secrets) { h.keyVault = kv }
 
-// New returns a virtualMachines handler backed by c. net is the networking
-// driver used to validate networkProfile NIC references; pass nil to disable
-// the check (e.g. when no networking driver is wired).
-func New(c computedriver.Compute, net netdriver.Networking) *Handler {
-	return &Handler{compute: c, net: net}
+// New returns a virtualMachines handler backed by c.
+func New(c computedriver.Compute) *Handler {
+	return &Handler{compute: c}
 }
 
 // Matches reports whether the handler serves r.

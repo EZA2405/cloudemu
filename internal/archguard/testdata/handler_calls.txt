@@ -5,7 +5,6 @@ server/azure/queue/handler.go:Handler	allow	-	one cloud API: queues live in a st
 server/azure/storageaccount/handler.go:Handler	allow	-	one cloud API: a storage account holds the blob, queue and table services
 server/azure/tablestorage/handler.go:Handler	allow	-	one cloud API: tables live in a storage account
 server/azure/virtualmachines/handler.go:Handler	debt	G1	G1-def-server-rules
-server/gcp/compute/handler.go:Handler	allow	-	one cloud API: Compute Engine serves instances, networks and firewalls
 server/gcp/gcp.go:Drivers	allow	-	the cloud's driver set handed to each handler at assembly, not a handler
 server/gcp/loadbalancer/handler.go:Handler	allow	-	one cloud API: Compute Engine serves load balancing with instances and networks
 server/oci/oci.go:Drivers	allow	-	the cloud's driver set handed to each handler at assembly, not a handler

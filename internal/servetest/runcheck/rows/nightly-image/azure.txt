@@ -27,6 +27,7 @@ cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/azure/rg-delete-l
 cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/azure/servicebus/namespace+queue
 cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/azure/sql/server+database
 cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/azure/synapse/workspace+sql-pool+spark-pool+integration-runtime
+cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/azure/virtualmachines/network
 cmd/cloudemu:TestServeEnginesImage/state/cross-process-restore/azure/vnet/network+subnet
 cmd/cloudemu:TestServeEnginesImage/state/graceful/azure/async-operation
 cmd/cloudemu:TestServeEnginesImage/state/graceful/azure/blob/container+blob
@@ -57,6 +58,7 @@ cmd/cloudemu:TestServeEnginesImage/state/graceful/azure/rg-delete-location
 cmd/cloudemu:TestServeEnginesImage/state/graceful/azure/servicebus/namespace+queue
 cmd/cloudemu:TestServeEnginesImage/state/graceful/azure/sql/server+database
 cmd/cloudemu:TestServeEnginesImage/state/graceful/azure/synapse/workspace+sql-pool+spark-pool+integration-runtime
+cmd/cloudemu:TestServeEnginesImage/state/graceful/azure/virtualmachines/network
 cmd/cloudemu:TestServeEnginesImage/state/graceful/azure/vnet/network+subnet
 cmd/cloudemu:TestServeEnginesImage/state/rewind/azure/async-operation
 cmd/cloudemu:TestServeEnginesImage/state/rewind/azure/blob/container+blob
@@ -87,6 +89,7 @@ cmd/cloudemu:TestServeEnginesImage/state/rewind/azure/rg-delete-location
 cmd/cloudemu:TestServeEnginesImage/state/rewind/azure/servicebus/namespace+queue
 cmd/cloudemu:TestServeEnginesImage/state/rewind/azure/sql/server+database
 cmd/cloudemu:TestServeEnginesImage/state/rewind/azure/synapse/workspace+sql-pool+spark-pool+integration-runtime
+cmd/cloudemu:TestServeEnginesImage/state/rewind/azure/virtualmachines/network
 cmd/cloudemu:TestServeEnginesImage/state/rewind/azure/vnet/network+subnet
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/async-operation
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/blob/container+blob
@@ -117,6 +120,7 @@ cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/rg-delete-locat
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/servicebus/namespace+queue
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/sql/server+database
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/synapse/workspace+sql-pool+spark-pool+integration-runtime
+cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/virtualmachines/network
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/vnet/network+subnet
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/async-operation
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/blob/container+blob
@@ -147,6 +151,7 @@ cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/rg-delete-location
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/servicebus/namespace+queue
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/sql/server+database
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/synapse/workspace+sql-pool+spark-pool+integration-runtime
+cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/virtualmachines/network
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/vnet/network+subnet
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/async-operation
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/blob/container+blob
@@ -177,4 +182,5 @@ cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/rg-delete-location
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/servicebus/namespace+queue
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/sql/server+database
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/synapse/workspace+sql-pool+spark-pool+integration-runtime
+cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/virtualmachines/network
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/vnet/network+subnet

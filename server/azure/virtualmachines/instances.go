@@ -13,7 +13,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
-	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
 
 // armNameTag is the tag key we use to round-trip the ARM resource name
@@ -99,28 +98,27 @@ func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp azur
 		return
 	}
 
-	nicRefs, ae := h.precheckVM(r.Context(), rp, &req)
-	if ae != nil {
+	if ae := h.precheckVM(r.Context(), rp, &req); ae != nil {
 		azurearm.WriteError(w, ae.status, ae.code, ae.message)
 		return
 	}
 
 	cfg := computedriver.InstanceConfig{
-		ImageID:           imageRefToID(req.Properties.StorageProfile),
-		InstanceType:      hardwareSize(req.Properties.HardwareProfile),
-		SubnetID:          firstNicID(req.Properties.NetworkProfile),
-		KeyName:           computerName(req.Properties.OSProfile),
-		UserData:          decodeCustomData(customData(req.Properties.OSProfile)),
-		Tags:              mergeTags(req.Tags, rp.ResourceName, rp.Subscription),
-		Priority:          req.Properties.Priority,
-		LicenseType:       req.Properties.LicenseType,
-		OSType:            osTypeFromStorage(req.Properties.StorageProfile),
-		Zones:             req.Zones,
-		Region:            req.Location,
-		ResourceGroup:     rp.ResourceGroup,
-		Identity:          toDriverIdentity(req.Identity),
-		Plan:              toDriverPlan(req.Plan),
-		NetworkInterfaces: nicRefs,
+		ImageID:       imageRefToID(req.Properties.StorageProfile),
+		InstanceType:  hardwareSize(req.Properties.HardwareProfile),
+		KeyName:       computerName(req.Properties.OSProfile),
+		UserData:      decodeCustomData(customData(req.Properties.OSProfile)),
+		Tags:          mergeTags(req.Tags, rp.ResourceName, rp.Subscription),
+		Priority:      req.Properties.Priority,
+		LicenseType:   req.Properties.LicenseType,
+		OSType:        osTypeFromStorage(req.Properties.StorageProfile),
+		Zones:         req.Zones,
+		Region:        req.Location,
+		ResourceGroup: rp.ResourceGroup,
+		Identity:      toDriverIdentity(req.Identity),
+		Plan:          toDriverPlan(req.Plan),
+
+		NetworkInterfaceIDs: nicIDs(req.Properties.NetworkProfile),
 	}
 
 	if as := req.Properties.AvailabilitySet; as != nil && as.ID != "" {
@@ -189,67 +187,20 @@ func (h *Handler) createNew(
 	azurearm.WriteJSON(w, http.StatusCreated, h.buildVMResponse(r.Context(), &instances[0], rp, req, provisioningCreating))
 }
 
-// precheckVM runs the request-side checks of a VM PUT: body completeness,
-// NIC existence (real Azure rejects a networkProfile that points at a missing
-// NIC rather than silently succeeding), and the availability-set and
-// proximity-placement-group references. It returns the resolved NIC refs.
+// precheckVM runs the request-side checks of a VM PUT: body completeness
+// and the availability-set and proximity-placement-group references.
 //
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) precheckVM(ctx context.Context, rp azurearm.ResourcePath, req *vmRequest) ([]computedriver.AzureNICRef, *armError) {
+func (h *Handler) precheckVM(ctx context.Context, rp azurearm.ResourcePath, req *vmRequest) *armError {
 	if ae := validateVMBody(&req.Properties); ae != nil {
-		return nil, ae
-	}
-
-	nicRefs, err := h.validateNICs(ctx, req.Properties.NetworkProfile)
-	if err != nil {
-		return nil, &armError{status: http.StatusBadRequest, code: "NetworkInterfaceNotFound", message: cerrors.Message(err)}
+		return ae
 	}
 
 	if ae := h.checkAvailabilitySet(ctx, rp, req.Properties.AvailabilitySet, req.Location); ae != nil {
-		return nil, ae
+		return ae
 	}
 
-	return nicRefs, h.checkProximityPlacementGroup(ctx, req.Properties.ProximityPlacementGroup, req.Location)
-}
-
-// validateNICs verifies that every NIC referenced by a networkProfile exists,
-// and resolves each reference down to the (resourceGroup, name) pair the
-// driver layer needs to attach the NIC to the VM being created (setting its
-// properties.virtualMachine back-reference). It returns (nil, nil) when no
-// networking driver is wired or the driver does not implement the Azure
-// network-interface surface, so handlers configured without networking keep
-// their previous permissive behavior.
-func (h *Handler) validateNICs(ctx context.Context, np *networkProfile) ([]computedriver.AzureNICRef, error) {
-	if np == nil || len(np.NetworkInterfaces) == 0 || h.net == nil {
-		return nil, nil
-	}
-
-	svc, ok := h.net.(netdriver.AzureNetworkInterfaces)
-	if !ok {
-		return nil, nil
-	}
-
-	refs := make([]computedriver.AzureNICRef, 0, len(np.NetworkInterfaces))
-
-	for _, nic := range np.NetworkInterfaces {
-		if nic.ID == "" {
-			continue
-		}
-
-		pp, ok := azurearm.ParsePath(nic.ID)
-		if !ok || pp.ResourceName == "" {
-			return nil, cerrors.Newf(cerrors.InvalidArgument, "malformed networkInterface id %q", nic.ID)
-		}
-
-		if _, err := svc.GetNetworkInterface(ctx, pp.ResourceGroup, pp.ResourceName); err != nil {
-			return nil, cerrors.Newf(cerrors.InvalidArgument,
-				"networkProfile references network interface %q which does not exist", pp.ResourceName)
-		}
-
-		refs = append(refs, computedriver.AzureNICRef{ResourceGroup: pp.ResourceGroup, Name: pp.ResourceName})
-	}
-
-	return refs, nil
+	return h.checkProximityPlacementGroup(ctx, req.Properties.ProximityPlacementGroup, req.Location)
 }
 
 // updateExisting applies an idempotent CreateOrUpdate to an already-provisioned
@@ -1271,14 +1222,6 @@ func hardwareSize(p *hardwareProfile) string {
 	}
 
 	return p.VMSize
-}
-
-func firstNicID(n *networkProfile) string {
-	if n == nil || len(n.NetworkInterfaces) == 0 {
-		return ""
-	}
-
-	return n.NetworkInterfaces[0].ID
 }
 
 func computerName(o *osProfile) string {
