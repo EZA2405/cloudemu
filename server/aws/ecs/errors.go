@@ -48,6 +48,14 @@ func errorTable() wire.Table[awsjson.Entry] {
 	})})
 }
 
+// failureErrorTable holds the exceptions of an operation that failed inside ECS,
+// a 500 whatever the exception.
+func failureErrorTable() wire.Table[awsjson.Entry] {
+	return errorTable().With(wire.Table[awsjson.Entry]{Reasons: awsjson.Reasons(map[int][]string{
+		http.StatusInternalServerError: {typeInvalidParameter},
+	})})
+}
+
 // writeErr maps a canonical cloudemu error to the closest ECS exception. ECS
 // uses AWS JSON 1.1, so the SDK keys off the "__type" body written by
 // awsjson.WriteError to select the typed error.
@@ -57,5 +65,10 @@ func writeErr(w http.ResponseWriter, err error) {
 		err = wire.WithReason(err, ex.ECSException())
 	}
 
-	awsjson.WriteCErr(w, errorTable(), err)
+	errs := errorTable()
+	if cerrors.GetCode(err) == cerrors.Internal {
+		errs = failureErrorTable()
+	}
+
+	awsjson.WriteCErr(w, errs, err)
 }
