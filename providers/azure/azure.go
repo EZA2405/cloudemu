@@ -392,6 +392,7 @@ func New(opts ...config.Option) *Provider {
 	p.ResourceDiscovery = resourcediscovery.New(resourcediscovery.ProviderAzure, o.AccountID, o.Region, drivers)
 	p.CostManagement = costmanagement.NewAPI(costmanagement.New(p.ResourceDiscovery, o.Clock), chain, "costmanagement")
 	p.ResourceGroups.SetInventory(resourceIDs(p.ResourceDiscovery))
+	registry.Register(orphans{ids: resourceIDs(p.ResourceDiscovery), subscription: o.AccountID, named: p.ResourceGroups.Named})
 
 	return p
 }
