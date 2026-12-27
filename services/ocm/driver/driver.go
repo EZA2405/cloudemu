@@ -17,6 +17,14 @@ type OCM interface {
 	DeleteCluster(ctx context.Context, id string) error
 	Kubeconfig(ctx context.Context, id string) ([]byte, error)
 	MintToken() AccessToken
+	// VerifyToken reports whether id is the id of an access token that was
+	// minted here and has not expired.
+	VerifyToken(id string) bool
+	// SeedOfflineToken makes token one that `rosa login` can exchange for an
+	// access token.
+	SeedOfflineToken(token string) error
+	// VerifyOfflineToken reports whether token was seeded.
+	VerifyOfflineToken(token string) bool
 }
 
 // AccessToken is an SSO access token minted for `rosa login`.

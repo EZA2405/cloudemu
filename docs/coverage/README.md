@@ -140,7 +140,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `networking` | [VPC](./aws/vpc.md) | [VNet](./azure/vnet.md) | [VPC](./gcp/vpc.md) | [VCN](./oci/vcn.md) | 57 |
 | `notification` | [SNS](./aws/sns.md) | [NotificationHubs](./azure/notificationhubs.md) | [FCM](./gcp/fcm.md) | [Notifications](./oci/notifications.md) | 9 |
 | `oauth` | - | - | [OAuth](./gcp/oauth.md) | - | 1 |
-| `ocm` | - | - | - | - | 6 |
+| `ocm` | - | - | - | - | 9 |
 | `opensearch` | [OpenSearch](./aws/opensearch.md) | - | - | - | 96 |
 | `operations` | - | - | - | - | 4 |
 | `operations-azure` | - | [Operations](./azure/operations.md) | - | - | 2 |
@@ -174,6 +174,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `servicedirectory` | - | - | [ServiceDirectory](./gcp/servicedirectory.md) | - | 15 |
 | `servicenetworking` | - | - | [ServiceNetworking](./gcp/servicenetworking.md) | - | 4 |
 | `servicequotas` | [ServiceQuotas](./aws/servicequotas.md) | - | - | - | 7 |
+| `serviceusage` | - | - | [ServiceUsage](./gcp/serviceusage.md) | - | 6 |
 | `sesv2` | [SESV2](./aws/sesv2.md) | - | - | - | 113 |
 | `sfn` | [SFN](./aws/sfn.md) | - | - | - | 37 |
 | `signalr` | - | [SignalR](./azure/signalr.md) | - | - | 5 |
