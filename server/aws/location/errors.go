@@ -27,12 +27,12 @@ type errorBody struct {
 func errorTable() wire.Table[awsjson.Entry] {
 	return awsjson.RESTErrors().With(wire.Table[awsjson.Entry]{Reasons: awsjson.Reasons(map[int][]string{
 		http.StatusBadRequest:          {driver.ExValidation},
-		http.StatusForbidden:           {driver.ExAccessDenied},
 		http.StatusNotFound:            {driver.ExResourceNotFound},
 		http.StatusConflict:            {driver.ExConflict},
 		http.StatusTooManyRequests:     {driver.ExThrottling},
 		http.StatusInternalServerError: {driver.ExInternalServer},
 	})}).With(wire.Table[awsjson.Entry]{Reasons: map[string]awsjson.Entry{
+		driver.ExAccessDenied:          awsjson.RESTErrors().Codes[cerrors.PermissionDenied],
 		awsjson.ReasonMethodNotAllowed: {Status: http.StatusMethodNotAllowed, Type: driver.ExValidation},
 	}})
 }

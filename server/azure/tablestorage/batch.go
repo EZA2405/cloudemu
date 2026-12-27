@@ -56,11 +56,6 @@ func (h *Handler) batch(w http.ResponseWriter, r *http.Request, account string) 
 		return
 	}
 
-	if err := validateBatchPartitions(ops); err != nil {
-		writeErr(w, err)
-		return
-	}
-
 	// A path-style change set addresses its entities as /{account}/{table}(…).
 	if account != "" {
 		table = strings.TrimPrefix(table, account+"/")
@@ -68,37 +63,17 @@ func (h *Handler) batch(w http.ResponseWriter, r *http.Request, account string) 
 
 	results, applyErr := h.ts.ApplyBatch(r.Context(), tableKey(account, table), ops)
 	if applyErr != nil {
-		writeBatchFailure(w, applyErr)
+		switch cerrors.ReasonOf(applyErr) {
+		case driver.ReasonBatchPartitions, driver.ReasonBatchDuplicate:
+			writeErr(w, applyErr) // no op ran, so the batch itself is refused
+		default:
+			writeBatchFailure(w, applyErr)
+		}
+
 		return
 	}
 
 	writeBatchSuccess(w, ops, results)
-}
-
-// validateBatchPartitions enforces Azure's entity-group-transaction rules: every
-// operation must target the same PartitionKey, and an entity, identified by its
-// (PartitionKey, RowKey), may appear at most once. It returns the Azure error
-// code and message when a rule is violated. ops must be non-empty.
-func validateBatchPartitions(ops []driver.BatchOp) error {
-	partition := ops[0].PartitionKey
-	seen := make(map[string]struct{}, len(ops))
-
-	for _, op := range ops {
-		if op.PartitionKey != partition {
-			return cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonCommandsInBatchActOnDifferentPartitions,
-				"all commands in a batch transaction must operate on the same partition key")
-		}
-
-		key := op.PartitionKey + "\x00" + op.RowKey
-		if _, dup := seen[key]; dup {
-			return cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonInvalidDuplicateRow,
-				"an entity can appear only once in a batch transaction")
-		}
-
-		seen[key] = struct{}{}
-	}
-
-	return nil
 }
 
 // parseBatch decodes the multipart batch body into an ordered op list and the

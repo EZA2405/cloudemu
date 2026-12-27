@@ -10,7 +10,8 @@ import (
 
 // Exceptions that answer more than one error.
 const (
-	excApiGateway = "ApiGatewayException"
+	excAPIGateway = "ApiGatewayException"
+	excForbidden  = "ForbiddenException"
 )
 
 const excBadRequest = "BadRequestException"
@@ -26,13 +27,13 @@ func errorTable() wire.Table[awsjson.Entry] {
 		cerrors.InvalidArgument:    {Status: http.StatusBadRequest, Type: excBadRequest},
 		cerrors.FailedPrecondition: {Status: http.StatusBadRequest, Type: excBadRequest},
 		cerrors.Throttled:          {Status: http.StatusTooManyRequests, Type: "TooManyRequestsException"},
-		cerrors.Internal:           {Status: http.StatusInternalServerError, Type: excApiGateway},
+		cerrors.Internal:           {Status: http.StatusInternalServerError, Type: excAPIGateway},
 		cerrors.ResourceExhausted:  {Status: http.StatusTooManyRequests, Type: "LimitExceededException"},
 		cerrors.Unauthenticated:    awsjson.Unauthorized(),
 	}, Reasons: awsjson.Reasons(map[int][]string{
-		http.StatusForbidden:  {"ForbiddenException"},
-		http.StatusBadGateway: {excApiGateway},
+		http.StatusBadGateway: {excAPIGateway},
 	})}).With(wire.Table[awsjson.Entry]{Reasons: map[string]awsjson.Entry{
+		excForbidden:                   awsjson.RESTErrors().Codes[cerrors.PermissionDenied].Named(excForbidden),
 		awsjson.ReasonMethodNotAllowed: {Status: http.StatusMethodNotAllowed, Type: "BadRequestException"},
 		reasonImportTooLarge:           {Status: http.StatusRequestEntityTooLarge, Type: excBadRequest},
 		awsjson.ReasonTooLarge:         {Status: http.StatusRequestEntityTooLarge, Type: "RequestEntityTooLargeException"},

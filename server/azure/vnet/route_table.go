@@ -68,7 +68,7 @@ func (h *Handler) createRouteTable(w http.ResponseWriter, r *http.Request, rp az
 
 	azRoutes := toAzureRoutes(req.Properties.Routes)
 	for i := range azRoutes {
-		if verr := validateAzureRoute(azRoutes[i]); verr != nil {
+		if verr := azRoutes[i].Validate(); verr != nil {
 			azurearm.WriteCErr(w, verr)
 			return
 		}

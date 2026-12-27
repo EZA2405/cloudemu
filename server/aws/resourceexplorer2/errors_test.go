@@ -7,6 +7,7 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
+	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 )
 
 var updateErrorsGolden = flag.Bool("update", false, "rewrite testdata/errors.golden from what today's error writers answer")
@@ -39,16 +40,16 @@ func TestErrorsGolden(t *testing.T) {
 
 	codes("writeErr", func(w http.ResponseWriter, r *http.Request, err error) { writeErr(w, err) })
 	pair("awsjson.WriteError 400 ValidationException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
+		awsjson.WriteCErr(w, errorTable(), cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
 	})
 	pair("awsjson.WriteError 404 ResourceNotFoundException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
+		awsjson.WriteCErr(w, errorTable(), cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
 	})
 	pair("awsjson.WriteError 409 ConflictException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.AlreadyExists, servetest.ErrorGoldenMessage))
+		awsjson.WriteCErr(w, errorTable(), cerrors.New(cerrors.AlreadyExists, servetest.ErrorGoldenMessage))
 	})
 	pair("awsjson.WriteError 500 InternalServerException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.Internal, servetest.ErrorGoldenMessage))
+		awsjson.WriteCErr(w, errorTable(), cerrors.New(cerrors.Internal, servetest.ErrorGoldenMessage))
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)

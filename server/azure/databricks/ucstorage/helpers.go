@@ -33,12 +33,6 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-func writeJSON(w http.ResponseWriter, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 // writeErr writes err as the API answers it.
 func writeErr(w http.ResponseWriter, err error) {
 	azurearm.WriteJSONDataPlaneCErr(w, azurearm.DatabricksErrors(), err)

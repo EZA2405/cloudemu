@@ -104,10 +104,7 @@ func (h *Handler) dropTableACL(r *http.Request, key string) {
 		return
 	}
 
-	account, table := storagedriver.SplitAzureContainerKey(key)
-	if account == "" {
-		account = storagedriver.AzureDefaultStorageAccount
-	}
+	account, table := storagedriver.AzureOwner(key)
 
 	_, _ = settings.DeleteAccountSetting(r.Context(), account, storagedriver.AzureTableACLKind(table))
 }

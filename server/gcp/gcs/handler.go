@@ -598,8 +598,7 @@ func (h *Handler) getBucket(w http.ResponseWriter, r *http.Request, name string)
 
 	for _, b := range buckets {
 		if b.Name == name {
-			if status, short := h.bucketReadPrecondition(r, name); short {
-				writeConditionalRead(w, r, status)
+			if answersConditionalRead(w, r, parsePrecondition(r.URL.Query()), 0, h.bucketMetageneration(r.Context(), name)) {
 				return
 			}
 
@@ -1262,40 +1261,21 @@ func parseGeneration(q url.Values) *int64 {
 	return g
 }
 
-// evalReadPrecondition evaluates the conditional-read preconditions against the
-// object being returned. It reports the HTTP status the response must be
-// short-circuited with (412 for a failed Match, 304 for a satisfied NotMatch)
-// and false when the read should proceed. This mirrors real GCS's conditional
-// GET semantics.
-func evalReadPrecondition(pre storagedriver.GCSPrecondition, gen, metagen int64) (int, bool) {
-	if pre.IfGenerationMatch != nil && gen != *pre.IfGenerationMatch {
-		return http.StatusPreconditionFailed, true
-	}
+// answersConditionalRead writes the answer of a read whose preconditions end it: a
+// 304 without a body, or the 412. It reports whether it did.
+func answersConditionalRead(w http.ResponseWriter, r *http.Request, pre storagedriver.GCSPrecondition, gen, metagen int64) bool {
+	notModified, err := pre.CheckRead(gen, metagen)
 
-	if pre.IfMetagenerationMatch != nil && metagen != *pre.IfMetagenerationMatch {
-		return http.StatusPreconditionFailed, true
-	}
-
-	if pre.IfGenerationNotMatch != nil && gen == *pre.IfGenerationNotMatch {
-		return http.StatusNotModified, true
-	}
-
-	if pre.IfMetagenerationNotMatch != nil && metagen == *pre.IfMetagenerationNotMatch {
-		return http.StatusNotModified, true
-	}
-
-	return 0, false
-}
-
-// writeConditionalRead writes the short-circuit response for a conditional read:
-// a 304 carries no body, a 412 the conditionNotMet error envelope.
-func writeConditionalRead(w http.ResponseWriter, r *http.Request, status int) {
-	if status == http.StatusNotModified {
+	switch {
+	case err != nil:
+		writeReadErr(w, r, err)
+	case notModified:
 		w.WriteHeader(http.StatusNotModified)
-		return
+	default:
+		return false
 	}
 
-	writeReadErr(w, r, cerrors.NewReason(cerrors.FailedPrecondition, gcprest.ReasonConditionNotMet, "conditionNotMet"))
+	return true
 }
 
 // storeObject writes an object through the preconditioned GCS path when the
@@ -1527,8 +1507,7 @@ func (h *Handler) getObjectMetadata(w http.ResponseWriter, r *http.Request, buck
 		return
 	}
 
-	if status, short := evalReadPrecondition(readPrecondition(r), info.Generation, info.Metageneration); short {
-		writeConditionalRead(w, r, status)
+	if answersConditionalRead(w, r, readPrecondition(r), info.Generation, info.Metageneration) {
 		return
 	}
 
@@ -1557,8 +1536,7 @@ func (h *Handler) downloadObject(w http.ResponseWriter, r *http.Request, bucket,
 		return
 	}
 
-	if status, short := evalReadPrecondition(readPrecondition(r), obj.Info.Generation, obj.Info.Metageneration); short {
-		writeConditionalRead(w, r, status)
+	if answersConditionalRead(w, r, readPrecondition(r), obj.Info.Generation, obj.Info.Metageneration) {
 		return
 	}
 

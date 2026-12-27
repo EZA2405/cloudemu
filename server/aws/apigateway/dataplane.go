@@ -48,7 +48,7 @@ func (h *Handler) isInvocation(r *http.Request) bool {
 func (h *Handler) serveInvocation(w http.ResponseWriter, r *http.Request, failure *driver.AuthFailure) {
 	t, ok := h.invokeTarget(r)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.PermissionDenied, "ForbiddenException", "Missing Authentication Token"))
+		writeErr(w, cerrors.NewReason(cerrors.PermissionDenied, excForbidden, "Missing Authentication Token"))
 		return
 	}
 
@@ -82,7 +82,7 @@ func (h *Handler) route(w http.ResponseWriter, r *http.Request, t domainTarget, 
 
 	resp, err := h.ag.InvokeRoute(r.Context(), req)
 	if err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.Internal, excApiGateway, err.Error()))
+		writeErr(w, cerrors.NewReason(cerrors.Internal, excAPIGateway, err.Error()))
 		return
 	}
 

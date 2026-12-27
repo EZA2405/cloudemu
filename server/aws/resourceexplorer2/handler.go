@@ -193,7 +193,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case pathUpdateView:
 		h.updateView(w, r)
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unknown path: "+r.URL.Path))
+		awsjson.WriteCErr(w, errorTable(), cerrors.New(cerrors.NotFound, "unknown path: "+r.URL.Path))
 	}
 }
 

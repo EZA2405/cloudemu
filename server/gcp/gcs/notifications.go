@@ -15,10 +15,6 @@ import (
 )
 
 const (
-	// payloadFormatJSONAPIV1 attaches the object resource JSON as the message
-	// data; payloadFormatNone sends attributes only.
-	payloadFormatJSONAPIV1 = "JSON_API_V1"
-
 	// GCS object-change event types published to a notification config's topic.
 	eventTypeObjectFinalize = "OBJECT_FINALIZE"
 	eventTypeObjectDelete   = "OBJECT_DELETE"
@@ -162,19 +158,9 @@ func (h *Handler) createNotification(w http.ResponseWriter, r *http.Request, buc
 		return
 	}
 
-	if body.Topic == "" {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "topic required"))
-		return
-	}
-
-	payloadFormat := body.PayloadFormat
-	if payloadFormat == "" {
-		payloadFormat = payloadFormatJSONAPIV1
-	}
-
 	cfg, err := h.ext.CreateNotificationConfig(r.Context(), bucket, &storagedriver.GCSNotificationConfig{
 		Topic:            body.Topic,
-		PayloadFormat:    payloadFormat,
+		PayloadFormat:    body.PayloadFormat,
 		EventTypes:       body.EventTypes,
 		CustomAttributes: body.CustomAttributes,
 		ObjectNamePrefix: body.ObjectNamePrefix,
@@ -363,7 +349,7 @@ func (h *Handler) emitToConfig(
 	}
 
 	var data []byte
-	if cfg.PayloadFormat == payloadFormatJSONAPIV1 {
+	if cfg.PayloadFormat == storagedriver.GCSPayloadFormatJSON {
 		data, _ = json.Marshal(res)
 	}
 
