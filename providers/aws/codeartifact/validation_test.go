@@ -13,20 +13,20 @@ import (
 
 // requireAPIError asserts err is a typed CodeArtifact error with the given
 // exception name and canonical code.
-func requireAPIError(t *testing.T, err error, exception string) *driver.APIError {
+func requireAPIError(t *testing.T, err error, exception string) *cerrors.Error {
 	t.Helper()
 
 	if err == nil {
 		t.Fatalf("want %s, got nil error", exception)
 	}
 
-	var apiErr *driver.APIError
+	var apiErr *cerrors.Error
 	if !errors.As(err, &apiErr) {
-		t.Fatalf("want *driver.APIError(%s), got %T: %v", exception, err, err)
+		t.Fatalf("want *cerrors.Error(%s), got %T: %v", exception, err, err)
 	}
 
-	if apiErr.Exception != exception {
-		t.Fatalf("exception = %q, want %q (err: %v)", apiErr.Exception, exception, err)
+	if apiErr.Reason != exception {
+		t.Fatalf("exception = %q, want %q (err: %v)", apiErr.Reason, exception, err)
 	}
 
 	return apiErr
