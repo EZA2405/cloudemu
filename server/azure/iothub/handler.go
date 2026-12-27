@@ -25,6 +25,7 @@ import (
 const (
 	providerName = "Microsoft.Devices"
 	hubType      = "IotHubs"
+	typeName     = "checkNameAvailability"
 	hubArmType   = providerName + "/" + hubType
 
 	// eventsKey is the only valid key of the eventHubEndpoints map.
@@ -69,18 +70,28 @@ func (*Handler) claims(r *http.Request) bool {
 	}
 
 	return strings.EqualFold(rp.Provider, providerName) &&
-		strings.EqualFold(rp.ResourceType, hubType)
+		(strings.EqualFold(rp.ResourceType, hubType) || isNameCheck(&rp))
+}
+
+// isNameCheck reports the subscription action checkNameAvailability.
+func isNameCheck(rp *azurearm.ResourcePath) bool {
+	return strings.EqualFold(rp.ResourceType, typeName) && rp.ResourceGroup == "" && rp.ResourceName == ""
 }
 
 // Routes declares the ARM resource types the handler serves.
 func (h *Handler) Routes() []server.Route {
-	return server.ARMRoutes(providerName, h.claims, hubType)
+	return server.ARMRoutes(providerName, h.claims, hubType, typeName)
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
 		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed ARM path")
+		return
+	}
+
+	if isNameCheck(&rp) {
+		h.checkNameAvailability(w, r)
 		return
 	}
 
@@ -96,6 +107,29 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.serveSubResource(w, r, &rp, tail)
+}
+
+// checkNameAvailability answers whether a new hub can take the name.
+func (h *Handler) checkNameAvailability(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
+		return
+	}
+
+	var req nameRequest
+	if !azurearm.DecodeJSON(w, r, &req) {
+		return
+	}
+
+	got, err := h.store.CheckNameAvailability(r.Context(), req.Name)
+	if err != nil {
+		azurearm.WriteCErr(w, err)
+		return
+	}
+
+	azurearm.WriteJSON(w, http.StatusOK, nameResponse{
+		NameAvailable: got.Available, Reason: got.Reason, Message: got.Message,
+	})
 }
 
 // serveSubResource routes the sub-resource tail below a named hub: the key
