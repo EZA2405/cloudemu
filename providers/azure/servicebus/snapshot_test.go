@@ -1,0 +1,101 @@
+package servicebus
+
+import (
+	"bytes"
+	"context"
+	"strconv"
+	"sync"
+	"testing"
+
+	"github.com/stackshy/cloudemu/v2/internal/snapshot"
+	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
+	"github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// TestSnapshotRestoreRoundTrip proves the Service Bus mock serializes its entire
+// state and restores it into a fresh mock identity-preservingly.
+func TestSnapshotRestoreRoundTrip(t *testing.T) {
+	ctx := context.Background()
+
+	src, _ := newTestMock()
+
+	url := createStdQueue(t, src)
+
+	for _, body := range []string{"m1", "m2", "m3"} {
+		_, err := src.SendMessage(ctx, driver.SendMessageInput{QueueURL: url, Body: body})
+		require.NoError(t, err)
+	}
+
+	data, err := snapshottest.Take(ctx, src, snapshot.Options{IncludeBodies: true})
+	require.NoError(t, err)
+
+	dst, _ := newTestMock()
+	require.NoError(t, dst.Restore(ctx, data))
+
+	data2, err := snapshottest.Take(ctx, dst, snapshot.Options{IncludeBodies: true})
+	require.NoError(t, err)
+
+	if !bytes.Equal(data.State, data2.State) {
+		t.Fatalf("snapshot not stable across restore:\n first=%s\nsecond=%s", data.State, data2.State)
+	}
+
+	info, err := dst.GetQueueInfo(ctx, url)
+	require.NoError(t, err)
+	require.NotNil(t, info)
+	assert.Equal(t, url, info.URL)
+
+	msgs, err := dst.ReceiveMessages(ctx, driver.ReceiveMessageInput{QueueURL: url, MaxMessages: 10})
+	require.NoError(t, err)
+	assert.Len(t, msgs, 3)
+}
+
+// TestSnapshotEmpty confirms a fresh mock snapshots and restores without error.
+func TestSnapshotEmpty(t *testing.T) {
+	ctx := context.Background()
+
+	src, _ := newTestMock()
+
+	data, err := snapshottest.Take(ctx, src, snapshot.Options{})
+	require.NoError(t, err)
+
+	dst, _ := newTestMock()
+	require.NoError(t, dst.Restore(ctx, data))
+
+	data2, err := snapshottest.Take(ctx, dst, snapshot.Options{})
+	require.NoError(t, err)
+
+	assert.True(t, bytes.Equal(data.State, data2.State))
+}
+
+// TestSnapshotDuringSend takes snapshots while FIFO sends and receives change
+// the queue. Run it with -race.
+func TestSnapshotDuringSend(t *testing.T) {
+	ctx := context.Background()
+	m, _ := newTestMock()
+
+	q, err := m.CreateQueue(ctx, driver.QueueConfig{Name: "events.fifo", FIFO: true})
+	require.NoError(t, err)
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		for i := range 200 {
+			_, err := m.SendMessage(ctx, driver.SendMessageInput{
+				QueueURL: q.URL, Body: "x", GroupID: "g" + strconv.Itoa(i), DeduplicationID: strconv.Itoa(i),
+			})
+			assert.NoError(t, err)
+
+			_, err = m.ReceiveMessages(ctx, driver.ReceiveMessageInput{QueueURL: q.URL, MaxMessages: 1})
+			assert.NoError(t, err)
+		}
+	})
+
+	for range 50 {
+		_, err := snapshottest.Take(ctx, m, snapshot.Options{IncludeBodies: true})
+		assert.NoError(t, err)
+	}
+
+	wg.Wait()
+}

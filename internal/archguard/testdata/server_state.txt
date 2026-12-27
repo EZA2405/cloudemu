@@ -1,0 +1,160 @@
+features/chaos.Engine.active	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/chaos.Engine.mu	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/chaos.Engine.next	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/chaos.Engine.recorded	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/inject.Injector.mu	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/inject.Injector.rules	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/metrics.Collector.metrics	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/metrics.Collector.mu	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/ratelimit.Limiter.lastRefill	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/ratelimit.Limiter.mu	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/ratelimit.Limiter.tokens	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/recorder.Recorder.calls	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/recorder.Recorder.mu	interceptor	-	runtime state of an interceptor feature, cleared by reset
+features/timetravel.Registry.entries	process	-	serve feature: named snapshots and the VCR cassette belong to the process
+features/timetravel.Registry.mu	process	-	serve feature: named snapshots and the VCR cassette belong to the process
+features/vcr.Cassette.Interactions	process	-	serve feature: named snapshots and the VCR cassette belong to the process
+features/vcr.Cassette.mu	process	-	serve feature: named snapshots and the VCR cassette belong to the process
+internal/awspolicy.Document.Statement	building-block	-	a parsed policy document value; its owner holds and saves it
+internal/idempotency.Keys.held	building-block	-	keyed lock building block; it orders the calls running now and holds no saved state
+internal/idempotency.Keys.mu	building-block	-	keyed lock building block; it orders the calls running now and holds no saved state
+internal/idempotency.Store.entries	building-block	-	storage building block; the provider that holds it saves it
+internal/idempotency.keyLock.mu	building-block	-	keyed lock building block; it orders the calls running now and holds no saved state
+internal/lifecycle.Group.cur	building-block	-	lifecycle building block; the provider service that holds it closes it
+internal/lifecycle.Group.mu	building-block	-	lifecycle building block; the provider service that holds it closes it
+internal/lifecycle.Pool.queue	building-block	-	lifecycle building block; the provider service that holds it closes it
+internal/lifecycle.Pool.running	building-block	-	lifecycle building block; the provider service that holds it closes it
+internal/lifecycle.generation.wg	building-block	-	lifecycle building block; the provider service that holds it closes it
+internal/memstore.Cell.mu	building-block	-	storage building block; the provider that holds it saves it
+internal/memstore.Cell.v	building-block	-	storage building block; the provider that holds it saves it
+internal/memstore.Store.idx	building-block	-	storage building block; the ordered indexes of items, rebuilt from them
+internal/memstore.Store.items	building-block	-	storage building block; the provider that holds it saves it
+internal/memstore.Store.mu	building-block	-	storage building block; the provider that holds it saves it
+internal/monitoring/metricmath.Evaluator.history	building-block	-	memo of one metric-math evaluation, built per call
+internal/monitoring/metricmath.Evaluator.inProgress	building-block	-	memo of one metric-math evaluation, built per call
+internal/monitoring/metricmath.Evaluator.memo	building-block	-	memo of one metric-math evaluation, built per call
+internal/monitoring/metricstore.Store.gen	building-block	-	storage building block; the provider that holds it saves it
+internal/monitoring/metricstore.Store.mu	building-block	-	storage building block; the provider that holds it saves it
+internal/monitoring/metricstore.Store.series	building-block	-	storage building block; the provider that holds it saves it
+internal/monitoring/metricstore.Store.watchers	building-block	-	storage building block; the provider that holds it saves it
+internal/settle.Set.m	building-block	-	storage building block; the provider that holds it saves it
+internal/settle.Set.mu	building-block	-	storage building block; the provider that holds it saves it
+internal/snapshot.Gate.paused	building-block	-	writer gate: the running pause of the writers; it holds no saved state
+internal/snapshot.Gate.scopes	building-block	-	writer gate: the live write scopes of the process; it holds no saved state
+internal/snapshot.pause.changed	building-block	-	writer gate: the running pause of the writers; it holds no saved state
+internal/snapshot.pause.over	building-block	-	writer gate: the running pause of the writers; it holds no saved state
+internal/snapshot.pause.retired	building-block	-	writer gate: the running pause of the writers; it holds no saved state
+internal/statemachine.Machine.callbacks	building-block	-	storage building block; the provider that holds it saves it
+internal/statemachine.Machine.mu	building-block	-	storage building block; the provider that holds it saves it
+internal/statemachine.Machine.states	building-block	-	storage building block; the provider that holds it saves it
+internal/vtl.Cache.bytes	building-block	-	process-wide template cache and memory limit
+internal/vtl.Cache.items	building-block	-	process-wide template cache and memory limit
+internal/vtl.Cache.mu	building-block	-	process-wide template cache and memory limit
+internal/vtl.Map.keys	building-block	-	template language map value, built per render
+internal/vtl.Map.vals	building-block	-	template language map value, built per render
+server/admin.Backend.h	process	-	admin endpoint of the serve process
+server/admin.Backend.mu	process	-	admin endpoint of the serve process
+server/admin.Control.tokenSum	process	-	admin endpoint of the serve process
+server/aws.RegionMux.built	process	-	cache of per-region servers, rebuilt from the providers
+server/aws.RegionMux.holders	process	-	cache of per-region servers, rebuilt from the providers
+server/aws.RegionMux.mu	process	-	cache of per-region servers, rebuilt from the providers
+server/aws.regionHolder.once	process	-	cache of per-region servers, rebuilt from the providers
+server/aws/aoss.Handler.routes	static	-	route table built once when the handler is assembled
+server/aws/apprunner.Handler.routes	static	-	route table built once when the handler is assembled
+server/aws/codeartifact.Handler.paths	static	-	route table built once when the handler is assembled
+server/aws/codeartifact.Handler.routes	static	-	route table built once when the handler is assembled
+server/aws/globalaccelerator.Handler.routes	static	-	route table built once when the handler is assembled
+server/aws/glue.Handler.routes	static	-	route table built once when the handler is assembled
+server/aws/healthlake.Handler.routes	static	-	route table built once when the handler is assembled
+server/aws/kendra.Handler.routes	static	-	route table built once when the handler is assembled
+server/aws/timestreamwrite.Handler.routes	static	-	route table built once when the handler is assembled
+server/azure/databricks/dbfs.Handler.blocks	debt	A5	WS2-32
+server/azure/databricks/dbfs.Handler.bpaths	debt	A5	WS2-32
+server/azure/databricks/dbfs.Handler.dirs	debt	A5	WS2-32
+server/azure/databricks/dbfs.Handler.files	debt	A5	WS2-32
+server/azure/databricks/dbfs.Handler.mu	debt	A5	WS2-32
+server/azure/databricks/dbfs.Handler.nextHnd	debt	A5	WS2-32
+server/azure/databricks/gitcredentials.Handler.mu	debt	A5	WS2-31
+server/azure/databricks/gitcredentials.Handler.nextID	debt	A5	WS2-31
+server/azure/databricks/gitcredentials.Handler.store	debt	A5	WS2-31
+server/azure/databricks/pipelines.Handler.items	debt	A5	WS2-36
+server/azure/databricks/pipelines.Handler.mu	debt	A5	WS2-36
+server/azure/databricks/pipelines.Handler.nextID	debt	A5	WS2-36
+server/azure/databricks/pipelines.Handler.updateID	debt	A5	WS2-36
+server/azure/databricks/repos.Handler.mu	debt	A5	WS2-32
+server/azure/databricks/repos.Handler.nextID	debt	A5	WS2-32
+server/azure/databricks/repos.Handler.repos	debt	A5	WS2-32
+server/azure/databricks/scim.Handler.groups	debt	A5	WS2-35
+server/azure/databricks/scim.Handler.mu	debt	A5	WS2-35
+server/azure/databricks/scim.Handler.nextID	debt	A5	WS2-35
+server/azure/databricks/scim.Handler.servicePrincipals	debt	A5	WS2-35
+server/azure/databricks/scim.Handler.users	debt	A5	WS2-35
+server/azure/databricks/secrets.Handler.mu	debt	A5	WS2-31
+server/azure/databricks/secrets.Handler.scopes	debt	A5	WS2-31
+server/azure/databricks/serving.Handler.items	debt	A5	WS2-36
+server/azure/databricks/serving.Handler.mu	debt	A5	WS2-36
+server/azure/databricks/serving.Handler.nextID	debt	A5	WS2-36
+server/azure/databricks/sqlwarehouses.Handler.items	debt	A5	WS2-33
+server/azure/databricks/sqlwarehouses.Handler.mu	debt	A5	WS2-33
+server/azure/databricks/sqlwarehouses.Handler.nextID	debt	A5	WS2-33
+server/azure/databricks/token.Handler.mu	debt	A5	WS2-31
+server/azure/databricks/token.Handler.nextID	debt	A5	WS2-31
+server/azure/databricks/token.Handler.tokens	debt	A5	WS2-31
+server/azure/databricks/ucstorage.Handler.credentials	debt	A5	WS2-34
+server/azure/databricks/ucstorage.Handler.extLocs	debt	A5	WS2-34
+server/azure/databricks/ucstorage.Handler.metastores	debt	A5	WS2-34
+server/azure/databricks/ucstorage.Handler.mu	debt	A5	WS2-34
+server/azure/databricks/ucstorage.Handler.volumes	debt	A5	WS2-34
+server/azure/databricks/unitycatalog.Handler.catalogs	debt	A5	WS2-34
+server/azure/databricks/unitycatalog.Handler.mu	debt	A5	WS2-34
+server/azure/databricks/unitycatalog.Handler.schemas	debt	A5	WS2-34
+server/azure/databricks/unitycatalog.Handler.tables	debt	A5	WS2-34
+server/azure/databricks/wsfs.Handler.mu	debt	A5	WS2-32
+server/azure/databricks/wsfs.Handler.nextID	debt	A5	WS2-32
+server/azure/databricks/wsfs.Handler.objects	debt	A5	WS2-32
+server/azure/resourcegroups.Handler.moveMu	lock	G1	WS3-35c
+server/azure/resourcegroups.Handler.mu	lock	G1	WS3-35
+server/gcp/clouddns.Handler.opSeq	debt	A3	WS2-10
+server/gcp/pubsub.Handler.closed	debt	I1	WS2-52
+server/gcp/pubsub.Handler.mu	debt	I1	WS2-52
+server/gcp/pubsub.Handler.retryAt	debt	I1	WS2-52
+server/gcp/pubsub.Handler.retryTimer	debt	I1	WS2-52
+server/gcp/pubsub.Handler.triggerCancel	debt	I1	WS2-52
+server/gcp/pubsub.Handler.triggerCtx	debt	I1	WS2-52
+server/gcp/pubsub.Handler.triggerGen	debt	I1	WS2-52
+server/gcp/pubsub.Handler.triggerQueue	debt	I1	WS2-52
+server/gcp/pubsub.Handler.triggerWorkers	debt	I1	WS2-52
+server/serverkit.App.adminToken	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.App.exportMu	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.App.installMu	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.App.installWarnings	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.App.providerSet	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.App.rebuildMu	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.App.stuck	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.App.vcr	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.engineSet.closed	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.engineSet.drained	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.engineSet.inflight	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.engineSet.mu	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.flusher.dirty	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.flusher.saveErr	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.flusher.signalCh	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.flusher.skippedSince	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.flusher.skips	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.flusher.stopCh	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.flusher.wg	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.scheduler.cancel	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.scheduler.entries	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit.scheduler.wg	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit/install.go:startStep:lifecycle.NewGroup	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit/serverkit.go:New:chaos.New	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit/serverkit.go:New:inject.NewInjector	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit/serverkit.go:New:snapshot.NewGate	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+server/serverkit/serverkit.go:New:timetravel.New	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
+services/cost.Tracker.costs	interceptor	-	library cost tracker the caller feeds; like the recorder it holds observations, not resources
+services/cost.Tracker.mu	interceptor	-	library cost tracker the caller feeds; like the recorder it holds observations, not resources
+services/database/driver.RequestScope.finalize	building-block	-	per-request scope carried in the context and dropped when the request ends
+services/database/driver.RequestScope.mu	building-block	-	per-request scope carried in the context and dropped when the request ends
+services/database/driver.RequestScope.tables	building-block	-	per-request scope carried in the context and dropped when the request ends
+services/relationaldb/dbengine.multiEngine.byID	process	-	real-engine registry of the process; engines are processes, not resources
+services/relationaldb/dbengine.multiEngine.mu	process	-	real-engine registry of the process; engines are processes, not resources
