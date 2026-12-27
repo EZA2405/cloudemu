@@ -93,7 +93,15 @@ func registryErrors() wire.Table[distribution.Entry] {
 			excDigestMismatch:     {Status: http.StatusBadRequest, Code: distribution.CodeDigestInvalid},
 			excInvalidLayerPart:   {Status: http.StatusRequestedRangeNotSatisfiable, Code: distribution.CodeBlobUploadInvalid},
 		},
-	})
+	}).With(wire.Table[distribution.Entry]{Reasons: distribution.Reasons(map[int][]string{
+		http.StatusBadRequest: {
+			distribution.CodeBlobUploadInvalid, distribution.CodeDigestInvalid, distribution.CodeManifestBlobUnknown,
+			distribution.CodePaginationInvalid, distribution.CodeTagInvalid, distribution.CodeUnknown,
+		},
+		// The referrers API answers UNSUPPORTED with a 404: clients then use the tag schema.
+		http.StatusNotFound:              {distribution.CodeManifestUnknown, distribution.CodeUnsupported},
+		http.StatusRequestEntityTooLarge: {distribution.CodeSizeInvalid},
+	})})
 }
 
 // writeBackendErr writes a provider error as the registry answers it.

@@ -12,6 +12,12 @@ const (
 	exceptionPrecondition = "PreconditionFailedException"
 	exceptionThrottled    = "TooManyRequestsException"
 
+	// reasonCodeSigningMethod is a method the code signing path does not take.
+	reasonCodeSigningMethod = "CodeSigningMethodNotAllowed"
+
+	// reasonHandlerError is a function URL call whose handler failed.
+	reasonHandlerError = "HandlerError"
+
 	reasonReservedConcurrency = "ReservedFunctionConcurrentInvocationLimitExceeded"
 )
 
@@ -27,6 +33,15 @@ func errorTable() wire.Table[awsjson.Entry] {
 		cerrors.ResourceExhausted:  {Status: http.StatusBadRequest, Type: "CodeStorageExceededException"},
 		cerrors.Unavailable:        {Status: http.StatusServiceUnavailable, Type: "ServiceUnavailable"},
 		cerrors.Aborted:            {Status: http.StatusPreconditionFailed, Type: exceptionPrecondition},
+	}, Reasons: awsjson.Reasons(map[int][]string{
+		http.StatusBadRequest: {"InvalidRequestContentException", "ValidationException"},
+		http.StatusNotFound:   {"ProvisionedConcurrencyConfigNotFoundException", codeSigningConfigNotFound},
+	})}).With(wire.Table[awsjson.Entry]{Reasons: map[string]awsjson.Entry{
+		reasonHandlerError:             {Status: http.StatusBadGateway, Type: "ServiceException"},
+		reasonCodeSigningMethod:        {Status: http.StatusMethodNotAllowed, Type: "MethodNotAllowed"},
+		awsjson.ReasonMethodNotAllowed: {Status: http.StatusMethodNotAllowed, Type: "InvalidRequestException"},
+		awsjson.ReasonNotSupported:     {Status: http.StatusNotImplemented, Type: "InvalidRequestException"},
+		awsjson.ReasonTooLarge:         {Status: http.StatusRequestEntityTooLarge, Type: "RequestEntityTooLargeException"},
 	}})
 }
 
@@ -44,21 +59,13 @@ func throttleReasons() wire.Table[string] {
 // hit, so the SDK can tell a reserved-concurrency throttle from the others.
 func writeErr(w http.ResponseWriter, err error) {
 	e, msg := errorTable().Resolve(err), cerrors.Message(err)
+	body := messageBody(e.Type, msg)
 
-	if e.Type != exceptionThrottled {
-		writeError(w, e.Status, e.Type, msg)
-		return
+	if e.Type == exceptionThrottled {
+		body["Reason"] = throttleReasons().Resolve(err)
 	}
 
-	body := messageBody(e.Type, msg)
-	body["Reason"] = throttleReasons().Resolve(err)
-
-	awsjson.WriteRESTError(w, e.Status, e.Type, msg, body)
-}
-
-// writeError writes a Lambda error response with the given exception type.
-func writeError(w http.ResponseWriter, status int, errType, msg string) {
-	awsjson.WriteRESTError(w, status, errType, msg, messageBody(errType, msg))
+	awsjson.WriteRESTError(w, e, msg, body)
 }
 
 // messageBody is the body every Lambda error has. Some exceptions name the
