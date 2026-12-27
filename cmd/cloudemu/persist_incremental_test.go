@@ -396,7 +396,7 @@ func singleFileMountRefused(t *testing.T, _ servetest.Option) error {
 	ctr := servetest.StartDockerCommand(t, servetest.LegOther, servetest.ImagePlain, servetest.DockerCommand{
 		Images:  servetest.ImagesBoth,
 		Options: []string{"--user", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()), "-v", state + ":" + inContainer},
-		Args:    []string{"serve", "--host", "0.0.0.0", "--persist", "--state-file", inContainer},
+		Args:    servetest.ServeArgs("--host", "0.0.0.0", "--persist", "--state-file", inContainer),
 	})
 
 	for deadline := time.Now().Add(stateChangedWait); time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {

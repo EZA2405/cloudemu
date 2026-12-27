@@ -24,12 +24,12 @@ func testAuthority(t *testing.T, now time.Time) *Authority {
 	return a
 }
 
-// TestTLSConfig_PinsHTTP11 asserts the k8s data-plane serving config
+// TestServingTLSConfig_PinsHTTP11 asserts the k8s data-plane serving config
 // offers only http/1.1 via ALPN. This is load-bearing: pods/exec and pods/attach
 // hijack the connection for a WebSocket upgrade (golang.org/x/net/websocket calls
 // http.Hijacker.Hijack with no fallback), which PANICS under an HTTP/2 connection.
 // http/1.1 must be first (and h2 absent) so the listener never negotiates h2.
-func TestTLSConfig_PinsHTTP11(t *testing.T) {
+func TestServingTLSConfig_PinsHTTP11(t *testing.T) {
 	ca := testAuthority(t, time.Now())
 	cfg := TLSConfig(func(name string) (*tls.Certificate, error) {
 		return ca.ServingCertificate(time.Now(), rand.Reader, []string{"127.0.0.1"}, name)
@@ -46,10 +46,10 @@ func TestTLSConfig_PinsHTTP11(t *testing.T) {
 	}
 }
 
-// TestTLSConfig_NegotiatesHTTP11UnderH2Offer is the panic-path proof: a
+// TestServingTLSConfig_NegotiatesHTTP11UnderH2Offer is the panic-path proof: a
 // client offering h2 first in ALPN must still negotiate http/1.1 against the k8s
 // listener, so the WebSocket hijack path is never reached over an h2 connection.
-func TestTLSConfig_NegotiatesHTTP11UnderH2Offer(t *testing.T) {
+func TestServingTLSConfig_NegotiatesHTTP11UnderH2Offer(t *testing.T) {
 	ca := testAuthority(t, time.Now())
 	cfg := TLSConfig(func(name string) (*tls.Certificate, error) {
 		return ca.ServingCertificate(time.Now(), rand.Reader, []string{"127.0.0.1"}, name)

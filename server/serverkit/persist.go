@@ -12,19 +12,17 @@ import (
 // openState opens the state directory of --state-file. It fails when another
 // server uses it and when it cannot be read: starting empty would save over the
 // state of the user.
-func (a *App) openState() error {
+func (a *App) openState() (*persist.StateDir, error) {
 	state, err := persist.OpenStateDir(a.cfg.StateFile)
 	if err != nil {
-		return a.stateError(err)
+		return nil, a.stateError(err)
 	}
-
-	a.state = state
 
 	for _, w := range state.Warnings() {
 		fmt.Fprintf(a.out, "warning: state file %s: %s\n", a.cfg.StateFile, w)
 	}
 
-	return nil
+	return state, nil
 }
 
 // fillFromStateDir loads the saved state into set, the first provider set.

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"io"
 	"slices"
-	"sync"
 	"sync/atomic"
 )
 
@@ -18,19 +17,13 @@ const PageChunkSize = 4 << 20
 // saved state holds each distinct chunk once, under its digest.
 type Chunk struct {
 	data []byte
-	sum  *digest
-}
-
-// digest keeps the hash of a chunk once somebody asked for it.
-type digest struct {
-	once sync.Once
-	hex  atomic.Pointer[string]
+	hash *atomic.Pointer[string] // points to nil until the first Digest
 }
 
 // NewChunk returns a chunk of data, which the caller gives up.
 func NewChunk(data []byte) *Chunk { return newChunk(data) }
 
-func newChunk(data []byte) *Chunk { return &Chunk{data: data, sum: &digest{}} }
+func newChunk(data []byte) *Chunk { return &Chunk{data: data, hash: &atomic.Pointer[string]{}} }
 
 // Len returns the number of bytes.
 func (c *Chunk) Len() int { return len(c.data) }
@@ -38,18 +31,20 @@ func (c *Chunk) Len() int { return len(c.data) }
 // Digest returns the hex SHA-256 of the bytes. It is computed on first need
 // and kept.
 func (c *Chunk) Digest() string {
-	c.sum.once.Do(func() {
-		sum := sha256.Sum256(c.data)
-		s := hex.EncodeToString(sum[:])
-		c.sum.hex.Store(&s)
-	})
+	if s := c.hash.Load(); s != nil {
+		return *s
+	}
 
-	return *c.sum.hex.Load()
+	sum := sha256.Sum256(c.data)
+	s := hex.EncodeToString(sum[:])
+	c.hash.Store(&s)
+
+	return s
 }
 
 // Digested returns the digest when it was computed before. It never hashes.
 func (c *Chunk) Digested() (hash string, ok bool) {
-	if s := c.sum.hex.Load(); s != nil {
+	if s := c.hash.Load(); s != nil {
 		return *s, true
 	}
 

@@ -359,6 +359,15 @@ func New(cfg *Config) (*App, error) {
 	// A rewind installs its state like the snapshot endpoint does.
 	a.timetravel = timetravel.New(a.clock, a.checkpoint, a.restoreState)
 
+	if cfg.Persist {
+		state, err := a.openState()
+		if err != nil {
+			return nil, err
+		}
+
+		a.state = state
+	}
+
 	// Build the providers before serving. A provider struct that
 	// snapshot.Discover refuses fails here, not at the first save.
 	if err := a.applyBootState(); err != nil {
@@ -492,10 +501,6 @@ func (a *App) newBackend(label string) (chain, current *admin.Backend) {
 func (a *App) applyBootState() error {
 	var fill func(context.Context, *providerSet) error
 	if a.cfg.Persist {
-		if err := a.openState(); err != nil {
-			return err
-		}
-
 		fill = a.fillFromStateDir
 	}
 
@@ -1338,8 +1343,10 @@ func (a *App) newTicker() *scheduler {
 	s := newScheduler(o.Clock, o.StateGate, a.markDirty)
 
 	for _, b := range a.currentBackends() {
+		name := b.Name // an entry that held b would keep the first state in memory after a reset
+
 		for i, src := range b.Ticks {
-			s.add(src.Interval, func() []config.Tickable { return a.tickables(b.Name, i) })
+			s.add(src.Interval, func() []config.Tickable { return a.tickables(name, i) })
 		}
 	}
 
