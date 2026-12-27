@@ -30,6 +30,7 @@ import (
 	"regexp"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
@@ -132,7 +133,7 @@ func (*Handler) claims(r *http.Request) bool {
 // Routes declares the projects, the policy verbs of an organization and the
 // operations.
 func (h *Handler) Routes() []server.Route {
-	return server.WithCodec(gcprest.OnePlatform, append(sharedpath.Routes(serviceLabel, h.claims,
+	return server.WithProjectRefusal(refuseProject, server.WithCodec(gcprest.OnePlatform, append(sharedpath.Routes(serviceLabel, h.claims,
 		v1Projects,
 		v1Projects+"/{project}",
 		v3Projects,
@@ -141,7 +142,21 @@ func (h *Handler) Routes() []server.Route {
 		orgsPrefix+"{organization}",
 	),
 		sharedpath.RootOperations().Choose(serviceLabel, h.claims),
-	))
+	)))
+}
+
+// refuseProject leaves the calls on a project itself, such as get and undelete,
+// to the handler. The IAM policy is only for an active project.
+func refuseProject(p *server.MissingProject) error {
+	if rt, ok := parse(p.Path); ok && !gcpiam.IsVerb(rt.verb) {
+		return nil
+	}
+
+	if p.Deleted {
+		return sharedpath.RefuseProject(serviceLabel, p)
+	}
+
+	return cerrors.New(cerrors.PermissionDenied, "The caller does not have permission")
 }
 
 // served reports whether this handler serves method on the route.
