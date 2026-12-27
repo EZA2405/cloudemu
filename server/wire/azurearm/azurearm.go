@@ -188,6 +188,18 @@ const (
 	codePreconditionFailed = "PreconditionFailed"
 	codeLinkedAuthFailed   = "LinkedAuthorizationFailed"
 	codeNoSubscription     = "SubscriptionNotFound"
+	codeGroupBeingDeleted  = "ResourceGroupBeingDeleted"
+	codeGroupBeingMoved    = "ResourcesBeingMoved"
+)
+
+// The reasons the Resource Manager refuses a request for before its resource
+// provider sees it. Each is the ARM code itself.
+const (
+	ReasonScopeLocked           = "ScopeLocked"
+	ReasonMissingAPIVersion     = "MissingApiVersionParameter"
+	ReasonInvalidAPIVersion     = "InvalidApiVersionParameter"
+	ReasonResourceGroupNotFound = "ResourceGroupNotFound"
+	ReasonNotRegistered         = "MissingSubscriptionRegistration"
 )
 
 // Errors holds the ARM answer of every cerrors code. A service replaces the
@@ -211,8 +223,15 @@ func Errors() wire.Table[Entry] {
 			cerrors.Aborted:           {Status: http.StatusPreconditionFailed, Code: codePreconditionFailed},
 		},
 		Reasons: map[string]Entry{
-			codeLinkedAuthFailed: {Status: http.StatusForbidden, Code: codeLinkedAuthFailed},
-			codeNoSubscription:   {Status: http.StatusNotFound, Code: codeNoSubscription},
+			codeLinkedAuthFailed:        {Status: http.StatusForbidden, Code: codeLinkedAuthFailed},
+			ReasonScopeLocked:           {Status: http.StatusConflict, Code: ReasonScopeLocked},
+			ReasonMissingAPIVersion:     {Status: http.StatusBadRequest, Code: ReasonMissingAPIVersion},
+			ReasonInvalidAPIVersion:     {Status: http.StatusBadRequest, Code: ReasonInvalidAPIVersion},
+			ReasonResourceGroupNotFound: {Status: http.StatusNotFound, Code: ReasonResourceGroupNotFound},
+			ReasonNotRegistered:         {Status: http.StatusConflict, Code: ReasonNotRegistered},
+			codeGroupBeingDeleted:       {Status: http.StatusConflict, Code: codeGroupBeingDeleted},
+			codeGroupBeingMoved:         {Status: http.StatusConflict, Code: codeGroupBeingMoved},
+			codeNoSubscription:          {Status: http.StatusNotFound, Code: codeNoSubscription},
 		},
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/kusto/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
@@ -40,11 +41,11 @@ func (*DataPlaneHandler) claims(r *http.Request) bool {
 	case pathQueryV1, pathQueryV2:
 		return r.Method == http.MethodPost || r.Method == http.MethodGet
 	default:
-		return IsAuthMetadataRequest(r)
+		return false
 	}
 }
 
-// Routes declares the management, query and sign-in settings endpoints.
+// Routes declares the management and query endpoints.
 func (h *DataPlaneHandler) Routes() []server.Route {
 	routes := make([]server.Route, 0, len(dataPaths))
 	for _, p := range dataPaths {
@@ -52,27 +53,27 @@ func (h *DataPlaneHandler) Routes() []server.Route {
 			Match: server.Match{Template: p}, Owns: h.claims})
 	}
 
-	return routes
+	return server.WithCodec(azurearm.DataPlane(mgmtErrors()), routes)
 }
 
 // dataPaths are the data-plane endpoints, as clients write them.
 //
 //nolint:gochecknoglobals // read-only route table
-var dataPaths = []string{pathMgmt, pathQueryV1, pathQueryV2, pathAuthMetadata}
+var dataPaths = []string{pathMgmt, pathQueryV1, pathQueryV2}
 
 // dataPath canonicalises a request path to one of the known data-plane paths, or
 // "" when it is none of them.
 func dataPath(p string) string {
 	p = strings.ToLower(strings.TrimRight(p, "/"))
 	switch p {
-	case pathMgmt, pathQueryV1, pathQueryV2, pathAuthMetadata:
+	case pathMgmt, pathQueryV1, pathQueryV2:
 		return p
 	default:
 		return ""
 	}
 }
 
-// dataRequest is the request body shared by the management and query endpoints. Properties
+// dataRequest is the request body shared by all three endpoints. Properties
 // (Options / Parameters) is accepted but ignored in this increment.
 type dataRequest struct {
 	DB         string          `json:"db"`
@@ -82,11 +83,6 @@ type dataRequest struct {
 
 // ServeHTTP decodes the request body and routes by canonical path.
 func (h *DataPlaneHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if IsAuthMetadataRequest(r) {
-		serveAuthMetadata(w, r)
-		return
-	}
-
 	req, ok := decodeDataRequest(w, r)
 	if !ok {
 		return

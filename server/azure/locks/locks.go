@@ -18,8 +18,8 @@
 // variants all route through the same code path.
 //
 // ENFORCEMENT: this handler owns the CRUD/round-trip surface above and, via
-// Enforce, the lock-evaluation policy consumed by the server's pre-dispatch
-// gate (server/azure/lockgate.go). A CanNotDelete lock blocks DELETE on its
+// Enforce, the lock-evaluation policy the locks stage consumes
+// (server/azure/locks.go). A CanNotDelete lock blocks DELETE on its
 // scope and everything under it; a ReadOnly lock additionally blocks
 // PUT/PATCH/POST (writes and actions). GET/HEAD are always allowed. The gate is
 // the single chokepoint applying this to every Azure resource type: no
@@ -120,7 +120,12 @@ func (*Handler) claims(r *http.Request) bool {
 
 // Routes declares the ARM resource types the handler serves.
 func (h *Handler) Routes() []server.Route {
-	return server.ARMRoutes("Microsoft.Authorization", h.claims, "locks")
+	routes := server.ARMRoutes("Microsoft.Authorization", h.claims, "locks")
+	for i := range routes {
+		routes[i].Locks = server.LockExempt
+	}
+
+	return routes
 }
 
 // ServeHTTP routes by whether the URL names a lock (CRUD) or is a collection

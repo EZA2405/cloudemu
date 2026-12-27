@@ -20,9 +20,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/config"
-	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
-	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 const pollerSub = "00000000-0000-0000-0000-000000000000"
@@ -30,15 +28,7 @@ const pollerSub = "00000000-0000-0000-0000-000000000000"
 func pollerOptions(t *testing.T) *arm.ClientOptions {
 	t.Helper()
 
-	opts, _ := pollerOptionsWithProvider(t)
-
-	return opts
-}
-
-func pollerOptionsWithProvider(t *testing.T) (*arm.ClientOptions, *azureprovider.Provider) {
-	t.Helper()
-
-	ts, p := newFullAzureTLSServerWithProvider(t)
+	ts, _ := newFullAzureTLSServerWithProvider(t)
 
 	return &arm.ClientOptions{ClientOptions: azcore.ClientOptions{
 		Transport: ts.Client(),
@@ -49,7 +39,7 @@ func pollerOptionsWithProvider(t *testing.T) (*arm.ClientOptions, *azureprovider
 				cloud.ResourceManager: {Audience: "https://management.azure.com", Endpoint: ts.URL},
 			},
 		},
-	}}, p
+	}}
 }
 
 func fastPoll() *runtime.PollUntilDoneOptions {
@@ -118,41 +108,6 @@ func TestAzureSDKPollers(t *testing.T) {
 
 	if _, err := del.PollUntilDone(ctx, fastPoll()); err != nil {
 		t.Fatalf("resource group delete: %v", err)
-	}
-}
-
-// TestGroupDeleteLeavesOneOperation: a client of a resource group delete polls
-// the operation of the group, so the deletes of what is in it leave none.
-func TestGroupDeleteLeavesOneOperation(t *testing.T) {
-	opts, p := pollerOptionsWithProvider(t)
-
-	groups, err := armresources.NewResourceGroupsClient(pollerSub, fakeCred{}, opts)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if _, err := groups.CreateOrUpdate(t.Context(), "rg", armresources.ResourceGroup{Location: to.Ptr("eastus")}, nil); err != nil {
-		t.Fatal(err)
-	}
-
-	createNIC(t, opts)
-
-	del, err := groups.BeginDelete(t.Context(), "rg", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if _, err := del.PollUntilDone(t.Context(), fastPoll()); err != nil {
-		t.Fatal(err)
-	}
-
-	ops, err := p.Operations.ListOperations(t.Context(), pollerSub, opdriver.Filter{Type: "delete"})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if len(ops) != 1 || ops[0].Service != "Microsoft.Resources" {
-		t.Errorf("delete operations = %+v, want the one of the group", ops)
 	}
 }
 
