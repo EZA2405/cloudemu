@@ -117,13 +117,6 @@ type treeEvicter interface {
 	EvictTree(id string)
 }
 
-// resourceWriteObserver is told about every ARM write (PUT, PATCH, DELETE,
-// POST) the server answered with a 2xx. Event Grid implements it to publish
-// Resource Manager events.
-type resourceWriteObserver interface {
-	ObserveResourceWrite(r *http.Request)
-}
-
 // overlayHandler wraps a handler so that unmodeled properties on ARM
 // resource requests survive into the response. It only engages for ARM resource
 // paths (which begin with /subscriptions/) so the storage/table/queue
@@ -132,12 +125,11 @@ type resourceWriteObserver interface {
 // top-level id/properties pair pass through untouched. A successful DELETE also
 // clears what the evicters keep at and under the deleted id (the tags-at-scope
 // sets, Event Grid extension subscriptions), so a resource recreated with the
-// same id starts clean. Every successful write is reported to observers.
+// same id starts clean.
 type overlayHandler struct {
 	server.Handler
-	overlay   *propertyOverlay
-	evicters  []treeEvicter
-	observers []resourceWriteObserver
+	overlay  *propertyOverlay
+	evicters []treeEvicter
 }
 
 func (h *overlayHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -169,12 +161,6 @@ func (h *overlayHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			for _, e := range h.evicters {
 				e.EvictTree(id)
 			}
-		}
-	}
-
-	if succeeded && r.Method != http.MethodGet && r.Method != http.MethodHead {
-		for _, o := range h.observers {
-			o.ObserveResourceWrite(r)
 		}
 	}
 
