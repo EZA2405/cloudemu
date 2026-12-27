@@ -61,8 +61,8 @@ func TestAllowAnonymousRead(t *testing.T) {
 }
 
 // TestNotFoundCodes: a missing bucket, or one an anonymous caller may not
-// read, is BucketNotFound and a missing object ObjectNotFound, the codes OCI
-// Object Storage answers with 404. Both stay portable not-found errors.
+// read, and a missing object have their own reasons. Both stay portable
+// not-found errors.
 func TestNotFoundCodes(t *testing.T) {
 	m := newMock(t)
 	ctx := context.Background()
@@ -80,13 +80,13 @@ func TestNotFoundCodes(t *testing.T) {
 		err  error
 		want string
 	}{
-		"anonymous read of a private bucket": {m.AllowAnonymousRead(ctx, "private", false), "BucketNotFound"},
-		"anonymous read of a missing bucket": {m.AllowAnonymousRead(ctx, "missing", false), "BucketNotFound"},
-		"GetObject of a missing object":      {getErr, "ObjectNotFound"},
-		"HeadObject of a missing object":     {headErr, "ObjectNotFound"},
-		"GetObject in a missing bucket":      {missingBucketErr, "BucketNotFound"},
-		"DeleteObject of a missing object":   {m.DeleteObject(ctx, "read", "nope"), "ObjectNotFound"},
-		"DeleteBucket of a missing bucket":   {m.DeleteBucket(ctx, "missing"), "BucketNotFound"},
+		"anonymous read of a private bucket": {m.AllowAnonymousRead(ctx, "private", false), driver.OCIReasonBucketMissing},
+		"anonymous read of a missing bucket": {m.AllowAnonymousRead(ctx, "missing", false), driver.OCIReasonBucketMissing},
+		"GetObject of a missing object":      {getErr, driver.OCIReasonObjectMissing},
+		"HeadObject of a missing object":     {headErr, driver.OCIReasonObjectMissing},
+		"GetObject in a missing bucket":      {missingBucketErr, driver.OCIReasonBucketMissing},
+		"DeleteObject of a missing object":   {m.DeleteObject(ctx, "read", "nope"), driver.OCIReasonObjectMissing},
+		"DeleteBucket of a missing bucket":   {m.DeleteBucket(ctx, "missing"), driver.OCIReasonBucketMissing},
 	} {
 		assert.Equal(t, c.want, cerrors.ReasonOf(c.err), name)
 		assert.True(t, cerrors.IsNotFound(c.err), "%s: %v is not a portable not-found error", name, c.err)

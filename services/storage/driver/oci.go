@@ -5,12 +5,12 @@ import "time"
 // Reasons of an Object Storage error the portable error codes cannot tell apart,
 // read with cerrors.ReasonOf.
 const (
-	OCIReasonBucketAlreadyExists = "BucketAlreadyExists"
-	OCIReasonBucketNotEmpty      = "BucketNotEmpty"
-	OCIReasonBucketNotFound      = "BucketNotFound"
-	OCIReasonObjectNotFound      = "ObjectNotFound"
-	OCIReasonIfMatchFailed       = "IfMatchFailed"
-	OCIReasonIfNoneMatchFailed   = "IfNoneMatchFailed"
+	OCIReasonBucketExists   = "BucketExists"
+	OCIReasonBucketInUse    = "BucketInUse"
+	OCIReasonBucketMissing  = "BucketMissing"
+	OCIReasonObjectMissing  = "ObjectMissing"
+	OCIReasonETagMismatch   = "ETagMismatch"
+	OCIReasonAlreadyPresent = "AlreadyPresent"
 )
 
 // OCINamespaceMetadata is the tenancy namespace's Object Storage metadata: the

@@ -84,6 +84,7 @@ const (
 // Error codes the handler raises itself.
 const (
 	codeInvalidParameter = "InvalidParameter"
+	codeIfMatchFailed    = "IfMatchFailed"
 	codeMethodNotAllowed = "MethodNotAllowed"
 	codeNotImplemented   = "NotImplemented"
 	codeNotFound         = "NotAuthorizedOrNotFound"
@@ -136,7 +137,7 @@ type Extras interface {
 	ListPARs(ctx context.Context, bucket, objectNamePrefix string) ([]driver.OCIPreauthenticatedRequest, error)
 	DeletePAR(ctx context.Context, bucket, parID string) error
 	ResolvePAR(ctx context.Context, token string) (*driver.OCIPreauthenticatedRequest, error)
-	PARAllows(par *driver.OCIPreauthenticatedRequest, method, object string) bool
+	PARAllows(par *driver.OCIPreauthenticatedRequest, access, object string) bool
 	PARAllowsListing(par *driver.OCIPreauthenticatedRequest) bool
 
 	PutLifecyclePolicy(
