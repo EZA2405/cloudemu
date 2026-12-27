@@ -11,7 +11,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/settle"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
-	ssmdriver "github.com/stackshy/cloudemu/v2/services/ssm/driver"
+	ssmdriver "github.com/stackshy/cloudemu/v2/services/parameterstore/driver"
 )
 
 var _ ssmdriver.RunCommand = (*Mock)(nil)
