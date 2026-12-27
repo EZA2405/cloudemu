@@ -1,7 +1,6 @@
 package kms
 
 import (
-	"errors"
 	"net/http"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -60,12 +59,9 @@ func errorTable() wire.Table[awsjson.Entry] {
 // errors take precedence so distinct crypto/state failures reach the client as
 // their real typed exceptions rather than a generic ValidationException.
 func writeErr(w http.ResponseWriter, err error) {
-	var apiErr *kmsdriver.APIError
-	if errors.As(err, &apiErr) {
-		awsjson.WriteCErr(w, errorTable(), wire.WithReason(err, apiErr.Exception))
-
-		return
+	if cerrors.ReasonOf(err) == "" {
+		err = wire.WithReason(err, sentinelException(err))
 	}
 
-	awsjson.WriteCErr(w, errorTable(), wire.WithReason(err, sentinelException(err)))
+	awsjson.WriteCErr(w, errorTable(), err)
 }

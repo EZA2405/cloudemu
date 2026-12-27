@@ -1,7 +1,6 @@
 package wafv2
 
 import (
-	"errors"
 	"net/http"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -34,14 +33,8 @@ func errorTable() wire.Table[awsjson.Entry] {
 	})})
 }
 
-// writeErr maps a driver error to the closest WAFv2 JSON error type. Errors
-// tagged with a specific WAFv2 exception (via driver.APIError) take precedence
-// so distinct exceptions surface as themselves rather than a generic code map.
+// writeErr writes err as the exception its reason names, else as the one its
+// code maps to.
 func writeErr(w http.ResponseWriter, err error) {
-	var apiErr *wafdriver.APIError
-	if errors.As(err, &apiErr) {
-		err = wire.WithReason(err, apiErr.Exception)
-	}
-
 	awsjson.WriteCErr(w, errorTable(), err)
 }

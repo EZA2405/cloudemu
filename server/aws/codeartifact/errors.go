@@ -38,18 +38,14 @@ func errorTable() wire.Table[awsjson.Entry] {
 	return awsjson.ByType(awsjson.RESTErrors())
 }
 
-// writeErr writes err as CodeArtifact answers it: a tagged driver.APIError
-// names its exception and the resource.
+// writeErr writes err as CodeArtifact answers it: the exception its reason
+// names, with the resource its details name.
 func writeErr(w http.ResponseWriter, err error) {
-	body := errorBody{Message: cerrors.Message(err)}
+	d, _ := cerrors.DetailOf[driver.ErrorDetails](err)
 
-	var apiErr *driver.APIError
-	if errors.As(err, &apiErr) {
-		body.ResourceID, body.ResourceType, body.Reason = apiErr.ResourceID, apiErr.ResourceType, apiErr.Reason
-		err = wire.WithReason(err, apiErr.Exception)
-	}
-
-	writeError(w, errorTable().Resolve(err), body)
+	writeError(w, errorTable().Resolve(err), errorBody{
+		Message: cerrors.Message(err), ResourceID: d.ResourceID, ResourceType: d.ResourceType, Reason: d.Reason,
+	})
 }
 
 // writeErrNoNotFound is writeErr for an operation the API does not model

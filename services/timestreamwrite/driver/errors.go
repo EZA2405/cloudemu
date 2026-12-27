@@ -14,17 +14,6 @@ const (
 	ExRejectedRecords      = "RejectedRecordsException"
 )
 
-// APIError tags a canonical cloudemu error with the Timestream exception name it
-// should surface as on the wire, so the server renders the exact __type the SDK
-// expects rather than a generic code map.
-type APIError struct {
-	Exception string
-	Err       error
-}
-
-func (e *APIError) Error() string { return e.Err.Error() }
-func (e *APIError) Unwrap() error { return e.Err }
-
 // RejectedRecord is one record WriteRecords refused. ExistingVersion is set
 // when the rejection is a version conflict.
 type RejectedRecord struct {
@@ -33,12 +22,8 @@ type RejectedRecord struct {
 	ExistingVersion *int64
 }
 
-// RejectedRecordsError is returned by WriteRecords when one or more records
-// were refused. The remaining records of the request were still ingested.
-type RejectedRecordsError struct {
+// RejectedRecords are the details of a RejectedRecordsException: the records
+// WriteRecords refused. The other records of the request are stored.
+type RejectedRecords struct {
 	Records []RejectedRecord
-}
-
-func (*RejectedRecordsError) Error() string {
-	return "RejectedRecordsException: one or more records were rejected"
 }

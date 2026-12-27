@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	stderrors "errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -147,9 +146,8 @@ func (i *integrations) AwaitExecution(ctx context.Context, arn string) (asl.Chil
 // sfnCallError maps a Step Functions API error to the StepFunctions.<Name>Exception
 // error name an integration reports.
 func sfnCallError(err error) *asl.CallError {
-	var api *driver.APIError
-	if stderrors.As(err, &api) {
-		return &asl.CallError{Code: "StepFunctions." + exceptionName(api.Exception), Cause: api.Error()}
+	if ex := cerrors.ReasonOf(err); ex != "" {
+		return &asl.CallError{Code: "StepFunctions." + exceptionName(ex), Cause: err.Error()}
 	}
 
 	return &asl.CallError{Code: "States.TaskFailed", Cause: err.Error()}

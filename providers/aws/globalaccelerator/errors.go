@@ -8,10 +8,7 @@ import (
 // tagged builds an APIError pairing a canonical code with the exact Global
 // Accelerator exception name to surface on the wire.
 func tagged(exception string, code errors.Code, format string, args ...any) error {
-	return &driver.APIError{
-		Exception: exception,
-		Err:       errors.Newf(code, format, args...),
-	}
+	return errors.NewReasonf(code, exception, format, args...)
 }
 
 func acceleratorNotFound(arn string) error {

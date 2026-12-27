@@ -1,7 +1,6 @@
 package kinesis
 
 import (
-	"errors"
 	"net/http"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -38,13 +37,8 @@ func streamErrorTable() wire.Table[awsjson.Entry] {
 	}})
 }
 
-// writeErr maps a driver error to the closest Kinesis JSON error type, honoring
-// a tagged driver.APIError exception when present.
+// writeErr writes err as the exception its reason names, else as the one its
+// code maps to.
 func writeErr(w http.ResponseWriter, err error) {
-	var apiErr *kinesisdriver.APIError
-	if errors.As(err, &apiErr) {
-		err = wire.WithReason(err, apiErr.Exception)
-	}
-
 	awsjson.WriteCErr(w, errorTable(), err)
 }

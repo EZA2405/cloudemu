@@ -54,29 +54,29 @@ func TestErrorsGolden(t *testing.T) {
 	codes("writeErr(Tag)", func(w http.ResponseWriter, r *http.Request, err error) { writeErr(w, "Tag", err) })
 	codes("writeErr(User)", func(w http.ResponseWriter, r *http.Request, err error) { writeErr(w, "User", err) })
 	reason("writeErr APIError{Err=FailedPrecondition Fault=InvalidACLStateFault}", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, "ACL", &driver.APIError{Err: cerrors.New(cerrors.FailedPrecondition, servetest.ErrorGoldenMessage), Fault: "InvalidACLStateFault"})
+		writeErr(w, "ACL", cerrors.NewReason(cerrors.FailedPrecondition, "InvalidACLStateFault", servetest.ErrorGoldenMessage))
 	})
 	reason("writeErr APIError{Err=FailedPrecondition Fault=InvalidMultiRegionClusterStateFault}", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, "ACL", &driver.APIError{Err: cerrors.New(cerrors.FailedPrecondition, servetest.ErrorGoldenMessage), Fault: "InvalidMultiRegionClusterStateFault"})
+		writeErr(w, "ACL", cerrors.NewReason(cerrors.FailedPrecondition, "InvalidMultiRegionClusterStateFault", servetest.ErrorGoldenMessage))
 	})
 	reason("writeErr APIError{Err=FailedPrecondition Fault=InvalidParameterGroupStateFault}", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, "ACL", &driver.APIError{Err: cerrors.New(cerrors.FailedPrecondition, servetest.ErrorGoldenMessage), Fault: "InvalidParameterGroupStateFault"})
+		writeErr(w, "ACL", cerrors.NewReason(cerrors.FailedPrecondition, "InvalidParameterGroupStateFault", servetest.ErrorGoldenMessage))
 	})
 	reason("writeErr APIError{Err=FailedPrecondition Fault=SubnetGroupInUseFault}", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, "ACL", &driver.APIError{Err: cerrors.New(cerrors.FailedPrecondition, servetest.ErrorGoldenMessage), Fault: "SubnetGroupInUseFault"})
+		writeErr(w, "ACL", cerrors.NewReason(cerrors.FailedPrecondition, "SubnetGroupInUseFault", servetest.ErrorGoldenMessage))
 	})
-	reason("writeErr NotFoundError{Kind=ACL}", func(w http.ResponseWriter, r *http.Request) { writeErr(w, "ACL", &driver.NotFoundError{Kind: "ACL"}) })
+	reason("writeErr NotFoundError{Kind=ACL}", func(w http.ResponseWriter, r *http.Request) { writeErr(w, "ACL", driver.NotFound("ACL", "")) })
 	reason("writeErr NotFoundError{Kind=Cluster}", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, "ACL", &driver.NotFoundError{Kind: "Cluster"})
+		writeErr(w, "ACL", driver.NotFound("Cluster", ""))
 	})
 	reason("writeErr NotFoundError{Kind=ParameterGroup}", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, "ACL", &driver.NotFoundError{Kind: "ParameterGroup"})
+		writeErr(w, "ACL", driver.NotFound("ParameterGroup", ""))
 	})
-	reason("writeErr NotFoundError{Kind=Shard}", func(w http.ResponseWriter, r *http.Request) { writeErr(w, "ACL", &driver.NotFoundError{Kind: "Shard"}) })
+	reason("writeErr NotFoundError{Kind=Shard}", func(w http.ResponseWriter, r *http.Request) { writeErr(w, "ACL", driver.NotFound("Shard", "")) })
 	reason("writeErr NotFoundError{Kind=SubnetGroup Name=\"\"}", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, "ACL", &driver.NotFoundError{Kind: "SubnetGroup", Name: ""})
+		writeErr(w, "ACL", driver.NotFound("SubnetGroup", ""))
 	})
-	reason("writeErr NotFoundError{Kind=User}", func(w http.ResponseWriter, r *http.Request) { writeErr(w, "ACL", &driver.NotFoundError{Kind: "User"}) })
+	reason("writeErr NotFoundError{Kind=User}", func(w http.ResponseWriter, r *http.Request) { writeErr(w, "ACL", driver.NotFound("User", "")) })
 	pair("awsjson.WriteError 400 InvalidParameterValueException", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, "", cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
 	})

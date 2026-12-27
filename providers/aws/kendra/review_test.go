@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
 	"github.com/stackshy/cloudemu/v2/providers/aws/kendra"
@@ -69,10 +70,9 @@ func TestFeaturedConflictCarriesConflictingItems(t *testing.T) {
 
 	_, err = m.CreateFeaturedResultsSet(bg, &driver.CreateFeaturedResultsSetInput{IndexID: idx.ID, Name: "Second", QueryTexts: []string{"X"}})
 
-	var apiErr *driver.APIError
-	if !isAPIError(err, &apiErr) || len(apiErr.ConflictingItems) != 1 ||
-		apiErr.ConflictingItems[0].SetID != first.ID || apiErr.ConflictingItems[0].SetName != "First" {
-		t.Fatalf("ConflictingItems = %+v (%v)", apiErr, err)
+	conflict, _ := cerrors.DetailOf[driver.ConflictDetails](err)
+	if len(conflict.Items) != 1 || conflict.Items[0].SetID != first.ID || conflict.Items[0].SetName != "First" {
+		t.Fatalf("conflicting items = %+v (%v)", conflict.Items, err)
 	}
 }
 
@@ -308,8 +308,7 @@ func TestFeaturedConflictListsEveryConflictingQuery(t *testing.T) {
 
 	_, err = m.CreateFeaturedResultsSet(bg, &driver.CreateFeaturedResultsSetInput{IndexID: idx.ID, Name: "S4", QueryTexts: []string{"a", "B", "c"}})
 
-	var apiErr *driver.APIError
-	if !isAPIError(err, &apiErr) || len(apiErr.ConflictingItems) != 2 {
-		t.Fatalf("want both conflicting queries, got %+v (%v)", apiErr, err)
+	if conflict, _ := cerrors.DetailOf[driver.ConflictDetails](err); len(conflict.Items) != 2 {
+		t.Fatalf("want both conflicting queries, got %+v (%v)", conflict.Items, err)
 	}
 }

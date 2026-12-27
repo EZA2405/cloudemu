@@ -28,23 +28,6 @@ const (
 	ExKMSInvalidState                 = "KMSInvalidStateException"
 )
 
-// APIError tags a canonical cloudemu error with the KMS exception name it
-// concerns, so the wire layer can emit the exact __type while GetCode/Message
-// still resolve through Unwrap.
-type APIError struct {
-	Exception string
-	Err       error
-}
-
-func (e *APIError) Error() string { return e.Err.Error() }
-func (e *APIError) Unwrap() error { return e.Err }
-
-// NewAPIError builds an APIError for exception with a canonical code and a
-// formatted message.
-func NewAPIError(exception string, code errors.Code, format string, args ...any) error {
-	return &APIError{Exception: exception, Err: errors.Newf(code, format, args...)}
-}
-
 // sentinelMessageError is a sentinel error with a request-specific message.
 type sentinelMessageError struct {
 	err      *errors.Error

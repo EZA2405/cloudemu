@@ -23,6 +23,6 @@ type ListOptions struct {
 
 // ErrInvalidNextToken is returned for a NextToken the service did not issue.
 func ErrInvalidNextToken() error {
-	return NewTypedError(ExceptionInvalidNextToken, cerrors.InvalidArgument,
+	return cerrors.NewReason(cerrors.InvalidArgument, ExceptionInvalidNextToken,
 		"The value that you specified for NextToken in a List request isn't valid.")
 }

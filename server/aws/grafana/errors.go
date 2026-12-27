@@ -62,20 +62,25 @@ func errorTable() wire.Table[awsjson.Entry] {
 	}})
 }
 
-// writeErr maps a driver error to the precise Grafana exception. Tagged
-// driver.APIError values are honored first so the exact exception name is
-// preserved; untagged errors resolve through the shared table.
+// writeErr writes err as the exception its reason names, else as the one its
+// code maps to.
 func writeErr(w http.ResponseWriter, err error) {
-	msg := cerrors.Message(err)
-
-	var apiErr *driver.APIError
-	if errors.As(err, &apiErr) {
-		awsjson.WriteRESTError(w, errorTable().Resolve(wire.WithReason(err, apiErr.Exception)), msg, apiErrorBody(apiErr, msg))
+	msg, details := cerrors.Message(err), errorDetails(err)
+	if details == nil {
+		writeError(w, errorTable().Resolve(err), msg)
 
 		return
 	}
 
-	writeError(w, errorTable().Resolve(err), msg)
+	awsjson.WriteRESTError(w, errorTable().Resolve(err), msg, apiErrorBody(cerrors.ReasonOf(err), details, msg))
+}
+
+func errorDetails(err error) *driver.ErrorDetails {
+	if d, ok := cerrors.DetailOf[driver.ErrorDetails](err); ok {
+		return &d
+	}
+
+	return nil
 }
 
 // writeValidation writes a ValidationException with the members of body.
@@ -83,18 +88,18 @@ func writeValidation(w http.ResponseWriter, body *errorBody) {
 	awsjson.WriteRESTError(w, errorTable().Reasons[driver.ExValidation], body.Message, body)
 }
 
-// apiErrorBody fills the members the API model gives apiErr's exception.
-func apiErrorBody(apiErr *driver.APIError, msg string) *errorBody {
-	body := &errorBody{Message: msg, ResourceID: apiErr.ResourceID, ResourceType: apiErr.ResourceType}
+// apiErrorBody fills the members the API model gives exception.
+func apiErrorBody(exception string, d *driver.ErrorDetails, msg string) *errorBody {
+	body := &errorBody{Message: msg, ResourceID: d.ResourceID, ResourceType: d.ResourceType}
 
-	switch apiErr.Exception {
+	switch exception {
 	case driver.ExQuotaExceeded:
 		body.ServiceCode = serviceCode
 	case driver.ExValidation:
 		body.Reason = reasonOther
-		if apiErr.Field != "" {
+		if d.Field != "" {
 			body.Reason = reasonFieldValidation
-			body.FieldList = []errorField{{Name: apiErr.Field, Message: msg}}
+			body.FieldList = []errorField{{Name: d.Field, Message: msg}}
 		}
 	}
 

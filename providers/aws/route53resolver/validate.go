@@ -1,7 +1,6 @@
 package route53resolver
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/stackshy/cloudemu/v2/errors"
@@ -31,17 +30,17 @@ func invalidArg(format string, args ...any) error {
 // inUse reports a delete that is blocked by a dependent resource, which real
 // Route 53 Resolver surfaces as ResourceInUseException.
 func inUse(format string, args ...any) error {
-	return driver.NewTypedError(driver.ExceptionResourceInUse, errors.FailedPrecondition, fmt.Sprintf(format, args...))
+	return errors.NewReasonf(errors.FailedPrecondition, driver.ExceptionResourceInUse, format, args...)
 }
 
 // conflict reports a delete blocked by a dependent resource on operations whose
 // API reference lists ConflictException rather than ResourceInUseException.
 func conflict(format string, args ...any) error {
-	return driver.NewTypedError(driver.ExceptionConflict, errors.FailedPrecondition, fmt.Sprintf(format, args...))
+	return errors.NewReasonf(errors.FailedPrecondition, driver.ExceptionConflict, format, args...)
 }
 
 func validationErr(format string, args ...any) error {
-	return driver.NewTypedError(driver.ExceptionValidation, errors.InvalidArgument, fmt.Sprintf(format, args...))
+	return errors.NewReasonf(errors.InvalidArgument, driver.ExceptionValidation, format, args...)
 }
 
 func validateEndpointInput(in *driver.CreateResolverEndpointInput) error {

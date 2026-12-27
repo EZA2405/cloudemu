@@ -37,15 +37,9 @@ func errorTable() wire.Table[awsjson.Entry] {
 	}})
 }
 
-// writeErr maps a driver error to the precise Scheduler exception. Tagged
-// driver.APIError values are honored first so the exact exception name is
-// preserved; untagged errors resolve through the shared table.
+// writeErr writes err as the exception its reason names, else as the one its
+// code maps to.
 func writeErr(w http.ResponseWriter, err error) {
-	var apiErr *driver.APIError
-	if errors.As(err, &apiErr) {
-		err = wire.WithReason(err, apiErr.Exception)
-	}
-
 	e, msg := errorTable().Resolve(err), cerrors.Message(err)
 	awsjson.WriteRESTError(w, e, msg, errorBody{Message: msg})
 }
