@@ -479,14 +479,14 @@ type Drivers struct {
 	// uses the default clock of config.NewOptions.
 	Clock config.Clock
 	// STSSessions is a shared STS temporary-credential session store. In a
-	// multi-region deployment the region mux constructs ONE store and injects it
+	// multi-region deployment the RegionSet constructs ONE store and injects it
 	// into every region's Drivers, so an ASIA credential minted via AssumeRole in
 	// one region verifies in another; real STS tokens are global. Leave nil (the
 	// default, e.g. NewFromProvider) and New creates a per-server store when
 	// EnforceAuth is on, as before.
 	STSSessions *stssrv.SessionStore
 	// Identities resolves the caller of a request and remembers the sessions
-	// STS mints. The region mux shares one across regions, like STSSessions,
+	// STS mints. The RegionSet shares one across regions, like STSSessions,
 	// so credentials minted in one region resolve in all of them. Leave nil
 	// and New creates one for this server.
 	Identities *awsidentity.Resolver
@@ -495,7 +495,7 @@ type Drivers struct {
 	// check is never a recorded, injected or throttled IAM call. Nil uses IAM.
 	Authorizer iamdriver.IAM
 	// ResourceExplorerLister overrides the inventory the Resource Explorer 2
-	// handler queries. The region mux sets it to a cross-region aggregator so
+	// handler queries. The RegionSet sets it to a cross-region aggregator so
 	// Search fans out over every live region (the aggregator-index behavior);
 	// leave nil to use the per-region ResourceDiscovery engine (the default).
 	ResourceExplorerLister resourceexplorer2.ResourceLister
@@ -596,9 +596,14 @@ func DriversFrom(p *awsprovider.Provider) Drivers {
 }
 
 // NewFromProvider returns a server serving every service on p, using the
-// wiring built by DriversFrom.
+// wiring built by DriversFrom. p is the default region; a request for another
+// one gets a provider of its own, with the options and the global services of
+// p (see NewRegionSet). Closing p stops the background work of all of them.
 func NewFromProvider(p *awsprovider.Provider) *server.Server {
-	return New(DriversFrom(p))
+	regions := NewRegionSet(p, DriversFrom)
+	p.CloseWith(regions)
+
+	return regions.Server()
 }
 
 // New returns a server that speaks the AWS SDK wire protocols for every
@@ -617,45 +622,24 @@ func NewFromProvider(p *awsprovider.Provider) *server.Server {
 //     the same query-protocol endpoint for all of them.
 //   - S3 is the catch-all: a path-style URL can start with any bucket name.
 //
-// Taking d by value keeps the call simple: awsserver.New(Drivers{...}).
+// Taking d by value keeps the call simple: awsserver.New(Drivers{...}). The
+// drivers serve every region; NewFromProvider and NewRegionSet serve each
+// region from its own provider.
 //
 //nolint:gocritic // by-value Drivers for ergonomics.
 func New(d Drivers) *server.Server {
-	return assemble(d)
-}
-
-// assemble builds the AWS server for d. A nil d.Clock (hand-built Drivers)
-// becomes the default clock here, the only default; the gate and every
-// handler take d.Clock.
-//
-// When EnforceAuth is on, STS records the temporary credentials it mints in a
-// session store so the auth gate can verify signatures made with them (and
-// reject expired sessions). Off, the store stays nil and STS returns its fixed
-// synthetic credentials unchanged.
-//
-//nolint:gocritic // by-value Drivers for ergonomics.
-func assemble(d Drivers) *server.Server {
-	if d.Clock == nil {
-		d.Clock = config.NewOptions().Clock
-	}
-
-	// Prefer the injected shared session store (multi-region: one store across all
-	// regions so ASIA credentials are global). Fall back to a per-server store
-	// when auth is on and none was injected: the single-server library path.
-	if d.STSSessions == nil && d.EnforceAuth {
-		d.STSSessions = stssrv.NewSessionStore(d.Clock)
-	}
+	d.setShared()
 
 	hs, sets := handlers(d)
 
 	return newServer(d, hs, sets)
 }
 
-// newServer builds the AWS server over hs, in that order.
+// newServer builds the AWS server over hs, in that order, for one region.
 //
 //nolint:gocritic // by-value Drivers for ergonomics.
 func newServer(d Drivers, hs []server.Handler, sets authzSets) *server.Server {
-	return server.MustNew(newGates(&d, &sets), hs...)
+	return newRegionSet(&d, newEntry(nil, &d, &sets), hs).server
 }
 
 // authzSets are the handler sets the gates need beyond the handlers'
@@ -663,8 +647,15 @@ func newServer(d Drivers, hs []server.Handler, sets authzSets) *server.Server {
 // and which IAM does not govern; for the query router, the handler of each
 // query API.
 type authzSets struct {
-	jsonRPC, authnOnly map[server.Handler]bool
-	query              map[string]server.Handler
+	// jsonRPC holds the handlers whose operation is named by X-Amz-Target
+	// (see jsonRPCServiceByTarget). The header is never read for any other
+	// handler, so a forged one cannot steer the authorized action.
+	jsonRPC map[server.Handler]bool
+	// authnOnly holds the handlers IAM does not govern (the Kubernetes data
+	// plane, which has its own RBAC). Signed requests to them are only
+	// authenticated.
+	authnOnly map[server.Handler]bool
+	query     map[string]server.Handler
 }
 
 // handlers returns the AWS handlers for every non-nil driver in d, in
@@ -1095,7 +1086,7 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 	// Resource Explorer 2 uses REST-JSON with fixed top-level paths (/CreateView,
 	// /Search, etc.) plus the shared /tags/{ResourceArn} path for its own ARNs.
 	if d.ResourceDiscovery != nil && d.ResourceExplorer != nil {
-		// Prefer the cross-region aggregator when the mux injected one (so Search
+		// Prefer the cross-region aggregator when the RegionSet injected one (so Search
 		// spans every live region); otherwise query the per-region engine.
 		var rxLister resourceexplorer2.ResourceLister = d.ResourceDiscovery
 		if d.ResourceExplorerLister != nil {

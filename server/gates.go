@@ -31,6 +31,12 @@ type Gates struct {
 	// handler for a service the server does not have. Nil means the routes
 	// decide alone.
 	Pick func(r *http.Request) (h Handler, decided bool)
+	// Router returns the router of the handlers that serve r, for a cloud with
+	// a set of them per region. It is asked before the caller authenticates and
+	// again once the scope is known, and both times it must answer for the
+	// scope on the context of r. Nil, or a nil router, means the handlers the
+	// server was built with.
+	Router func(r *http.Request) *Router
 	// Normalizers run in order on every request before it is routed.
 	Normalizers []Normalizer
 	// EnforceAuth turns the Authenticate step on.

@@ -92,7 +92,7 @@ func TestPlanSurvivesProviderRestore(t *testing.T) {
 }
 
 // TestPlanIsAccountWide reads a plan through a provider of another region
-// that shares the account's global services, as the region mux builds it.
+// that shares the account's global services, as the RegionSet builds it.
 func TestPlanIsAccountWide(t *testing.T) {
 	ctx := context.Background()
 	home := cloudemu.NewAWS()

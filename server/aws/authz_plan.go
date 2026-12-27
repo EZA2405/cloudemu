@@ -19,7 +19,7 @@ const (
 // jsonRPCServiceByTarget maps a JSON-RPC X-Amz-Target prefix (the part before
 // the operation, e.a. "DynamoDB_20120810." or "TrentService.") to the IAM
 // service the operation belongs to. It is read only for handlers registered
-// as JSON-RPC handlers (authorizer.jsonRPC), which route on that header, and
+// as JSON-RPC handlers (authzSets.jsonRPC), which route on that header, and
 // the service it gives must equal the handler's own IAMService. Every
 // JSON-RPC service the wire server serves must appear here; an unmapped
 // target fails closed.
@@ -104,24 +104,24 @@ type authzPlan struct {
 }
 
 // resolvePlan picks the plan from the handler that will serve probe. parsed=false means the request did not parse.
-func (a *authorizer) resolvePlan(probe *http.Request, h server.Handler, parsed bool) authzPlan {
+func (e *Entry) resolvePlan(probe *http.Request, h server.Handler, parsed bool) authzPlan {
 	if !parsed {
 		return authzPlan{kind: planUnmapped}
 	}
 
-	if plan, ok := a.resolverPlan(probe, h); ok {
+	if plan, ok := e.resolverPlan(probe, h); ok {
 		return plan
 	}
 
-	if a.jsonRPC[h] {
-		return a.jsonRPCPlan(probe, h)
+	if e.sets.jsonRPC[h] {
+		return jsonRPCPlan(probe, h)
 	}
 
 	if svc := iamService(h); servicePrefix.MatchString(svc) {
 		return authzPlan{kind: planServiceWide, action: svc + ":*"}
 	}
 
-	if a.authnOnly[h] {
+	if e.sets.authnOnly[h] {
 		return authzPlan{kind: planAuthnOnly}
 	}
 
@@ -131,7 +131,7 @@ func (a *authorizer) resolvePlan(probe *http.Request, h server.Handler, parsed b
 // resolverPlan is the plan of a handler that names its own checks (a
 // Resolver, or a ContextResolver that also returns condition keys). ok=false
 // when h is neither.
-func (a *authorizer) resolverPlan(probe *http.Request, h server.Handler) (authzPlan, bool) {
+func (e *Entry) resolverPlan(probe *http.Request, h server.Handler) (authzPlan, bool) {
 	var (
 		checks []awsauthz.Check
 		cond   map[string]string
@@ -140,9 +140,9 @@ func (a *authorizer) resolverPlan(probe *http.Request, h server.Handler) (authzP
 
 	switch res := h.(type) {
 	case awsauthz.ContextResolver:
-		checks, cond, known = res.IAMChecksWithContext(probe, a.scope)
+		checks, cond, known = res.IAMChecksWithContext(probe, e.scope)
 	case awsauthz.Resolver:
-		checks, known = res.IAMChecks(probe, a.scope)
+		checks, known = res.IAMChecks(probe, e.scope)
 	default:
 		return authzPlan{}, false
 	}
@@ -158,7 +158,7 @@ func (a *authorizer) resolverPlan(probe *http.Request, h server.Handler) (authzP
 // table. The service the header names must be the handler's own, or the
 // request fails closed. The resource is unknown: a JSON-RPC handler that can
 // name its resources does so as a Resolver.
-func (*authorizer) jsonRPCPlan(probe *http.Request, h server.Handler) authzPlan {
+func jsonRPCPlan(probe *http.Request, h server.Handler) authzPlan {
 	service, op, ok := jsonRPCTarget(probe)
 	if !ok || service != iamService(h) {
 		return authzPlan{kind: planJSONDeny, action: service + ":" + op}
