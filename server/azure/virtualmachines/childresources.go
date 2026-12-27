@@ -5,8 +5,8 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
+	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
-	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
 
@@ -37,8 +37,8 @@ func writePutErr(w http.ResponseWriter, err error) {
 		return
 	}
 
-	if cerrors.ReasonOf(err) == computedriver.AzureCodeNetworkInterfaceNotFound {
-		azurearm.WriteError(w, http.StatusBadRequest, computedriver.AzureCodeNetworkInterfaceNotFound, cerrors.Message(err))
+	if cerrors.ReasonOf(err) == netdriver.AzureReasonNICNotFound {
+		azurearm.WriteError(w, http.StatusBadRequest, netdriver.AzureReasonNICNotFound, cerrors.Message(err))
 		return
 	}
 
@@ -99,10 +99,7 @@ func writeVMPutErr(w http.ResponseWriter, subscription string, err error) {
 		return
 	}
 
-	if cerrors.ReasonOf(err) == computedriver.AzureCodeNetworkInterfaceNotFound {
-		azurearm.WriteError(w, http.StatusBadRequest, computedriver.AzureCodeNetworkInterfaceNotFound, cerrors.Message(err))
-		return
-	}
-
-	azurearm.WriteCErr(w, err)
+	azurearm.WriteCErrFrom(w, azurearm.Errors().With(wire.Table[azurearm.Entry]{Reasons: map[string]azurearm.Entry{
+		netdriver.AzureReasonNICNotFound: {Status: http.StatusBadRequest, Code: netdriver.AzureReasonNICNotFound},
+	}}), err)
 }
