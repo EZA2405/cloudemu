@@ -19,13 +19,19 @@ type Mock struct {
 	// identities holds who a temporary access key id stands for when requests
 	// are not authenticated, by access key id.
 	identities *memstore.Store[driver.SessionOwner]
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New returns an STS with no sessions.
 func New(opts *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	return &Mock{
+		writes:     writes,
 		opts:       opts,
-		sessions:   memstore.New[driver.Session](),
-		identities: memstore.New[driver.SessionOwner](),
+		sessions:   memstore.New[driver.Session](counted),
+		identities: memstore.New[driver.SessionOwner](counted),
 	}
 }

@@ -8,7 +8,87 @@ import (
 	"testing"
 )
 
-const metricStorePath = modulePath + "/internal/monitoring/metricstore"
+const (
+	memstorePath    = modulePath + "/internal/memstore"
+	itemindexPath   = modulePath + "/internal/itemindex"
+	metricStorePath = modulePath + "/internal/monitoring/metricstore"
+)
+
+// TestGuardVersionedHoldsOnlyTrackedState keeps a save from skipping a service
+// that changed. A type with Snapshot, Restore and Generation (snapshot.Versioned)
+// saves nothing but memstore stores and cells built with the counter Generation
+// reads, metric stores Generation adds, and scalars no method writes. Its
+// stores are never replaced after New and Restore, a stored value has no lock
+// or atomic of its own and is not written after it was handed to its store,
+// and the Snapshot call graph asks neither the clock nor another service.
+func TestGuardVersionedHoldsOnlyTrackedState(t *testing.T) {
+	s := repo(t)
+	kinds := moduleTypeKinds(t, s)
+	checked := 0
+
+	for _, p := range s.packages(t, prodFiles(s.files, []string{"providers/"})) {
+		for _, root := range versionedTypes(p) {
+			checked++
+
+			for _, st := range versionedSites(p, kinds, root) {
+				t.Errorf("%s: %s", st.pos, st.key)
+			}
+		}
+	}
+
+	if checked == 0 {
+		t.Fatal("found no type with Snapshot, Restore and Generation")
+	}
+
+	t.Logf("%d versioned services", checked)
+}
+
+func TestVersionedStateFixtures(t *testing.T) {
+	kinds := moduleTypeKinds(t, repo(t))
+
+	pkgFixtures(t, "versioned", func(pkgs []*goPkg) []site {
+		var out []site
+
+		for _, p := range pkgs {
+			for _, root := range versionedTypes(p) {
+				out = append(out, versionedSites(p, kinds, root)...)
+			}
+		}
+
+		return out
+	})
+}
+
+func versionedTypes(p *goPkg) []string {
+	var out []string
+
+	for _, name := range slices.Sorted(maps.Keys(p.methods)) {
+		ms := p.methods[name]
+		if ms["Snapshot"] != nil && ms["Restore"] != nil && ms["Generation"] != nil && p.structType(name) != nil {
+			out = append(out, name)
+		}
+	}
+
+	return out
+}
+
+func versionedSites(p *goPkg, kinds map[string]map[string]string, root string) []site {
+	snap := p.methods[root]["Snapshot"]
+	v := &versioned{
+		coverage: coverage{p: p, kinds: kinds, read: snapshotReads(p, snap), seen: map[string]bool{root: true}},
+		root:     root,
+		saved:    snapshotCalls(p, snap),
+		install:  installOnly(p, root),
+	}
+
+	v.fields(root)
+	v.generation()
+	v.outside()
+	v.uncounted()
+	v.writtenAfterSet()
+
+	return v.out
+}
 
 // versioned checks one type with a Generation method.
 type versioned struct {
@@ -17,59 +97,184 @@ type versioned struct {
 	root    string
 	saved   map[*ast.FuncDecl]bool // the Snapshot call graph
 	install map[*ast.FuncDecl]bool // what only builds or restores the service
-	metrics map[string]bool        // fields that are metric stores
-}
-
-func newVersioned(p *goPkg, kinds map[string]map[string]string, root string) *versioned {
-	snap := p.methods[root]["Snapshot"]
-
-	return &versioned{
-		coverage: coverage{p: p, kinds: kinds, read: snapshotReads(p, snap), seen: map[string]bool{root: true}},
-		root:     root,
-		saved:    snapshotCalls(p, snap),
-		install:  installOnly(p, root),
-		metrics:  map[string]bool{},
-	}
+	metrics []string               // the fields that are metric stores
 }
 
 func (v *versioned) add(f field, typ, why string) {
-	v.out = append(v.out, site{key: v.p.dir + "." + typ + "." + f.name + ": " + why, pos: v.p.pos(f.node)})
+	v.addAt(f.node, typ+"."+f.name+": "+why)
 }
 
-// TestVersionedCandidates is temporary.
-func TestVersionedCandidates(t *testing.T) {
-	s := repo(t)
-	kinds := moduleTypeKinds(t, s)
+func (v *versioned) addAt(n ast.Node, what string) {
+	v.out = append(v.out, site{key: v.p.dir + "." + what, pos: v.p.pos(n)})
+}
 
-	ok := 0
+// generation checks that Generation reads the counter and every metric store.
+func (v *versioned) generation() {
+	fn := v.p.methods[v.root]["Generation"]
+	want := []string{}
 
-	for _, p := range s.packages(t, prodFiles(s.files, []string{"providers/"})) {
-		for _, root := range slices.Sorted(maps.Keys(p.methods)) {
-			ms := p.methods[root]
-			if ms["Snapshot"] == nil || ms["Restore"] == nil || p.structType(root) == nil {
-				continue
-			}
-
-			v := newVersioned(p, kinds, root)
-			v.fields(root)
-			v.clockReads()
-
-			if len(v.out) == 0 {
-				ok++
-				t.Logf("OK %s.%s", p.dir, root)
-
-				continue
-			}
-
-			for i, o := range v.out {
-				if i < 4 {
-					t.Logf("NO %d %s", len(v.out), strings.TrimPrefix(o.key, "providers/"))
-				}
-			}
+	for _, fl := range fields(v.p.structType(v.root)) {
+		if name, ok := isPkgSel(derefType(fl.typ), importName(v.p.file(v.root), memstorePath)); ok && name == "Counter" {
+			want = append(want, fl.name+".Load")
 		}
 	}
 
-	t.Logf("TOTAL ok %d", ok)
+	if len(want) != 1 {
+		v.addAt(fn, v.root+" needs one memstore.Counter")
+	}
+
+	for _, name := range v.metrics {
+		want = append(want, name+".Generation")
+	}
+
+	calls := map[string]bool{}
+
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok {
+			_, names := selectorChain(sel)
+			calls[strings.Join(names, ".")] = true
+		}
+
+		return true
+	})
+
+	for _, call := range want {
+		if !calls[call] {
+			v.addAt(fn, v.root+".Generation leaves out "+call)
+		}
+	}
+}
+
+// outside looks for what the saved state takes from outside the service: the
+// time, and calls of the interfaces and functions it holds.
+func (v *versioned) outside() {
+	wiring := map[string]bool{}
+	state := map[string]bool{}
+
+	for _, fl := range v.stateFields(v.root) {
+		state[fl.name] = true
+	}
+
+	for _, fl := range fields(v.p.structType(v.root)) {
+		if k := syncKind(v.p.file(v.root), fl.typ); !state[fl.name] && k != "mutex" && k != "rwmutex" {
+			wiring[fl.name] = true
+		}
+	}
+
+	for _, fn := range allFuncs(v.p) {
+		if !v.saved[fn] {
+			continue
+		}
+
+		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.SelectorExpr:
+				if n.Sel.Name == "Now" || n.Sel.Name == "Since" {
+					v.addAt(n, fn.Name.Name+": the saved state depends on the time")
+				}
+			case *ast.CallExpr:
+				if base, names := selectorChain(n.Fun); base == recvName(fn) && len(names) > 0 && wiring[names[0]] {
+					v.addAt(n, fn.Name.Name+": the saved state depends on "+names[0])
+				}
+			}
+
+			return true
+		})
+	}
+}
+
+// uncounted looks for stores and cells built without a counter. One that goes
+// into a field Snapshot does not read needs none.
+func (v *versioned) uncounted() {
+	for _, fn := range allFuncs(v.p) {
+		if fn.Body == nil {
+			continue
+		}
+
+		unsaved := map[ast.Expr]bool{}
+
+		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			if kv, ok := n.(*ast.KeyValueExpr); ok {
+				if id, ok := kv.Key.(*ast.Ident); ok && !v.read[id.Name] {
+					unsaved[kv.Value] = true
+				}
+			}
+
+			if c, ok := n.(*ast.CallExpr); ok && !unsaved[c] && v.buildsUncounted(fn, c) {
+				v.addAt(c, fn.Name.Name+": a store without memstore.WithCounter")
+			}
+
+			return true
+		})
+	}
+}
+
+func (v *versioned) buildsUncounted(fn *ast.FuncDecl, c *ast.CallExpr) bool {
+	f := v.p.files[v.p.declFile[fn]]
+
+	if name, ok := isPkgSel(genericBase(c.Fun), importName(f, memstorePath)); ok {
+		return name == "New" && len(c.Args) == 0 || name == "NewCell" && len(c.Args) == 1
+	}
+
+	name, ok := isPkgSel(genericBase(c.Fun), importName(f, itemindexPath))
+
+	return ok && name == "NewItems" && len(c.Args) == 1
+}
+
+// writtenAfterSet looks for a write to a variable after it was handed to a
+// store: the store does not see it.
+func (v *versioned) writtenAfterSet() {
+	for _, fn := range allFuncs(v.p) {
+		if fn.Body == nil {
+			continue
+		}
+
+		set := map[string]ast.Node{}
+
+		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			if as, ok := n.(*ast.AssignStmt); ok {
+				for _, l := range as.Lhs {
+					if id, ok := l.(*ast.Ident); ok {
+						delete(set, id.Name)
+					}
+				}
+			}
+
+			if n != nil {
+				ws, _ := writes(n)
+				for _, w := range ws {
+					if base, names := selectorChain(w); len(names) > 0 && set[base] != nil {
+						v.addAt(n, fn.Name.Name+": "+base+" is written after Set")
+					}
+				}
+			}
+
+			if name := handedToSet(n); name != "" {
+				set[name] = n
+			}
+
+			return true
+		})
+	}
+}
+
+// handedToSet returns the variable a store.Set(key, x) or SetIfAbsent stores.
+func handedToSet(n ast.Node) string {
+	c, ok := n.(*ast.CallExpr)
+	if !ok || len(c.Args) != 2 { //nolint:mnd // key and value
+		return ""
+	}
+
+	sel, ok := c.Fun.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "Set" && sel.Sel.Name != "SetIfAbsent" {
+		return ""
+	}
+
+	if id, ok := c.Args[1].(*ast.Ident); ok {
+		return id.Name
+	}
+
+	return ""
 }
 
 // fields checks the state fields of typ, which is the root or a struct the
@@ -101,7 +306,7 @@ func (v *versioned) fields(typ string) {
 				v.stored(fl, typ, elem)
 			}
 		case v.isMetricStore(f, fl.typ):
-			v.metrics[fl.name] = true
+			v.metrics = append(v.metrics, fl.name)
 		case v.localStruct(fl.typ) != "" && !v.seen[v.localStruct(fl.typ)]:
 			if w := v.assigned(fl.name); w != "" {
 				v.add(fl, typ, "replaced in "+w)
@@ -211,22 +416,7 @@ func (v *versioned) assigned(name string) string {
 	return ""
 }
 
-func (v *versioned) clockReads() {
-	for fn := range v.saved {
-		if fn.Body == nil {
-			continue
-		}
-
-		ast.Inspect(fn.Body, func(n ast.Node) bool {
-			if sel, ok := n.(*ast.SelectorExpr); ok && (sel.Sel.Name == "Now" || sel.Sel.Name == "Since" || sel.Sel.Name == "now") {
-				v.out = append(v.out, site{key: v.p.dir + "." + fn.Name.Name + ": the saved state depends on the time", pos: v.p.pos(sel)})
-			}
-
-			return true
-		})
-	}
-}
-
+// allFuncs returns every function and method of p in a fixed order.
 func allFuncs(p *goPkg) []*ast.FuncDecl {
 	var out []*ast.FuncDecl
 
@@ -241,40 +431,6 @@ func allFuncs(p *goPkg) []*ast.FuncDecl {
 	}
 
 	return out
-}
-
-func snapshotCalls(p *goPkg, from *ast.FuncDecl) map[*ast.FuncDecl]bool {
-	byName := map[string][]*ast.FuncDecl{}
-	for _, fn := range allFuncs(p) {
-		byName[fn.Name.Name] = append(byName[fn.Name.Name], fn)
-	}
-
-	queue := []*ast.FuncDecl{from}
-	seen := map[*ast.FuncDecl]bool{}
-
-	for len(queue) > 0 {
-		fn := queue[0]
-		queue = queue[1:]
-
-		if seen[fn] || fn.Body == nil {
-			continue
-		}
-
-		seen[fn] = true
-
-		ast.Inspect(fn.Body, func(n ast.Node) bool {
-			switch n := n.(type) {
-			case *ast.SelectorExpr:
-				queue = append(queue, byName[n.Sel.Name]...)
-			case *ast.Ident:
-				queue = append(queue, byName[n.Name]...)
-			}
-
-			return true
-		})
-	}
-
-	return seen
 }
 
 // installOnly returns the constructors, Restore, and the functions only they

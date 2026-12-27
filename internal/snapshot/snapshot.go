@@ -25,6 +25,10 @@ type Options struct {
 	// chunk with this digest already. A body whose chunks all do is kept also
 	// without IncludeBodies: that costs nothing.
 	Saved func(digest string) bool
+	// Unchanged, when not nil, reports whether the destination holds this
+	// generation of a service, named <provider key>/<service>, already. It is
+	// not frozen then.
+	Unchanged func(service string, s Versioned, generation uint64) bool
 }
 
 // Snapshottable is implemented by every service that owns durable state.

@@ -8,12 +8,15 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 )
 
-var _ snapshot.Snapshottable = (*Mock)(nil)
+var _ snapshot.Versioned = (*Mock)(nil)
 
 type stsSnapshot struct {
 	Sessions   json.RawMessage `json:"sessions,omitempty"`
 	Identities json.RawMessage `json:"identities,omitempty"`
 }
+
+// Generation counts the writes of the whole state.
+func (m *Mock) Generation() uint64 { return m.writes.Load() }
 
 // Snapshot captures the issued sessions, with their secrets, and the
 // identities of unauthenticated ones. IncludeBodies is unused.

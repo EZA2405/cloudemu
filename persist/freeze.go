@@ -142,6 +142,12 @@ func freeze(ctx context.Context, targets map[string]Services, opts Options, at *
 
 			ver := versionOf(s, opts)
 
+			if ver.service != nil && opts.Unchanged != nil && opts.Unchanged(service, ver.service, ver.generation) {
+				f.versions[provider][name] = ver
+
+				continue
+			}
+
 			state, err := s.Snapshot(ctx, opts)
 			if err != nil {
 				return nil, fmt.Errorf("snapshot %s: %w", service, err)

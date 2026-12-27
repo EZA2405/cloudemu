@@ -319,6 +319,14 @@ func (d *StateDir) load(ref segmentRef, table snapshot.BodyTable, keep bool) (se
 // It is Options.Saved for a Freeze whose Frozen goes to Save.
 func (d *StateDir) Saved(digest string) bool { return isDigest(digest) && d.files[bodyFile(digest)] }
 
+// Unchanged reports whether the last save has this generation of s. It is
+// Options.Unchanged for a Freeze whose Frozen goes to Save.
+func (d *StateDir) Unchanged(service string, s snapshot.Versioned, generation uint64) bool {
+	provider, name := path.Split(service)
+
+	return version{service: s, generation: generation}.same(d.entries[path.Clean(provider)][name].ver)
+}
+
 // Save makes f, with the services this server does not run, the saved state.
 // It writes nothing and returns false when that is what is saved already. After
 // an error the state of the last save is still the saved one.
@@ -369,8 +377,8 @@ func (d *StateDir) writeSegments(ctx context.Context, f *Frozen) (entries, error
 	next := entries{}
 	bodies := snapshot.BodyTable{}
 
-	for _, provider := range sortedKeys(f.providers) {
-		for _, service := range sortedKeys(f.providers[provider]) {
+	for _, provider := range sortedKeys(f.versions) {
+		for _, service := range sortedKeys(f.versions[provider]) {
 			name := path.Join(provider, service)
 
 			if err := ctx.Err(); err != nil {
