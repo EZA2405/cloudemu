@@ -18438,6 +18438,18 @@
       },
       {
         "name": "MintToken"
+      },
+      {
+        "name": "SeedOfflineToken",
+        "doc": "SeedOfflineToken makes token one that `rosa login` can exchange for an"
+      },
+      {
+        "name": "VerifyOfflineToken",
+        "doc": "VerifyOfflineToken reports whether token was seeded."
+      },
+      {
+        "name": "VerifyToken",
+        "doc": "VerifyToken reports whether id is the id of an access token that was"
       }
     ],
     "providers": {}
