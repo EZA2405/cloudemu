@@ -40,6 +40,10 @@ func TestSnapshotRoundTripCloudFunctions(t *testing.T) {
 		t.Fatalf("publish layer: %v", err)
 	}
 
+	if err := snapshottest.KeepsSaved(ctx, src); err != nil {
+		t.Error(err)
+	}
+
 	raw, err := snapshottest.Take(ctx, src, snapshot.Options{IncludeBodies: true})
 	if err != nil {
 		t.Fatalf("snapshot: %v", err)

@@ -239,6 +239,8 @@ func TestSnapshotBlobsWithAssets(t *testing.T) {
 
 	whole := []byte("half a layer")
 
+	require.NoError(t, snapshottest.KeepsSaved(ctx, src))
+
 	withAssets, err := snapshottest.Take(ctx, src, snapshot.Options{IncludeBodies: true})
 	require.NoError(t, err)
 

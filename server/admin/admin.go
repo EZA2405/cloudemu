@@ -119,20 +119,21 @@ type Control struct {
 }
 
 // NewControl wraps backend with the control plane. reset must rebuild every
-// backend (including this one) to a clean state. seed, snapshot, and restore
-// may each be nil, which disables the corresponding endpoint. The warnings of reset and restore are what went wrong with the
-// replaced state after the new one was in place. extra,
-// if non-nil, handles any /_cloudemu/* path the built-in endpoints don't (e.g.
-// the network-topology endpoints); a nil extra leaves those paths a 404.
+// backend (including this one) to a clean state. seed, export and restore may
+// each be nil, which disables the corresponding endpoint. The warnings of reset
+// and restore are what went wrong with the replaced state after the new one was
+// in place. extra, if non-nil, handles any /_cloudemu/* path the built-in
+// endpoints don't (e.g. the network-topology endpoints); a nil extra leaves
+// those paths a 404.
 func NewControl(
 	backend *Backend,
 	reset func() (warnings []string, err error),
 	seed func(ctx context.Context, fixture []byte) (int, error),
-	snapshot SnapshotFunc,
+	export SnapshotFunc,
 	restore RestoreFunc,
 	extra http.Handler,
 ) *Control {
-	return &Control{backend: backend, reset: reset, seed: seed, snapshot: snapshot, restore: restore, extra: extra}
+	return &Control{backend: backend, reset: reset, seed: seed, snapshot: export, restore: restore, extra: extra}
 }
 
 // SetHealthCheck puts the fields check returns in the health answer, such as

@@ -20,6 +20,17 @@ const dirPerm = 0o755
 // The data is on disk before the rename gives it its name. On macOS that is
 // best effort: fsync(2) there does not flush the cache of the drive.
 func Write(path string, fill func(w io.Writer) error) error {
+	if err := WriteLater(path, fill); err != nil {
+		return err
+	}
+
+	return SyncDir(filepath.Dir(path))
+}
+
+// WriteLater is Write without the last step: a crash may still lose the new
+// file as a whole until SyncDir was called for its directory. It is for many
+// files that nothing refers to yet.
+func WriteLater(path string, fill func(w io.Writer) error) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, dirPerm); err != nil {
 		return err
@@ -42,16 +53,14 @@ func Write(path string, fill func(w io.Writer) error) error {
 
 	if err != nil {
 		_ = os.Remove(tmp.Name())
-
-		return err
 	}
 
-	return syncDir(dir)
+	return err
 }
 
-// syncDir makes a rename in dir durable. It is best effort: Windows has nothing
+// SyncDir makes the renames in dir durable. It is best effort: Windows has nothing
 // like it, and some file systems refuse it.
-func syncDir(dir string) error {
+func SyncDir(dir string) error {
 	if runtime.GOOS == "windows" {
 		return nil
 	}

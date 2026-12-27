@@ -154,14 +154,13 @@ func downloadSnapshot(api adminAPI, name, path string) (meta persist.Meta, err e
 	from := "snapshot?" + url.Values{"name": {name}}.Encode()
 
 	err = api.stream(snapStreamTimeout, http.MethodGet, from, nil, "", func(resp *http.Response) error {
-		if err := snapshotStatus(resp); err != nil {
-			return err
+		if stErr := snapshotStatus(resp); stErr != nil {
+			return stErr
 		}
 
-		return atomicfile.Write(path, func(w io.Writer) error {
-			var err error
-			if meta, err = persist.VerifyBundle(io.TeeReader(resp.Body, w)); err != nil {
-				return fmt.Errorf("snapshot from server: %w", err)
+		return atomicfile.Write(path, func(w io.Writer) (fillErr error) {
+			if meta, fillErr = persist.VerifyBundle(io.TeeReader(resp.Body, w)); fillErr != nil {
+				return fmt.Errorf("snapshot from server: %w", fillErr)
 			}
 
 			return nil
@@ -184,6 +183,7 @@ func snapshotLoad(dir, name string) error {
 	if err != nil {
 		return err
 	}
+
 	defer file.Close()
 
 	api, err := newAdminAPI(dir)
@@ -196,12 +196,12 @@ func snapshotLoad(dir, name string) error {
 	}
 
 	err = api.stream(snapStreamTimeout, http.MethodPost, "snapshot", file, jsonContentType, func(resp *http.Response) error {
-		if err := snapshotStatus(resp); err != nil {
-			return err
+		if stErr := snapshotStatus(resp); stErr != nil {
+			return stErr
 		}
 
-		if err := json.NewDecoder(resp.Body).Decode(&loaded); err != nil {
-			return fmt.Errorf("answer from server: %w", err)
+		if decErr := json.NewDecoder(resp.Body).Decode(&loaded); decErr != nil {
+			return fmt.Errorf("answer from server: %w", decErr)
 		}
 
 		return nil

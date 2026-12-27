@@ -59,12 +59,6 @@ var (
 	errParse = errors.New("parse snapshot")
 )
 
-// segment is the state of one service in a bundle.
-type segment struct {
-	State  json.RawMessage `json:"state"`
-	Bodies []string        `json:"bodies,omitempty"`
-}
-
 // endMarker closes a bundle. SHA256 is over what tally adds up.
 type endMarker struct {
 	Segments int    `json:"segments"`
@@ -506,12 +500,12 @@ func (b *bundleReader) object(member func(name string) error) error {
 	}
 
 	for b.dec.More() {
-		name, err := b.dec.Token()
-		if err != nil {
-			return parseError(err)
+		name, nameErr := b.dec.Token()
+		if nameErr != nil {
+			return parseError(nameErr)
 		}
 
-		if err := member(name.(string)); err != nil { //nolint:forcetypeassert // the decoder accepts only strings as names
+		if err = member(name.(string)); err != nil { //nolint:forcetypeassert // the decoder accepts only strings as names
 			return err
 		}
 	}
