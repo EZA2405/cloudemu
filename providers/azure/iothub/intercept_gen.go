@@ -36,7 +36,9 @@ func (a *API) CheckNameAvailability(ctx context.Context, name string) (driver.Na
 
 	return intercept.Call1(ctx, a.chain, config.Op{Service: "iothub", Native: a.native, Operation: "CheckNameAvailability", CanFail: true},
 		func() map[string]any { return map[string]any{"name": name} },
-		func(ctx context.Context) (driver.NameAvailability, error) { return a.Mock.CheckNameAvailability(ctx, name) })
+		func(ctx context.Context) (driver.NameAvailability, error) {
+			return a.Mock.CheckNameAvailability(ctx, name)
+		})
 }
 
 func (a *API) CreateOrUpdateConsumerGroup(ctx context.Context, sub string, rg string, hub string, name string) (driver.ConsumerGroup, bool, error) {

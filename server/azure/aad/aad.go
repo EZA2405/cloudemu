@@ -161,7 +161,7 @@ type suffixesBlock struct {
 	Storage           string `json:"storage"`
 }
 
-// baseURL reconstructs the emulator's own base URL (scheme + host) from the
+// BaseURL reconstructs the emulator's own base URL (scheme + host) from the
 // incoming request, so the metadata document self-references whatever address
 // the client reached it on.
 func BaseURL(r *http.Request) string {
