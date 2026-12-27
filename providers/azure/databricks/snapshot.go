@@ -36,6 +36,8 @@ type databricksSnapshot struct {
 	GitCredentialSeq int64           `json:"gitCredentialSeq,omitempty"`
 	Repos            json.RawMessage `json:"repos,omitempty"`
 	RepoSeq          int64           `json:"repoSeq,omitempty"`
+	SQLWarehouses    json.RawMessage `json:"sqlWarehouses,omitempty"`
+	SQLWarehouseSeq  int64           `json:"sqlWarehouseSeq,omitempty"`
 
 	WorkspaceFiles   map[string]workspaceEntrySnapshot `json:"workspaceFiles,omitempty"`
 	WorkspaceFileSeq int64                             `json:"workspaceFileSeq,omitempty"`
@@ -58,6 +60,7 @@ func (m *Mock) Snapshot(_ context.Context, o snapshot.Options) (snapshot.Frozen,
 	snap.TokenSeq = m.tokenSeq.Load()
 	snap.GitCredentialSeq = m.gitCredentialSeq.Load()
 	snap.RepoSeq = m.repoSeq.Load()
+	snap.SQLWarehouseSeq = m.warehouseSeq.Load()
 
 	bodies := &snapshot.Bodies{Options: o}
 	m.snapshotFiles(&snap, bodies)
@@ -85,6 +88,7 @@ func (m *Mock) snapshotStores(snap *databricksSnapshot) error {
 		{&snap.Tokens, m.tokens.Snapshot},
 		{&snap.GitCredentials, m.gitCredentials.Snapshot},
 		{&snap.Repos, m.repos.Snapshot},
+		{&snap.SQLWarehouses, m.warehouses.Snapshot},
 	}
 
 	for _, d := range dumps {
@@ -120,6 +124,7 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 	m.tokenSeq.Store(snap.TokenSeq)
 	m.gitCredentialSeq.Store(snap.GitCredentialSeq)
 	m.repoSeq.Store(snap.RepoSeq)
+	m.warehouseSeq.Store(snap.SQLWarehouseSeq)
 
 	return nil
 }
@@ -144,6 +149,7 @@ func (m *Mock) restoreStores(snap *databricksSnapshot) error {
 		{snap.Tokens, m.tokens.LoadSnapshot},
 		{snap.GitCredentials, m.gitCredentials.LoadSnapshot},
 		{snap.Repos, m.repos.LoadSnapshot},
+		{snap.SQLWarehouses, m.warehouses.LoadSnapshot},
 	}
 
 	for _, l := range loads {
