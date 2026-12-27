@@ -181,9 +181,11 @@ func TestReadFileRejectsIncompatibleSchema(t *testing.T) {
 		msg  string
 	}{
 		{`{"schemaVersion":2,"providers":{"aws":{"buckets":[{"name":"b"}]}}}`, persist.ErrOlderBuild, "written by an older build (schema 2)"},
+		{`{"schemaVersion":2,"providers":[]}`, persist.ErrOlderBuild, "written by an older build (schema 2)"},
 		{`{"schemaVersion":1}`, persist.ErrOlderBuild, "written by an older build (schema 1)"},
 		{`{"format":"cloudemu-snapshot","formatVersion":999}`, persist.ErrFormat, "this build reads"},
 		{`{"format":"other","formatVersion":6}`, persist.ErrFormat, "this build reads"},
+		{`{"format":"cloudemu-snapshot","formatVersion":7,"providers":[]}`, persist.ErrFormat, "this build reads"},
 		{`{}`, persist.ErrFormat, "this build reads"},
 	} {
 		path := filepath.Join(dir, "snap.json")
