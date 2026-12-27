@@ -30,6 +30,7 @@ const (
 	projectsSegment     = "projects"
 	labelProject        = "project_id"
 	labelService        = "service"
+	labelMethod         = "method"
 	auditedResource     = "audited_resource"
 	subresourceACL      = "acl"
 
@@ -73,7 +74,7 @@ func (a *auditor) describe(h server.Handler, r *http.Request) (auditCall, bool) 
 	return auditCall{
 		project: project, service: service, method: method, resource: auditResourceName(service, r),
 		resourceType: auditedResource,
-		labels:       map[string]string{labelService: service + ".googleapis.com", "method": method},
+		labels:       map[string]string{labelService: service + ".googleapis.com", labelMethod: method},
 	}, true
 }
 
@@ -92,7 +93,7 @@ func describeGRPC(service string, call server.GRPCCall) (auditCall, bool) {
 	return auditCall{
 		project: scope.FromPath(call.Resource), service: service, method: method, resource: call.Resource,
 		resourceType: auditedResource,
-		labels:       map[string]string{labelService: service + ".googleapis.com", "method": method},
+		labels:       map[string]string{labelService: service + ".googleapis.com", labelMethod: method},
 	}, true
 }
 

@@ -18438,6 +18438,18 @@
       },
       {
         "name": "MintToken"
+      },
+      {
+        "name": "SeedOfflineToken",
+        "doc": "SeedOfflineToken makes token one that `rosa login` can exchange for an"
+      },
+      {
+        "name": "VerifyOfflineToken",
+        "doc": "VerifyOfflineToken reports whether token was seeded."
+      },
+      {
+        "name": "VerifyToken",
+        "doc": "VerifyToken reports whether id is the id of an access token that was"
       }
     ],
     "providers": {}
@@ -23470,6 +23482,37 @@
     ],
     "providers": {
       "aws": "ServiceQuotas"
+    }
+  },
+  {
+    "service": "serviceusage",
+    "interface": "ServiceUsage",
+    "operations": [
+      {
+        "name": "BatchEnableServices",
+        "doc": "BatchEnableServices enables every service or, when one is unknown, none."
+      },
+      {
+        "name": "BatchGetServices",
+        "doc": "BatchGetServices returns the services called names"
+      },
+      {
+        "name": "DisableService",
+        "doc": "DisableService disables an enabled service."
+      },
+      {
+        "name": "EnableService",
+        "doc": "EnableService enables a service. An enabled service is not an error."
+      },
+      {
+        "name": "GetService"
+      },
+      {
+        "name": "ListServices"
+      }
+    ],
+    "providers": {
+      "gcp": "ServiceUsage"
     }
   },
   {
