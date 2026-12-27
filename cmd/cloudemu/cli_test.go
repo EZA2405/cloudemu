@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/md5"
@@ -399,6 +400,7 @@ func TestCLIRestart(t *testing.T) {
 			}},
 			want: `^cli-sb-ns\s+Standard\s+Succeeded\s*$`,
 		},
+		cliFunctionsDeployRow(t),
 		cliWhatIfRow(t),
 	})
 }
@@ -563,6 +565,30 @@ func cliMultipartRow(t *testing.T) cliRestartRow {
 			s3api("head-object", "--query", "ContentLength", "--output", "text"),
 		},
 		want: `(?m)^` + strconv.Itoa(len(body)) + `$`,
+	}
+}
+
+// cliFunctionsDeployRow deploys a function from a local folder: gcloud asks for
+// an upload URL, uploads the zipped folder and waits for the operation.
+func cliFunctionsDeployRow(t *testing.T) cliRestartRow {
+	t.Helper()
+
+	src := t.TempDir()
+	if err := os.WriteFile(filepath.Join(src, "main.py"), []byte("def hello(request):\n    return 'hello'\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return cliRestartRow{
+		name: "gcloud-functions-deploy", leg: servetest.LegGCP, tools: []string{"gcloud"},
+		before: [][]string{{
+			"gcloud", "functions", "deploy", "cli-hello", "--no-gen2", "--region", "us-central1", "--runtime", "python312",
+			"--entry-point", "hello", "--trigger-http", "--no-allow-unauthenticated", "--memory", "512MB", "--source", src, "--quiet",
+		}},
+		after: [][]string{{
+			"gcloud", "functions", "describe", "cli-hello", "--no-gen2", "--region", "us-central1",
+			"--format", "value(name.basename(),status,runtime,entryPoint,availableMemoryMb)",
+		}},
+		want: `^cli-hello\s+ACTIVE\s+python312\s+hello\s+512\s*$`,
 	}
 }
 
@@ -1164,6 +1190,8 @@ func cliKubectl(t *testing.T, inst *servetest.Instance) error {
 		{"apply-deploy-yaml", cliKubectlApply},
 		{"explain-deployment", cliKubectlExplain},
 		{"explain-crd", cliKubectlExplainCRD},
+		{"get-watch", cliKubectlWatch},
+		{"get-wide", cliKubectlWide},
 	} {
 		t.Run(sc.name, func(t *testing.T) {
 			servetest.Expect(t, nil, "CL2/"+sc.name, func() error { return sc.run(t.Context(), t, kubectl) })
@@ -1220,12 +1248,7 @@ func cliKubectlMissingConfigMap(t *testing.T, inst *servetest.Instance) error {
 // cliKubectlApply is CL2/apply-deploy-yaml: `kubectl apply -f deploy.yaml`
 // creates the deployment, its pod runs, and deleting it removes the pod.
 func cliKubectlApply(ctx context.Context, t *testing.T, kubectl cli) error {
-	manifest := filepath.Join(t.TempDir(), "deploy.yaml")
-	if err := os.WriteFile(manifest, []byte(cl2Deployment), 0o600); err != nil {
-		return err
-	}
-
-	if _, err := kubectl.ok(ctx, "apply", "-f", manifest); err != nil {
+	if err := applyDeployment(ctx, t, kubectl); err != nil {
 		return err
 	}
 
@@ -1233,11 +1256,94 @@ func cliKubectlApply(ctx context.Context, t *testing.T, kubectl cli) error {
 		return err
 	}
 
+	return deleteDeployment(ctx, kubectl)
+}
+
+func applyDeployment(ctx context.Context, t *testing.T, kubectl cli) error {
+	manifest := filepath.Join(t.TempDir(), "deploy.yaml")
+	if err := os.WriteFile(manifest, []byte(cl2Deployment), 0o600); err != nil {
+		return err
+	}
+
+	_, err := kubectl.ok(ctx, "apply", "-f", manifest)
+
+	return err
+}
+
+// deleteDeployment deletes the deployment and waits until its pod is gone.
+func deleteDeployment(ctx context.Context, kubectl cli) error {
 	if _, err := kubectl.ok(ctx, "delete", "deployment", "cl2", "--wait=true"); err != nil {
 		return err
 	}
 
 	return waitPhase(ctx, kubectl, "")
+}
+
+// cliKubectlWatch is CL2/get-watch: `kubectl get pods -w`, started before the
+// deployment exists, prints its pod when it appears and when it runs.
+func cliKubectlWatch(ctx context.Context, t *testing.T, kubectl cli) error {
+	ctx, cancel := context.WithTimeout(ctx, cliTimeout)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, kubectl.path, "get", "pods", "-w", "--no-headers",
+		"-o", "custom-columns=NAME:.metadata.name,PHASE:.status.phase") //nolint:gosec // the CLI under test
+	cmd.Env = kubectl.env
+
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+
+	defer func() {
+		cancel()
+
+		_ = cmd.Wait()
+	}()
+
+	if err := applyDeployment(ctx, t, kubectl); err != nil {
+		return err
+	}
+
+	var seen []string
+
+	for sc := bufio.NewScanner(out); sc.Scan(); {
+		seen = append(seen, sc.Text())
+
+		if f := strings.Fields(sc.Text()); len(f) == 2 && strings.HasPrefix(f[0], "cl2-") && f[1] == "Running" {
+			return deleteDeployment(ctx, kubectl)
+		}
+	}
+
+	return fmt.Errorf("%w: kubectl get pods -w printed %q, want a cl2- pod that is Running", errUnexpected, seen)
+}
+
+// cliKubectlWide is CL2/get-wide: `kubectl get pods -o wide` prints the IP
+// and the node of a running pod in their columns.
+func cliKubectlWide(ctx context.Context, t *testing.T, kubectl cli) error {
+	if err := applyDeployment(ctx, t, kubectl); err != nil {
+		return err
+	}
+
+	if err := waitPhase(ctx, kubectl, "Running"); err != nil {
+		return err
+	}
+
+	out, err := kubectl.ok(ctx, "get", "pods", "-o", "wide")
+	if err != nil {
+		return err
+	}
+
+	want := regexp.MustCompile(`(?m)^NAME\s+READY\s+STATUS\s+RESTARTS\s+AGE\s+IP\s+NODE\s+.*\n` +
+		`cl2-\S+\s+1/1\s+Running\s+0\s+\S+\s+\d+\.\d+\.\d+\.\d+\s+[a-z0-9]\S*\s`)
+	if !want.MatchString(out) {
+		return fmt.Errorf("%w: kubectl get pods -o wide printed %q, want an IP and a node", errUnexpected, out)
+	}
+
+	return deleteDeployment(ctx, kubectl)
 }
 
 // cliKubectlExplain is CL2/explain-deployment: `kubectl explain` prints the
@@ -1521,6 +1627,7 @@ func gcloudCLI(ctx context.Context, t *testing.T, inst *servetest.Instance) (cli
 	gcp := inst.URL[servetest.GCP]
 	gcloud := cli{path: servetest.RequireTool(t, "gcloud"), env: append(servetest.CLIEnv(t, inst, servetest.GCP),
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_PUBSUB="+gcp+"/",
+		"CLOUDSDK_API_ENDPOINT_OVERRIDES_CLOUDFUNCTIONS="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_REDIS="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_FILE="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_STORAGE="+gcp+"/storage/v1/",
