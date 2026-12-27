@@ -502,7 +502,7 @@ func gcpDefaultNetwork(t *testing.T, inst *servetest.Instance) error {
 		return err
 	}
 
-	svc, err := compute.NewService(ctx, sdkconfig.GCP(inst.URL[servetest.GCP]+"/compute/v1/", nil, "")...)
+	svc, err := gcpcompute.NewService(ctx, sdkconfig.GCP(inst.URL[servetest.GCP]+"/compute/v1/", nil, "")...)
 	if err != nil {
 		return err
 	}
@@ -524,7 +524,7 @@ func gcpDefaultNetwork(t *testing.T, inst *servetest.Instance) error {
 		return err
 	}
 
-	if err := gcpInsertVM(ctx, svc, project, &compute.Instance{Name: "w11-vm"}); err != nil {
+	if err := gcpInsertVM(ctx, svc, project, &gcpcompute.Instance{Name: "w11-vm"}); err != nil {
 		return err
 	}
 
@@ -543,7 +543,7 @@ func gcpDefaultNetwork(t *testing.T, inst *servetest.Instance) error {
 
 // gcpCheckDefaultSubnets wants one subnetwork "default" in each region, two of
 // them with the documented range.
-func gcpCheckDefaultSubnets(ctx context.Context, svc *compute.Service, project string) error {
+func gcpCheckDefaultSubnets(ctx context.Context, svc *gcpcompute.Service, project string) error {
 	list, err := svc.Subnetworks.AggregatedList(project).Context(ctx).Do()
 	if err != nil {
 		return fmt.Errorf("list subnetworks: %w", err)
@@ -568,7 +568,7 @@ func gcpCheckDefaultSubnets(ctx context.Context, svc *compute.Service, project s
 	return nil
 }
 
-func gcpCheckDefaultRules(ctx context.Context, svc *compute.Service, project string) error {
+func gcpCheckDefaultRules(ctx context.Context, svc *gcpcompute.Service, project string) error {
 	list, err := svc.Firewalls.List(project).Context(ctx).Do()
 	if err != nil {
 		return fmt.Errorf("list firewalls: %w", err)
@@ -608,7 +608,7 @@ func gcpExplicitNetwork(t *testing.T, inst *servetest.Instance) error {
 		return err
 	}
 
-	svc, err := compute.NewService(ctx, sdkconfig.GCP(inst.URL[servetest.GCP]+"/compute/v1/", nil, "")...)
+	svc, err := gcpcompute.NewService(ctx, sdkconfig.GCP(inst.URL[servetest.GCP]+"/compute/v1/", nil, "")...)
 	if err != nil {
 		return err
 	}
@@ -617,7 +617,7 @@ func gcpExplicitNetwork(t *testing.T, inst *servetest.Instance) error {
 		return err
 	}
 
-	op, err := svc.Subnetworks.Insert(project, gcpRegion, &compute.Subnetwork{
+	op, err := svc.Subnetworks.Insert(project, gcpRegion, &gcpcompute.Subnetwork{
 		Name: "w11-subnet", Network: "global/networks/w11-net", IpCidrRange: "10.7.0.0/24",
 	}).Context(ctx).Do()
 	if err != nil {
@@ -630,13 +630,13 @@ func gcpExplicitNetwork(t *testing.T, inst *servetest.Instance) error {
 
 	scope := "https://www.googleapis.com/auth/cloud-platform"
 
-	if err := gcpInsertVM(ctx, svc, project, &compute.Instance{
+	if err := gcpInsertVM(ctx, svc, project, &gcpcompute.Instance{
 		Name: "w11-vm",
-		NetworkInterfaces: []*compute.NetworkInterface{{
+		NetworkInterfaces: []*gcpcompute.NetworkInterface{{
 			Network: "global/networks/w11-net", Subnetwork: "regions/" + gcpRegion + "/subnetworks/w11-subnet",
 		}},
-		Tags:            &compute.Tags{Items: []string{"web", "db"}},
-		ServiceAccounts: []*compute.ServiceAccount{{Email: email, Scopes: []string{scope}}},
+		Tags:            &gcpcompute.Tags{Items: []string{"web", "db"}},
+		ServiceAccounts: []*gcpcompute.ServiceAccount{{Email: email, Scopes: []string{scope}}},
 	}); err != nil {
 		return err
 	}
