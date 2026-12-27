@@ -1,6 +1,7 @@
 package serverkit
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -485,5 +486,30 @@ func fillForPause(b *testing.B, app *App) {
 		if err := p.S3.PutObject(ctx, "pause", fmt.Sprintf("object-%06d", i), []byte("body"), "text/plain", nil); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+// TestSnapshotHasNoIndentation: an export is as large as its state. The
+// indentation of a long list of small records is half of the document again,
+// and every restore reads it.
+func TestSnapshotHasNoIndentation(t *testing.T) {
+	app := newTestApp(t, *persistConfig(filepath.Join(t.TempDir(), "state.json")))
+
+	data, err := app.snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var compact bytes.Buffer
+	if err := json.Compact(&compact, data); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(data) != compact.Len() {
+		t.Errorf("export has %d bytes for a state of %d", len(data), compact.Len())
+	}
+
+	if _, err := persist.Decode(data); err != nil {
+		t.Error(err)
 	}
 }
