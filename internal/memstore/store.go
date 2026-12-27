@@ -177,6 +177,8 @@ func (s *Store[V]) Mutate(key string, fn func(*V) error) (found bool, err error)
 
 	c := copyOf(s.clone, v)
 	if err := fn(&c); err != nil {
+		s.counter.addShared(s.clone == nil)
+
 		return true, err
 	}
 

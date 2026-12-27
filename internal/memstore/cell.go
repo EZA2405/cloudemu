@@ -35,6 +35,8 @@ func (c *Cell[T]) Mutate(fn func(*T) error) error {
 
 	v := copyOf(c.clone, c.v)
 	if err := fn(&v); err != nil {
+		c.counter.addShared(c.clone == nil)
+
 		return err
 	}
 

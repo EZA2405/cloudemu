@@ -5,9 +5,9 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
 	"github.com/stackshy/cloudemu/v2/providers/aws"
-	"github.com/stackshy/cloudemu/v2/scope"
 	mqdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 	notifdriver "github.com/stackshy/cloudemu/v2/services/notification/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // TestGenerationChangesOnEveryWrite writes to the state that SQS and SNS nest in

@@ -221,41 +221,68 @@ func (v *versioned) buildsUncounted(fn *ast.FuncDecl, c *ast.CallExpr) bool {
 	return ok && name == "NewItems" && len(c.Args) == 1
 }
 
-// writtenAfterSet looks for a write to a variable after it was handed to a
-// store: the store does not see it.
+// writtenAfterSet looks for a write to a variable that was handed to a store
+// and is not handed to it again: the store does not see it.
 func (v *versioned) writtenAfterSet() {
 	for _, fn := range allFuncs(v.p) {
 		if fn.Body == nil {
 			continue
 		}
 
-		set := map[string]ast.Node{}
+		set := map[string]bool{}
+		written := map[string][]ast.Node{}
 
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
-			if as, ok := n.(*ast.AssignStmt); ok {
-				for _, l := range as.Lhs {
-					if id, ok := l.(*ast.Ident); ok {
-						delete(set, id.Name)
-					}
-				}
+			for _, name := range assignedNames(n) {
+				delete(set, name)
 			}
 
 			if n != nil {
 				ws, _ := writes(n)
 				for _, w := range ws {
-					if base, names := selectorChain(w); len(names) > 0 && set[base] != nil {
-						v.addAt(n, fn.Name.Name+": "+base+" is written after Set")
+					if base, names := selectorChain(w); len(names) > 0 && set[base] {
+						written[base] = append(written[base], n)
 					}
 				}
 			}
 
+			// After an if on SetIfAbsent the value is one that was not stored.
+			if s, ok := n.(*ast.IfStmt); ok && handedToSet(s.Cond) != "" {
+				return false
+			}
+
 			if name := handedToSet(n); name != "" {
-				set[name] = n
+				set[name] = true
+				delete(written, name)
 			}
 
 			return true
 		})
+
+		for name, nodes := range written {
+			for _, n := range nodes {
+				v.addAt(n, fn.Name.Name+": "+name+" is written after Set")
+			}
+		}
 	}
+}
+
+// assignedNames returns the variables an assignment gives a new value.
+func assignedNames(n ast.Node) []string {
+	as, ok := n.(*ast.AssignStmt)
+	if !ok {
+		return nil
+	}
+
+	var out []string
+
+	for _, l := range as.Lhs {
+		if id, ok := l.(*ast.Ident); ok {
+			out = append(out, id.Name)
+		}
+	}
+
+	return out
 }
 
 // handedToSet returns the variable a store.Set(key, x) or SetIfAbsent stores.
@@ -297,14 +324,12 @@ func (v *versioned) fields(typ string) {
 		}
 
 		switch {
-		case syncKind(f, fl.typ) == "memstore":
+		case storeElem(f, fl.typ) != nil:
 			if w := v.assigned(fl.name); w != "" {
 				v.add(fl, typ, "store replaced in "+w)
 			}
 
-			if elem, ok := isMemstore(f, derefType(fl.typ)); ok {
-				v.stored(fl, typ, elem)
-			}
+			v.stored(storeElem(f, fl.typ))
 		case v.isMetricStore(f, fl.typ):
 			v.metrics = append(v.metrics, fl.name)
 		case v.localStruct(fl.typ) != "" && !v.seen[v.localStruct(fl.typ)]:
@@ -344,14 +369,29 @@ func (v *versioned) isMetricStore(f *ast.File, e ast.Expr) bool {
 	return ok && name == "Store"
 }
 
+// storeElem returns the T of a memstore.Store[T] or memstore.Cell[T], or nil.
+func storeElem(f *ast.File, e ast.Expr) ast.Expr {
+	if elem, ok := isMemstore(f, derefType(e)); ok {
+		return elem
+	}
+
+	if x, ok := derefType(e).(*ast.IndexExpr); ok {
+		if name, ok := isPkgSel(x.X, importName(f, memstorePath)); ok && name == "Cell" {
+			return x.Index
+		}
+	}
+
+	return nil
+}
+
 // stored looks for state a value of a store keeps behind a lock or an atomic
 // of its own.
-func (v *versioned) stored(at field, typ string, elem ast.Expr) {
+func (v *versioned) stored(elem ast.Expr) {
 	switch x := derefType(elem).(type) {
 	case *ast.MapType:
-		v.stored(at, typ, x.Value)
+		v.stored(x.Value)
 	case *ast.ArrayType:
-		v.stored(at, typ, x.Elt)
+		v.stored(x.Elt)
 	case *ast.Ident:
 		st := v.p.structType(x.Name)
 		if st == nil || v.seen["stored "+x.Name] {
@@ -361,15 +401,15 @@ func (v *versioned) stored(at field, typ string, elem ast.Expr) {
 		v.seen["stored "+x.Name] = true
 
 		for _, fl := range fields(st) {
-			switch k := syncKind(v.p.file(x.Name), fl.typ); k {
-			case "mutex", "rwmutex", "atomic", "syncmap":
+			f := v.p.file(x.Name)
+
+			switch k := syncKind(f, fl.typ); {
+			case k != "" && k != "memstore":
 				v.add(fl, x.Name, "stored value with its own "+k)
-			case "memstore":
-				if e, ok := isMemstore(v.p.file(x.Name), derefType(fl.typ)); ok {
-					v.stored(fl, x.Name, e)
-				}
+			case storeElem(f, fl.typ) != nil:
+				v.stored(storeElem(f, fl.typ))
 			default:
-				v.stored(fl, x.Name, fl.typ)
+				v.stored(fl.typ)
 			}
 		}
 	}
@@ -479,4 +519,40 @@ func installOnly(p *goPkg, root string) map[*ast.FuncDecl]bool {
 	}
 
 	return out
+}
+
+// TestVersionedCandidates is temporary.
+func TestVersionedCandidates(t *testing.T) {
+	s := repo(t)
+	kinds := moduleTypeKinds(t, s)
+
+	for _, p := range s.packages(t, prodFiles(s.files, []string{"providers/"})) {
+		for _, root := range slices.Sorted(maps.Keys(p.methods)) {
+			ms := p.methods[root]
+			if ms["Snapshot"] == nil || ms["Restore"] == nil || ms["Generation"] != nil || p.structType(root) == nil {
+				continue
+			}
+
+			snap := ms["Snapshot"]
+			v := &versioned{
+				coverage: coverage{p: p, kinds: kinds, read: snapshotReads(p, snap), seen: map[string]bool{root: true}},
+				root:     root,
+				saved:    snapshotCalls(p, snap),
+				install:  installOnly(p, root),
+			}
+			v.fields(root)
+			v.outside()
+			v.writtenAfterSet()
+
+			for i, o := range v.out {
+				if i < 6 {
+					t.Logf("CAND %d %s", len(v.out), strings.TrimPrefix(o.key, "providers/"))
+				}
+			}
+
+			if len(v.out) == 0 {
+				t.Logf("CAND 0 %s", p.dir)
+			}
+		}
+	}
 }

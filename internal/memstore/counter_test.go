@@ -26,7 +26,7 @@ func TestCounterCountsStoreWrites(t *testing.T) {
 		{"Update", func() { s.Update("a", func(v int) int { return v + 1 }) }, 1},
 		{"Update of no key", func() { s.Update("x", func(v int) int { return v }) }, 0},
 		{"Mutate", func() { _, _ = s.Mutate("a", func(v *int) error { *v++; return nil }) }, 1},
-		{"failed Mutate", func() { _, _ = s.Mutate("a", func(*int) error { return fail }) }, 0},
+		{"failed Mutate of a value without Clone", func() { _, _ = s.Mutate("a", func(*int) error { return fail }) }, 1},
 		{"UpdateOrDelete that keeps", func() { s.UpdateOrDelete("a", func(v int) (int, bool) { return v, true }) }, 1},
 		{"UpdateOrDelete that deletes", func() { s.UpdateOrDelete("a", func(v int) (int, bool) { return v, false }) }, 1},
 		{"Delete", func() { s.Delete("b") }, 1},
@@ -63,7 +63,23 @@ func TestCounterCountsCellWrites(t *testing.T) {
 	assert.Equal(t, uint64(1), c.Load())
 
 	require.Error(t, cell.Mutate(func(*int) error { return errors.New("no") }))
-	assert.Equal(t, uint64(1), c.Load())
+	assert.Equal(t, uint64(2), c.Load(), "a failed edit of a value without Clone")
+}
+
+// TestCounterLeavesOutFailedEditOfClone: fn edits a clone, so an error leaves
+// the stored value as it was.
+func TestCounterLeavesOutFailedEditOfClone(t *testing.T) {
+	c := NewCounter()
+	s, cell := New[*box](WithCounter(c)), NewCell(&box{}, WithCounter(c))
+	s.Set("a", &box{})
+
+	before := c.Load()
+	fail := func(**box) error { return errors.New("no") }
+
+	_, err := s.Mutate("a", fail)
+	require.Error(t, err)
+	require.Error(t, cell.Mutate(fail))
+	assert.Equal(t, before, c.Load())
 }
 
 // TestCounterSharedByStores writes to two stores and a cell of one service at

@@ -219,12 +219,13 @@ func (m *Mock) CreateVPC(ctx context.Context, cfg driver.VPCConfig) (*driver.VPC
 		DNSSupport: true,
 	}
 
-	m.vcns.Set(id, v)
 	m.record(ctx, id)
 
 	v.DefaultRouteTableID = m.newDefaultRouteTable(ctx, v)
 	v.DefaultSecurityListID = m.newDefaultSecurityList(ctx, v)
 	v.DefaultDHCPOptionsID = m.newDefaultDHCPOptions(ctx, v)
+
+	m.vcns.Set(id, v)
 
 	info := toVPCInfo(v)
 

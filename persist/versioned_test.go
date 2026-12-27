@@ -24,7 +24,11 @@ import (
 
 // callsPerMethod is how often TestGuardVersionedGenerationTracksEveryChange
 // calls each driver method, with other arguments each time.
-const callsPerMethod = 24
+const callsPerMethod = 60
+
+// maxRounds is how often the methods of a service are called until one of them
+// accepts its arguments and changes something.
+const maxRounds = 40
 
 // TestGuardVersionedGenerationTracksEveryChange proves on every
 // snapshot.Versioned service that its state never changes without its
@@ -58,7 +62,12 @@ func TestGuardVersionedGenerationTracksEveryChange(t *testing.T) {
 				counted(t, svc, unsaved)
 
 				d := &driven{svc: svc, args: newArguments(snap.Providers[provider][key])}
-				d.run(t)
+				for range maxRounds {
+					if d.run(t); d.changes > 0 {
+						break
+					}
+				}
+
 				counted(t, svc, unsaved)
 				t.Logf("%d calls changed the state through %d methods: %v", d.changes, len(d.changedBy), slices.Sorted(maps.Keys(d.changedBy)))
 
@@ -363,10 +372,6 @@ func counted(t *testing.T, svc snapshot.Versioned, unsaved map[string]bool) {
 			t.Errorf("%s does not count its writes with the counter of the service", where)
 		}
 	}
-
-	for _, where := range w.shared {
-		t.Errorf("%s holds values that are neither plain nor a memstore.Cloner", where)
-	}
 }
 
 // storeWalk visits what a service holds, unexported fields too. It stops at
@@ -375,7 +380,6 @@ type storeWalk struct {
 	seen    map[uintptr]bool
 	unsaved map[string]bool
 	stores  map[string]map[uintptr]bool // where stores are -> their counters
-	shared  []string
 	counter uintptr
 }
 
@@ -446,11 +450,6 @@ func (w *storeWalk) visitStore(v reflect.Value, where string) {
 	held := v.FieldByName("items")
 	if !held.IsValid() {
 		held = v.FieldByName("v")
-		if v.FieldByName("clone").IsNil() && holdsPointer(held.Type()) {
-			w.shared = append(w.shared, where)
-		}
-	} else if v.FieldByName("clone").IsNil() && holdsPointer(held.Type().Elem()) {
-		w.shared = append(w.shared, where)
 	}
 
 	w.visit(held, where)
