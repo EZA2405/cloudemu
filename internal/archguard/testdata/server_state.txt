@@ -73,9 +73,6 @@ server/azure/cosmosdb.attrsStore.expiry	debt	A4	WS2-38
 server/azure/cosmosdb.attrsStore.mu	debt	A4	WS2-38
 server/azure/cosmosdb.keyedMutex.locks	debt	A3	WS2-37
 server/azure/cosmosdb.keyedMutex.mu	debt	A3	WS2-37
-server/azure/databricks/sqlwarehouses.Handler.items	debt	A5	WS2-33
-server/azure/databricks/sqlwarehouses.Handler.mu	debt	A5	WS2-33
-server/azure/databricks/sqlwarehouses.Handler.nextID	debt	A5	WS2-33
 server/azure/resourcegroups.Handler.moveMu	lock	G1	WS3-35c
 server/azure/resourcegroups.Handler.mu	lock	G1	WS3-35
 server/azure/resourcegroups.Handler.ops	debt	C1	WS2-15
