@@ -13,7 +13,7 @@ import (
 func TestServedAPIsAreEnabled(t *testing.T) {
 	p := cloudemu.NewGCP()
 	// Paths on the GCP port that belong to no API a project enables.
-	noAPI := []string{"", "oauth2", "kubernetes"}
+	noAPI := []string{"", "oauth2", "kubernetes", "longrunning"}
 
 	for _, h := range gcpserver.Handlers(gcpserver.DriversFrom(p)) {
 		for _, r := range h.Routes() {
