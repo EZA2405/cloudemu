@@ -1,0 +1,3 @@
+CLOUDEMU_RATCHET_BASE=03d5dcd95ae22dadbd574bfe342d0d25615f6f54 go test -count=1 ./internal/archguard/... ./persist ./internal/servetest/...
+go test -race -count=1 ./internal/memstore ./internal/snapshot ./providers/aws/sts ./providers/gcp/vertexai ./providers/gcp/gcs ./providers/gcp/pubsub ./providers/gcp/cloudtasks ./providers/gcp/binaryauthorization ./server/aws ./server/aws/sts ./server/gcp ./server/gcp/vertexai ./server/gcp/gcs ./server/gcp/lro
+go test -count=1 ./providers/... -run 'Snapshot|Restore|WiringParity'
