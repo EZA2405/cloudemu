@@ -12,8 +12,8 @@
   "actions": "read"
  },
  "jobs": {
-  "tf": {
-   "name": "tf",
+  "tfall": {
+   "name": "tfall",
    "runs-on": "ubuntu-latest",
    "timeout-minutes": 75,
    "steps": [
@@ -69,7 +69,7 @@
     },
     {
      "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/tf.sh\""
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/tfall.sh\""
     }
    ]
   }
