@@ -85,8 +85,6 @@ const (
 	// planServiceWide: a handler that only names its IAM service. Only a
 	// grant covering every action of the service allows it.
 	planServiceWide
-	// planAuthnOnly: a handler IAM does not govern.
-	planAuthnOnly
 	// planUnmapped: anything else, including a request whose query string or
 	// form body does not parse. Fails closed for restricted callers.
 	planUnmapped
@@ -119,10 +117,6 @@ func (a *authorizer) resolvePlan(probe *http.Request, h server.Handler, parsed b
 
 	if svc := iamService(h); servicePrefix.MatchString(svc) {
 		return authzPlan{kind: planServiceWide, action: svc + ":*"}
-	}
-
-	if a.authnOnly[h] {
-		return authzPlan{kind: planAuthnOnly}
 	}
 
 	return authzPlan{kind: planUnmapped}

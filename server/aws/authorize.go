@@ -26,14 +26,10 @@ type authorizer struct {
 	// (see jsonRPCServiceByTarget). The header is never read for any other
 	// handler, so a forged one cannot steer the authorized action.
 	jsonRPC map[server.Handler]bool
-	// authnOnly holds the handlers IAM does not govern (the Kubernetes data
-	// plane, which has its own RBAC). Signed requests to them are only
-	// authenticated.
-	authnOnly map[server.Handler]bool
 }
 
 func newAuthorizer(d *Drivers, iam iamdriver.IAM, sets *authzSets) *authorizer {
-	return &authorizer{iam: iam, scope: serverScope(d), clock: d.Clock, jsonRPC: sets.jsonRPC, authnOnly: sets.authnOnly}
+	return &authorizer{iam: iam, scope: serverScope(d), clock: d.Clock, jsonRPC: sets.jsonRPC}
 }
 
 // Authorize implements server.Authorizer. The plan is bound to the handler
@@ -60,10 +56,7 @@ func (a *authorizer) Authorize(r *http.Request, c *server.Call) (context.Context
 
 	plan := a.resolvePlan(probe(r), c.Handler, !unreadable(ctx))
 
-	switch plan.kind { //nolint:exhaustive // the other plans need the policies.
-	case planAuthnOnly:
-		return ctx, nil
-	case planJSONDeny:
+	if plan.kind == planJSONDeny {
 		return nil, errAccessDenied(denyMessage(&p, plan.action, "", false))
 	}
 
@@ -116,7 +109,7 @@ func (a *authorizer) decide(r *http.Request, p *authctx.Principal, plan authzPla
 		if !shortcut {
 			msg = denyMessage(p, plan.action, "", false)
 		}
-	case planAuthnOnly, planJSONDeny: // decided before the policies are read
+	case planJSONDeny: // decided before the policies are read
 	}
 
 	return msg

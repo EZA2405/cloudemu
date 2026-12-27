@@ -3,8 +3,8 @@
 // speaks no HTTP. This package takes the cluster UID off the URL, answers the
 // OpenAPI documents and OpenShift's OAuth server, parses every other request
 // for the engine and writes its answer: an object, a Table, a watch stream or
-// an exec session. Under --enforce-auth the listeners put the
-// authenticate stage (Gate) in front of it.
+// an exec session. NewServer puts the gates in front of it, and Mounted puts
+// that server on the port of a cloud.
 package kubernetes
 
 import (
@@ -17,28 +17,15 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/wire/k8sstatus"
 )
 
-// Handler is the HTTP front of one APIServer. The AWS, Azure and GCP servers
-// and the Kubernetes listener each mount one over the same APIServer, so a
-// kubeconfig from any provider reaches the same clusters.
-type Handler struct {
-	api *k8s.APIServer
-	// listener is set for the Kubernetes listener, which also answers the
-	// prefix-less OpenAPI follow-ups.
-	listener bool
-}
+// Handler is the HTTP front of one APIServer. NewServer puts the gates in front
+// of it.
+type Handler struct{ api *k8s.APIServer }
 
-// New returns the HTTP front of api for a cloud port, which serves it under
-// /k8s/.
+// New returns the HTTP front of api, without authentication: the clusters under
+// /k8s/, the /openapi/ documents kubectl fetches by the server-relative URLs of
+// the v3 discovery document, and a Kubernetes 404 Status for every other path.
 func New(api *k8s.APIServer) *Handler {
 	return &Handler{api: api}
-}
-
-// NewListener returns the HTTP front of api for the Kubernetes listener. It
-// serves what New serves, the /openapi/ documents kubectl fetches by the
-// server-relative URLs of the v3 discovery document, and a Kubernetes 404
-// Status for every other path.
-func NewListener(api *k8s.APIServer) *Handler {
-	return &Handler{api: api, listener: true}
 }
 
 // openAPIPrefix roots the OpenAPI documents on the Kubernetes listener.
@@ -47,20 +34,15 @@ const openAPIPrefix = "/openapi/"
 // routeService is the service name of the Kubernetes routes.
 const routeService = "kubernetes"
 
-// Routes declares /k8s/ and, on the Kubernetes listener, /openapi/ and a
-// catch-all: the listener serves nothing else, so any other path gets the
-// Kubernetes 404 Status from this handler.
+// Routes declares /k8s/, /openapi/ and a catch-all: a Kubernetes server serves
+// nothing else, so any other path gets the Kubernetes 404 Status from this
+// handler.
 func (h *Handler) Routes() []server.Route {
-	routes := []server.Route{{Service: routeService, Match: server.Match{PathPrefix: k8s.PathPrefix}}}
-
-	if h.listener {
-		routes = append(routes,
-			server.Route{Service: routeService, Match: server.Match{PathPrefix: openAPIPrefix}},
-			server.Route{Service: routeService, Catchall: true, Owns: everyPath},
-		)
-	}
-
-	return server.WithCodec(k8sstatus.Codec{}, routes)
+	return server.WithCodec(k8sstatus.Codec{}, []server.Route{
+		{Service: routeService, Match: server.Match{PathPrefix: k8s.PathPrefix}},
+		{Service: routeService, Match: server.Match{PathPrefix: openAPIPrefix}},
+		{Service: routeService, Catchall: true, Owns: everyPath},
+	})
 }
 
 // everyPath claims every request on the Kubernetes listener.

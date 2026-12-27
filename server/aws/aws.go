@@ -90,7 +90,7 @@ import (
 	transfersrv "github.com/stackshy/cloudemu/v2/server/aws/transfer"
 	vpclatticesrv "github.com/stackshy/cloudemu/v2/server/aws/vpclattice"
 	wafv2srv "github.com/stackshy/cloudemu/v2/server/aws/wafv2"
-	k8sserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
+	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsauthz"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsidentity"
 	acmdriver "github.com/stackshy/cloudemu/v2/services/acm/driver"
@@ -409,6 +409,10 @@ type Drivers struct {
 	// kubeconfig issued by any provider's control plane (EKS/AKS/GKE) reaches
 	// the same backend. Leave nil to disable Kubernetes data-plane support.
 	K8sAPI *kubernetes.APIServer
+	// K8sServer is the Kubernetes server mounted at /k8s/, with its own gates
+	// (kubeserver.NewServer). serve gives every cloud the same one. Leave nil to
+	// get one over K8sAPI that follows EnforceAuth and takes `aws eks get-token` tokens.
+	K8sServer *server.Server
 	// OCM is the Red Hat OpenShift Cluster Manager (ROSA) REST handler. Its
 	// paths (/api/clusters_mgmt/, /auth/realms/) are disjoint from every AWS SDK
 	// path, so it registers on the AWS server the same way K8sAPI does. Leave
@@ -655,16 +659,29 @@ func assemble(d Drivers) *server.Server {
 //
 //nolint:gocritic // by-value Drivers for ergonomics.
 func newServer(d Drivers, hs []server.Handler, sets authzSets) *server.Server {
+	hs = append(hs, kubernetesMount(&d)...)
+
 	return server.MustNew(newGates(&d, &sets), hs...)
 }
 
+// kubernetesMount returns the Kubernetes data plane under /k8s/, or nothing when
+// it is off. It has its own gates: IAM does not govern a cluster's API.
+func kubernetesMount(d *Drivers) []server.Handler {
+	access := kubeserver.Access{EnforceAuth: d.EnforceAuth, Verifiers: &kubeserver.Verifiers{}}
+
+	if d.EnforceAuth {
+		access.Verifiers.Register(kubernetes.DistributionEKS, EKSTokenVerifier(gateIAM(d), d.STSSessions, d.AccountID, d.Clock))
+	}
+
+	return kubeserver.Mounted(d.K8sServer, d.K8sAPI, access)
+}
+
 // authzSets are the handler sets the gates need beyond the handlers'
-// own declarations: for the authorize stage, which handlers route on X-Amz-Target
-// and which IAM does not govern; for the query router, the handler of each
-// query API.
+// own declarations: for the authorize stage, which handlers route on X-Amz-Target;
+// for the query router, the handler of each query API.
 type authzSets struct {
-	jsonRPC, authnOnly map[server.Handler]bool
-	query              map[string]server.Handler
+	jsonRPC map[server.Handler]bool
+	query   map[string]server.Handler
 }
 
 // handlers returns the AWS handlers for every non-nil driver in d, in
@@ -1122,16 +1139,6 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 		hs = append(hs, sagemakersrv.New(d.SageMaker))
 	}
 
-	authnOnly := map[server.Handler]bool{}
-
-	if d.K8sAPI != nil {
-		// The Kubernetes data plane is governed by Kubernetes RBAC, not IAM.
-		k8sHandler := k8sserver.New(d.K8sAPI)
-		hs = append(hs, k8sHandler)
-
-		authnOnly[k8sHandler] = true
-	}
-
 	if d.Route53 != nil {
 		hs = append(hs, route53.New(d.Route53))
 	}
@@ -1146,7 +1153,7 @@ func handlers(d Drivers) ([]server.Handler, authzSets) {
 		hs = append(hs, s3.New(d.S3))
 	}
 
-	return hs, authzSets{jsonRPC: jsonRPC, authnOnly: authnOnly, query: queryHandlers}
+	return hs, authzSets{jsonRPC: jsonRPC, query: queryHandlers}
 }
 
 // serverScope is the account, region and partition the gate authorizes in.

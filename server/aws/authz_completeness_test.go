@@ -29,8 +29,8 @@ func fullServer(t *testing.T) (*server.Server, []server.Handler, authzSets) {
 
 // TestEveryHandlerDeclaresAuthorization fails when a handler is registered
 // without telling the gate how IAM authorizes it. Every handler must name its
-// IAM service; a JSON-RPC handler's service must be in the target table; only
-// the Kubernetes data plane is left to authentication alone.
+// IAM service, and a JSON-RPC handler's service must be in the target table. The
+// Kubernetes data plane is not one of them: it is mounted with its own gates.
 func TestEveryHandlerDeclaresAuthorization(t *testing.T) {
 	_, hs, sets := fullServer(t)
 
@@ -49,10 +49,6 @@ func TestEveryHandlerDeclaresAuthorization(t *testing.T) {
 		_, resolver := h.(awsauthz.Resolver)
 
 		switch {
-		case sets.authnOnly[h]:
-			if name != "*kubernetes.Handler" {
-				t.Errorf("%s is authn-only; only the Kubernetes data plane may be", name)
-			}
 		case !servicePrefix.MatchString(svc):
 			t.Errorf("%s declares no valid IAM service (%q)", name, svc)
 		case sets.jsonRPC[h] && resolver:
@@ -60,10 +56,6 @@ func TestEveryHandlerDeclaresAuthorization(t *testing.T) {
 		case sets.jsonRPC[h] && !tableServices[svc]:
 			t.Errorf("JSON-RPC handler %s serves %q, which no X-Amz-Target prefix maps to", name, svc)
 		}
-	}
-
-	if len(sets.authnOnly) != 1 {
-		t.Errorf("authn-only handlers = %d, want 1 (Kubernetes)", len(sets.authnOnly))
 	}
 }
 
@@ -100,8 +92,6 @@ func TestHandlerIAMServicesMatchTable(t *testing.T) {
 		"*resourcegroupstaggingapi.Handler": "tag", "*transfer.Handler": "transfer", "*timestreamwrite.Handler": "timestream",
 		"*healthlake.Handler": "healthlake", "*apprunner.Handler": "apprunner", "*globalaccelerator.Handler": "globalaccelerator",
 		"*costexplorer.Handler": "ce", "*servicequotas.Handler": "servicequotas", "*emr.Handler": "elasticmapreduce",
-		// Kubernetes RBAC, not IAM.
-		"*kubernetes.Handler": "",
 	}
 
 	srv, hs, sets := fullServer(t)

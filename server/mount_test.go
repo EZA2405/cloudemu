@@ -18,9 +18,11 @@ import (
 	"github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
+	"github.com/stackshy/cloudemu/v2/server"
 	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
+	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
 	ociserver "github.com/stackshy/cloudemu/v2/server/oci"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
 )
@@ -118,6 +120,57 @@ func TestSigV4DoesNotReachACluster(t *testing.T) {
 
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 	assert.Contains(t, rec.Body.String(), `"kind":"Status"`)
+}
+
+// TestOneVerifierInstance gives the servers of all clouds the Kubernetes server
+// a listener serves, as serve does: one verifier answers for the cluster on
+// every port.
+func TestOneVerifierInstance(t *testing.T) {
+	api := kubernetes.NewAPIServer()
+	uid, _ := api.RegisterCluster()
+	require.True(t, api.SetClusterOwner(uid, kubernetes.DistributionEKS, "prod"))
+
+	asked := 0
+	verifiers := &kubeserver.Verifiers{}
+	verifiers.Register(kubernetes.DistributionEKS, func(_ *http.Request, c kubernetes.ClusterCredentials, token string) bool {
+		asked++
+
+		return c.Name == "prod" && token == "eks-token"
+	})
+
+	shared := kubeserver.NewServer(api, kubeserver.Access{EnforceAuth: true, Verifiers: verifiers})
+	fronts := sharedMounts(shared)
+	fronts["listener"] = shared
+
+	for name, h := range fronts {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/k8s/"+uid+"/api/v1/namespaces", http.NoBody)
+		req.Header.Set("Authorization", "Bearer eks-token")
+
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusOK, rec.Code, "%s: %s", name, rec.Body)
+	}
+
+	assert.Equal(t, len(fronts), asked, "each request asks the shared verifier once")
+}
+
+// sharedMounts builds the server of every cloud with shared at /k8s/.
+func sharedMounts(shared *server.Server) map[string]http.Handler {
+	aws := awsserver.DriversFrom(cloudemu.NewAWS())
+	aws.K8sServer = shared
+
+	az := azureserver.DriversFrom(cloudemu.NewAzure())
+	az.K8sServer = shared
+
+	gcp := gcpserver.DriversFrom(cloudemu.NewGCP())
+	gcp.K8sServer = shared
+
+	oci := ociserver.DriversFrom(cloudemu.NewOCI())
+	oci.K8sServer = shared
+
+	return map[string]http.Handler{
+		"aws": awsserver.New(aws), "azure": azureserver.New(az), "gcp": gcpserver.New(gcp), "oci": ociserver.New(oci),
+	}
 }
 
 // TestAliasedPathReachesNoCluster: the GCP server strips the API name of
