@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2/config"
+	"github.com/stackshy/cloudemu/v2/features/intercept"
 	"github.com/stackshy/cloudemu/v2/server/authctx"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
@@ -28,6 +29,8 @@ type recorder struct {
 	// records are the stages the audit sink records; nil records the handler.
 	records []Stage
 	calls   []Call
+	// slots are the operation slots the authorize stage saw.
+	slots []*opdriver.Slot
 }
 
 var errRefused = errors.New("refused")
@@ -62,6 +65,7 @@ func (g *recorder) Resolve(r *http.Request, c *Call) (context.Context, scope.Req
 
 func (g *recorder) Authorize(r *http.Request, c *Call) (context.Context, error) {
 	g.calls = append(g.calls, *c)
+	g.slots = append(g.slots, opdriver.SlotFrom(r.Context()))
 
 	return r.Context(), g.step("authorize")
 }
@@ -334,10 +338,15 @@ func TestInternalDispatchGetsOwnSlot(t *testing.T) {
 
 	var slots []*opdriver.Slot
 
+	counted := 0
 	h := &routed{routes: []Route{{Service: "a", Match: Match{PathPrefix: "/r/"}}}}
 	h.serve = func(_ http.ResponseWriter, r *http.Request) {
 		slot := opdriver.SlotFrom(r.Context())
 		slots = append(slots, slot)
+
+		if err := intercept.PerRequest(r.Context(), "limit", func() error { counted++; return nil }); err != nil {
+			t.Error(err)
+		}
 
 		if r.Method == http.MethodPut {
 			slot.Fill(opdriver.Operation{Name: "inner"})
@@ -361,6 +370,14 @@ func TestInternalDispatchGetsOwnSlot(t *testing.T) {
 
 	if len(slots) != 2 || slots[0] == nil || slots[1] == nil || slots[0] == slots[1] {
 		t.Fatalf("slots = %v, want one for each request", slots)
+	}
+
+	if !slices.Equal(g.slots, slots) {
+		t.Errorf("slots of the authorize stage = %v, want those of the handler, %v", g.slots, slots)
+	}
+
+	if counted != 1 {
+		t.Errorf("a per-request limit counted the request and its sub-request %d times, want once", counted)
 	}
 
 	if op, ok := slots[1].Operation(); !ok || op.Name != "inner" {

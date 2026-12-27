@@ -42,41 +42,56 @@ func parseTarget(method, urlPath string) (t armTarget, ok bool) {
 	}
 
 	t.Subscription = parts[1]
-	i := pairLen
+	rest := parts[pairLen:]
 
-	if i+1 < len(parts) && strings.EqualFold(parts[i], "resourceGroups") {
-		t.ResourceGroup = parts[i+1]
-		i += pairLen
-	}
-
-	var types []string
-
-	for ; i < len(parts); i += pairLen {
-		if strings.EqualFold(parts[i], segProviders) && i+1 < len(parts) {
-			t.Provider, types = parts[i+1], nil
-			continue
-		}
-
-		types = append(types, parts[i])
+	if len(rest) >= pairLen && strings.EqualFold(rest[0], "resourceGroups") {
+		t.ResourceGroup = rest[1]
+		rest = rest[pairLen:]
 	}
 
 	// A path that ends with a type and no name ends with the action of a POST.
-	action := method == http.MethodPost && i > len(parts)
+	action := method == http.MethodPost && len(parts)%pairLen != 0
 	if action {
 		parts = parts[:len(parts)-1]
 	}
 
 	t.ResourceID = "/" + strings.Join(parts, "/")
-
-	if t.Provider == "" && t.ResourceGroup != "" && (len(types) == 0 || action && len(types) == 1) {
-		t.Provider, types = providerResources, append([]string{groupType}, types...)
-	}
-
-	if t.Provider != "" {
-		t.Types = strings.Join(types, "/")
-	}
+	t.setType(rest, action)
 
 	return t, true
+}
+
+// setType fills the provider and types of t from the segments of its path
+// after the resource group. Without a provider they name the group itself, or
+// an action on it, and nothing for any other path.
+func (t *armTarget) setType(segs []string, action bool) {
+	provider, types := innermostType(segs)
+
+	if provider == "" {
+		if t.ResourceGroup == "" || len(types) > 1 || (len(types) == 1 && !action) {
+			return
+		}
+
+		provider, types = providerResources, append([]string{groupType}, types...)
+	}
+
+	t.Provider, t.Types = provider, strings.Join(types, "/")
+}
+
+// innermostType returns the last provider namespace in segs and the types that
+// follow it; segs holds pairs of a type and a name, or of "providers" and a
+// namespace.
+func innermostType(segs []string) (provider string, types []string) {
+	for i := 0; i < len(segs); i += pairLen {
+		if strings.EqualFold(segs[i], segProviders) && i+1 < len(segs) {
+			provider, types = segs[i+1], nil
+			continue
+		}
+
+		types = append(types, segs[i])
+	}
+
+	return provider, types
 }
 
 // operation names what a request with method does to t, the way role
