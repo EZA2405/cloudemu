@@ -2,10 +2,12 @@ cmd/cloudemu:TestAdminEndpointOnEveryListener/azure_only,_no_certificate
 cmd/cloudemu:TestAdminEndpointOnEveryListener/azure_only,_with_its_certificate
 cmd/cloudemu:TestAdminEndpointOnEveryListener/kubernetes_only
 cmd/cloudemu:TestAdminEndpointOnEveryListener/oci_only
+cmd/cloudemu:TestCLI/CL4/keyvault-secret-missing
 cmd/cloudemu:TestCLI/CL4/vnet-show-unavailable
 cmd/cloudemu:TestCLIAdminCommandsUnderEnforceAuth
 cmd/cloudemu:TestCLIRestart/CLP2
 cmd/cloudemu:TestCLIRestart/az-activity-log
+cmd/cloudemu:TestCLIRestart/az-cosmos-container
 cmd/cloudemu:TestCLIRestart/az-kusto-cluster
 cmd/cloudemu:TestCLISnapshot/CL6-azure
 cmd/cloudemu:TestCLISnapshot/CL6-azure-all-interfaces
@@ -25,6 +27,7 @@ cmd/cloudemu:TestParseSnapshotFlags
 cmd/cloudemu:TestPollTCP
 cmd/cloudemu:TestProcessAlive
 cmd/cloudemu:TestProcessAliveIgnoresZombies
+cmd/cloudemu:TestRGDeleteNeverSnapshotsDeleting
 cmd/cloudemu:TestReadEndpointsDialsLoopback
 cmd/cloudemu:TestReadEndpointsPrunesEmpty
 cmd/cloudemu:TestReadStateMissing
@@ -38,6 +41,8 @@ cmd/cloudemu:TestServeAccountIDValueIsNotAnEngineFlag
 cmd/cloudemu:TestServeContainers/azure/container/missing-parent
 cmd/cloudemu:TestServeContainers/azure/container/missing-rg
 cmd/cloudemu:TestServeContainers/azure/container/rg-cascade
+cmd/cloudemu:TestServeDelivery/serve/eventgrid-publish-not-blocked
+cmd/cloudemu:TestServeDelivery/serve/eventgrid-webhook-delivers
 cmd/cloudemu:TestServeEnforceAuth/azure/auth/bearer
 cmd/cloudemu:TestServeEngineFlagSyntaxes
 cmd/cloudemu:TestServeEngineFlagsPointToEnginesImage/all-real
@@ -80,6 +85,8 @@ cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/communication/service
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/containerapps/environment+app+secret+revision
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/containerinstances/group+volume
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/cosmosdb/account+db+container+document
+cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/cosmosdb/etag
+cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/cosmosdb/ttl
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/cosmospostgresql/cluster+firewall-rule+role
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/databricks/current-user
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/databricks/dbfs/dir+file
@@ -165,6 +172,8 @@ cmd/cloudemu:TestServeStateRoundTrip/crash/azure/communication/service
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/containerapps/environment+app+secret+revision
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/containerinstances/group+volume
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/cosmosdb/account+db+container+document
+cmd/cloudemu:TestServeStateRoundTrip/crash/azure/cosmosdb/etag
+cmd/cloudemu:TestServeStateRoundTrip/crash/azure/cosmosdb/ttl
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/cosmospostgresql/cluster+firewall-rule+role
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/databricks/current-user
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/databricks/dbfs/dir+file
@@ -250,6 +259,8 @@ cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/communication/s
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/containerapps/environment+app+secret+revision
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/containerinstances/group+volume
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/cosmosdb/account+db+container+document
+cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/cosmosdb/etag
+cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/cosmosdb/ttl
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/cosmospostgresql/cluster+firewall-rule+role
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/databricks/current-user
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/databricks/dbfs/dir+file
@@ -335,6 +346,8 @@ cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/communication/service
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/containerapps/environment+app+secret+revision
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/containerinstances/group+volume
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/cosmosdb/account+db+container+document
+cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/cosmosdb/etag
+cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/cosmosdb/ttl
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/cosmospostgresql/cluster+firewall-rule+role
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/databricks/current-user
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/databricks/dbfs/dir+file
@@ -420,6 +433,8 @@ cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/communication/service
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/containerapps/environment+app+secret+revision
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/containerinstances/group+volume
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/cosmosdb/account+db+container+document
+cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/cosmosdb/etag
+cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/cosmosdb/ttl
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/cosmospostgresql/cluster+firewall-rule+role
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/databricks/current-user
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/databricks/dbfs/dir+file
@@ -487,9 +502,11 @@ cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/webpubsub/service
 cmd/cloudemu:TestServeWireErrors/azure/error/arm-conflict
 cmd/cloudemu:TestServeWireErrors/azure/error/arm-not-found
 cmd/cloudemu:TestServeWireErrors/azure/error/blob-not-found
+cmd/cloudemu:TestServeWireErrors/azure/error/blob-throttled
 cmd/cloudemu:TestServeWireErrors/azure/error/cosmos-not-found
 cmd/cloudemu:TestServeWireErrors/azure/error/injected-unavailable
 cmd/cloudemu:TestServeWireErrors/azure/error/keyvault-secret-not-found
+cmd/cloudemu:TestServeWireErrors/azure/error/keyvault-throttled
 cmd/cloudemu:TestServeWireErrors/x16/azure-arm/reached
 cmd/cloudemu:TestServeWireErrors/x16/azure-arm/shape
 cmd/cloudemu:TestServeWireErrors/x17/azure-arm/reached
@@ -563,6 +580,7 @@ internal/servetest:TestExpect/strict-pass
 internal/servetest:TestExpect/unknown-id
 internal/servetest:TestGapIn
 internal/servetest:TestGapNamesDeferral
+internal/servetest:TestGcloudProxyEnv
 internal/servetest:TestGuardCLIEnvHasNoRealCloudSettings
 internal/servetest:TestIssuesParse/docs/architecture.md
 internal/servetest:TestIssuesParse/issues-bad-github.md
