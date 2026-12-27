@@ -7,7 +7,7 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
-	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
+	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	crmdriver "github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
@@ -37,16 +37,28 @@ func (k containerChecker) Check(ctx context.Context, c *server.Call) error {
 		return nil
 	}
 
-	missing := &server.MissingProject{
-		ID: project, Number: k.number(ctx, project), Path: c.Resource,
-		Deleted: cerrors.ReasonOf(err) == crmdriver.ReasonProjectPendingDeletion,
-	}
+	words := c.Route.MissingProject
+	deleted := cerrors.ReasonOf(err) == crmdriver.ReasonProjectPendingDeletion
 
-	if c.Route.RefuseProject != nil {
-		return c.Route.RefuseProject(missing)
+	switch {
+	case words != nil && words.Answers != nil && words.Answers(c.Resource):
+		return nil
+	case deleted && (words == nil || !words.HidesDeleted):
+		return projectDenied(c, "Project #"+k.number(ctx, project)+" has been deleted.")
+	case words == nil:
+		return projectDenied(c, "Permission denied on resource project "+project+".")
+	default:
+		return cerrors.New(words.Code, strings.ReplaceAll(words.Message, "{project}", project))
 	}
+}
 
-	return sharedpath.RefuseProject(auditService(c.Handler, c.Resource), missing)
+// projectDenied is the refusal most Google APIs share: 403 PERMISSION_DENIED
+// with an ErrorInfo that names the API, which does not tell a missing project
+// from one the caller may not see.
+// https://cloud.google.com/iam/docs/permission-error-messages
+func projectDenied(c *server.Call, msg string) error {
+	return cerrors.New(cerrors.PermissionDenied, msg).
+		WithDetails(gcprest.DeniedConsumer{Project: c.Scope.Project, Service: auditService(c.Handler, c.Resource)})
 }
 
 func pathSegments(path string) []string { return strings.Split(strings.Trim(path, "/"), "/") }

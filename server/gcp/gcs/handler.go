@@ -256,19 +256,12 @@ func (h *Handler) Routes() []server.Route {
 	)
 
 	// Every other path is the XML API: /{bucket}/{object}.
-	return server.WithProjectRefusal(refuseProject, server.WithCodec(gcprest.LegacyAPI, append(routes, server.Route{
+	// https://cloud.google.com/storage/docs/json_api/v1/status-codes
+	refusal := &server.ProjectRefusal{Code: cerrors.InvalidArgument, Message: "Unknown project id: {project}"}
+
+	return server.WithProjectRefusal(refusal, server.WithCodec(gcprest.LegacyAPI, append(routes, server.Route{
 		Service: serviceName, Catchall: true, Owns: h.claims, Codec: gcsxml.Codec{},
 	})))
-}
-
-// refuseProject answers a missing project with 400 invalid.
-// https://cloud.google.com/storage/docs/json_api/v1/status-codes
-func refuseProject(p *server.MissingProject) error {
-	if p.Deleted {
-		return sharedpath.RefuseProject(serviceName, p)
-	}
-
-	return cerrors.New(cerrors.InvalidArgument, "Unknown project id: "+p.ID)
 }
 
 // isReservedAPIPrefix reports whether a first path segment is a Google API

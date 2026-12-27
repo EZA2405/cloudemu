@@ -133,7 +133,11 @@ func (*Handler) claims(r *http.Request) bool {
 // Routes declares the projects, the policy verbs of an organization and the
 // operations.
 func (h *Handler) Routes() []server.Route {
-	return server.WithProjectRefusal(refuseProject, server.WithCodec(gcprest.OnePlatform, append(sharedpath.Routes(serviceLabel, h.claims,
+	refusal := &server.ProjectRefusal{
+		Code: cerrors.PermissionDenied, Message: "The caller does not have permission", Answers: answersForProject,
+	}
+
+	return server.WithProjectRefusal(refusal, server.WithCodec(gcprest.OnePlatform, append(sharedpath.Routes(serviceLabel, h.claims,
 		v1Projects,
 		v1Projects+"/{project}",
 		v3Projects,
@@ -145,18 +149,12 @@ func (h *Handler) Routes() []server.Route {
 	)))
 }
 
-// refuseProject leaves the calls on a project itself, such as get and undelete,
-// to the handler. The IAM policy is only for an active project.
-func refuseProject(p *server.MissingProject) error {
-	if rt, ok := parse(p.Path); ok && !gcpiam.IsVerb(rt.verb) {
-		return nil
-	}
+// answersForProject reports a call on a project itself, such as get and
+// undelete. The IAM policy is only for an active project.
+func answersForProject(path string) bool {
+	rt, ok := parse(path)
 
-	if p.Deleted {
-		return sharedpath.RefuseProject(serviceLabel, p)
-	}
-
-	return cerrors.New(cerrors.PermissionDenied, "The caller does not have permission")
+	return ok && !gcpiam.IsVerb(rt.verb)
 }
 
 // served reports whether this handler serves method on the route.

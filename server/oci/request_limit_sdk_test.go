@@ -27,7 +27,7 @@ func compartmentCreates() map[string][2]string {
 	const c = `"compartmentId":"` + config.DefaultTenancyOCID + `"`
 
 	return map[string][2]string{
-		"compute":       {"/20160918/volumes", `{` + c + `,"availabilityDomain":"AD-1","displayName":"v"}`},
+		"compute":       {"/20160918/volumes", `{` + c + `,"displayName":"v","sizeInGBs":50}`},
 		"logging":       {"/20200531/logGroups", `{` + c + `,"displayName":"g"}`},
 		"networking":    {"/20160918/vcns", `{` + c + `,"cidrBlock":"10.0.0.0/16"}`},
 		"notifications": {"/20181201/topics", `{` + c + `,"name":"t"}`},
