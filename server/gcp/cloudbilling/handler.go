@@ -36,6 +36,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/cloudbilling/driver"
@@ -180,19 +182,27 @@ func parseServicesRoute(parts []string) (route, bool) {
 	}
 }
 
-// Matches claims the Cloud Billing / Budget paths. The /v1/projects/{p}/
-// billingInfo shape overlaps the /v1/projects/ family (Firestore, IAM, …), so
-// this handler must register before them; its billingInfo-suffix guard keeps it
-// disjoint from their paths.
-func (*Handler) Matches(r *http.Request) bool {
+// claims accepts the Cloud Billing / Budget paths.
+func (*Handler) claims(r *http.Request) bool {
 	_, ok := parseRoute(r.URL.Path)
 	return ok
+}
+
+// Routes declares the billing accounts with their budgets, the billing
+// info of a project and the service catalog.
+func (h *Handler) Routes() []server.Route {
+	return sharedpath.Routes("cloudbilling", h.claims,
+		pathPrefix+billingAccountsSeg+"/**",
+		pathPrefix+"projects/{project}/"+billingInfoSeg,
+		pathPrefix+servicesSeg,
+		pathPrefix+servicesSeg+"/{service}/"+skusSeg,
+	)
 }
 
 // ServeHTTP dispatches on the parsed route.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// A failed parse yields the zero route (kindNone), handled below; ServeHTTP is
-	// only reached after Matches so that case is unreachable in practice. Every
+	// only reached after routing so that case is unreachable in practice. Every
 	// routeKind is enumerated (no default) so the exhaustive linter guards against
 	// an unhandled route.
 	rt, _ := parseRoute(r.URL.Path)

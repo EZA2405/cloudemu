@@ -34,6 +34,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	dbdriver "github.com/stackshy/cloudemu/v2/services/database/driver"
 	"github.com/stackshy/cloudemu/v2/services/database/driver/cosmossql"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -184,28 +185,20 @@ func (h *Handler) cascadeDeleteDatabase(ctx context.Context, account, db string)
 // databaseAccount actually registered through the shared ARM control plane
 // (isAccount). Any other first segment ("dbs"/"offers" of the default account,
 // or a blob container/virtual-directory prefix when blob and cosmos share one
-// listener) is left unpeeled so Matches declines it and the request falls
+// listener) is left unpeeled so the route declines it and the request falls
 // through to the blob handler. This keeps an account literally named "dbs" or
 // "offers" reachable while never stealing a blob path.
 //
-// With no account path prefix, a request on the real account host
-// ({account}.documents.azure.com, or the regional {account}-{region} form)
-// resolves to that account, so a client pointed at the real endpoint through
-// DNS or a hosts entry reaches the databases and containers the ARM control
-// plane created for it.
-func (h *Handler) splitAccount(host, p string) (account, rest string) {
-	trimmed := strings.Trim(p, "/")
-	if trimmed == "" {
-		return h.hostAccount(host), "/"
-	}
-
-	first := trimmed
-	if i := strings.IndexByte(trimmed, '/'); i >= 0 {
-		first = trimmed[:i]
+// Without that prefix account is "", and the host may still name the account
+// (see hostAccount).
+func (h *Handler) splitAccount(p string) (account, rest string) {
+	first, _, _ := strings.Cut(strings.Trim(p, "/"), "/")
+	if first == "" {
+		return "", "/"
 	}
 
 	if !h.isAccount(first) {
-		return h.hostAccount(host), p
+		return "", p
 	}
 
 	rest = strings.TrimPrefix(p, "/"+first)
@@ -216,32 +209,21 @@ func (h *Handler) splitAccount(host, p string) (account, rest string) {
 	return first, rest
 }
 
-// cosmosHostSuffixes are the Cosmos DB data-plane DNS suffixes across the
-// public, China and US Gov clouds.
-//
-//nolint:gochecknoglobals // read-only lookup table, not mutable state
-var cosmosHostSuffixes = []string{".documents.azure.com", ".documents.azure.cn", ".documents.azure.us"}
+// hostAccount returns the registered account the request's host names, so a
+// client pointed at the real endpoint through DNS or a hosts entry reaches the
+// databases the ARM control plane created for it. A regional endpoint is
+// {account}-{region}. It is "", the default account, when the host names no
+// registered account.
+func (h *Handler) hostAccount(r *http.Request) string {
+	req, _ := scope.FromContext(r.Context())
 
-// hostAccount returns the registered account a Cosmos account host names, or
-// "" (the default account) when host is not a Cosmos host or names no
-// registered account. A trailing :port is ignored.
-func (h *Handler) hostAccount(host string) string {
-	host, _, _ = strings.Cut(strings.ToLower(host), ":")
+	name := req.DataPlane.Key
+	if h.isAccount(name) {
+		return name
+	}
 
-	for _, suffix := range cosmosHostSuffixes {
-		label, found := strings.CutSuffix(host, suffix)
-		if !found || label == "" || strings.Contains(label, ".") {
-			continue
-		}
-
-		if h.isAccount(label) {
-			return label
-		}
-
-		// Regional endpoint: {account}-{region}.documents.azure.com.
-		if i := strings.LastIndexByte(label, '-'); i > 0 && h.isAccount(label[:i]) {
-			return label[:i]
-		}
+	if i := strings.LastIndexByte(name, '-'); i > 0 && h.isAccount(name[:i]) {
+		return name[:i]
 	}
 
 	return ""
@@ -312,11 +294,6 @@ func isCosmosAuth(auth string) bool {
 		strings.HasPrefix(auth, "type=aad&")
 }
 
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
 // claims returns true for the Cosmos data plane URLs we serve: the account
 // root probe (GET / or GET /{account}), the /dbs/... resource tree, and the
 // /offers throughput resource, each optionally under a /{account} prefix.
@@ -331,20 +308,19 @@ func (h *Handler) claims(r *http.Request) bool {
 		return true
 	}
 
-	account, rest := h.splitAccount(r.Host, r.URL.Path)
+	account, rest := h.splitAccount(r.URL.Path)
 
-	// A bare "/{account}" carrying a query string is more likely a blob
-	// container/root operation than a Cosmos account probe (which carries none),
-	// so decline it and let the blob handler, registered after this one, serve it.
+	// A bare "/{account}" with a query string is a blob container request; a Cosmos
+	// account probe carries none.
 	if account != "" && rest == "/" && r.URL.RawQuery != "" {
 		return false
 	}
 
 	// A root request carrying comp= or restype= is a Storage account-level call
-	// (list queues or containers, service properties, account information,
-	// find blobs by tags), not a Cosmos account probe (which carries no query).
-	// Decline it so the Queue, Table and Blob handlers, registered after this
-	// one, serve it.
+	// (list queues or containers, service properties, account information, find
+	// blobs by tags), not a Cosmos account probe (which carries no query). Decline
+	// it so the Queue, Table and Blob handlers, registered after this one, serve
+	// it.
 	if q := r.URL.Query(); rest == "/" && (q.Has("comp") || q.Has("restype")) {
 		return false
 	}
@@ -363,7 +339,9 @@ func isServedPath(rest string) bool {
 // account or a resource name depending on the accounts that exist, which
 // shows only in stored state, so the data plane is a group the router asks.
 func (h *Handler) Routes() []server.Route {
-	return []server.Route{{Service: armProvider, Group: dataPlaneGroup, Owns: azurearm.OffStorageHost, Probe: h.claims}}
+	return []server.Route{{
+		Service: armProvider, DataPlane: scope.DataPlaneCosmos, Group: dataPlaneGroup, Owns: azurearm.OffStorageHost, Probe: h.claims,
+	}}
 }
 
 // dataPlaneGroup is the route group of the Cosmos DB data plane.
@@ -377,7 +355,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	account, rest := h.splitAccount(r.Host, r.URL.Path)
+	account, rest := h.splitAccount(r.URL.Path)
+	if account == "" {
+		account = h.hostAccount(r)
+	}
 
 	if rest == "/" {
 		h.accountProperties(w, r)

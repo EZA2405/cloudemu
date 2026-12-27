@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -42,7 +43,11 @@ const (
 // Mock is an in-memory mock implementation of the Azure Databricks service,
 // covering both ARM workspace management and the workspace data plane.
 type Mock struct {
-	workspaces  *memstore.Store[*driver.Workspace]
+	workspaces *memstore.Store[*driver.Workspace]
+
+	// The data plane, keyed by workspace (see workspaceKey). dataPlaneMu is held
+	// for reading by its calls and for writing while a workspace is deleted.
+	dataPlaneMu sync.RWMutex
 	pools       *memstore.Store[*driver.InstancePool]
 	clusters    *memstore.Store[*driver.Cluster]
 	jobs        *memstore.Store[*driver.Job]
@@ -51,6 +56,31 @@ type Mock struct {
 	libraries   *memstore.Store[[]driver.LibraryStatus]
 	permissions *memstore.Store[*driver.ObjectPermissions]
 
+	secretScopes     *memstore.Store[*secretScope]
+	tokens           *memstore.Store[driver.TokenInfo]
+	tokenSeq         atomic.Int64
+	gitCredentials   *memstore.Store[driver.GitCredential]
+	gitCredentialSeq atomic.Int64
+	uc               *unityCatalog
+
+	scimMu     sync.Mutex // held by every write to principals
+	principals *memstore.Store[*driver.Principal]
+
+	pipelines *memstore.Store[*driver.Pipeline]
+	serving   *memstore.Store[*driver.ServingEndpoint]
+
+	filesMu          sync.RWMutex // see rootDir
+	workspaceFiles   *memstore.Store[workspaceEntry]
+	workspaceFileSeq atomic.Int64
+	dbfs             *memstore.Store[dbfsEntry]
+	dbfsStreams      *memstore.Store[dbfsStream]
+	dbfsHandleSeq    atomic.Int64
+	repos            *memstore.Store[driver.Repo]
+	repoSeq          atomic.Int64
+
+	warehouses   *memstore.Store[sqlWarehouse]
+	warehouseSeq atomic.Int64
+
 	// Extended ARM control-plane resources (issue #209).
 	accessConnectors *memstore.Store[*driver.AccessConnector]
 	privateEndpoints *memstore.Store[*driver.PrivateEndpointConnection]
@@ -58,8 +88,9 @@ type Mock struct {
 
 	opts *config.Options
 
-	jobSeq atomic.Int64
-	runSeq atomic.Int64
+	jobSeq  atomic.Int64
+	runSeq  atomic.Int64
+	scimSeq atomic.Int64
 }
 
 // New creates a new Databricks mock with the given configuration options.
@@ -73,6 +104,20 @@ func New(opts *config.Options) *Mock {
 		policies:    memstore.New[*driver.ClusterPolicy](),
 		libraries:   memstore.New[[]driver.LibraryStatus](),
 		permissions: memstore.New[*driver.ObjectPermissions](),
+
+		secretScopes:   memstore.New[*secretScope](),
+		tokens:         memstore.New[driver.TokenInfo](),
+		gitCredentials: memstore.New[driver.GitCredential](),
+		workspaceFiles: memstore.New[workspaceEntry](),
+		dbfs:           memstore.New[dbfsEntry](),
+		dbfsStreams:    memstore.New[dbfsStream](),
+		repos:          memstore.New[driver.Repo](),
+		warehouses:     memstore.New[sqlWarehouse](),
+		uc:             newUnityCatalog(),
+
+		principals: memstore.New[*driver.Principal](),
+		pipelines:  memstore.New[*driver.Pipeline](),
+		serving:    memstore.New[*driver.ServingEndpoint](),
 
 		accessConnectors: memstore.New[*driver.AccessConnector](),
 		privateEndpoints: memstore.New[*driver.PrivateEndpointConnection](),
@@ -103,7 +148,7 @@ func (m *Mock) subOrDefault(subscription string) string {
 // CreateWorkspace creates a workspace, completing provisioning synchronously.
 //
 //nolint:gocritic // cfg matches the driver interface signature; copied once on entry.
-func (m *Mock) CreateWorkspace(_ context.Context, cfg driver.WorkspaceConfig) (*driver.Workspace, error) {
+func (m *Mock) CreateWorkspace(ctx context.Context, cfg driver.WorkspaceConfig) (*driver.Workspace, error) {
 	switch {
 	case cfg.Name == "":
 		return nil, errors.New(errors.InvalidArgument, "workspace name is required")
@@ -154,6 +199,7 @@ func (m *Mock) CreateWorkspace(_ context.Context, cfg driver.WorkspaceConfig) (*
 		WorkspaceExtendedProperties: cfg.WorkspaceExtendedProperties,
 	}
 
+	m.joinRegionalMetastore(ctx, wsID, cfg.Location)
 	m.workspaces.Set(k, ws)
 
 	return cloneWorkspace(ws), nil
@@ -169,37 +215,23 @@ func (m *Mock) GetWorkspace(_ context.Context, resourceGroup, name string) (*dri
 	return cloneWorkspace(ws), nil
 }
 
-// DeleteWorkspace deletes a workspace by resource group and name.
+// DeleteWorkspace deletes a workspace by resource group and name, with its
+// private endpoint connections, its VNet peerings and its data plane.
 func (m *Mock) DeleteWorkspace(_ context.Context, resourceGroup, name string) error {
-	if !m.workspaces.Delete(key(resourceGroup, name)) {
+	if !m.dropWorkspace(key(resourceGroup, name)) {
 		return errors.Newf(errors.NotFound, "workspace %q not found", name)
 	}
 
 	return nil
 }
 
-// PurgeResourceGroup deletes every workspace, with its private endpoint
-// connections and VNet peerings, and every access connector created in
+// PurgeResourceGroup deletes every workspace, as DeleteWorkspace does, and
+// every access connector created in
 // subscription/resourceGroup. It backs the ARM resource-group delete cascade.
 func (m *Mock) PurgeResourceGroup(_ context.Context, subscription, resourceGroup string) error {
 	for k, ws := range m.workspaces.All() {
-		if !(scope.Scope{Subscription: ws.Subscription, ResourceGroup: ws.ResourceGroup}).InResourceGroup(subscription, resourceGroup) {
-			continue
-		}
-
-		m.workspaces.Delete(k)
-
-		prefix := k + "/"
-		for _, ck := range m.privateEndpoints.Keys() {
-			if strings.HasPrefix(ck, prefix) {
-				m.privateEndpoints.Delete(ck)
-			}
-		}
-
-		for _, ck := range m.vnetPeerings.Keys() {
-			if strings.HasPrefix(ck, prefix) {
-				m.vnetPeerings.Delete(ck)
-			}
+		if (scope.Scope{Subscription: ws.Subscription, ResourceGroup: ws.ResourceGroup}).InResourceGroup(subscription, resourceGroup) {
+			m.dropWorkspace(k)
 		}
 	}
 

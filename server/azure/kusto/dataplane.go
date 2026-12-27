@@ -8,28 +8,14 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/services/kusto/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
-// Kusto query data-plane wire paths. Real clients POST to the cluster host
-// (<cluster>.<region>.kusto.windows.net); these paths are globally unique and
-// claimed by no other handler, so the data-plane handler slots into the
-// dispatcher in any registration order.
+// Kusto query data-plane wire paths.
 const (
 	pathMgmt    = "/v1/rest/mgmt"
 	pathQueryV1 = "/v1/rest/query"
 	pathQueryV2 = "/v2/rest/query"
-
-	// defaultCluster is the cluster namespace used when the request Host is not a
-	// Kusto cluster DNS name: the httptest / bare-IP case, and cloudemu serve on
-	// its HTTPS port, where every request lands on the same server regardless of
-	// host. This keeps the SDK/CLI pointed at a plain endpoint working.
-	defaultCluster = "cloudemu"
-
-	// kustoDNSSuffix is the DNS suffix a Kusto cluster query host carries; the
-	// leftmost label is the cluster name.
-	kustoDNSSuffix = ".kusto.windows.net"
-	// ingestLabelPrefix is stripped from the cluster label of an ingestion host.
-	ingestLabelPrefix = "ingest-"
 
 	dataMaxBodyBytes = 1 << 20
 )
@@ -42,11 +28,6 @@ type DataPlaneHandler struct {
 // NewDataPlane returns a query endpoint handler over tables.
 func NewDataPlane(tables driver.Tables) *DataPlaneHandler {
 	return &DataPlaneHandler{tables: tables}
-}
-
-// Matches reports whether the handler serves r.
-func (h *DataPlaneHandler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims accepts the Kusto data-plane wire paths. Query is allowed over GET and
@@ -67,7 +48,8 @@ func (*DataPlaneHandler) claims(r *http.Request) bool {
 func (h *DataPlaneHandler) Routes() []server.Route {
 	routes := make([]server.Route, 0, len(dataPaths))
 	for _, p := range dataPaths {
-		routes = append(routes, server.Route{Service: providerName, Match: server.Match{Template: p}, Owns: h.claims})
+		routes = append(routes, server.Route{Service: providerName, DataPlane: scope.DataPlaneKusto,
+			Match: server.Match{Template: p}, Owns: h.claims})
 	}
 
 	return routes
@@ -127,30 +109,9 @@ func decodeDataRequest(w http.ResponseWriter, r *http.Request) (dataRequest, boo
 	return req, true
 }
 
-// clusterFromHost resolves the cluster namespace from the request Host. A Kusto
-// cluster host (<cluster>[.region].kusto.windows.net) yields its labels before
-// the DNS suffix, with any ingest- prefix stripped, so the query and ingestion
-// hosts of one cluster share tables while same-named clusters in two regions
-// (names are unique per location) stay apart. Any other host (bare httptest
-// IP, cloudemu serve port) falls back to the single default cluster.
-func clusterFromHost(host string) string {
-	if host == "" {
-		return defaultCluster
-	}
+// queryDatabase names the database db of the cluster the request belongs to.
+func queryDatabase(r *http.Request, db string) driver.QueryDatabase {
+	req, _ := scope.FromContext(r.Context())
 
-	if i := strings.LastIndex(host, ":"); i >= 0 && !strings.Contains(host[i:], "]") {
-		host = host[:i]
-	}
-
-	host = strings.ToLower(host)
-	if !strings.HasSuffix(host, kustoDNSSuffix) {
-		return defaultCluster
-	}
-
-	label := strings.TrimPrefix(host[:len(host)-len(kustoDNSSuffix)], ingestLabelPrefix)
-	if label == "" || strings.HasPrefix(label, ".") {
-		return defaultCluster
-	}
-
-	return label
+	return driver.QueryDatabase{Cluster: req.DataPlane.ID, Name: db}
 }

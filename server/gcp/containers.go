@@ -23,14 +23,14 @@ const (
 type projectChecker struct {
 	projects scope.Containers
 	buckets  bucketProjects // nil without Cloud Storage
-	// match finds the handler of a refused request, which tells the API whose
+	// srv finds the handler of a refused request, which tells the API whose
 	// answer it gets.
-	match func(*http.Request) server.Handler
+	srv *server.Server
 }
 
 // newProjectChecker returns the checker of the projects in d. ok is false when d
 // has none, and then every project id is accepted.
-func newProjectChecker(d *Drivers, match func(*http.Request) server.Handler) (*projectChecker, bool) {
+func newProjectChecker(d *Drivers, srv *server.Server) (*projectChecker, bool) {
 	projects, ok := d.ResourceManager.(scope.Containers)
 	if !ok {
 		return nil, false
@@ -38,11 +38,13 @@ func newProjectChecker(d *Drivers, match func(*http.Request) server.Handler) (*p
 
 	buckets, _ := d.Storage.(bucketProjects)
 
-	return &projectChecker{projects: projects, buckets: buckets, match: match}, true
+	return &projectChecker{projects: projects, buckets: buckets, srv: srv}, true
 }
 
 func (c *projectChecker) admit(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
-	project := c.projectOf(r)
+	in := NormalizeAlias(r) // the router normalizes only after this check
+
+	project := c.projectOf(in)
 	if project == "" {
 		return r, true
 	}
@@ -52,12 +54,12 @@ func (c *projectChecker) admit(w http.ResponseWriter, r *http.Request) (*http.Re
 		return r, true
 	}
 
-	h := c.match(r)
+	_, _, h := c.srv.Resolve(r)
 	if h == nil { // an unknown API answers that it is not implemented
 		return r, true
 	}
 
-	writeProjectError(w, auditService(h, r.URL.Path), project, c.number(r.Context(), project), err)
+	writeProjectError(w, auditService(h, in.URL.Path), project, c.number(r.Context(), project), err)
 
 	return r, false
 }

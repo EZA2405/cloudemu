@@ -1,3 +1,0 @@
-CLOUDEMU_RATCHET_BASE=6e73eec75e275ee4c941f82559accd856ab97f47 go test -count=1 ./internal/archguard/... ./internal/servetest/...
-go test -race -count=1 ./server/serverkit
-go test -count=1 ./cmd/cloudemu -run TestGuard

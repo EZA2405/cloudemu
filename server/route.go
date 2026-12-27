@@ -35,6 +35,9 @@ type Route struct {
 	// serves the request. A member without Probe serves every request its
 	// keys and Owns accept, so it is the group's fallback.
 	Probe func(*http.Request) bool
+	// DataPlane names the scope.DataPlaneKind that finds the parent resource
+	// of the route's requests. Empty for a route whose path names it.
+	DataPlane string
 }
 
 // Match holds the request keys a route matches on.
@@ -88,12 +91,6 @@ func ARMRoutes(namespace string, owns func(*http.Request) bool, types ...string)
 	}
 
 	return routes
-}
-
-// RouteDeclarer is a Handler that declares the requests it serves. The router
-// is built from these routes.
-type RouteDeclarer interface {
-	Routes() []Route
 }
 
 // segKind is the kind of one template segment.
