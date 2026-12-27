@@ -78,6 +78,8 @@ func enforceAuthRows() []serveRow {
 		{Name: "aws/auth/query-forms", Opts: auth, Run: awsQueryFormsAuthorized},
 		{Name: "aws/auth/lambda-layer-download", Opts: auth, Run: awsLayerDownloadUnsigned},
 		{Name: "aws/auth/unknown-route-unauthenticated", Opts: auth, Run: awsUnknownRouteUnauthenticated},
+		{Name: "aws/auth/ocm-shape", Opts: auth, Run: ocmAuthShape},
+		{Name: "aws/auth/ocm-tokens", Opts: auth, Run: ocmTokens},
 		{Name: "azure/auth/bearer", Opts: auth, Run: azureBearer},
 		{Name: "azure/auth/poll-url", Opts: auth, Run: azurePollNeedsToken},
 		{Name: "azure/auth/unknown-route-unauthenticated", Opts: auth, Run: azureUnknownRouteUnauthenticated},
