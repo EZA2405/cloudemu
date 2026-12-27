@@ -34,11 +34,20 @@ type databricksSnapshot struct {
 	TokenSeq         int64           `json:"tokenSeq,omitempty"`
 	GitCredentials   json.RawMessage `json:"gitCredentials,omitempty"`
 	GitCredentialSeq int64           `json:"gitCredentialSeq,omitempty"`
+	Repos            json.RawMessage `json:"repos,omitempty"`
+	RepoSeq          int64           `json:"repoSeq,omitempty"`
+
+	WorkspaceFiles   map[string]workspaceEntrySnapshot `json:"workspaceFiles,omitempty"`
+	WorkspaceFileSeq int64                             `json:"workspaceFileSeq,omitempty"`
+	DBFS             map[string]dbfsEntrySnapshot      `json:"dbfs,omitempty"`
+	DBFSStreams      map[string]dbfsStreamSnapshot     `json:"dbfsStreams,omitempty"`
+	DBFSHandleSeq    int64                             `json:"dbfsHandleSeq,omitempty"`
 }
 
-// Snapshot captures the mock's entire state as JSON. IncludeBodies is unused:
-// Databricks holds no bulk object bodies.
-func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen, error) {
+// Snapshot captures the mock's entire state. Without IncludeBodies the
+// workspace files, the DBFS files and the open uploads keep their paths and
+// come back empty.
+func (m *Mock) Snapshot(_ context.Context, o snapshot.Options) (snapshot.Frozen, error) {
 	var snap databricksSnapshot
 	if err := m.snapshotStores(&snap); err != nil {
 		return nil, err
@@ -48,8 +57,12 @@ func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen,
 	snap.RunSeq = m.runSeq.Load()
 	snap.TokenSeq = m.tokenSeq.Load()
 	snap.GitCredentialSeq = m.gitCredentialSeq.Load()
+	snap.RepoSeq = m.repoSeq.Load()
 
-	return snapshot.Encoded(snap)
+	bodies := &snapshot.Bodies{Options: o}
+	m.snapshotFiles(&snap, bodies)
+
+	return bodies.Frozen(snap), nil
 }
 
 func (m *Mock) snapshotStores(snap *databricksSnapshot) error {
@@ -71,6 +84,7 @@ func (m *Mock) snapshotStores(snap *databricksSnapshot) error {
 		{&snap.SecretScopes, m.secretScopes.Snapshot},
 		{&snap.Tokens, m.tokens.Snapshot},
 		{&snap.GitCredentials, m.gitCredentials.Snapshot},
+		{&snap.Repos, m.repos.Snapshot},
 	}
 
 	for _, d := range dumps {
@@ -97,10 +111,15 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 		return err
 	}
 
+	if err := m.restoreFiles(&snap, seg); err != nil {
+		return fmt.Errorf("databricks: restore files: %w", err)
+	}
+
 	m.jobSeq.Store(snap.JobSeq)
 	m.runSeq.Store(snap.RunSeq)
 	m.tokenSeq.Store(snap.TokenSeq)
 	m.gitCredentialSeq.Store(snap.GitCredentialSeq)
+	m.repoSeq.Store(snap.RepoSeq)
 
 	return nil
 }
@@ -124,6 +143,7 @@ func (m *Mock) restoreStores(snap *databricksSnapshot) error {
 		{snap.SecretScopes, m.secretScopes.LoadSnapshot},
 		{snap.Tokens, m.tokens.LoadSnapshot},
 		{snap.GitCredentials, m.gitCredentials.LoadSnapshot},
+		{snap.Repos, m.repos.LoadSnapshot},
 	}
 
 	for _, l := range loads {
