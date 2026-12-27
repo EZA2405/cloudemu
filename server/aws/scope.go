@@ -18,7 +18,14 @@ type scopeResolver struct{ regions *RegionSet }
 func newScopeResolver(regions *RegionSet) scopeResolver { return scopeResolver{regions: regions} }
 
 // Resolve implements server.ScopeResolver.
-func (s scopeResolver) Resolve(r *http.Request, _ *server.Call) (context.Context, scope.Request, error) {
+func (s scopeResolver) Resolve(r *http.Request, c *server.Call) (context.Context, scope.Request, error) {
+	if svc := c.Route.Service; svc == "dynamodb" { // mutant
+		return r.Context(), scope.Request{}, nil
+	}
+
+	if c.Route.Service == "control" {
+		return r.Context(), scope.Request{}, nil
+	}
 	ctx := r.Context()
 
 	region := addressed(ctx)

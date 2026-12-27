@@ -47,10 +47,7 @@ func TestOCILimit(t *testing.T) {
 		p := ocip.New(config.WithClock(clk), config.WithInterceptors(ratelimit.New(0.0001, burst, clk)))
 		h := ocis.New(ocis.DriversFrom(p))
 		t.Logf("burst %d", burst)
-		ns := p.ObjectStorage.Mock
-		_ = ns
-		do(t, h, "POST", "/n/"+p.TenancyOCID+"/b", bucket)
-		do(t, h, "POST", "/n/cloudemu/b", bucket)
+		do(t, h, "POST", "/n/30aa137d4542/b", bucket)
 	}
 }
 
@@ -61,26 +58,29 @@ func TestOCIInject(t *testing.T) {
 	do(t, h, "GET", "/n", "")
 	ops(t, rec, "get ns")
 	inj.Set(inject.Rule{Operation: "GetCompartment"}, cerrors.New(cerrors.Throttled, "injected"), inject.NewCountdown(1))
-	do(t, h, "POST", "/n/cloudemu/b", bucket)
+	do(t, h, "POST", "/n/30aa137d4542/b", bucket)
 	ops(t, rec, "create bucket")
 }
 
 func TestGCS(t *testing.T) {
-	rec := recorder.New(config.RealClock{})
-	p := gcpp.New(config.WithProjectID("proj-a"), config.WithInterceptors(rec))
+	rec, inj := recorder.New(config.RealClock{}), inject.NewInjector()
+	p := gcpp.New(config.WithProjectID("proj-a"), config.WithInterceptors(rec, inj))
 	h := gcps.New(gcps.DriversFrom(p))
-	do(t, h, "PUT", "/v1/projects/proj-a/topics/t1", "{}")
-	do(t, h, "PUT", "/v1/projects/proj-a/subscriptions/s1", `{"topic":"projects/proj-a/topics/t1"}`)
+	do(t, h, "PUT", "/v1/projects/proj-a/topics/topic1", "{}")
+	do(t, h, "PUT", "/v1/projects/proj-a/subscriptions/sub1", `{"topic":"projects/proj-a/topics/topic1"}`)
 	do(t, h, "POST", "/storage/v1/b?project=proj-a", `{"name":"bkt-a"}`)
-	do(t, h, "POST", "/storage/v1/b/bkt-a/notificationConfigs", `{"topic":"//pubsub.googleapis.com/projects/proj-a/topics/t1","payload_format":"NONE"}`)
+	do(t, h, "POST", "/storage/v1/b/bkt-a/notificationConfigs", `{"topic":"//pubsub.googleapis.com/projects/proj-a/topics/topic1","payload_format":"NONE"}`)
 	rec.Reset()
 	if err := p.GCS.PutObject(context.Background(), "bkt-a", "lib.txt", []byte("x"), "text/plain", nil); err != nil { t.Log("lib put", err) }
 	ops(t, rec, "library PutObject")
-	do(t, h, "POST", "/v1/projects/proj-a/subscriptions/s1:pull", `{"maxMessages":10,"returnImmediately":true}`)
+	do(t, h, "POST", "/v1/projects/proj-a/subscriptions/sub1:pull", `{"maxMessages":10,"returnImmediately":true}`)
 	rec.Reset()
 	do(t, h, "POST", "/upload/storage/v1/b/bkt-a/o?uploadType=media&name=wire.txt", "x")
 	ops(t, rec, "wire object insert")
-	do(t, h, "POST", "/v1/projects/proj-a/subscriptions/s1:pull", `{"maxMessages":10,"returnImmediately":true}`)
+	inj.Set(inject.Rule{Operation: "PublishEvent"}, cerrors.New(cerrors.Unavailable, "pubsub down"), inject.NewCountdown(9))
+	do(t, h, "POST", "/upload/storage/v1/b/bkt-a/o?uploadType=media&name=lost.txt", "x")
+	ops(t, rec, "wire insert, pubsub PublishEvent injected")
+	do(t, h, "POST", "/v1/projects/proj-a/subscriptions/sub1:pull", `{"maxMessages":10,"returnImmediately":true}`)
 }
 
 func TestGates(t *testing.T) {
@@ -94,6 +94,6 @@ func TestGates(t *testing.T) {
 	gh := gcps.New(gcps.DriversFrom(g))
 	do(t, gh, "GET", "/v1/projects/proj-a/topics/none", "")
 	ops(t, rec, "gcp topic get")
-	do(t, gh, "PUT", "/v1/projects/proj-a/topics/t2", "{}")
+	do(t, gh, "PUT", "/v1/projects/proj-a/topics/topic2", "{}")
 	ops(t, rec, "gcp topic create")
 }
