@@ -52,7 +52,7 @@ func TestNormalizeAlias(t *testing.T) {
 	}
 }
 
-func TestNormalizeAliasRawPath(t *testing.T) {
+func TestRewriteRawPath(t *testing.T) {
 	in := httptest.NewRequest(http.MethodGet, "/storage.googleapis.com/storage/v1/b/bkt/o/a%2Fb", nil)
 
 	out := NormalizeAlias(in)
