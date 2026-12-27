@@ -122,6 +122,46 @@ Databricks is the interface that workspace service implementations must
 | `UpdateAccessConnector` |  |
 | `UpdateWorkspaceTags` |  |
 
+### GitCredentials
+
+GitCredentials is the Git credentials of a workspace.
+
+| Operation | Description |
+| --- | --- |
+| `CreateGitCredential` |  |
+| `DeleteGitCredential` |  |
+| `GetGitCredential` |  |
+| `ListGitCredentials` |  |
+| `UpdateGitCredential` | UpdateGitCredential replaces the provider and the user name. |
+
+### Secrets
+
+Secrets is the secret scopes of a workspace with their secrets and ACLs.
+
+| Operation | Description |
+| --- | --- |
+| `CreateSecretScope` |  |
+| `DeleteSecret` |  |
+| `DeleteSecretACL` |  |
+| `DeleteSecretScope` | DeleteSecretScope deletes a scope with its secrets and ACLs. |
+| `GetSecret` |  |
+| `GetSecretACL` |  |
+| `ListSecretACLs` |  |
+| `ListSecretScopes` |  |
+| `ListSecrets` |  |
+| `PutSecret` | PutSecret creates a secret or replaces its value. |
+| `PutSecretACL` | PutSecretACL creates the ACL of a principal or replaces its permission. |
+
+### Tokens
+
+Tokens is the personal access tokens of a workspace.
+
+| Operation | Description |
+| --- | --- |
+| `CreateToken` | CreateToken returns a new token with its value, which no later call |
+| `DeleteToken` |  |
+| `ListTokens` |  |
+
 ### WorkspaceResolver
 
 WorkspaceResolver finds the workspace a data-plane request belongs to.

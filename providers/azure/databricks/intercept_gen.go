@@ -4,6 +4,7 @@ package databricks
 
 import (
 	"context"
+	"time"
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
@@ -91,6 +92,18 @@ func (a *API) CreateClusterPolicy(ctx context.Context, arg1 string, cfg driver.C
 		})
 }
 
+func (a *API) CreateGitCredential(ctx context.Context, arg1 string, cfg driver.GitCredentialConfig) (*driver.GitCredential, error) {
+	if a.chain == nil {
+		return a.Mock.CreateGitCredential(ctx, arg1, cfg)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "CreateGitCredential", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "cfg": cfg} },
+		func(ctx context.Context) (*driver.GitCredential, error) {
+			return a.Mock.CreateGitCredential(ctx, arg1, cfg)
+		})
+}
+
 func (a *API) CreateInstancePool(ctx context.Context, arg1 string, cfg driver.InstancePoolConfig) (*driver.InstancePool, error) {
 	if a.chain == nil {
 		return a.Mock.CreateInstancePool(ctx, arg1, cfg)
@@ -136,6 +149,30 @@ func (a *API) CreateOrUpdateVNetPeering(ctx context.Context, resourceGroup strin
 		},
 		func(ctx context.Context) (*driver.VirtualNetworkPeering, error) {
 			return a.Mock.CreateOrUpdateVNetPeering(ctx, resourceGroup, workspace, name, cfg)
+		})
+}
+
+func (a *API) CreateSecretScope(ctx context.Context, arg1 string, scope driver.SecretScope) error {
+	if a.chain == nil {
+		return a.Mock.CreateSecretScope(ctx, arg1, scope)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "CreateSecretScope", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "scope": scope} },
+		func(ctx context.Context) error { return a.Mock.CreateSecretScope(ctx, arg1, scope) })
+}
+
+func (a *API) CreateToken(ctx context.Context, arg1 string, comment string, lifetime time.Duration) (string, *driver.TokenInfo, error) {
+	if a.chain == nil {
+		return a.Mock.CreateToken(ctx, arg1, comment, lifetime)
+	}
+
+	return intercept.Call2(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "CreateToken", CanFail: true},
+		func() map[string]any {
+			return map[string]any{"workspaceID": arg1, "comment": comment, "lifetime": lifetime}
+		},
+		func(ctx context.Context) (string, *driver.TokenInfo, error) {
+			return a.Mock.CreateToken(ctx, arg1, comment, lifetime)
 		})
 }
 
@@ -189,6 +226,16 @@ func (a *API) DeleteClusterPolicy(ctx context.Context, arg1 string, policyID str
 		func(ctx context.Context) error { return a.Mock.DeleteClusterPolicy(ctx, arg1, policyID) })
 }
 
+func (a *API) DeleteGitCredential(ctx context.Context, arg1 string, id int64) error {
+	if a.chain == nil {
+		return a.Mock.DeleteGitCredential(ctx, arg1, id)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "DeleteGitCredential", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id} },
+		func(ctx context.Context) error { return a.Mock.DeleteGitCredential(ctx, arg1, id) })
+}
+
 func (a *API) DeleteInstancePool(ctx context.Context, arg1 string, id string) error {
 	if a.chain == nil {
 		return a.Mock.DeleteInstancePool(ctx, arg1, id)
@@ -231,6 +278,48 @@ func (a *API) DeleteRun(ctx context.Context, arg1 string, runID int64) error {
 	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "DeleteRun", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1, "runID": runID} },
 		func(ctx context.Context) error { return a.Mock.DeleteRun(ctx, arg1, runID) })
+}
+
+func (a *API) DeleteSecret(ctx context.Context, arg1 string, scope string, arg3 string) error {
+	if a.chain == nil {
+		return a.Mock.DeleteSecret(ctx, arg1, scope, arg3)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "DeleteSecret", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "scope": scope, "key": arg3} },
+		func(ctx context.Context) error { return a.Mock.DeleteSecret(ctx, arg1, scope, arg3) })
+}
+
+func (a *API) DeleteSecretACL(ctx context.Context, arg1 string, scope string, principal string) error {
+	if a.chain == nil {
+		return a.Mock.DeleteSecretACL(ctx, arg1, scope, principal)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "DeleteSecretACL", CanFail: true},
+		func() map[string]any {
+			return map[string]any{"workspaceID": arg1, "scope": scope, "principal": principal}
+		},
+		func(ctx context.Context) error { return a.Mock.DeleteSecretACL(ctx, arg1, scope, principal) })
+}
+
+func (a *API) DeleteSecretScope(ctx context.Context, arg1 string, scope string) error {
+	if a.chain == nil {
+		return a.Mock.DeleteSecretScope(ctx, arg1, scope)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "DeleteSecretScope", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "scope": scope} },
+		func(ctx context.Context) error { return a.Mock.DeleteSecretScope(ctx, arg1, scope) })
+}
+
+func (a *API) DeleteToken(ctx context.Context, arg1 string, tokenID string) error {
+	if a.chain == nil {
+		return a.Mock.DeleteToken(ctx, arg1, tokenID)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "DeleteToken", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "tokenID": tokenID} },
+		func(ctx context.Context) error { return a.Mock.DeleteToken(ctx, arg1, tokenID) })
 }
 
 func (a *API) DeleteVNetPeering(ctx context.Context, resourceGroup string, workspace string, name string) error {
@@ -319,6 +408,18 @@ func (a *API) GetClusterPolicy(ctx context.Context, arg1 string, policyID string
 		})
 }
 
+func (a *API) GetGitCredential(ctx context.Context, arg1 string, id int64) (*driver.GitCredential, error) {
+	if a.chain == nil {
+		return a.Mock.GetGitCredential(ctx, arg1, id)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "GetGitCredential", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id} },
+		func(ctx context.Context) (*driver.GitCredential, error) {
+			return a.Mock.GetGitCredential(ctx, arg1, id)
+		})
+}
+
 func (a *API) GetInstancePool(ctx context.Context, arg1 string, id string) (*driver.InstancePool, error) {
 	if a.chain == nil {
 		return a.Mock.GetInstancePool(ctx, arg1, id)
@@ -401,6 +502,30 @@ func (a *API) GetRunOutput(ctx context.Context, arg1 string, runID int64) (*driv
 		func(ctx context.Context) (*driver.RunOutput, error) { return a.Mock.GetRunOutput(ctx, arg1, runID) })
 }
 
+func (a *API) GetSecret(ctx context.Context, arg1 string, scope string, arg3 string) (string, error) {
+	if a.chain == nil {
+		return a.Mock.GetSecret(ctx, arg1, scope, arg3)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "GetSecret", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "scope": scope, "key": arg3} },
+		func(ctx context.Context) (string, error) { return a.Mock.GetSecret(ctx, arg1, scope, arg3) })
+}
+
+func (a *API) GetSecretACL(ctx context.Context, arg1 string, scope string, principal string) (*driver.SecretACL, error) {
+	if a.chain == nil {
+		return a.Mock.GetSecretACL(ctx, arg1, scope, principal)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "GetSecretACL", CanFail: true},
+		func() map[string]any {
+			return map[string]any{"workspaceID": arg1, "scope": scope, "principal": principal}
+		},
+		func(ctx context.Context) (*driver.SecretACL, error) {
+			return a.Mock.GetSecretACL(ctx, arg1, scope, principal)
+		})
+}
+
 func (a *API) GetVNetPeering(ctx context.Context, resourceGroup string, workspace string, name string) (*driver.VirtualNetworkPeering, error) {
 	if a.chain == nil {
 		return a.Mock.GetVNetPeering(ctx, resourceGroup, workspace, name)
@@ -481,6 +606,16 @@ func (a *API) ListClusters(ctx context.Context, arg1 string) ([]driver.Cluster, 
 	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListClusters", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1} },
 		func(ctx context.Context) ([]driver.Cluster, error) { return a.Mock.ListClusters(ctx, arg1) })
+}
+
+func (a *API) ListGitCredentials(ctx context.Context, arg1 string) ([]driver.GitCredential, error) {
+	if a.chain == nil {
+		return a.Mock.ListGitCredentials(ctx, arg1)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListGitCredentials", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1} },
+		func(ctx context.Context) ([]driver.GitCredential, error) { return a.Mock.ListGitCredentials(ctx, arg1) })
 }
 
 func (a *API) ListInstancePools(ctx context.Context, arg1 string) ([]driver.InstancePool, error) {
@@ -569,6 +704,38 @@ func (a *API) ListRuns(ctx context.Context, arg1 string, jobID int64) ([]driver.
 		func(ctx context.Context) ([]driver.Run, error) { return a.Mock.ListRuns(ctx, arg1, jobID) })
 }
 
+func (a *API) ListSecretACLs(ctx context.Context, arg1 string, scope string) ([]driver.SecretACL, error) {
+	if a.chain == nil {
+		return a.Mock.ListSecretACLs(ctx, arg1, scope)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListSecretACLs", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "scope": scope} },
+		func(ctx context.Context) ([]driver.SecretACL, error) { return a.Mock.ListSecretACLs(ctx, arg1, scope) })
+}
+
+func (a *API) ListSecretScopes(ctx context.Context, arg1 string) ([]driver.SecretScope, error) {
+	if a.chain == nil {
+		return a.Mock.ListSecretScopes(ctx, arg1)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListSecretScopes", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1} },
+		func(ctx context.Context) ([]driver.SecretScope, error) { return a.Mock.ListSecretScopes(ctx, arg1) })
+}
+
+func (a *API) ListSecrets(ctx context.Context, arg1 string, scope string) ([]driver.SecretMetadata, error) {
+	if a.chain == nil {
+		return a.Mock.ListSecrets(ctx, arg1, scope)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListSecrets", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "scope": scope} },
+		func(ctx context.Context) ([]driver.SecretMetadata, error) {
+			return a.Mock.ListSecrets(ctx, arg1, scope)
+		})
+}
+
 func (a *API) ListSparkVersions(ctx context.Context, arg1 string) ([]driver.SparkVersion, error) {
 	if a.chain == nil {
 		return a.Mock.ListSparkVersions(ctx, arg1)
@@ -577,6 +744,16 @@ func (a *API) ListSparkVersions(ctx context.Context, arg1 string) ([]driver.Spar
 	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListSparkVersions", CanFail: true},
 		func() map[string]any { return map[string]any{"arg1": arg1} },
 		func(ctx context.Context) ([]driver.SparkVersion, error) { return a.Mock.ListSparkVersions(ctx, arg1) })
+}
+
+func (a *API) ListTokens(ctx context.Context, arg1 string) ([]driver.TokenInfo, error) {
+	if a.chain == nil {
+		return a.Mock.ListTokens(ctx, arg1)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListTokens", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1} },
+		func(ctx context.Context) ([]driver.TokenInfo, error) { return a.Mock.ListTokens(ctx, arg1) })
 }
 
 func (a *API) ListVNetPeerings(ctx context.Context, resourceGroup string, workspace string) ([]driver.VirtualNetworkPeering, error) {
@@ -667,6 +844,28 @@ func (a *API) PutPrivateEndpointConnection(ctx context.Context, resourceGroup st
 		func(ctx context.Context) (*driver.PrivateEndpointConnection, error) {
 			return a.Mock.PutPrivateEndpointConnection(ctx, resourceGroup, workspace, name, status, description)
 		})
+}
+
+func (a *API) PutSecret(ctx context.Context, arg1 string, scope string, arg3 string, value string) error {
+	if a.chain == nil {
+		return a.Mock.PutSecret(ctx, arg1, scope, arg3, value)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "PutSecret", CanFail: true},
+		func() map[string]any {
+			return map[string]any{"workspaceID": arg1, "scope": scope, "key": arg3, "value": value}
+		},
+		func(ctx context.Context) error { return a.Mock.PutSecret(ctx, arg1, scope, arg3, value) })
+}
+
+func (a *API) PutSecretACL(ctx context.Context, arg1 string, scope string, acl driver.SecretACL) error {
+	if a.chain == nil {
+		return a.Mock.PutSecretACL(ctx, arg1, scope, acl)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "PutSecretACL", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "scope": scope, "acl": acl} },
+		func(ctx context.Context) error { return a.Mock.PutSecretACL(ctx, arg1, scope, acl) })
 }
 
 func (a *API) RepairRun(ctx context.Context, arg1 string, runID int64) (int64, error) {
@@ -791,6 +990,16 @@ func (a *API) UpdateAccessConnector(ctx context.Context, resourceGroup string, n
 		func(ctx context.Context) (*driver.AccessConnector, error) {
 			return a.Mock.UpdateAccessConnector(ctx, resourceGroup, name, tags, identity)
 		})
+}
+
+func (a *API) UpdateGitCredential(ctx context.Context, arg1 string, id int64, cfg driver.GitCredentialConfig) error {
+	if a.chain == nil {
+		return a.Mock.UpdateGitCredential(ctx, arg1, id, cfg)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "UpdateGitCredential", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id, "cfg": cfg} },
+		func(ctx context.Context) error { return a.Mock.UpdateGitCredential(ctx, arg1, id, cfg) })
 }
 
 func (a *API) UpdateJob(ctx context.Context, arg1 string, id int64, cfg driver.JobConfig) error {

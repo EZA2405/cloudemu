@@ -1632,6 +1632,25 @@ services/databricks/driver.Databricks.GetWorkspace(context.Context, string, stri
 services/databricks/driver.Databricks.ListWorkspaces(context.Context) ([]Workspace, error)
 services/databricks/driver.Databricks.ListWorkspacesByResourceGroup(context.Context, string) ([]Workspace, error)
 services/databricks/driver.Databricks.UpdateWorkspaceTags(context.Context, string, string, map[string]string) (*Workspace, error)
+services/databricks/driver.GitCredentials.CreateGitCredential(context.Context, string, GitCredentialConfig) (*GitCredential, error)
+services/databricks/driver.GitCredentials.DeleteGitCredential(context.Context, string, int64) error
+services/databricks/driver.GitCredentials.GetGitCredential(context.Context, string, int64) (*GitCredential, error)
+services/databricks/driver.GitCredentials.ListGitCredentials(context.Context, string) ([]GitCredential, error)
+services/databricks/driver.GitCredentials.UpdateGitCredential(context.Context, string, int64, GitCredentialConfig) error
+services/databricks/driver.Secrets.CreateSecretScope(context.Context, string, SecretScope) error
+services/databricks/driver.Secrets.DeleteSecret(context.Context, string, string, string) error
+services/databricks/driver.Secrets.DeleteSecretACL(context.Context, string, string, string) error
+services/databricks/driver.Secrets.DeleteSecretScope(context.Context, string, string) error
+services/databricks/driver.Secrets.GetSecret(context.Context, string, string, string) (string, error)
+services/databricks/driver.Secrets.GetSecretACL(context.Context, string, string, string) (*SecretACL, error)
+services/databricks/driver.Secrets.ListSecretACLs(context.Context, string, string) ([]SecretACL, error)
+services/databricks/driver.Secrets.ListSecretScopes(context.Context, string) ([]SecretScope, error)
+services/databricks/driver.Secrets.ListSecrets(context.Context, string, string) ([]SecretMetadata, error)
+services/databricks/driver.Secrets.PutSecret(context.Context, string, string, string, string) error
+services/databricks/driver.Secrets.PutSecretACL(context.Context, string, string, SecretACL) error
+services/databricks/driver.Tokens.CreateToken(context.Context, string, string, time.Duration) (string, *TokenInfo, error)
+services/databricks/driver.Tokens.DeleteToken(context.Context, string, string) error
+services/databricks/driver.Tokens.ListTokens(context.Context, string) ([]TokenInfo, error)
 services/databricks/driver.WorkspaceResolver.ResolveWorkspace(context.Context, string) (string, error)
 services/datacatalog/driver.DataCatalog.CreateEntry(context.Context, *EntryConfig) (*Entry, error)
 services/datacatalog/driver.DataCatalog.CreateEntryGroup(context.Context, *EntryGroupConfig) (*EntryGroup, error)
