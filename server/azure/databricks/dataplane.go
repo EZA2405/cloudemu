@@ -14,13 +14,16 @@
 package databricks
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
 
 	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/authctx"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	dbxdriver "github.com/stackshy/cloudemu/v2/services/databricks/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const dpMaxBodyBytes = 5 << 20
@@ -137,7 +140,8 @@ func (h *DataPlaneHandler) Routes() []server.Route {
 
 	for _, res := range resources {
 		routes = append(routes, server.Route{
-			Service: providerName, Match: server.Match{Template: "/api/{version}/" + res + "/**"}, Owns: h.claims,
+			Service: providerName, DataPlane: scope.DataPlaneDatabricks,
+			Match: server.Match{Template: "/api/{version}/" + res + "/**"}, Owns: h.claims,
 		})
 	}
 
@@ -235,6 +239,26 @@ func dpError(w http.ResponseWriter, status int, code, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(dpErrorBody{ErrorCode: code, Message: msg})
+}
+
+// WriteDataPlaneError answers with err as a Databricks error response. The
+// server uses it for a request whose workspace does not exist.
+func WriteDataPlaneError(w http.ResponseWriter, err error) { dpWriteErr(w, err) }
+
+// CallerContext returns ctx with the authenticated caller for the driver.
+func CallerContext(ctx context.Context) context.Context {
+	p, ok := authctx.AzurePrincipalFrom(ctx)
+	if !ok {
+		return ctx
+	}
+
+	return dbxdriver.WithCaller(ctx, dbxdriver.Caller{ObjectID: p.ObjectID, AppID: p.AppID})
+}
+
+// WriteFileError is WriteDataPlaneError for the Workspace and DBFS APIs, which
+// answer 400 where other APIs answer 409 for an object that already exists.
+func WriteFileError(w http.ResponseWriter, err error) {
+	azurearm.WriteJSONDataPlaneCErr(w, azurearm.DatabricksFileErrors(), err)
 }
 
 // dpWriteErr maps a cloudemu canonical error to a Databricks error response.

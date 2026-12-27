@@ -386,8 +386,8 @@ func ReadFile(path string) (Snapshot, error) {
 	return Snapshot{}, fmt.Errorf("state file %s: %w; the file was not changed", path, err)
 }
 
-// header is the part of a document Decode reads before the body, to tell a
-// file of an older build from one of this format.
+// header is the part of a document that tells a file of an older build from
+// one of this format.
 type header struct {
 	Format        string `json:"format"`
 	FormatVersion int    `json:"formatVersion"`
@@ -397,9 +397,18 @@ type header struct {
 // Decode parses a snapshot document of FormatVersion. A document from before
 // format 6 fails with ErrOlderBuild, any other mismatch with ErrFormat.
 func Decode(b []byte) (Snapshot, error) {
+	var s Snapshot
+
+	// A snapshot can be large, so one of this format is read once. The header
+	// alone is read only to say why another document does not load.
+	err := json.Unmarshal(b, &s)
+	if err == nil && s.Format == Format && s.FormatVersion == FormatVersion {
+		return s, nil
+	}
+
 	var h header
-	if err := json.Unmarshal(b, &h); err != nil {
-		return Snapshot{}, fmt.Errorf("parse snapshot: %w", err)
+	if headErr := json.Unmarshal(b, &h); headErr != nil {
+		return Snapshot{}, fmt.Errorf("parse snapshot: %w", headErr)
 	}
 
 	switch {
@@ -410,10 +419,5 @@ func Decode(b []byte) (Snapshot, error) {
 			ErrFormat, h.Format, h.FormatVersion, Format, FormatVersion)
 	}
 
-	var s Snapshot
-	if err := json.Unmarshal(b, &s); err != nil {
-		return Snapshot{}, fmt.Errorf("parse snapshot: %w", err)
-	}
-
-	return s, nil
+	return Snapshot{}, fmt.Errorf("parse snapshot: %w", err)
 }

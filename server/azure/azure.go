@@ -11,7 +11,6 @@ import (
 	"net/http"
 
 	"github.com/stackshy/cloudemu/v2/config"
-	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/aad"
 	"github.com/stackshy/cloudemu/v2/server/azure/acr"
@@ -238,10 +237,6 @@ type Drivers struct {
 	// RPRegistration serves the resource providers of a subscription and the
 	// registration check on every other write.
 	RPRegistration providerssrv.Backend
-	// HandlerState persists the state of the handlers with no driver of their own
-	// (diagnostic settings, Event Grid system topics and domains, alerts).
-	// Nil leaves that state in memory only.
-	HandlerState HandlerStateStore
 	// ARMDeployments serves Microsoft.Resources/deployments.
 	ARMDeployments deploymentssrv.Backend
 	// Operations are the records of the long-running operations the drivers
@@ -416,12 +411,6 @@ type Drivers struct {
 // verifying an account always sees a well-formed tenant GUID.
 const defaultTenantID = "11111111-1111-1111-1111-111111111111"
 
-// HandlerStateStore keeps the state of the wire handlers in the provider's
-// snapshot. The provider's *handlerstate.Mock satisfies it.
-type HandlerStateStore interface {
-	Register(name string, p snapshot.Persister) error
-}
-
 // New returns a server that speaks the Azure ARM JSON wire protocol for every
 // non-nil driver in d. Routing is path-based on
 //
@@ -477,7 +466,8 @@ func assemble(d Drivers) http.Handler {
 	srv.SetNotImplemented(writeNotImplemented)
 	srv.SetPreDispatch(composePreDispatch(authGate, newAPIVersionGate(d.Clock),
 		newRegistrationGate(wired.providers), newResourceGroupGate(rgHandler),
-		newLockGate(locksHandler, srv.Resolve), stampSubscription))
+		newLockGate(locksHandler, srv.Resolve), stampSubscription,
+		newDataPlaneGate(dataPlaneScope{kinds: dataPlaneKinds(), members: dataPlaneMembers(&d)}, srv.Resolve)))
 
 	// When the monitoring backend can record Activity Log events, observe every
 	// served ARM request and log a management event so the Activity Log API
@@ -1391,12 +1381,8 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 }
 
 // databricksDataPlane returns the Databricks workspace data-plane handlers
-// when the data plane is enabled. The core handler is driver-backed; the rest
-// are self-contained handlers that own their in-memory state and claim
-// disjoint /api path prefixes (so their order is unconstrained).
-// The stateful ones register with the handler-state store so a snapshot
-// carries their data until it moves into the provider. They sit before the
-// blob fallback so their REST URLs aren't swallowed.
+// when the data plane is enabled: one per optional capability of the driver.
+// They claim disjoint /api path prefixes, so their order is unconstrained.
 func databricksDataPlane(d *Drivers) []server.Handler {
 	if d.DatabricksDataPlane == nil {
 		return nil
@@ -1404,56 +1390,63 @@ func databricksDataPlane(d *Drivers) []server.Handler {
 
 	callers, _ := d.DatabricksDataPlane.(dbxdriver.CurrentUsers)
 
-	secretsHandler := secrets.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/secrets", secretsHandler)
-
-	tokenHandler := token.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/token", tokenHandler)
-
-	gitCredHandler := gitcredentials.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/gitcredentials", gitCredHandler)
-
-	reposHandler := repos.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/repos", reposHandler)
-
-	dbfsHandler := dbfs.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/dbfs", dbfsHandler)
-
-	wsfsHandler := wsfs.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/wsfs", wsfsHandler)
-
-	warehousesHandler := sqlwarehouses.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/sqlwarehouses", warehousesHandler)
-
-	pipelinesHandler := pipelines.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/pipelines", pipelinesHandler)
-
-	servingHandler := serving.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/serving", servingHandler)
-
-	catalogHandler := unitycatalog.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/unitycatalog", catalogHandler)
-
-	ucStorageHandler := ucstorage.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/ucstorage", ucStorageHandler)
-
-	scimHandler := scim.New(callers)
-	persistHandlerState(d.HandlerState, "azure/databricks/scim", scimHandler)
-
-	return []server.Handler{
+	hs := []server.Handler{
 		databricks.NewDataPlane(d.DatabricksDataPlane), hostmeta.New(callers), queryhistory.New(),
-		secretsHandler, tokenHandler, gitCredHandler, reposHandler, dbfsHandler, wsfsHandler,
-		warehousesHandler, pipelinesHandler, servingHandler, catalogHandler, ucStorageHandler, scimHandler,
 	}
+
+	if p, ok := d.DatabricksDataPlane.(dbxdriver.Pipelines); ok {
+		hs = append(hs, pipelines.New(p))
+	}
+
+	if ep, ok := d.DatabricksDataPlane.(dbxdriver.ServingEndpoints); ok {
+		hs = append(hs, serving.New(ep))
+	}
+
+	if ids, ok := d.DatabricksDataPlane.(scim.Backend); ok {
+		hs = append(hs, scim.New(ids))
+	}
+
+	if uc, ok := d.DatabricksDataPlane.(dbxdriver.UnityCatalogs); ok {
+		hs = append(hs, unitycatalog.New(uc))
+	}
+
+	if uc, ok := d.DatabricksDataPlane.(ucstorage.Backend); ok {
+		hs = append(hs, ucstorage.New(uc))
+	}
+
+	return databricksCapabilities(hs, d.DatabricksDataPlane)
 }
 
-// persistHandlerState registers h with the handler-state store so a snapshot
-// carries its state. A nil store leaves h in memory only; a restore that cannot
-// be applied leaves h empty rather than failing server construction.
-func persistHandlerState(store HandlerStateStore, name string, h snapshot.Persister) {
-	if store == nil {
-		return
+// databricksCapabilities adds a handler to hs for each optional capability the
+// data plane has.
+func databricksCapabilities(hs []server.Handler, dp dbxdriver.DataPlane) []server.Handler {
+	if c, ok := dp.(dbxdriver.Secrets); ok {
+		hs = append(hs, secrets.New(c))
 	}
 
-	_ = store.Register(name, h)
+	if c, ok := dp.(dbxdriver.Tokens); ok {
+		hs = append(hs, token.New(c))
+	}
+
+	if c, ok := dp.(dbxdriver.GitCredentials); ok {
+		hs = append(hs, gitcredentials.New(c))
+	}
+
+	if c, ok := dp.(dbxdriver.Repos); ok {
+		hs = append(hs, repos.New(c))
+	}
+
+	if c, ok := dp.(dbxdriver.DBFS); ok {
+		hs = append(hs, dbfs.New(c))
+	}
+
+	if c, ok := dp.(dbxdriver.WorkspaceFiles); ok {
+		hs = append(hs, wsfs.New(c))
+	}
+
+	if c, ok := dp.(dbxdriver.SQLWarehouses); ok {
+		hs = append(hs, sqlwarehouses.New(c))
+	}
+
+	return hs
 }

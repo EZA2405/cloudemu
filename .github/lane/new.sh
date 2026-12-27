@@ -220,9 +220,5 @@ module m
 go 1.25
 GOEOF
 (cd /tmp/m && go build -o /tmp/measure .)
-for c in b8c0afd5c; do
-  git cat-file -e $c^{commit} || git fetch -q origin $c
-  git worktree add -q /tmp/wt-$c $c
-  (cd /tmp/wt-$c && go build -o /tmp/ce-$c ./cmd/cloudemu)
-  echo "=== $c"; /tmp/measure /tmp/ce-$c
-done
+go build -o /tmp/ce-new ./cmd/cloudemu
+echo "=== worktree"; /tmp/measure /tmp/ce-new

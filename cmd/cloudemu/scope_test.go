@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -13,8 +15,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Azure/azure-kusto-go/kusto"
+	kustoerrors "github.com/Azure/azure-kusto-go/kusto/data/errors"
+	"github.com/Azure/azure-kusto-go/kusto/kql"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
+	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/kusto/armkusto"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/monitor/armmonitor"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/network/armnetwork"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armlocks"
@@ -25,10 +31,17 @@ import (
 	r53types "github.com/aws/aws-sdk-go-v2/service/route53/types"
 	"github.com/aws/aws-sdk-go-v2/service/savingsplans"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	databricks "github.com/databricks/databricks-sdk-go"
+	"github.com/databricks/databricks-sdk-go/service/compute"
+	"github.com/databricks/databricks-sdk-go/service/files"
+	"github.com/databricks/databricks-sdk-go/service/jobs"
+	"github.com/databricks/databricks-sdk-go/service/settings"
+	"github.com/databricks/databricks-sdk-go/service/sql"
+	"github.com/databricks/databricks-sdk-go/service/workspace"
 	"github.com/oracle/oci-go-sdk/v65/common"
 	"github.com/oracle/oci-go-sdk/v65/core"
 	"github.com/oracle/oci-go-sdk/v65/identity"
-	compute "google.golang.org/api/compute/v1"
+	gcpcompute "google.golang.org/api/compute/v1"
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
@@ -54,6 +67,18 @@ func TestServeScope(t *testing.T) {
 		{Name: "azure/scope/rg-move-with-extensions", Run: azureMoveWithExtensions},
 		{Name: "azure/scope/delete-removes-extensions", Run: azureDeleteRemovesExtensions},
 		{Name: "azure/scope/tags-api-patch", Run: azureTagsAPIPatch},
+		{Name: "azure/databricks/workspace-compute-isolation", Run: dbxWorkspaceComputeIsolation},
+		{Name: "azure/databricks/workspace-secrets-isolation", Run: dbxWorkspaceSecretsIsolation},
+		{Name: "azure/databricks/workspace-files-isolation", Run: dbxWorkspaceFilesIsolation},
+		{Name: "azure/databricks/workspace-warehouse-isolation", Run: dbxWorkspaceWarehouseIsolation},
+		{Name: "azure/databricks/uc-catalog", Run: dbxCatalogScope},
+		{Name: "azure/databricks/uc-schema", Run: dbxSchemaScope},
+		{Name: "azure/databricks/uc-metastore", Run: dbxMetastoreScope},
+		{Name: "azure/databricks/scim-user", Run: dbxIdentityScope},
+		{Name: "azure/databricks/pipeline-isolation", Run: dbxPipelineScope},
+		{Name: "azure/databricks/serving-endpoint-isolation", Run: dbxServingScope},
+		{Name: "azure/kusto/cluster-isolation", Run: azKustoClusterIsolation},
+		{Name: "azure/kusto/unknown-database-and-recreate", Run: azKustoUnknownDatabase},
 	})
 }
 
@@ -420,7 +445,7 @@ func gcpProjectScope(t *testing.T, inst *servetest.Instance) error {
 		}
 	}
 
-	svc, err := compute.NewService(ctx, sdkconfig.GCP(inst.URL[servetest.GCP]+"/compute/v1/", nil, "")...)
+	svc, err := gcpcompute.NewService(ctx, sdkconfig.GCP(inst.URL[servetest.GCP]+"/compute/v1/", nil, "")...)
 	if err != nil {
 		return err
 	}
@@ -454,8 +479,8 @@ func gcpProjectScope(t *testing.T, inst *servetest.Instance) error {
 
 // gcpInsertNetwork creates a custom-mode network and waits for its global
 // operation.
-func gcpInsertNetwork(ctx context.Context, svc *compute.Service, project, name string) error {
-	op, err := svc.Networks.Insert(project, &compute.Network{Name: name, AutoCreateSubnetworks: false,
+func gcpInsertNetwork(ctx context.Context, svc *gcpcompute.Service, project, name string) error {
+	op, err := svc.Networks.Insert(project, &gcpcompute.Network{Name: name, AutoCreateSubnetworks: false,
 		ForceSendFields: []string{"AutoCreateSubnetworks"}}).Context(ctx).Do()
 	if err != nil {
 		return fmt.Errorf("insert network %s in %s: %w", name, project, err)
@@ -869,4 +894,447 @@ func azureTagsAPIPatch(t *testing.T, inst *servetest.Instance) error {
 	}
 
 	return nil
+}
+
+// dbxWorkspaceComputeIsolation is G25b: a cluster, an instance pool and a job
+// made in one Databricks workspace are not listed or read in another, and a
+// workspace host nobody has is 404. It stops at the first leak.
+func dbxWorkspaceComputeIsolation(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+
+	ws, err := dbxTwoWorkspaces(ctx, inst, "g25b")
+	if err != nil {
+		return err
+	}
+
+	for _, check := range []func(ctx context.Context, one, two *databricks.WorkspaceClient) error{
+		dbxClusterIsolation, dbxPoolIsolation, dbxJobIsolation,
+	} {
+		if err := check(ctx, ws[0], ws[1]); err != nil {
+			return err
+		}
+	}
+
+	nobody, err := databricksClient(inst, "adb-1.1.azuredatabricks.net")
+	if err != nil {
+		return err
+	}
+
+	_, err = nobody.Clusters.ListAll(ctx, compute.ListClustersRequest{})
+
+	return wantAPIError("list clusters of an unknown workspace", err, http.StatusNotFound, "RESOURCE_DOES_NOT_EXIST")
+}
+
+// dbxTwoWorkspaces makes the workspaces <prefix>-one and <prefix>-two and
+// returns a client of each, through its own host.
+func dbxTwoWorkspaces(ctx context.Context, inst *servetest.Instance, prefix string) ([2]*databricks.WorkspaceClient, error) {
+	var ws [2]*databricks.WorkspaceClient
+
+	for i, name := range []string{prefix + "-one", prefix + "-two"} {
+		host, err := dbxWorkspaceHost(ctx, inst, name)
+		if err != nil {
+			return ws, err
+		}
+
+		if ws[i], err = databricksClient(inst, host); err != nil {
+			return ws, err
+		}
+	}
+
+	return ws, nil
+}
+
+func dbxClusterIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	made, err := one.Clusters.Create(ctx, compute.CreateCluster{
+		ClusterName: "g25b", SparkVersion: "15.4.x-scala2.12", NodeTypeId: "Standard_DS3_v2", NumWorkers: 1,
+	})
+	if err != nil {
+		return fmt.Errorf("create a cluster: %w", err)
+	}
+
+	if _, err := one.Clusters.GetByClusterId(ctx, made.ClusterId); err != nil {
+		return fmt.Errorf("read the cluster in its workspace: %w", err)
+	}
+
+	list, err := two.Clusters.ListAll(ctx, compute.ListClustersRequest{})
+
+	return dbxHidden("cluster", len(list), err, func() error {
+		_, err := two.Clusters.GetByClusterId(ctx, made.ClusterId)
+		return err
+	})
+}
+
+func dbxPoolIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	made, err := one.InstancePools.Create(ctx, compute.CreateInstancePool{InstancePoolName: "g25b", NodeTypeId: "Standard_DS3_v2"})
+	if err != nil {
+		return fmt.Errorf("create an instance pool: %w", err)
+	}
+
+	if _, err := one.InstancePools.GetByInstancePoolId(ctx, made.InstancePoolId); err != nil {
+		return fmt.Errorf("read the instance pool in its workspace: %w", err)
+	}
+
+	list, err := two.InstancePools.ListAll(ctx)
+
+	return dbxHidden("instance pool", len(list), err, func() error {
+		_, err := two.InstancePools.GetByInstancePoolId(ctx, made.InstancePoolId)
+		return err
+	})
+}
+
+func dbxJobIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	made, err := one.Jobs.Create(ctx, jobs.CreateJob{Name: "g25b"})
+	if err != nil {
+		return fmt.Errorf("create a job: %w", err)
+	}
+
+	if _, err := one.Jobs.GetByJobId(ctx, made.JobId); err != nil {
+		return fmt.Errorf("read the job in its workspace: %w", err)
+	}
+
+	list, err := two.Jobs.ListAll(ctx, jobs.ListJobsRequest{})
+
+	return dbxHidden("job", len(list), err, func() error {
+		_, err := two.Jobs.GetByJobId(ctx, made.JobId)
+		return err
+	})
+}
+
+// dbxHidden checks that the other workspace listed no object of a kind and
+// that reading the one made elsewhere is 404.
+func dbxHidden(kind string, listed int, listErr error, read func() error) error {
+	if listErr != nil {
+		return fmt.Errorf("list in the other workspace: %w", listErr)
+	}
+
+	if listed != 0 {
+		return fmt.Errorf("%w: %s visible in the other workspace's list", errUnexpected, kind)
+	}
+
+	return wantAPIError(kind+" visible in the other workspace", read(), http.StatusNotFound, "RESOURCE_DOES_NOT_EXIST")
+}
+
+const g26Group = "g26-rg"
+
+// g26Host is the query host of a cluster in the rows' region.
+func g26Host(cluster string) string { return cluster + "." + azLocation + ".kusto.windows.net" }
+
+// azKustoClusterIsolation is G26b: a table of one cluster does not exist on
+// another cluster, and the host of no cluster is 404 and keeps nothing.
+func azKustoClusterIsolation(t *testing.T, inst *servetest.Instance) error {
+	const one, two, nobody, database = "g26bone", "g26btwo", "g26bnobody", "db"
+
+	ctx := t.Context()
+
+	for _, cluster := range []string{one, two} {
+		if _, err := azKustoDatabase(ctx, &servetest.Env{Inst: inst}, g26Group, cluster, database); err != nil {
+			return fmt.Errorf("create cluster %s: %w", cluster, err)
+		}
+	}
+
+	create := func(cluster string) error {
+		_, err := azKustoMgmt(ctx, inst, g26Host(cluster), database, ".create table Events (id:long)")
+		return err
+	}
+
+	if err := create(one); err != nil {
+		return fmt.Errorf("create a table: %w", err)
+	}
+
+	tables, err := azKustoMgmt(ctx, inst, g26Host(two), database, ".show tables")
+	if err != nil {
+		return fmt.Errorf("list the tables of the other cluster: %w", err)
+	}
+
+	if len(tables) != 0 {
+		return fmt.Errorf("%w: table visible on the other cluster: %v", errUnexpected, tables)
+	}
+
+	if err := create(nobody); err != nil {
+		return wantKustoError("create a table on the host of no cluster", err, http.StatusNotFound, "EntityNotFound")
+	}
+
+	tables, err = azKustoMgmt(ctx, inst, g26Host(nobody), database, ".show tables")
+	if err != nil {
+		return fmt.Errorf("list the tables of no cluster: %w", err)
+	}
+
+	return fmt.Errorf("%w: table visible on the host of no cluster: %v", errUnexpected, tables)
+}
+
+// azKustoUnknownDatabase is G26c: a query and a .create table on a database
+// that does not exist are refused, and a database made again after its delete
+// is empty. It names every part that fails.
+func azKustoUnknownDatabase(t *testing.T, inst *servetest.Instance) error {
+	const cluster, database = "g26c", "db"
+
+	ctx := t.Context()
+	env := &servetest.Env{Inst: inst}
+	host := g26Host(cluster)
+
+	if _, err := azKustoDatabase(ctx, env, g26Group, cluster, database); err != nil {
+		return err
+	}
+
+	accepted, err := azKustoAcceptsUnknown(ctx, inst, host)
+	if err != nil {
+		return err
+	}
+
+	if _, err := azKustoMgmt(ctx, inst, host, database, ".create table Events (id:long)"); err != nil {
+		return fmt.Errorf("create a table: %w", err)
+	}
+
+	if err := azKustoDropDatabase(ctx, inst, cluster, database); err != nil {
+		return fmt.Errorf("delete the database: %w", err)
+	}
+
+	if _, err := azKustoDatabase(ctx, env, g26Group, cluster, database); err != nil {
+		return fmt.Errorf("create the database again: %w", err)
+	}
+
+	tables, err := azKustoMgmt(ctx, inst, host, database, ".show tables")
+	if err != nil {
+		return fmt.Errorf("list the tables of the new database: %w", err)
+	}
+
+	var failed []string
+	if accepted {
+		failed = append(failed, "unknown database accepted")
+	}
+
+	if len(tables) != 0 {
+		failed = append(failed, "tables survived recreate")
+	}
+
+	if len(failed) != 0 {
+		return fmt.Errorf("%w: %s", errUnexpected, strings.Join(failed, ", "))
+	}
+
+	return nil
+}
+
+// azKustoAcceptsUnknown reports whether .create table works on a database that
+// does not exist. When it is refused, a query must be refused too, both with
+// the error Kusto has for it.
+func azKustoAcceptsUnknown(ctx context.Context, inst *servetest.Instance, host string) (bool, error) {
+	const missing = "nodb"
+
+	_, err := azKustoMgmt(ctx, inst, host, missing, ".create table Events (id:long)")
+	if err == nil {
+		return true, nil
+	}
+
+	if err := wantKustoError("create a table in an unknown database", err, http.StatusBadRequest, "BadRequest_EntityNotFound"); err != nil {
+		return false, err
+	}
+
+	_, err = azKustoRun(inst, host, func(c *kusto.Client) (*kusto.RowIterator, error) {
+		return c.Query(ctx, missing, kql.New("Events"))
+	})
+
+	return false, wantKustoError("query an unknown database", err, http.StatusBadRequest, "BadRequest_EntityNotFound")
+}
+
+// azKustoDropDatabase deletes a database through ARM.
+func azKustoDropDatabase(ctx context.Context, inst *servetest.Instance, cluster, database string) error {
+	c, err := armkusto.NewDatabasesClient(azureSubscription, sdkCred(), azureOpts(inst))
+	if err != nil {
+		return err
+	}
+
+	p, err := c.BeginDelete(ctx, g26Group, cluster, database, nil)
+	if err != nil {
+		return err
+	}
+
+	_, err = p.PollUntilDone(ctx, azPollOpts())
+
+	return err
+}
+
+// wantKustoError checks that err is the answer of a Kusto endpoint with status
+// and code.
+func wantKustoError(op string, err error, status int, code string) error {
+	var he *kustoerrors.HttpError
+	if !errors.As(err, &he) {
+		return fmt.Errorf("%w: %s: %w, want %d %s", errUnexpected, op, err, status, code)
+	}
+
+	if he.StatusCode != status || !strings.Contains(he.Error(), `"`+code+`"`) {
+		return fmt.Errorf("%w: %s: status %d, want %d %s: %w", errUnexpected, op, he.StatusCode, status, code, he)
+	}
+
+	return nil
+}
+
+// dbxWorkspaceSecretsIsolation is G25c: a secret scope and a token made in one
+// Databricks workspace are not listed or read in another, and on a host that
+// names no workspace the workspace header picks one. It stops at the first
+// leak.
+func dbxWorkspaceSecretsIsolation(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+
+	ws, err := dbxTwoWorkspaces(ctx, inst, "g25c")
+	if err != nil {
+		return err
+	}
+
+	if err := dbxSecretScopeIsolation(ctx, ws[0], ws[1]); err != nil {
+		return err
+	}
+
+	if err := dbxTokenIsolation(ctx, ws[0], ws[1]); err != nil {
+		return err
+	}
+
+	return dbxHeaderPicksWorkspace(ctx, inst, ws[1])
+}
+
+func dbxSecretScopeIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	if err := one.Secrets.CreateScope(ctx, workspace.CreateScope{Scope: "g25c-one"}); err != nil {
+		return fmt.Errorf("create a secret scope: %w", err)
+	}
+
+	if _, err := one.Secrets.ListSecretsAll(ctx, workspace.ListSecretsRequest{Scope: "g25c-one"}); err != nil {
+		return fmt.Errorf("read the secret scope in its workspace: %w", err)
+	}
+
+	list, err := two.Secrets.ListScopesAll(ctx)
+
+	return dbxHidden("secret scope", len(list), err, func() error {
+		_, err := two.Secrets.ListSecretsAll(ctx, workspace.ListSecretsRequest{Scope: "g25c-one"})
+		return err
+	})
+}
+
+func dbxTokenIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	made, err := one.Tokens.Create(ctx, settings.CreateTokenRequest{Comment: "g25c"})
+	if err != nil {
+		return fmt.Errorf("create a token: %w", err)
+	}
+
+	list, err := two.Tokens.ListAll(ctx)
+
+	return dbxHidden("token", len(list), err, func() error {
+		return two.Tokens.DeleteByTokenId(ctx, made.TokenInfo.TokenId)
+	})
+}
+
+// dbxHeaderPicksWorkspace asks on 127.0.0.1 for the scopes of the workspace
+// the X-Databricks-Azure-Workspace-Resource-Id header names.
+func dbxHeaderPicksWorkspace(ctx context.Context, inst *servetest.Instance, two *databricks.WorkspaceClient) error {
+	if err := two.Secrets.CreateScope(ctx, workspace.CreateScope{Scope: "g25c-two"}); err != nil {
+		return fmt.Errorf("create a secret scope: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, inst.URL[servetest.Azure]+"/api/2.0/secrets/scopes/list", http.NoBody)
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("Authorization", "Bearer "+databricksToken)
+	req.Header.Set("X-Databricks-Azure-Workspace-Resource-Id",
+		azGroupID(dbxGroup)+"/providers/Microsoft.Databricks/workspaces/g25c-two")
+
+	resp, err := inst.HTTPClient().Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	var got workspace.ListScopesResponse
+	if err := json.NewDecoder(resp.Body).Decode(&got); err != nil {
+		return fmt.Errorf("list the scopes by header: status %d: %w", resp.StatusCode, err)
+	}
+
+	if len(got.Scopes) != 1 || got.Scopes[0].Name != "g25c-two" {
+		return fmt.Errorf("%w: the header names the second workspace, scopes %+v, want g25c-two", errUnexpected, got.Scopes)
+	}
+
+	return nil
+}
+
+// dbxWorkspaceFilesIsolation is G25d: a notebook directory, a DBFS file and a
+// repo made in one Databricks workspace are not listed or read in another.
+func dbxWorkspaceFilesIsolation(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+
+	ws, err := dbxTwoWorkspaces(ctx, inst, "g25d")
+	if err != nil {
+		return err
+	}
+
+	for _, check := range []func(ctx context.Context, one, two *databricks.WorkspaceClient) error{
+		dbxDirectoryIsolation, dbxDBFSIsolation, dbxRepoIsolation,
+	} {
+		if err := check(ctx, ws[0], ws[1]); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func dbxDirectoryIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	if err := one.Workspace.MkdirsByPath(ctx, "/g25d"); err != nil {
+		return fmt.Errorf("create a directory: %w", err)
+	}
+
+	list, err := two.Workspace.ListAll(ctx, workspace.ListWorkspaceRequest{Path: "/"})
+
+	return dbxHidden("directory", len(list), err, func() error {
+		_, err := two.Workspace.GetStatusByPath(ctx, "/g25d")
+		return err
+	})
+}
+
+func dbxDBFSIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	if err := one.Dbfs.Put(ctx, files.Put{Path: "/g25d", Contents: "eA=="}); err != nil {
+		return fmt.Errorf("create a DBFS file: %w", err)
+	}
+
+	list, err := two.Dbfs.ListAll(ctx, files.ListDbfsRequest{Path: "/"})
+
+	return dbxHidden("DBFS file", len(list), err, func() error {
+		_, err := two.Dbfs.Read(ctx, files.ReadDbfsRequest{Path: "/g25d"})
+		return err
+	})
+}
+
+func dbxRepoIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	made, err := one.Repos.Create(ctx, workspace.CreateRepoRequest{Url: "https://github.com/example/g25d.git", Provider: "gitHub"})
+	if err != nil {
+		return fmt.Errorf("create a repo: %w", err)
+	}
+
+	list, err := two.Repos.ListAll(ctx, workspace.ListReposRequest{})
+
+	return dbxHidden("repo", len(list), err, func() error {
+		_, err := two.Repos.GetByRepoId(ctx, made.Id)
+		return err
+	})
+}
+
+// dbxWorkspaceWarehouseIsolation is G25e: a SQL warehouse made in one
+// Databricks workspace is not listed or read in another.
+func dbxWorkspaceWarehouseIsolation(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+
+	ws, err := dbxTwoWorkspaces(ctx, inst, "g25e")
+	if err != nil {
+		return err
+	}
+
+	made, err := ws[0].Warehouses.Create(ctx, sql.CreateWarehouseRequest{Name: "g25e"})
+	if err != nil {
+		return fmt.Errorf("create a SQL warehouse: %w", err)
+	}
+
+	list, err := ws[1].Warehouses.ListAll(ctx, sql.ListWarehousesRequest{})
+
+	return dbxHidden("SQL warehouse", len(list), err, func() error {
+		_, err := ws[1].Warehouses.GetById(ctx, made.Id)
+		return err
+	})
 }
