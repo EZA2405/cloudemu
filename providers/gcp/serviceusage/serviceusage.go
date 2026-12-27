@@ -15,6 +15,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/providers/gcp/serviceusage/catalog"
 	rmdriver "github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 	"github.com/stackshy/cloudemu/v2/services/serviceusage/driver"
 )
@@ -29,10 +30,7 @@ type Projects interface {
 
 // Mock holds the services whose state in a project is not the default one.
 type Mock struct {
-	opts    *config.Options
-	catalog []api
-	index   map[string]int // service name to its place in catalog
-
+	opts     *config.Options
 	projects Projects // set once, while the provider is built
 
 	mu sync.RWMutex
@@ -43,12 +41,7 @@ type Mock struct {
 
 // New returns a backend in which every project has the default services.
 func New(opts *config.Options) *Mock {
-	m := &Mock{opts: opts, catalog: loadCatalog(), index: map[string]int{}, states: map[string]map[string]bool{}}
-	for i := range m.catalog {
-		m.index[m.catalog[i].name] = i
-	}
-
-	return m
+	return &Mock{opts: opts, states: map[string]map[string]bool{}}
 }
 
 // SetProjects wires the project numbers. Call it before the first request.
@@ -82,7 +75,7 @@ func (m *Mock) find(names ...string) ([]int, error) {
 	var unknown driver.UnknownServices
 
 	for _, name := range names {
-		i, ok := m.index[name]
+		i, ok := catalog.Find(name)
 
 		switch {
 		case !ok:
@@ -101,17 +94,17 @@ func (m *Mock) find(names ...string) ([]int, error) {
 }
 
 // enabled reports the state of a service. Caller holds the lock.
-func (m *Mock) enabled(project string, a *api) bool {
-	if on, ok := m.states[project][a.name]; ok {
+func (m *Mock) enabled(project string, a catalog.API) bool {
+	if on, ok := m.states[project][a.Name]; ok {
 		return on
 	}
 
-	return a.served
+	return a.Served
 }
 
 // service renders a. Caller holds the lock.
-func (m *Mock) service(project, number string, a *api) driver.Service {
-	s := driver.Service{Project: number, Name: a.name, Title: a.title, State: driver.StateDisabled}
+func (m *Mock) service(project, number string, a catalog.API) driver.Service {
+	s := driver.Service{Project: number, Name: a.Name, Title: a.Title, State: driver.StateDisabled}
 	if m.enabled(project, a) {
 		s.State = driver.StateEnabled
 	}
@@ -174,7 +167,7 @@ func (m *Mock) get(project string, services ...string) ([]driver.Service, error)
 func (m *Mock) render(project, number string, places []int) []driver.Service {
 	out := make([]driver.Service, 0, len(places))
 	for _, i := range places {
-		out = append(out, m.service(project, number, &m.catalog[i]))
+		out = append(out, m.service(project, number, catalog.At(i)))
 	}
 
 	return out
@@ -213,7 +206,7 @@ func (m *Mock) enable(project string, services ...string) (*driver.Change, error
 	changed := false
 
 	for _, i := range found {
-		if a := &m.catalog[i]; !m.enabled(id, a) {
+		if a := catalog.At(i); !m.enabled(id, a) {
 			m.set(id, a, true)
 
 			changed = true
@@ -239,13 +232,13 @@ func (m *Mock) DisableService(_ context.Context, in driver.DisableServiceInput) 
 	}
 
 	id, number := m.project(in.Project)
-	a := &m.catalog[found[0]]
+	a := catalog.At(found[0])
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	if !m.enabled(id, a) {
-		return nil, cerrors.Newf(cerrors.FailedPrecondition, "The service %s is not enabled for project %s.", a.name, number)
+		return nil, cerrors.Newf(cerrors.FailedPrecondition, "The service %s is not enabled for project %s.", a.Name, number)
 	}
 
 	m.set(id, a, false)
@@ -255,9 +248,9 @@ func (m *Mock) DisableService(_ context.Context, in driver.DisableServiceInput) 
 
 // set stores the state of a service, or drops it when it is the default one.
 // Caller holds the lock.
-func (m *Mock) set(project string, a *api, on bool) {
-	if on == a.served {
-		delete(m.states[project], a.name)
+func (m *Mock) set(project string, a catalog.API, on bool) {
+	if on == a.Served {
+		delete(m.states[project], a.Name)
 
 		if len(m.states[project]) == 0 {
 			delete(m.states, project)
@@ -270,5 +263,5 @@ func (m *Mock) set(project string, a *api, on bool) {
 		m.states[project] = map[string]bool{}
 	}
 
-	m.states[project][a.name] = on
+	m.states[project][a.Name] = on
 }

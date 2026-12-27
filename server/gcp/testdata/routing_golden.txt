@@ -235,8 +235,8 @@ POST - /v1/projects/demo/services:batchEnable body={} -> *serviceusage.Handler
 GET - /v1/projects/demo/services/run.googleapis.com -> *serviceusage.Handler
 POST - /v1/projects/demo/services/run.googleapis.com:enable body={} -> *serviceusage.Handler
 POST - /v1/projects/demo/services/run.googleapis.com:rename body={} -> <nil>
-GET - /v1/operations/acat.p2-x -> *serviceusage.Handler
-GET - /v1/operations/noop.DONE_OPERATION -> *serviceusage.Handler
+GET - /v1/operations/acat.p2-x -> *serviceusage.OperationsHandler
+GET - /v1/operations/noop.DONE_OPERATION -> *serviceusage.OperationsHandler
 GET - /v1/operations/x -> *cloudfunctions.OperationsHandler
 GET - /v1/operations/pc.1000000001 -> *resourcemanager.Handler
 GET - /v1/operations/pcx -> *cloudfunctions.OperationsHandler

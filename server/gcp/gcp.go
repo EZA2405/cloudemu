@@ -580,7 +580,11 @@ func handlers(d Drivers) ([]server.Handler, *iam.Handler) {
 	}
 
 	if d.ServiceUsage != nil {
-		hs = append(hs, serviceusage.New(d.ServiceUsage, d.Operations))
+		hs = append(hs, serviceusage.New(d.ServiceUsage))
+
+		if d.Operations != nil {
+			hs = append(hs, serviceusage.NewOperations(d.Operations))
+		}
 	}
 
 	if d.LB != nil {

@@ -3,9 +3,9 @@ package serviceusage
 import (
 	"context"
 	"encoding/base64"
-	"sort"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/providers/gcp/serviceusage/catalog"
 	"github.com/stackshy/cloudemu/v2/services/serviceusage/driver"
 )
 
@@ -31,14 +31,13 @@ func (m *Mock) ListServices(_ context.Context, in driver.ListServicesInput) (*dr
 	}
 
 	id, number := m.project(in.Project)
-	start := sort.Search(len(m.catalog), func(i int) bool { return m.catalog[i].name > string(last) })
 	page := &driver.ServicePage{}
 
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	for i := start; i < len(m.catalog); i++ {
-		s := m.service(id, number, &m.catalog[i])
+	for i := catalog.After(string(last)); i < catalog.Len(); i++ {
+		s := m.service(id, number, catalog.At(i))
 		if state != "" && s.State != state {
 			continue
 		}

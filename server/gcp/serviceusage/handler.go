@@ -8,7 +8,7 @@
 //	GET  /v1/projects/{p}/services/{s}            : services.get
 //	POST /v1/projects/{p}/services/{s}:enable     : services.enable
 //	POST /v1/projects/{p}/services/{s}:disable    : services.disable
-//	GET  /v1/operations/{op}                      : operations.get
+//	GET  /v1/operations/{op}                      : operations.get (OperationsHandler)
 package serviceusage
 
 import (
@@ -20,7 +20,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
-	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 	"github.com/stackshy/cloudemu/v2/services/serviceusage/driver"
 )
 
@@ -28,35 +27,26 @@ const (
 	// serviceLabel is the googleapis host label of the API.
 	serviceLabel = "serviceusage"
 
-	apiPrefix      = "/v1/"
 	projectsPrefix = "/v1/projects/"
 	servicesSeg    = "services"
 
-	verbList        = "list"
-	verbGet         = "get"
 	verbEnable      = "enable"
 	verbDisable     = "disable"
 	verbBatchGet    = "batchGet"
 	verbBatchEnable = "batchEnable"
 )
 
-// Handler serves the services of a project and the polls of their operations.
-type Handler struct {
-	su  driver.ServiceUsage
-	ops opdriver.Operations
-}
+// Handler serves the services of a project.
+type Handler struct{ su driver.ServiceUsage }
 
-// New returns a Service Usage handler over su. It polls the records in ops;
-// with a nil ops no poll is its own.
-func New(su driver.ServiceUsage, ops opdriver.Operations) *Handler {
-	return &Handler{su: su, ops: ops}
-}
+// New returns a Service Usage handler over su.
+func New(su driver.ServiceUsage) *Handler { return &Handler{su: su} }
 
 // route is a parsed request path.
 type route struct {
 	project string
 	service string // empty for the collection
-	verb    string
+	verb    string // custom verb after ':', empty for get and list
 }
 
 // parse recognizes the calls on services, or ok=false.
@@ -77,13 +67,9 @@ func parse(r *http.Request) (rt route, ok bool) {
 	rt = route{project: project, verb: verb}
 
 	if !item {
-		if verb == "" {
-			rt.verb = verbList
-		}
+		read := verb == "" || verb == verbBatchGet
 
-		return rt, rt.verb == verbList && r.Method == http.MethodGet ||
-			rt.verb == verbBatchGet && r.Method == http.MethodGet ||
-			rt.verb == verbBatchEnable && r.Method == http.MethodPost
+		return rt, read && r.Method == http.MethodGet || verb == verbBatchEnable && r.Method == http.MethodPost
 	}
 
 	if verb != "" {
@@ -91,11 +77,8 @@ func parse(r *http.Request) (rt route, ok bool) {
 	}
 
 	rt.service, rt.verb, _ = strings.Cut(service, ":")
-	if rt.verb == "" {
-		rt.verb = verbGet
-	}
 
-	return rt, rt.service != "" && (rt.verb == verbGet && r.Method == http.MethodGet ||
+	return rt, rt.service != "" && (rt.verb == "" && r.Method == http.MethodGet ||
 		(rt.verb == verbEnable || rt.verb == verbDisable) && r.Method == http.MethodPost)
 }
 
@@ -105,40 +88,23 @@ func claimsServices(r *http.Request) bool {
 	return ok
 }
 
-// claimsOperation accepts the operation names Service Usage hands out.
-func (h *Handler) claimsOperation(r *http.Request) bool {
-	name := strings.TrimPrefix(r.URL.Path, apiPrefix)
-
-	return h.ops != nil && r.Method == http.MethodGet &&
-		(name == driver.NoopOperation || strings.HasPrefix(name, driver.OperationPrefix) || strings.HasPrefix(name, driver.BatchOperationPrefix))
-}
-
-// Routes declares the services of a project and the operations, which share
-// their path with other services.
+// Routes declares the services of a project.
 func (h *Handler) Routes() []server.Route {
 	const services = projectsPrefix + "{project}/" + servicesSeg
 
-	return append(sharedpath.Routes(serviceLabel, claimsServices,
+	return sharedpath.Routes(serviceLabel, claimsServices,
 		services,
 		services+":"+verbBatchGet,
 		services+":"+verbBatchEnable,
 		services+"/{service}",
-	),
-		sharedpath.RootOperations().Choose(serviceLabel, h.claimsOperation),
 	)
 }
 
 // ServeHTTP dispatches on the verb of the path.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	rt, ok := parse(r)
-	if !ok {
-		h.getOperation(w, r)
-		return
-	}
+	rt, _ := parse(r)
 
 	switch rt.verb {
-	case verbList:
-		h.list(w, r, rt.project)
 	case verbBatchGet:
 		h.batchGet(w, r, rt.project)
 	case verbBatchEnable:
@@ -148,8 +114,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case verbDisable:
 		h.disable(w, r, rt)
 	default:
-		h.get(w, r, rt)
+		h.read(w, r, rt)
 	}
+}
+
+func (h *Handler) read(w http.ResponseWriter, r *http.Request, rt route) {
+	if rt.service == "" {
+		h.list(w, r, rt.project)
+		return
+	}
+
+	h.get(w, r, rt)
 }
 
 func (h *Handler) get(w http.ResponseWriter, r *http.Request, rt route) {

@@ -23,7 +23,7 @@ func TestServedAPIsAreEnabled(t *testing.T) {
 
 			s, err := p.ServiceUsage.GetService(t.Context(), "p", r.Service+".googleapis.com")
 			if err != nil || s.State != "ENABLED" {
-				t.Errorf("%T serves %s: %+v, %v; mark it served in providers/gcp/serviceusage/catalog.tsv", h, r.Service, s, err)
+				t.Errorf("%T serves %s: %+v, %v; mark it served in providers/gcp/serviceusage/catalog/services.tsv", h, r.Service, s, err)
 			}
 		}
 	}

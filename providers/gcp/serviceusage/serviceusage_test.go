@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"sync"
 	"testing"
 
@@ -12,6 +11,7 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
+	"github.com/stackshy/cloudemu/v2/providers/gcp/serviceusage/catalog"
 	rmdriver "github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 	"github.com/stackshy/cloudemu/v2/services/serviceusage/driver"
 )
@@ -58,22 +58,6 @@ func assertCode(t *testing.T, err error, want cerrors.Code) {
 
 	if cerrors.GetCode(err) != want {
 		t.Errorf("error = %v, want code %v", err, want)
-	}
-}
-
-func TestCatalogSorted(t *testing.T) {
-	names := make([]string, 0)
-
-	for _, a := range loadCatalog() {
-		if a.title == "" || !strings.HasSuffix(a.name, ".googleapis.com") {
-			t.Errorf("bad entry %+v", a)
-		}
-
-		names = append(names, a.name)
-	}
-
-	if !slices.IsSorted(names) || len(slices.Compact(slices.Clone(names))) != len(names) {
-		t.Error("catalog.tsv is not in strict name order")
 	}
 }
 
@@ -234,7 +218,7 @@ func TestListServices(t *testing.T) {
 		}
 	}
 
-	if all := len(m.catalog); count[""] != all || count["state:ENABLED"] == 0 || count["state:ENABLED"]+count["state:DISABLED"] != all {
+	if all := catalog.Len(); count[""] != all || count["state:ENABLED"] == 0 || count["state:ENABLED"]+count["state:DISABLED"] != all {
 		t.Errorf("counts = %v, want %d in all", count, all)
 	}
 

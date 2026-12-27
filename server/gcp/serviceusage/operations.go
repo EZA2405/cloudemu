@@ -5,16 +5,41 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 	"github.com/stackshy/cloudemu/v2/services/serviceusage/driver"
 )
 
-const typePrefix = "type.googleapis.com/google.api.serviceusage.v1."
+const (
+	apiPrefix  = "/v1/"
+	typePrefix = "type.googleapis.com/google.api.serviceusage.v1."
+)
 
-// getOperation answers a poll with the recorded operation, or 404 for a name
+// OperationsHandler serves the polls of Service Usage operations. It reads the
+// records the provider keeps.
+type OperationsHandler struct{ ops opdriver.Operations }
+
+// NewOperations returns the Service Usage operations handler over ops.
+func NewOperations(ops opdriver.Operations) *OperationsHandler { return &OperationsHandler{ops: ops} }
+
+// claims accepts the operation names Service Usage hands out.
+func (*OperationsHandler) claims(r *http.Request) bool {
+	name := strings.TrimPrefix(r.URL.Path, apiPrefix)
+
+	return r.Method == http.MethodGet && (name == driver.NoopOperation ||
+		strings.HasPrefix(name, driver.OperationPrefix) || strings.HasPrefix(name, driver.BatchOperationPrefix))
+}
+
+// Routes declares the operations, which share their path with other services.
+func (h *OperationsHandler) Routes() []server.Route {
+	return []server.Route{sharedpath.RootOperations().Choose(serviceLabel, h.claims)}
+}
+
+// ServeHTTP answers a poll with the recorded operation, or 404 for a name
 // that has none.
-func (h *Handler) getOperation(w http.ResponseWriter, r *http.Request) {
+func (h *OperationsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimPrefix(r.URL.Path, apiPrefix)
 	if name == driver.NoopOperation {
 		gcprest.WriteJSON(w, http.StatusOK, gcprest.LongRunning(&opdriver.Operation{Name: name}, gcprest.EmptyAny(), nil))
