@@ -1,1 +1,0 @@
-go test -race -count=1 ./providers/oci/objectstorage\ ./server/oci/objectstorage\ ./providers/aws/rds\ ./providers/aws/batch\ ./providers/aws/ecs\ ./providers/aws/glue\ ./providers/aws/secretsmanager\ ./server/aws/cloudwatch ./features/recorder ./features/metrics ./features/ratelimit ./features/inject ./server/admin
