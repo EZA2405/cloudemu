@@ -2,7 +2,6 @@ package codeartifact_test
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 
@@ -13,23 +12,16 @@ import (
 
 // requireAPIError asserts err is a typed CodeArtifact error with the given
 // exception name and canonical code.
-func requireAPIError(t *testing.T, err error, exception string) *cerrors.Error {
+func requireAPIError(t *testing.T, err error, exception string) driver.ErrorDetails {
 	t.Helper()
 
-	if err == nil {
-		t.Fatalf("want %s, got nil error", exception)
+	if got := cerrors.ReasonOf(err); got != exception {
+		t.Fatalf("exception = %q, want %q (err: %v)", got, exception, err)
 	}
 
-	var apiErr *cerrors.Error
-	if !errors.As(err, &apiErr) {
-		t.Fatalf("want *cerrors.Error(%s), got %T: %v", exception, err, err)
-	}
+	details, _ := cerrors.DetailOf[driver.ErrorDetails](err)
 
-	if apiErr.Reason != exception {
-		t.Fatalf("exception = %q, want %q (err: %v)", apiErr.Reason, exception, err)
-	}
-
-	return apiErr
+	return details
 }
 
 func TestDomainNamePattern(t *testing.T) {
