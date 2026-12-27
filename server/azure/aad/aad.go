@@ -78,7 +78,7 @@ func (h *MetadataHandler) Routes() []server.Route {
 // ServeHTTP writes the environment-discovery document, self-referential to the
 // host the request arrived on.
 func (*MetadataHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	base := baseURL(r)
+	base := BaseURL(r)
 	baseSlash := base + "/"
 
 	doc := metadataDocument{
@@ -161,10 +161,10 @@ type suffixesBlock struct {
 	Storage           string `json:"storage"`
 }
 
-// baseURL reconstructs the emulator's own base URL (scheme + host) from the
+// BaseURL reconstructs the emulator's own base URL (scheme + host) from the
 // incoming request, so the metadata document self-references whatever address
 // the client reached it on.
-func baseURL(r *http.Request) string {
+func BaseURL(r *http.Request) string {
 	scheme := "http"
 	if r.TLS != nil {
 		scheme = "https"
