@@ -8,14 +8,16 @@ import (
 	dnsdriver "github.com/stackshy/cloudemu/v2/services/dns/driver"
 )
 
+const statusFailedPrecondition = "FAILED_PRECONDITION"
+
 // errorTable holds the reasons only Cloud DNS answers.
 func errorTable() wire.Table[gcprest.Entry] {
 	return gcprest.Errors().With(wire.Table[gcprest.Entry]{Reasons: map[string]gcprest.Entry{
 		dnsdriver.ReasonCNAMEConflict: {
-			HTTP: http.StatusBadRequest, Status: "FAILED_PRECONDITION", Reason: "cnameResourceRecordSetConflict",
+			HTTP: http.StatusBadRequest, Status: statusFailedPrecondition, Reason: "cnameResourceRecordSetConflict",
 		},
 		dnsdriver.ReasonZoneNotEmpty: {
-			HTTP: http.StatusBadRequest, Status: "FAILED_PRECONDITION", Reason: dnsdriver.ReasonZoneNotEmpty,
+			HTTP: http.StatusBadRequest, Status: statusFailedPrecondition, Reason: dnsdriver.ReasonZoneNotEmpty,
 		},
 	}})
 }

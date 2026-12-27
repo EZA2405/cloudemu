@@ -14,6 +14,7 @@ const (
 	codeInvalidObjectState               = "InvalidObjectState"
 	codeInvalidRequest                   = "InvalidRequest"
 	codeInvalidTag                       = "InvalidTag"
+	codeBadRequest                       = "BadRequest"
 	codeNoSuchBucket                     = "NoSuchBucket"
 	codeNoSuchBucketPolicy               = "NoSuchBucketPolicy"
 	codeNoSuchCORSConfiguration          = "NoSuchCORSConfiguration"
@@ -33,7 +34,7 @@ func errorTable() wire.Table[awsrestxml.Entry] {
 
 	return base.With(wire.Table[awsrestxml.Entry]{Reasons: awsrestxml.Reasons(map[int][]string{
 		http.StatusBadRequest: {
-			"BadDigest", "BadRequest", "IllegalVersioningConfigurationException", "IncompleteBody", "InvalidBucketName", "InvalidDigest",
+			"BadDigest", codeBadRequest, "IllegalVersioningConfigurationException", "IncompleteBody", "InvalidBucketName", "InvalidDigest",
 			codeInvalidRequest, codeInvalidTag, "MalformedXML",
 		},
 		denied: {codeInvalidObjectState, "ObjectAlreadyInActiveTierError"},
@@ -47,7 +48,7 @@ func errorTable() wire.Table[awsrestxml.Entry] {
 		http.StatusPreconditionFailed:           {"PreconditionFailed"},
 		http.StatusRequestedRangeNotSatisfiable: {"InvalidRange"},
 	})}).With(wire.Table[awsrestxml.Entry]{Reasons: map[string]awsrestxml.Entry{
-		driver.S3ReasonTooManyTags: {Status: http.StatusBadRequest, Code: "BadRequest"},
+		driver.S3ReasonTooManyTags: {Status: http.StatusBadRequest, Code: codeBadRequest},
 	}})
 }
 

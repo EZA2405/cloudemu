@@ -26,7 +26,7 @@ func errorTable() wire.Table[awsjson.Entry] {
 	return awsjson.Errors().With(wire.Table[awsjson.Entry]{Codes: map[cerrors.Code]awsjson.Entry{
 		cerrors.NotFound:           {Status: http.StatusBadRequest, Type: errNonExistentQueue, QueryCode: errQueryCodeNonExistentQueue},
 		cerrors.AlreadyExists:      {Status: http.StatusBadRequest, Type: "QueueNameExists", QueryCode: errQueryCodeQueueAlreadyExists},
-		cerrors.InvalidArgument:    {Status: http.StatusBadRequest, Type: "InvalidParameterValue"},
+		cerrors.InvalidArgument:    {Status: http.StatusBadRequest, Type: errInvalidParameterValue},
 		cerrors.FailedPrecondition: unsupported,
 		cerrors.Unimplemented:      unsupported,
 		cerrors.Throttled:          {Status: http.StatusBadRequest, Type: "RequestThrottled", QueryCode: errQueryCodeRequestThrottled},
@@ -62,7 +62,7 @@ const codeMalformedQueryString = "MalformedQueryString"
 // request. The errors of an operation come from the JSON handler.
 func queryErrorTable() wire.Table[awsquery.Entry] {
 	return awsquery.QueryErrors().With(wire.Table[awsquery.Entry]{
-		Codes:   map[cerrors.Code]awsquery.Entry{cerrors.InvalidArgument: {Status: http.StatusBadRequest, Code: "InvalidParameterValue"}},
+		Codes:   map[cerrors.Code]awsquery.Entry{cerrors.InvalidArgument: {Status: http.StatusBadRequest, Code: errInvalidParameterValue}},
 		Reasons: awsquery.Reasons(map[int][]string{http.StatusBadRequest: {codeMalformedQueryString}}),
 	})
 }

@@ -52,7 +52,7 @@ func TestValidateAddresses(t *testing.T) {
 	}
 }
 
-func TestInvalidAddressMessage(t *testing.T) {
+func TestInvalidAddressErrorMessage(t *testing.T) {
 	tests := []struct {
 		bad  InvalidRecordValue
 		want string

@@ -1,0 +1,1 @@
+go test -race -count=1 -timeout=40m ./providers/azure/cosmosdb ./server/azure/cosmosdb ./providers/gcp/pubsub ./server/gcp/pubsub ./internal/snapshot/... ./internal/memstore ./internal/lifecycle ./persist ./server/serverkit ./providers/kubernetes ./server/admin
