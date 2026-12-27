@@ -1229,9 +1229,8 @@ func (a *App) buildServers() ([]listenerServer, endpointSet, error) {
 	}
 
 	// Optional GCP gRPC transport on its own TCP port (off unless the port is
-	// set), served beside the REST endpoints. It carries only the health and
-	// reflection services for now; the foundation the emulator-env-var gRPC
-	// services (BIGTABLE_EMULATOR_HOST etc.) are layered on next.
+	// set), served beside the REST endpoints: the Bigtable admin API, health and
+	// reflection.
 	if a.cfg.GCPGRPCPort != "" {
 		addr := net.JoinHostPort(a.cfg.Host, a.cfg.GCPGRPCPort)
 		gs := cgrpc.New(a.grpcOptions()...)
