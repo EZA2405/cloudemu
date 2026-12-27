@@ -1,5 +1,0 @@
-set +e
-go test -count=1 -timeout 40m ./server/aws ./server/aws/cloudformation ./server/gcp ./server/gcp/alloydb ./server/gcp/artifactregistry ./server/gcp/cloudfunctions ./server/gcp/eventarc ./server/gcp/filestore ./server/gcp/gke ./server/gcp/gkebackup ./server/gcp/gkehub ./server/gcp/lro ./server/gcp/managedkafka ./server/gcp/memorystore ./server/gcp/metastore ./server/gcp/networkconnectivity ./server/gcp/privateca ./server/gcp/securesourcemanager ./server/gcp/servicenetworking ./server/gcp/spanner ./server/gcp/vpcaccess ./server/gcp/workflows ./server/kubernetes ./server/oci ./server/oci/compute ./server/oci/identity ./server/oci/logging ./server/oci/monitoring ./server/oci/nosql ./server/oci/notifications ./server/oci/objectstorage ./server/oci/vault ./server/oci/vcn ./server/oci/workrequest ./server/openshift/ocm ./server/serverkit ./server/azure/... ./server/wire/...  > /tmp/o 2>&1; rc=$?
-grep -E '^(FAIL|--- FAIL|panic)|^ +--- FAIL|\.go:[0-9]+:' /tmp/o | cut -c1-400 | head -80
-echo "ok packages $(grep -c '^ok' /tmp/o), exit $rc"
-exit $rc

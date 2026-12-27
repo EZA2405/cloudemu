@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/filestore/driver"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
@@ -13,7 +14,7 @@ import (
 func (h *Handler) createInstance(w http.ResponseWriter, r *http.Request, rt route) {
 	instanceID := r.URL.Query().Get("instanceId")
 	if instanceID == "" {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "instanceId query parameter is required")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "instanceId query parameter is required"))
 		return
 	}
 
@@ -229,7 +230,7 @@ func normalizeModes(w http.ResponseWriter, in []rawEnum) ([]string, bool) {
 	for _, e := range in {
 		name, ok, _ := e.normalize(addressModeNames)
 		if !ok {
-			gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid network mode")
+			gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid network mode"))
 			return nil, false
 		}
 
@@ -245,7 +246,7 @@ func normalizeModes(w http.ResponseWriter, in []rawEnum) ([]string, bool) {
 func enumName(w http.ResponseWriter, e rawEnum, names map[int32]string, field string) (string, bool) {
 	name, ok, present := e.normalize(names)
 	if present && !ok {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid "+field)
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid "+field))
 		return "", false
 	}
 

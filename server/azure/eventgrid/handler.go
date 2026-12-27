@@ -32,6 +32,7 @@ import (
 	"context"
 	"net/http"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	ebdriver "github.com/stackshy/cloudemu/v2/services/eventbus/driver"
@@ -291,7 +292,7 @@ func (h *Handler) serveEventSubscription(w http.ResponseWriter, r *http.Request,
 // support.
 func (h *Handler) requireGrid(w http.ResponseWriter) bool {
 	if h.grid == nil {
-		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented", "the event bus has no Event Grid support")
+		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "the event bus has no Event Grid support"))
 	}
 
 	return h.grid != nil
