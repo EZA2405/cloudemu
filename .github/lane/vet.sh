@@ -1,0 +1,6 @@
+go vet ./...
+go generate ./...
+git status --short
+git diff --exit-code -- docs providers server services
+go run ./internal/compatgen
+git diff --exit-code -- docs/compat
