@@ -385,6 +385,11 @@ func TestFailedSaveIsLoud(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// A final save with nothing to write cannot fail.
+	if _, err := s3ClientFor(t, srv.URL).CreateBucket(ctx, &s3.CreateBucketInput{Bucket: aws.String("lost-save")}); err != nil {
+		t.Fatalf("CreateBucket: %v", err)
+	}
+
 	if err := stopFlusher(); err == nil || !strings.Contains(err.Error(), stateFile) {
 		t.Fatalf("Stop with a failed final save = %v, want an error naming %s", err, stateFile)
 	}
