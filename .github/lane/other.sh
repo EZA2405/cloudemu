@@ -1,4 +1,2 @@
-go build -o /tmp/cloudemu ./cmd/cloudemu
-CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -v ./cmd/cloudemu -run '^TestCLI$/^CL2$'
-CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -v ./cmd/cloudemu -run '^TestCLIRestart$/^gcloud-functions-deploy$'
-CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -v ./cmd/cloudemu -run '^TestServeStateRoundTrip$/.*/^aws$/^(kms|cloudtrail)$'
+cd contrib/terraform && CLOUDEMU_TF_LEG=k8s go test -count=1 -v -timeout 60m -run "^TestTerraformLifecycle$" . | grep -E "CHANGED|^(---|FAIL|ok)|--- FAIL"
+cd contrib/terraform && CLOUDEMU_TF_LEG=oci go test -count=1 -v -timeout 60m -run "^TestTerraformLifecycle$" . | grep -E "CHANGED|^(---|FAIL|ok)|--- FAIL"

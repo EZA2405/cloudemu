@@ -1149,6 +1149,18 @@ func (w *workdir) snapshotRestore(ctx context.Context) error {
 		return err
 	}
 
+	empty, err := admin.Export(ctx)
+	if err != nil {
+		return err
+	}
+
+	changed, err := servetest.ChangedSegments(empty, snap)
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("CHANGED", w.row.Name, slices.Sorted(maps.Keys(changed)))
+
 	if code, body, err := admin.Restore(ctx, snap); err != nil {
 		return fmt.Errorf("restore: status %d: %w: %s", code, err, body)
 	}
