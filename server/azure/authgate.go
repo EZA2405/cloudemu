@@ -7,6 +7,7 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/authctx"
 	"github.com/stackshy/cloudemu/v2/server/azure/aad"
+	kustosrv "github.com/stackshy/cloudemu/v2/server/azure/kusto"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
 )
@@ -32,12 +33,13 @@ const bearerChallengeHeader = `Bearer authorization_uri="https://login.microsoft
 func newAuthGate(tokens iamdriver.AzureTokens) func(http.ResponseWriter, *http.Request) (*http.Request, bool) {
 	return func(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
 		// The AAD bootstrap endpoints (metadata discovery, OpenID discovery and the
-		// token endpoint) must be reachable unauthenticated even with EnforceAuth
-		// on: a caller cannot present a bearer token to the endpoint that issues
-		// tokens, and discovery necessarily precedes authentication. Only requests
-		// those handlers serve are exempt (method and path), so nothing else on
-		// these paths reaches the blob fallback without a token.
-		if aad.IsBootstrapRequest(r) {
+		// token endpoint) and the sign-in settings of a Kusto cluster must be
+		// reachable unauthenticated even with EnforceAuth on: a caller cannot
+		// present a bearer token to the endpoint that issues tokens, and discovery
+		// necessarily precedes authentication. Only requests those handlers serve
+		// are exempt (method and path), so nothing else on these paths reaches the
+		// blob fallback without a token.
+		if aad.IsBootstrapRequest(r) || kustosrv.IsAuthMetadataRequest(r) {
 			return r, true
 		}
 
