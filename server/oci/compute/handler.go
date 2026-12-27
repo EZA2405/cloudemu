@@ -213,13 +213,13 @@ type Extras interface {
 type Handler struct {
 	compute          computedriver.Compute
 	extras           Extras
-	checkCompartment ocirest.CompartmentChecker
+	checkCompartment ocirest.CompartmentLookup
 }
 
 // SetCompartmentChecker wires a compartment-existence check so a create or move
 // into a compartment that does not exist is rejected with 404
 // NotAuthorizedOrNotFound, as real OCI does. When unset the check is skipped.
-func (h *Handler) SetCompartmentChecker(fn ocirest.CompartmentChecker) { h.checkCompartment = fn }
+func (h *Handler) SetCompartmentChecker(fn ocirest.CompartmentLookup) { h.checkCompartment = fn }
 
 // requireCompartment reports whether compartmentID exists; if not, or if the
 // check itself fails, it writes the error and returns false. A nil checker

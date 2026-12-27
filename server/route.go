@@ -60,6 +60,21 @@ type Route struct {
 	// go through that server's stages, and through none of this one: neither
 	// its normalizers nor its gates see them. See Mounted.
 	Mount *Server
+	// RefuseProject words the refusal of a request in a GCP project that does
+	// not exist or is pending deletion, for the codec to write. A nil error
+	// leaves the answer to the handler. Nil uses the words most Google APIs
+	// share.
+	RefuseProject func(*MissingProject) error
+}
+
+// MissingProject is a project a request names and cannot use.
+type MissingProject struct {
+	// ID and Number name the project. Number is the ID when it does not exist.
+	ID, Number string
+	// Deleted is set while the project is pending deletion.
+	Deleted bool
+	// Path is the URL path of the request.
+	Path string
 }
 
 // APIVersionRule says what the api-version query parameter of a request must
@@ -96,6 +111,15 @@ func WithCodec(c Codec, routes []Route) []Route {
 		if routes[i].Codec == nil {
 			routes[i].Codec = c
 		}
+	}
+
+	return routes
+}
+
+// WithProjectRefusal gives refuse to each of routes, and returns routes.
+func WithProjectRefusal(refuse func(*MissingProject) error, routes []Route) []Route {
+	for i := range routes {
+		routes[i].RefuseProject = refuse
 	}
 
 	return routes

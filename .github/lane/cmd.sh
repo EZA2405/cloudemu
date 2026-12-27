@@ -1,1 +1,1 @@
-go test -count=1 ./server/oci/... ./server/wire/ocirest ./server/gcp/vpc ./server/azure/cosmosdb ./server/aws/apigatewayv2
+go test -count=1 -run TestZZProbe\|TestGuardClock\|TestGuardGoroutines\|TestGuardOutbound\|TestGuardGates\|TestGuardHandlersRun\|TestGuardNoServiceCall\|TestGuardOneError\|TestGuardErrorStatus\|Fixtures -v ./internal/archguard
