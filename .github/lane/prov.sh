@@ -1,0 +1,1 @@
+go test -count=1 -timeout=40m $(git diff --name-only 66ee043377e451a9a463a6bd5814537230ade751 -- "providers/*.go" "server/*.go" "services/*.go" "internal/*.go" | grep -v testdata | xargs -n1 dirname | sort -u | sed "s#^#./#")
