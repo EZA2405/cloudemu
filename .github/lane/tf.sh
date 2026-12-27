@@ -1,3 +1,0 @@
-go build -o /tmp/cloudemu ./cmd/cloudemu
-go test -race -count=1 ./providers/azure/databricks/... ./server/azure/databricks/...
-cd contrib/terraform && CLOUDEMU_BIN=/tmp/cloudemu CLOUDEMU_REQUIRE_TOOLS=tofu go test -count=1 -timeout 50m -run "TestTerraformLifecycle/.*databricks" .

@@ -13,9 +13,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/insightscomponents/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // creationDateFormat is the offset form Azure emits for CreationDate and an API
@@ -39,6 +41,8 @@ var _ driver.Components = (*Mock)(nil)
 // (subscription, resourceGroup, name) scope: a component name is unique only
 // within its resource group.
 type Mock struct {
+	containers.Reporter
+
 	store *memstore.Store[driver.Component]
 	clock config.Clock
 }
@@ -172,7 +176,9 @@ func (m *Mock) GetComponent(_ context.Context, ref driver.ComponentRef) (*driver
 }
 
 // DeleteComponent removes a component, reporting whether it existed.
-func (m *Mock) DeleteComponent(_ context.Context, ref driver.ComponentRef) (bool, error) {
+func (m *Mock) DeleteComponent(ctx context.Context, ref driver.ComponentRef) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.Insights/components", ref.Name)
+
 	return m.store.Delete(key(ref)), nil
 }
 
@@ -194,10 +200,10 @@ func (m *Mock) ListComponents(_ context.Context, subscription, resourceGroup str
 	return out, nil
 }
 
-// PurgeResourceGroup deletes every component of a resource group.
-func (m *Mock) PurgeResourceGroup(_ context.Context, subscription, resourceGroup string) error {
+// Purge deletes every component of a resource group.
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	_, err := m.store.DeleteWhere(func(_ string, c driver.Component) (bool, error) {
-		return strings.EqualFold(c.Subscription, subscription) && strings.EqualFold(c.ResourceGroup, resourceGroup), nil
+		return strings.EqualFold(c.Subscription, in.Subscription) && strings.EqualFold(c.ResourceGroup, in.ResourceGroup), nil
 	})
 
 	return err
