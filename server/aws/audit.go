@@ -49,14 +49,15 @@ type eventLog struct {
 
 func newEventLog(rec cloudtraildriver.EventRecorder) eventLog { return eventLog{rec: rec} }
 
-// records reports whether a request answered at stage s has an event. CloudTrail has no event for a request
-// that failed authentication or that no service claims.
+// records reports whether a request that ended at stage s has an event:
+// CloudTrail has none for one that failed authentication or that no service
+// claims.
 func (l eventLog) records(s server.Stage) bool {
 	return l.rec != nil && (s == server.StageHandler || s == server.StageAuthorize)
 }
 
-// begin returns the function that records the event. The event is named once the handler has
-// run, because it reads the form the handler parsed.
+// begin returns the function that records the event. The event is named once
+// the handler has run, because it reads the form the handler parsed.
 func (l eventLog) begin(r *http.Request, c *server.Call) func(server.Result) {
 	return func(res server.Result) {
 		ev, ok := managementEvent(c.Handler, r)

@@ -1,0 +1,9 @@
+go build ./...
+go vet . ./server/... ./providers/aws/... ./services/storage/... ./cmd/...
+go test -count=1 ./server ./server/aws ./server/aws/s3 ./server/aws/s3control ./providers/aws/s3 ./providers/aws ./services/storage/...
+go test -race -count=1 -run 'TestRequestMetrics|TestMetricsConfig' ./providers/aws/s3
+go test -count=1 -run TestAWSMetricsEmission .
+go test -count=1 -run TestGoldenState ./cmd/cloudemu
+go test -count=1 -run TestGuard ./internal/archguard/... ./persist
+go build -o /tmp/cloudemu ./cmd/cloudemu
+CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -v ./cmd/cloudemu -run 'TestServeMetrics|TestServeScale/^(J01|J03)$|TestServeStateRoundTrip//aws/s3|TestServeManagementEvents'
