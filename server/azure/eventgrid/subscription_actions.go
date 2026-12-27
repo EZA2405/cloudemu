@@ -45,7 +45,7 @@ func serveEventSubAction(w http.ResponseWriter, r *http.Request, action string, 
 	}
 
 	if !found {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "event subscription not found"))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound", "event subscription not found")
 		return
 	}
 
@@ -68,8 +68,8 @@ func serveEventSubAction(w http.ResponseWriter, r *http.Request, action string, 
 	}
 
 	if !strings.EqualFold(dest.EndpointType, webHookEndpointType) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest,
-			"getFullUrl is only supported for WebHook destinations"))
+		azurearm.WriteError(w, http.StatusBadRequest, "BadRequest",
+			"getFullUrl is only supported for WebHook destinations")
 
 		return
 	}

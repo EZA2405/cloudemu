@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
@@ -161,7 +160,7 @@ func serveTopicTypes(w http.ResponseWriter, r *http.Request) {
 
 	spec := findTopicType(catalog, parts[0])
 	if spec == nil || len(parts) > 2 || len(parts) == 2 && !strings.EqualFold(parts[1], segEventTypes) {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "The topic type '"+parts[0]+"' was not found."))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound", "The topic type '"+parts[0]+"' was not found.")
 		return
 	}
 

@@ -7,7 +7,6 @@ import (
 
 	dp "google.golang.org/api/dataproc/v1"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	dpdriver "github.com/stackshy/cloudemu/v2/services/dataproc/driver"
 )
@@ -19,7 +18,7 @@ func (h *Handler) createCluster(w http.ResponseWriter, r *http.Request, project,
 	}
 
 	if body.ClusterName == "" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "clusterName is required"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "clusterName is required")
 		return
 	}
 

@@ -31,7 +31,6 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
-	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurestorage"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -204,7 +203,7 @@ func (h *Handler) tablesCollectionOp(w http.ResponseWriter, r *http.Request, acc
 	case http.MethodGet:
 		h.listTables(w, r, account)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, azurestorage.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -214,13 +213,12 @@ func (h *Handler) createTable(w http.ResponseWriter, r *http.Request, account st
 	}
 
 	if err := decodeJSON(w, r, &body); err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "malformed request body"))
+		writeError(w, http.StatusBadRequest, "InvalidInput", "malformed request body")
 		return
 	}
 
 	if !storagedriver.ValidAzureTableName(body.TableName) {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonInvalidResourceName,
-			"The specified resource name contains invalid characters."))
+		writeError(w, http.StatusBadRequest, "InvalidResourceName", "The specified resource name contains invalid characters.")
 		return
 	}
 
@@ -228,7 +226,7 @@ func (h *Handler) createTable(w http.ResponseWriter, r *http.Request, account st
 		// A duplicate table is TableAlreadyExists, distinct from the generic
 		// EntityAlreadyExists that a duplicate entity insert reports.
 		if cerrors.IsAlreadyExists(err) {
-			writeErr(w, wire.WithReason(err, azurestorage.ReasonTableAlreadyExists))
+			writeError(w, http.StatusConflict, "TableAlreadyExists", cerrors.Message(err))
 			return
 		}
 
@@ -284,7 +282,7 @@ func (h *Handler) tableOp(w http.ResponseWriter, r *http.Request, name string) {
 	}
 
 	if r.Method != http.MethodDelete {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, azurestorage.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -317,7 +315,7 @@ func (h *Handler) getTable(w http.ResponseWriter, r *http.Request, key string) {
 func (h *Handler) entityOp(w http.ResponseWriter, r *http.Request, account, path string) {
 	table, predicate, ok := splitEntityPath(path)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonInvalidUri, "unrecognized table path"))
+		writeError(w, http.StatusBadRequest, "InvalidUri", "unrecognized table path")
 		return
 	}
 
@@ -331,7 +329,7 @@ func (h *Handler) entityOp(w http.ResponseWriter, r *http.Request, account, path
 
 	pk, rk, ok := parseKeyPredicate(predicate)
 	if !ok {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "malformed entity key predicate"))
+		writeError(w, http.StatusBadRequest, "InvalidInput", "malformed entity key predicate")
 		return
 	}
 
@@ -345,13 +343,13 @@ func (h *Handler) entityOp(w http.ResponseWriter, r *http.Request, account, path
 	case http.MethodDelete:
 		h.deleteEntity(w, r, table, pk, rk)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, azurestorage.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
 func (h *Handler) queryEntities(w http.ResponseWriter, r *http.Request, table string) {
 	if r.Method != http.MethodGet {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, azurestorage.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -409,7 +407,7 @@ func (h *Handler) getEntity(w http.ResponseWriter, r *http.Request, table, pk, r
 func (h *Handler) insertEntity(w http.ResponseWriter, r *http.Request, table string) {
 	ent, err := readEntity(w, r)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "malformed entity body"))
+		writeError(w, http.StatusBadRequest, "InvalidInput", "malformed entity body")
 		return
 	}
 
@@ -445,7 +443,7 @@ func (h *Handler) updateEntity(
 ) {
 	ent, err := readEntity(w, r)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "malformed entity body"))
+		writeError(w, http.StatusBadRequest, "InvalidInput", "malformed entity body")
 		return
 	}
 

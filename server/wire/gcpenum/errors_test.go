@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"testing"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 )
@@ -28,7 +27,7 @@ func TestErrorsGolden(t *testing.T) {
 	}
 
 	pair("gcprest.WriteError 400 invalid", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "invalid", servetest.ErrorGoldenMessage)
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)

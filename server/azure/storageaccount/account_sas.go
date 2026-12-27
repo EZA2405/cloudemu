@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
@@ -59,8 +58,7 @@ func (h *Handler) listAccountSas(w http.ResponseWriter, r *http.Request, rp *azu
 		"signedServices": body.SignedServices, "signedResourceTypes": body.SignedResourceTypes,
 		"signedPermission": body.SignedPermission, "signedExpiry": body.SignedExpiry,
 	}); missing != "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonMissingRequiredParameter,
-			"Required parameter "+missing+" is missing (null)."))
+		azurearm.WriteError(w, http.StatusBadRequest, "MissingRequiredParameter", "Required parameter "+missing+" is missing (null).")
 		return
 	}
 
@@ -100,14 +98,13 @@ func (h *Handler) listServiceSas(w http.ResponseWriter, r *http.Request, rp *azu
 	}
 
 	if missing := firstMissing(map[string]string{"canonicalizedResource": body.CanonicalizedResource}); missing != "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonMissingRequiredParameter,
-			"Required parameter "+missing+" is missing (null)."))
+		azurearm.WriteError(w, http.StatusBadRequest, "MissingRequiredParameter", "Required parameter "+missing+" is missing (null).")
 		return
 	}
 
 	if body.SignedIdentifier == "" && (body.SignedPermission == "" || body.SignedExpiry == "") {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonMissingRequiredParameter,
-			"signedPermission and signedExpiry are required without a signedIdentifier."))
+		azurearm.WriteError(w, http.StatusBadRequest, "MissingRequiredParameter",
+			"signedPermission and signedExpiry are required without a signedIdentifier.")
 		return
 	}
 
@@ -148,7 +145,7 @@ func (*Handler) revokeUserDelegationKeys(w http.ResponseWriter, _ *http.Request,
 // empty).
 func (h *Handler) signingKey(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath, keyToSign string) ([]byte, bool) {
 	if h.keys == nil {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "key management not supported"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented", "key management not supported")
 		return nil, false
 	}
 
@@ -173,8 +170,8 @@ func (h *Handler) signingKey(w http.ResponseWriter, r *http.Request, rp *azurear
 		}
 	}
 
-	azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidValuesForRequestParameters,
-		"Values for request parameters are invalid: keyToSign."))
+	azurearm.WriteError(w, http.StatusBadRequest, "InvalidValuesForRequestParameters",
+		"Values for request parameters are invalid: keyToSign.")
 
 	return nil, false
 }

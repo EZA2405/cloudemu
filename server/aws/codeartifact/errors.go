@@ -29,13 +29,8 @@ type errorBody struct {
 }
 
 // writeError writes a restJson1 error response with the given exception type.
-func writeError(w http.ResponseWriter, e awsjson.Entry, body errorBody) {
-	awsjson.WriteRESTError(w, e, body.Message, body)
-}
-
-// errorTable holds the CodeArtifact exceptions, by code and by name.
-func errorTable() wire.Table[awsjson.Entry] {
-	return awsjson.ByType(awsjson.RESTErrors())
+func writeError(w http.ResponseWriter, status int, errType string, body errorBody) {
+	awsjson.WriteRESTError(w, status, errType, body.Message, body)
 }
 
 // writeErr writes err as CodeArtifact answers it: a tagged driver.APIError
@@ -49,7 +44,8 @@ func writeErr(w http.ResponseWriter, err error) {
 		err = wire.WithReason(err, apiErr.Exception)
 	}
 
-	writeError(w, errorTable().Resolve(err), body)
+	e := awsjson.ByType(awsjson.RESTErrors()).Resolve(err)
+	writeError(w, e.Status, e.Type, body)
 }
 
 // writeErrNoNotFound is writeErr for an operation the API does not model
@@ -66,11 +62,11 @@ func writeErrNoNotFound(w http.ResponseWriter, err error) {
 }
 
 func writeValidation(w http.ResponseWriter, msg string) {
-	writeError(w, errorTable().Reasons[driver.ExValidation], errorBody{Message: msg, Reason: driver.ReasonFieldValidationFailed})
+	writeError(w, http.StatusBadRequest, driver.ExValidation, errorBody{Message: msg, Reason: driver.ReasonFieldValidationFailed})
 }
 
 func notFoundPath(w http.ResponseWriter, path string) {
-	writeError(w, errorTable().Reasons[driver.ExNotFound], errorBody{Message: "unsupported path: " + path})
+	writeError(w, http.StatusNotFound, driver.ExNotFound, errorBody{Message: "unsupported path: " + path})
 }
 
 func methodNotAllowed(w http.ResponseWriter) {

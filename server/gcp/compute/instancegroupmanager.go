@@ -350,7 +350,8 @@ func (h *Handler) patchMIG(w http.ResponseWriter, r *http.Request, rp gcprest.Re
 	}
 
 	if _, ok := backend.GetInstanceGroupManagerGCP(rp.Project, rp.ScopeName, rp.ResourceName); !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "The resource 'instanceGroupManagers/"+rp.ResourceName+"' was not found"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound",
+			"The resource 'instanceGroupManagers/"+rp.ResourceName+"' was not found")
 
 		return
 	}
@@ -449,18 +450,18 @@ func decodeMIGInsert(w http.ResponseWriter, r *http.Request) (req migRequest, sp
 	}
 
 	if err := json.Unmarshal(spec, &req); err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return req, nil, false
 	}
 
 	if req.Name == "" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "instance group manager name required"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "instance group manager name required")
 		return req, nil, false
 	}
 
 	if req.template() == "" {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonRequired,
-			"Required field 'instanceTemplate' not specified: set instanceTemplate or versions[].instanceTemplate"))
+		gcprest.WriteError(w, http.StatusBadRequest, "required",
+			"Required field 'instanceTemplate' not specified: set instanceTemplate or versions[].instanceTemplate")
 
 		return req, nil, false
 	}
@@ -471,7 +472,7 @@ func decodeMIGInsert(w http.ResponseWriter, r *http.Request) (req migRequest, sp
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) insertMIG(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend migBackend) {
 	if rp.Scope != gcprest.ScopeZones && rp.Scope != gcprest.ScopeRegions {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "instance group managers must be created in a zone or region"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "instance group managers must be created in a zone or region")
 		return
 	}
 
@@ -519,7 +520,8 @@ func (h *Handler) insertMIG(w http.ResponseWriter, r *http.Request, rp gcprest.R
 func (*Handler) getMIG(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend migBackend) {
 	igm, ok := backend.GetInstanceGroupManagerGCP(rp.Project, rp.ScopeName, rp.ResourceName)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "The resource 'instanceGroupManagers/"+rp.ResourceName+"' was not found"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound",
+			"The resource 'instanceGroupManagers/"+rp.ResourceName+"' was not found")
 
 		return
 	}
@@ -554,7 +556,8 @@ func (*Handler) listMIGs(w http.ResponseWriter, r *http.Request, rp gcprest.Reso
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) deleteMIG(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend migBackend) {
 	if _, ok := backend.GetInstanceGroupManagerGCP(rp.Project, rp.ScopeName, rp.ResourceName); !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "The resource 'instanceGroupManagers/"+rp.ResourceName+"' was not found"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound",
+			"The resource 'instanceGroupManagers/"+rp.ResourceName+"' was not found")
 
 		return
 	}
@@ -574,13 +577,13 @@ func (h *Handler) deleteMIG(w http.ResponseWriter, r *http.Request, rp gcprest.R
 func (h *Handler) resizeMIG(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend migBackend) {
 	raw := r.URL.Query().Get("size")
 	if raw == "" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "size query parameter required"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "size query parameter required")
 		return
 	}
 
 	size, err := strconv.Atoi(raw)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "size must be an integer"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "size must be an integer")
 		return
 	}
 

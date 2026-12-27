@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strconv"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	eksdriver "github.com/stackshy/cloudemu/v2/providers/aws/eks/driver"
 	"github.com/stackshy/cloudemu/v2/server/authctx"
@@ -38,7 +37,7 @@ func paginateNames(
 		func(a, b string) bool { return a < b },
 		r.URL.Query().Get("nextToken"), parseMaxResults(r))
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		writeError(w, http.StatusBadRequest, "InvalidParameterException", err.Error())
 
 		return nil, "", false
 	}
@@ -309,7 +308,8 @@ func (h *Handler) createNodegroup(w http.ResponseWriter, r *http.Request, cluste
 		sc, ok := scalingFromJSON(body.ScalingConfig)
 		if !ok {
 			// EKS takes all three sizes on create, or none of them.
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "scalingConfig must specify all of minSize, maxSize and desiredSize, or none of them"))
+			writeError(w, http.StatusBadRequest, "InvalidParameterException",
+				"scalingConfig must specify all of minSize, maxSize and desiredSize, or none of them")
 
 			return
 		}

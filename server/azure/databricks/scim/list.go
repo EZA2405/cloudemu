@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/azure/databricks"
 	"github.com/stackshy/cloudemu/v2/services/databricks/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -32,7 +31,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request, kind driver.Princ
 
 	match, ok := parseFilter(q.Get("filter"))
 	if !ok {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "unsupported filter: "+q.Get("filter")))
+		writeError(w, http.StatusBadRequest, codeInvalidParam, "unsupported filter: "+q.Get("filter"))
 
 		return
 	}
@@ -61,7 +60,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request, kind driver.Princ
 
 		body, err := selected(r, viewPrincipal(&all[i]))
 		if err != nil {
-			writeErr(w, cerrors.New(cerrors.Internal, err.Error()))
+			writeError(w, http.StatusInternalServerError, codeInternal, err.Error())
 
 			return
 		}

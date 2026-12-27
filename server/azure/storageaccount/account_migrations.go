@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
@@ -47,7 +46,7 @@ func (h *Handler) serveAccountMigrations(w http.ResponseWriter, r *http.Request,
 	}
 
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -63,9 +62,9 @@ func (h *Handler) serveAccountMigrations(w http.ResponseWriter, r *http.Request,
 	case strings.EqualFold(rp.SubResourceName, accountMigrationName):
 		azurearm.WriteJSON(w, http.StatusOK, body)
 	default:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound,
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound",
 			"The Resource '"+accountMigrationType+"/"+rp.SubResourceName+"' under resource group '"+
-				rp.ResourceGroup+"' was not found."))
+				rp.ResourceGroup+"' was not found.")
 	}
 }
 

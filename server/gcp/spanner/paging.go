@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strconv"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpfilter"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
@@ -23,7 +22,7 @@ func paginate[T any](w http.ResponseWriter, r *http.Request, items []T) (page []
 
 	p, err := pagination.Paginate(items, r.URL.Query().Get("pageToken"), size)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pageToken"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid pageToken")
 		return nil, "", false
 	}
 
@@ -37,7 +36,7 @@ func parseFilter(w http.ResponseWriter, r *http.Request, fields ...string) (*gcp
 
 	f, err := gcpfilter.CompileAIP(expr, fields...)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid filter: "+expr))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid filter: "+expr)
 		return nil, false
 	}
 

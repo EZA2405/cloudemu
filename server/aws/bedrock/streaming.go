@@ -11,7 +11,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream"
 	"github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream/eventstreamapi"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	bedrockdriver "github.com/stackshy/cloudemu/v2/services/bedrock/driver"
 )
 
@@ -115,7 +114,7 @@ func (h *Handler) invokeModelStream(w http.ResponseWriter, r *http.Request, mode
 
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "read body: "+err.Error()))
+		writeError(w, http.StatusBadRequest, "ValidationException", "read body: "+err.Error())
 
 		return
 	}

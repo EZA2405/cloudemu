@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"testing"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
@@ -28,25 +27,25 @@ func TestErrorsGolden(t *testing.T) {
 	}
 
 	pair("azurearm.WriteError 400 InvalidResourceGroupName", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidResourceGroupName, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "InvalidResourceGroupName", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 400 LocationNotAvailableForResourceGroup", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonLocationNotAvailableForResourceGroup, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "LocationNotAvailableForResourceGroup", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 400 LocationRequired", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonLocationRequired, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "LocationRequired", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 404 NotFound", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 404, "NotFound", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 404 ResourceGroupNotFound", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonResourceGroupNotFound, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 404, "ResourceGroupNotFound", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 405 MethodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 405, "MethodNotAllowed", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 409 InvalidResourceGroupLocation", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonInvalidResourceGroupLocation, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 409, "InvalidResourceGroupLocation", servetest.ErrorGoldenMessage)
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)

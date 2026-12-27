@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
@@ -81,7 +80,7 @@ func (h *Handler) createOrUpdateDomainTopic(w http.ResponseWriter, r *http.Reque
 
 	switch {
 	case cerrors.IsNotFound(err):
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonParentResourceNotFound))
+		azurearm.WriteError(w, http.StatusNotFound, "ParentResourceNotFound", cerrors.Message(err))
 	case err != nil:
 		azurearm.WriteCErr(w, err)
 	default:

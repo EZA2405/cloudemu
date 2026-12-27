@@ -145,7 +145,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "malformed ARM path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed ARM path")
 		return
 	}
 
@@ -181,7 +181,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func methodNotAllowed(w http.ResponseWriter) {
-	azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+	azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 }
 
 // serveAction dispatches the POST action sub-resources hung off an account.
@@ -213,7 +213,7 @@ func (h *Handler) serveAction(w http.ResponseWriter, r *http.Request, rp *azurea
 	case "failoverprioritychange":
 		h.failoverPriorityChange(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "unsupported action: "+rp.SubResource))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "unsupported action: "+rp.SubResource)
 	}
 }
 
@@ -241,9 +241,9 @@ func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp *azu
 	// Account names are global DNS labels (*.documents.azure.com): a name another
 	// resource group owns is rejected rather than moved or rewritten.
 	if h.ownedElsewhere(r.Context(), rp) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest,
+		azurearm.WriteError(w, http.StatusBadRequest, "BadRequest",
 			"Dns record for "+name+" under zone Document is already taken. "+
-				"Please use a different name for the account."))
+				"Please use a different name for the account.")
 
 		return
 	}
@@ -502,8 +502,9 @@ func (h *Handler) accountInScope(w http.ResponseWriter, r *http.Request, rp *azu
 	}
 
 	if h.ownedElsewhere(r.Context(), rp) {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "The Resource 'Microsoft.DocumentDB/databaseAccounts/"+rp.ResourceName+
-			"' under resource group '"+rp.ResourceGroup+"' was not found."))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound",
+			"The Resource 'Microsoft.DocumentDB/databaseAccounts/"+rp.ResourceName+
+				"' under resource group '"+rp.ResourceGroup+"' was not found.")
 
 		return false
 	}
@@ -710,7 +711,7 @@ func toFailoverPolicies(name string, locs []dbdriver.AccountLocation) []armFailo
 // terminates on the first response.
 func (h *Handler) failoverPriorityChange(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if h.attrs == nil {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "account attributes unavailable"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "account attributes unavailable")
 		return
 	}
 

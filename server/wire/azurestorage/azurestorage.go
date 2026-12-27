@@ -24,40 +24,7 @@ const (
 	codeServerBusy      = "ServerBusy"
 )
 
-// The storage codes a request is refused with for a reason of its own. Each is a
-// reason and the code of the answer.
-const (
-	ReasonAuthorizationPermissionMismatch         = "AuthorizationPermissionMismatch"
-	ReasonBlobAlreadyExists                       = "BlobAlreadyExists"
-	ReasonCommandsInBatchActOnDifferentPartitions = "CommandsInBatchActOnDifferentPartitions"
-	ReasonContainerNotFound                       = "ContainerNotFound"
-	ReasonInvalidBlockList                        = "InvalidBlockList"
-	ReasonInvalidDuplicateRow                     = "InvalidDuplicateRow"
-	ReasonInvalidHeaderValue                      = "InvalidHeaderValue"
-	ReasonInvalidPageRange                        = "InvalidPageRange"
-	ReasonInvalidQueryParameterValue              = "InvalidQueryParameterValue"
-	ReasonInvalidRange                            = "InvalidRange"
-	ReasonInvalidResourceName                     = "InvalidResourceName"
-	ReasonInvalidUri                              = "InvalidUri"
-	ReasonInvalidXmlDocument                      = "InvalidXmlDocument"
-	ReasonMessageNotFound                         = "MessageNotFound"
-	ReasonMethodNotAllowed                        = "MethodNotAllowed"
-	ReasonMissingRequiredHeader                   = "MissingRequiredHeader"
-	ReasonOutOfRangeInput                         = "OutOfRangeInput"
-	ReasonOutOfRangeQueryParameterValue           = "OutOfRangeQueryParameterValue"
-	ReasonTableAlreadyExists                      = "TableAlreadyExists"
-	ReasonTableNotFound                           = "TableNotFound"
-	ReasonUnsupportedHttpVerb                     = "UnsupportedHttpVerb"
-	ReasonUnsupportedQueryParameter               = "UnsupportedQueryParameter"
-)
-
 const errorCodeHeader = "X-Ms-Error-Code"
-
-// Reasons returns the entries of the reasons that are storage codes themselves,
-// listed by the status they answer with.
-func Reasons(codes map[int][]string) map[string]Entry {
-	return wire.Reasons(codes, func(status int, code string) Entry { return Entry{Status: status, Code: code} })
-}
 
 // Errors holds the answers the storage services share. A service replaces the
 // codes that name its resources, such as BlobNotFound.
@@ -76,42 +43,7 @@ func Errors() wire.Table[Entry] {
 		cerrors.Unavailable:        {http.StatusServiceUnavailable, codeServerBusy},
 		cerrors.Unauthenticated:    {http.StatusForbidden, "AuthenticationFailed"},
 		cerrors.Aborted:            {http.StatusPreconditionFailed, codeConditionNotMet},
-	}, Reasons: Reasons(map[int][]string{
-		http.StatusBadRequest: {
-			ReasonCommandsInBatchActOnDifferentPartitions,
-			ReasonInvalidBlockList,
-			ReasonInvalidDuplicateRow,
-			ReasonInvalidHeaderValue,
-			ReasonInvalidQueryParameterValue,
-			ReasonInvalidResourceName,
-			ReasonInvalidUri,
-			ReasonInvalidXmlDocument,
-			ReasonMissingRequiredHeader,
-			ReasonOutOfRangeInput,
-			ReasonOutOfRangeQueryParameterValue,
-			ReasonUnsupportedQueryParameter,
-		},
-		http.StatusForbidden: {
-			ReasonAuthorizationPermissionMismatch,
-		},
-		http.StatusNotFound: {
-			ReasonContainerNotFound,
-			ReasonMessageNotFound,
-			ReasonTableNotFound,
-		},
-		http.StatusMethodNotAllowed: {
-			ReasonMethodNotAllowed,
-			ReasonUnsupportedHttpVerb,
-		},
-		http.StatusConflict: {
-			ReasonBlobAlreadyExists,
-			ReasonTableAlreadyExists,
-		},
-		http.StatusRequestedRangeNotSatisfiable: {
-			ReasonInvalidPageRange,
-			ReasonInvalidRange,
-		},
-	})}
+	}}
 }
 
 type errorXML struct {
@@ -120,18 +52,19 @@ type errorXML struct {
 	Message string   `xml:"Message"`
 }
 
-// writeError writes the XML error of the blob and queue services.
-func writeError(w http.ResponseWriter, e Entry, msg string) {
-	writeHead(w, "application/xml", e, msg)
+// WriteError writes the XML error of the blob and queue services.
+func WriteError(w http.ResponseWriter, status int, code, msg string) {
+	writeHead(w, "application/xml", status, code, msg)
 
 	_, _ = w.Write([]byte(xml.Header))
-	_ = xml.NewEncoder(w).Encode(errorXML{Code: e.Code, Message: msg})
+	_ = xml.NewEncoder(w).Encode(errorXML{Code: code, Message: msg})
 }
 
 // WriteCErr writes err as errs answers it, in the XML of the blob and queue
 // services.
 func WriteCErr(w http.ResponseWriter, errs wire.Table[Entry], err error) {
-	writeError(w, errs.Resolve(err), cerrors.Message(err))
+	e := errs.Resolve(err)
+	WriteError(w, e.Status, e.Code, cerrors.Message(err))
 }
 
 type tableError struct {
@@ -144,27 +77,28 @@ type tableError struct {
 	} `json:"odata.error"`
 }
 
-// writeTableError writes the OData JSON error of the table service.
-func writeTableError(w http.ResponseWriter, e Entry, msg string) {
-	var body tableError
-	body.ODataError.Code = e.Code
-	body.ODataError.Message.Lang = "en-US"
-	body.ODataError.Message.Value = msg
+// WriteTableError writes the OData JSON error of the table service.
+func WriteTableError(w http.ResponseWriter, status int, code, msg string) {
+	var e tableError
+	e.ODataError.Code = code
+	e.ODataError.Message.Lang = "en-US"
+	e.ODataError.Message.Value = msg
 
-	writeHead(w, "application/json", e, msg)
+	writeHead(w, "application/json", status, code, msg)
 
-	_ = json.NewEncoder(w).Encode(body)
+	_ = json.NewEncoder(w).Encode(e)
 }
 
 // WriteTableCErr writes err as errs answers it, in the OData JSON of the table
 // service.
 func WriteTableCErr(w http.ResponseWriter, errs wire.Table[Entry], err error) {
-	writeTableError(w, errs.Resolve(err), cerrors.Message(err))
+	e := errs.Resolve(err)
+	WriteTableError(w, e.Status, e.Code, cerrors.Message(err))
 }
 
-func writeHead(w http.ResponseWriter, contentType string, e Entry, msg string) {
-	wire.NoteError(w, e.Code, msg)
+func writeHead(w http.ResponseWriter, contentType string, status int, code, msg string) {
+	wire.NoteError(w, code, msg)
 	w.Header().Set("Content-Type", contentType)
-	w.Header().Set(errorCodeHeader, e.Code)
-	w.WriteHeader(e.Status)
+	w.Header().Set(errorCodeHeader, code)
+	w.WriteHeader(status)
 }

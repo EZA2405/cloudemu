@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 )
 
@@ -79,6 +77,6 @@ func (h *Handler) serveConcurrency(w http.ResponseWriter, r *http.Request, op op
 
 		w.WriteHeader(http.StatusNoContent)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }

@@ -73,7 +73,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "malformed ARM path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed ARM path")
 		return
 	}
 
@@ -203,5 +203,5 @@ func onlyGet(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func methodNotAllowed(w http.ResponseWriter) {
-	azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+	azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 }

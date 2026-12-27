@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	crdriver "github.com/stackshy/cloudemu/v2/services/containerregistry/driver"
 )
@@ -142,7 +141,8 @@ func (h *ARMHandler) getWebhook(w http.ResponseWriter, r *http.Request, rp *azur
 // and customHeaders.
 func (h *ARMHandler) serveWebhookAction(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if !strings.EqualFold(rp.SubResourceAction, "getCallbackConfig") {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "ACR webhook action not implemented: "+rp.SubResourceAction))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"ACR webhook action not implemented: "+rp.SubResourceAction)
 		return
 	}
 

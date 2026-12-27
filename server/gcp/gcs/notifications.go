@@ -8,9 +8,7 @@ import (
 	"strings"
 	"time"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/recursionguard"
-	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
@@ -119,12 +117,12 @@ type notificationsListResponse struct {
 // a config, GET lists them.
 func (h *Handler) notificationCollection(w http.ResponseWriter, r *http.Request, bucket string) {
 	if h.ext == nil {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, "notifications not supported"))
+		writeError(w, http.StatusNotImplemented, "notImplemented", "notifications not supported")
 		return
 	}
 
 	if !h.bucketExists(r, bucket) {
-		writeErr(w, cerrors.New(cerrors.NotFound, "bucket "+bucket+" not found"))
+		writeError(w, http.StatusNotFound, "notFound", "bucket "+bucket+" not found")
 		return
 	}
 
@@ -134,7 +132,7 @@ func (h *Handler) notificationCollection(w http.ResponseWriter, r *http.Request,
 	case http.MethodGet:
 		h.listNotifications(w, r, bucket)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -142,7 +140,7 @@ func (h *Handler) notificationCollection(w http.ResponseWriter, r *http.Request,
 // fetches a config, DELETE removes it.
 func (h *Handler) notificationResourceOp(w http.ResponseWriter, r *http.Request, bucket, id string) {
 	if h.ext == nil {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, "notifications not supported"))
+		writeError(w, http.StatusNotImplemented, "notImplemented", "notifications not supported")
 		return
 	}
 
@@ -152,7 +150,7 @@ func (h *Handler) notificationResourceOp(w http.ResponseWriter, r *http.Request,
 	case http.MethodDelete:
 		h.deleteNotification(w, r, bucket, id)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -163,7 +161,7 @@ func (h *Handler) createNotification(w http.ResponseWriter, r *http.Request, buc
 	}
 
 	if body.Topic == "" {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "topic required"))
+		writeError(w, http.StatusBadRequest, "invalid", "topic required")
 		return
 	}
 

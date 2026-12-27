@@ -13,8 +13,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 )
 
@@ -91,7 +89,7 @@ type functionURLInvokeResponse struct {
 func (h *Handler) serveFunctionURLInvoke(w http.ResponseWriter, r *http.Request) {
 	resolver, ok := h.fn.(functionURLResolver)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "function urls not supported"))
+		http.Error(w, "function urls not supported", http.StatusNotImplemented)
 		return
 	}
 
@@ -99,7 +97,7 @@ func (h *Handler) serveFunctionURLInvoke(w http.ResponseWriter, r *http.Request)
 
 	req, err := resolver.ResolveFunctionURLRequest(r.Context(), host)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.NotFound, "no function is configured for this url"))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException", "no function is configured for this url")
 		return
 	}
 
@@ -114,13 +112,13 @@ func (h *Handler) serveFunctionURLInvoke(w http.ResponseWriter, r *http.Request)
 
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, awsjson.ReasonTooLarge, err.Error()))
+		writeError(w, http.StatusRequestEntityTooLarge, "RequestEntityTooLargeException", err.Error())
 		return
 	}
 
 	payload, err := json.Marshal(buildFunctionURLEvent(r, host, body, req.Time))
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.Internal, err.Error()))
+		writeError(w, http.StatusInternalServerError, "ServiceException", err.Error())
 		return
 	}
 
@@ -272,7 +270,7 @@ func newFunctionURLRequestID() string {
 func writeFunctionURLInvokeResponse(w http.ResponseWriter, out *sdrv.InvokeOutput) {
 	if out.Error != "" {
 		w.Header().Set("Content-Type", contentTypeJSON)
-		w.WriteHeader(errorTable().Reasons[reasonHandlerError].Status)
+		w.WriteHeader(http.StatusBadGateway)
 		_, _ = w.Write([]byte(`{"message":"Internal Server Error"}`))
 
 		return

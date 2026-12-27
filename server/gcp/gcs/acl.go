@@ -8,8 +8,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
@@ -128,7 +126,7 @@ func (h *Handler) decodeACL(raw []byte, r *http.Request, t aclTarget) (aclResour
 // aclCollection serves GET (list) and POST (insert) on an ACL collection.
 func (h *Handler) aclCollection(w http.ResponseWriter, r *http.Request, t aclTarget) {
 	if h.acl == nil {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, "ACLs not supported"))
+		writeError(w, http.StatusNotImplemented, "notImplemented", "ACLs not supported")
 		return
 	}
 
@@ -138,14 +136,14 @@ func (h *Handler) aclCollection(w http.ResponseWriter, r *http.Request, t aclTar
 	case http.MethodPost:
 		h.writeACLEntry(w, r, t, "", aclModeInsert)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
 // aclEntity serves GET, PUT, PATCH and DELETE on one ACL entry.
 func (h *Handler) aclEntity(w http.ResponseWriter, r *http.Request, t aclTarget, entity string) {
 	if h.acl == nil {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, "ACLs not supported"))
+		writeError(w, http.StatusNotImplemented, "notImplemented", "ACLs not supported")
 		return
 	}
 
@@ -170,14 +168,14 @@ func (h *Handler) aclEntity(w http.ResponseWriter, r *http.Request, t aclTarget,
 
 		w.WriteHeader(http.StatusNoContent)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
 func (h *Handler) writeACLRaw(w http.ResponseWriter, r *http.Request, t aclTarget, raw []byte) {
 	e, err := h.decodeACL(raw, r, t)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.Internal, err.Error()))
+		writeError(w, http.StatusInternalServerError, "internalError", err.Error())
 		return
 	}
 
@@ -193,7 +191,7 @@ func (h *Handler) listACL(w http.ResponseWriter, r *http.Request, t aclTarget) {
 
 	items, err := h.decodeACLList(raw, r, t)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.Internal, err.Error()))
+		writeError(w, http.StatusInternalServerError, "internalError", err.Error())
 		return
 	}
 
@@ -233,7 +231,7 @@ func (h *Handler) writeACLEntry(w http.ResponseWriter, r *http.Request, t aclTar
 
 	in, err := json.Marshal(body)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		writeError(w, http.StatusBadRequest, "invalid", err.Error())
 		return
 	}
 

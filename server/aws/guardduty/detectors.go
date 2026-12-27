@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/guardduty/driver"
 )
 
@@ -59,14 +58,14 @@ func (h *Handler) createDetector(w http.ResponseWriter, r *http.Request) {
 	var req createDetectorRequest
 	if len(body) > 0 {
 		if err := json.Unmarshal(body, &req); err != nil {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+err.Error()))
+			writeError(w, http.StatusBadRequest, driver.ExBadRequest, "invalid JSON: "+err.Error())
 
 			return
 		}
 	}
 
 	if req.Enable == nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "enable is required"))
+		writeError(w, http.StatusBadRequest, driver.ExBadRequest, "enable is required")
 
 		return
 	}
@@ -108,7 +107,7 @@ func (h *Handler) updateDetector(w http.ResponseWriter, r *http.Request, detecto
 	var req updateDetectorRequest
 	if len(body) > 0 {
 		if err := json.Unmarshal(body, &req); err != nil {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+err.Error()))
+			writeError(w, http.StatusBadRequest, driver.ExBadRequest, "invalid JSON: "+err.Error())
 
 			return
 		}

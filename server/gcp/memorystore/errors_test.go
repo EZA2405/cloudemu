@@ -40,19 +40,19 @@ func TestErrorsGolden(t *testing.T) {
 
 	codes("writeError", func(w http.ResponseWriter, r *http.Request, err error) { writeError(w, err) })
 	pair("gcprest.WriteError 400 badRequest", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonBadRequest, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "badRequest", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 400 failedPrecondition", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.FailedPrecondition, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "failedPrecondition", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 400 invalid", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "invalid", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 404 notFound", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 404, "notFound", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 500 internalError", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.Internal, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 500, "internalError", servetest.ErrorGoldenMessage)
 	})
 	pair("writeInstanceNotFound", func(w http.ResponseWriter, r *http.Request) { writeInstanceNotFound(w, route{}) })
 	pair("writeUnsupported", func(w http.ResponseWriter, r *http.Request) { writeUnsupported(w) })

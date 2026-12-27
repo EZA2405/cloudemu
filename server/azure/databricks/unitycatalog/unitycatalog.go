@@ -28,7 +28,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/databricks"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
@@ -108,7 +107,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	parts := split(r.URL.Path)
 	if len(parts) < ucSegs {
-		writeErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDatabricksEndpointNotFound, "unsupported path"))
+		writeErr(w, http.StatusNotFound, codeNotFoundPath, "unsupported path")
 
 		return
 	}
@@ -123,7 +122,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case resTables:
 		h.serveTables(w, r, name)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDatabricksEndpointNotFound, "unknown resource: "+parts[3]))
+		writeErr(w, http.StatusNotFound, codeNotFoundPath, "unknown resource: "+parts[3])
 	}
 }
 
@@ -152,7 +151,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonDatabricksMalformedRequest, "invalid JSON: "+err.Error()))
+		writeErr(w, http.StatusBadRequest, codeMalformed, "invalid JSON: "+err.Error())
 
 		return false
 	}
@@ -160,11 +159,18 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-// writeErr writes err as the API answers it.
-func writeErr(w http.ResponseWriter, err error) {
-	azurearm.WriteJSONDataPlaneCErr(w, azurearm.DatabricksErrors(), err)
+// errorBody is the Databricks error envelope shape.
+type errorBody struct {
+	ErrorCode string `json:"error_code"`
+	Message   string `json:"message"`
+}
+
+func writeErr(w http.ResponseWriter, status int, code, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(errorBody{ErrorCode: code, Message: msg})
 }
 
 func methodNotAllowed(w http.ResponseWriter) {
-	writeErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+	writeErr(w, http.StatusMethodNotAllowed, codeInvalidParam, "method not allowed")
 }

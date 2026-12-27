@@ -5,7 +5,6 @@ import (
 
 	sp "google.golang.org/api/spanner/v1"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	spdriver "github.com/stackshy/cloudemu/v2/services/spanner/driver"
 )
@@ -34,7 +33,8 @@ func toWireInstanceConfig(in *spdriver.InstanceConfig) *sp.InstanceConfig {
 // operation collections: only user-managed configurations have operations.
 func (h *Handler) serveInstanceConfigs(w http.ResponseWriter, r *http.Request, parts []string) {
 	if r.Method != http.MethodGet {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "user-managed Spanner instance configurations are not emulated"))
+		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented",
+			"user-managed Spanner instance configurations are not emulated")
 
 		return
 	}

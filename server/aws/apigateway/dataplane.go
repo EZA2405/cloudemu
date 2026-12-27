@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	"github.com/stackshy/cloudemu/v2/services/apigateway/driver"
 )
 
@@ -48,7 +46,7 @@ func (h *Handler) isInvocation(r *http.Request) bool {
 func (h *Handler) serveInvocation(w http.ResponseWriter, r *http.Request, failure *driver.AuthFailure) {
 	t, ok := h.invokeTarget(r)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.PermissionDenied, "ForbiddenException", "Missing Authentication Token"))
+		writeError(w, http.StatusForbidden, "ForbiddenException", "Missing Authentication Token")
 		return
 	}
 
@@ -60,7 +58,7 @@ func (h *Handler) serveInvocation(w http.ResponseWriter, r *http.Request, failur
 func (h *Handler) route(w http.ResponseWriter, r *http.Request, t domainTarget, failure *driver.AuthFailure) {
 	body, err := readBody(w, r)
 	if err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, awsjson.ReasonTooLarge, err.Error()))
+		writeError(w, http.StatusRequestEntityTooLarge, "RequestEntityTooLargeException", err.Error())
 		return
 	}
 
@@ -82,7 +80,7 @@ func (h *Handler) route(w http.ResponseWriter, r *http.Request, t domainTarget, 
 
 	resp, err := h.ag.InvokeRoute(r.Context(), req)
 	if err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.Internal, "ApiGatewayException", err.Error()))
+		writeError(w, http.StatusBadGateway, "ApiGatewayException", err.Error())
 		return
 	}
 

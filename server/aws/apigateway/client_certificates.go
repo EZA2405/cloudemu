@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/apigateway/driver"
 )
 
@@ -100,7 +99,7 @@ func pageInput(w http.ResponseWriter, r *http.Request) (driver.PageInput, bool) 
 	if raw := q.Get("limit"); raw != "" {
 		n, err := strconv.Atoi(raw)
 		if err != nil {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "Invalid limit specified: "+raw))
+			writeError(w, http.StatusBadRequest, excBadRequest, "Invalid limit specified: "+raw)
 			return in, false
 		}
 

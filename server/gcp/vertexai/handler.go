@@ -26,7 +26,6 @@ import (
 	"slices"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
@@ -284,14 +283,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	p, ok := parsePath(r.URL.Path)
 	if !ok {
-		writeCErr(w, cerrors.New(cerrors.NotFound, "unsupported path: "+r.URL.Path))
+		writeError(w, http.StatusNotFound, "notFound", "unsupported path: "+r.URL.Path)
 
 		return
 	}
 
 	serve, ok := h.routes[p.collection]
 	if !ok {
-		writeCErr(w, cerrors.New(cerrors.NotFound, "unsupported collection: "+p.collection))
+		writeError(w, http.StatusNotFound, "notFound", "unsupported collection: "+p.collection)
 
 		return
 	}

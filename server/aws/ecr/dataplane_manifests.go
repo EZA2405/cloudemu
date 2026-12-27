@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/distribution"
 	crdriver "github.com/stackshy/cloudemu/v2/services/containerregistry/driver"
 )
@@ -76,7 +75,7 @@ func (d *DataPlane) serveManifest(w http.ResponseWriter, r *http.Request, rt rou
 // conversion is implemented.
 func (d *DataPlane) getManifest(w http.ResponseWriter, r *http.Request, rt route) {
 	if !validReference(rt.ref) {
-		writeBackendErr(w, cerrors.New(cerrors.InvalidArgument, "invalid manifest reference "+strconv.Quote(rt.ref)))
+		distribution.WriteError(w, http.StatusBadRequest, distribution.CodeManifestInvalid, "invalid manifest reference "+strconv.Quote(rt.ref))
 		return
 	}
 
@@ -87,8 +86,8 @@ func (d *DataPlane) getManifest(w http.ResponseWriter, r *http.Request, rt route
 	}
 
 	if digestPattern.MatchString(rt.ref) && !acceptsManifest(r.Header.Values(headerAccept), img.MediaType) {
-		writeBackendErr(w, cerrors.NewReason(cerrors.NotFound, distribution.CodeManifestUnknown, "manifest "+strconv.Quote(rt.ref)+
-			" has media type "+strconv.Quote(img.MediaType)+", which is not accepted by the request"))
+		distribution.WriteError(w, http.StatusNotFound, distribution.CodeManifestUnknown, "manifest "+strconv.Quote(rt.ref)+
+			" has media type "+strconv.Quote(img.MediaType)+", which is not accepted by the request")
 		return
 	}
 
@@ -163,12 +162,12 @@ func acceptEntryMatches(entry, mediaType string) bool {
 func (d *DataPlane) putManifest(w http.ResponseWriter, r *http.Request, rt route) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxManifestBytes+1))
 	if err != nil {
-		writeBackendErr(w, cerrors.New(cerrors.InvalidArgument, "reading manifest: "+err.Error()))
+		distribution.WriteError(w, http.StatusBadRequest, distribution.CodeManifestInvalid, "reading manifest: "+err.Error())
 		return
 	}
 
 	if len(body) > maxManifestBytes {
-		writeBackendErr(w, cerrors.NewReason(cerrors.InvalidArgument, distribution.CodeSizeInvalid, "manifest exceeds the 4 MiB limit"))
+		distribution.WriteError(w, http.StatusRequestEntityTooLarge, distribution.CodeSizeInvalid, "manifest exceeds the 4 MiB limit")
 		return
 	}
 
@@ -214,9 +213,8 @@ func (d *DataPlane) putManifest(w http.ResponseWriter, r *http.Request, rt route
 // repository is TAG_INVALID with the message real ECR returns.
 func writePutErr(w http.ResponseWriter, err error, repo, tag string) {
 	if cerrors.IsFailedPrecondition(err) {
-		writeBackendErr(w, cerrors.NewReason(cerrors.InvalidArgument, distribution.CodeTagInvalid,
-			"The image tag '"+tag+"' already exists in the '"+repo+
-				"' repository and cannot be overwritten because the repository is immutable."))
+		distribution.WriteError(w, http.StatusBadRequest, distribution.CodeTagInvalid, "The image tag '"+tag+"' already exists in the '"+repo+
+			"' repository and cannot be overwritten because the repository is immutable.")
 
 		return
 	}
@@ -230,8 +228,8 @@ func writePutErr(w http.ResponseWriter, err error, repo, tag string) {
 func pushTag(w http.ResponseWriter, reference, digest string) (string, bool) {
 	if strings.Contains(reference, ":") {
 		if reference != digest {
-			writeBackendErr(w, cerrors.NewReason(cerrors.InvalidArgument, distribution.CodeDigestInvalid,
-				"manifest digest "+digest+" does not match the reference "+reference))
+			distribution.WriteError(w, http.StatusBadRequest, distribution.CodeDigestInvalid,
+				"manifest digest "+digest+" does not match the reference "+reference)
 
 			return "", false
 		}
@@ -240,7 +238,7 @@ func pushTag(w http.ResponseWriter, reference, digest string) (string, bool) {
 	}
 
 	if !tagPattern.MatchString(reference) {
-		writeBackendErr(w, cerrors.NewReason(cerrors.InvalidArgument, distribution.CodeTagInvalid, "invalid tag "+strconv.Quote(reference)))
+		distribution.WriteError(w, http.StatusBadRequest, distribution.CodeTagInvalid, "invalid tag "+strconv.Quote(reference))
 		return "", false
 	}
 
@@ -253,12 +251,13 @@ func pushTag(w http.ResponseWriter, reference, digest string) (string, bool) {
 func parseManifest(w http.ResponseWriter, contentType string, body []byte) (*manifestDoc, string, bool) {
 	var doc manifestDoc
 	if err := json.Unmarshal(body, &doc); err != nil {
-		writeBackendErr(w, cerrors.New(cerrors.InvalidArgument, "manifest is not valid JSON: "+err.Error()))
+		distribution.WriteError(w, http.StatusBadRequest, distribution.CodeManifestInvalid, "manifest is not valid JSON: "+err.Error())
 		return nil, "", false
 	}
 
 	if doc.SchemaVersion != manifestSchemaVersion {
-		writeBackendErr(w, cerrors.New(cerrors.InvalidArgument, fmt.Sprintf("unsupported manifest schemaVersion %d", doc.SchemaVersion)))
+		distribution.WriteError(w, http.StatusBadRequest, distribution.CodeManifestInvalid,
+			fmt.Sprintf("unsupported manifest schemaVersion %d", doc.SchemaVersion))
 
 		return nil, "", false
 	}
@@ -269,7 +268,8 @@ func parseManifest(w http.ResponseWriter, contentType string, body []byte) (*man
 	}
 
 	if doc.MediaType != "" && doc.MediaType != mediaType {
-		writeBackendErr(w, cerrors.New(cerrors.InvalidArgument, "manifest mediaType "+doc.MediaType+" does not match Content-Type "+mediaType))
+		distribution.WriteError(w, http.StatusBadRequest, distribution.CodeManifestInvalid,
+			"manifest mediaType "+doc.MediaType+" does not match Content-Type "+mediaType)
 
 		return nil, "", false
 	}
@@ -289,7 +289,8 @@ func (d *DataPlane) checkReferences(w http.ResponseWriter, r *http.Request, repo
 		for _, child := range doc.Manifests {
 			// LookupImage also resolves tags; an index names children by digest.
 			if !digestPattern.MatchString(child.Digest) {
-				writeBackendErr(w, cerrors.New(cerrors.InvalidArgument, "index entry digest "+strconv.Quote(child.Digest)+" is not a sha256 digest"))
+				distribution.WriteError(w, http.StatusBadRequest, distribution.CodeManifestInvalid,
+					"index entry digest "+strconv.Quote(child.Digest)+" is not a sha256 digest")
 
 				return false
 			}
@@ -303,7 +304,7 @@ func (d *DataPlane) checkReferences(w http.ResponseWriter, r *http.Request, repo
 	}
 
 	if doc.Config == nil || doc.Config.Digest == "" {
-		writeBackendErr(w, cerrors.New(cerrors.InvalidArgument, "image manifest has no config descriptor"))
+		distribution.WriteError(w, http.StatusBadRequest, distribution.CodeManifestInvalid, "image manifest has no config descriptor")
 		return false
 	}
 
@@ -314,7 +315,7 @@ func (d *DataPlane) checkReferences(w http.ResponseWriter, r *http.Request, repo
 	}
 
 	if len(missing) > 0 {
-		distribution.WriteErrorDetail(w, registryErrors().Reasons[distribution.CodeManifestBlobUnknown],
+		distribution.WriteErrorDetail(w, http.StatusBadRequest, distribution.CodeManifestBlobUnknown,
 			"blob "+missing[0]+" is not in the repository", digestDetail{Digest: missing[0]})
 
 		return false
@@ -327,7 +328,7 @@ func (d *DataPlane) checkReferences(w http.ResponseWriter, r *http.Request, repo
 // repository is reported as such.
 func refuseReference(w http.ResponseWriter, err error, digest string) bool {
 	if isException(err, excImageNotFound) {
-		distribution.WriteErrorDetail(w, registryErrors().Reasons[distribution.CodeManifestBlobUnknown],
+		distribution.WriteErrorDetail(w, http.StatusBadRequest, distribution.CodeManifestBlobUnknown,
 			"manifest "+digest+" is not in the repository", digestDetail{Digest: digest})
 
 		return false
@@ -387,7 +388,7 @@ func (d *DataPlane) deleteManifest(w http.ResponseWriter, r *http.Request, rt ro
 	// manifest disappearing under a concurrent delete.
 	if err := d.reg.DeleteImage(r.Context(), rt.name, rt.ref); err != nil {
 		if cerrors.IsNotFound(err) {
-			writeBackendErr(w, wire.WithReason(err, distribution.CodeManifestUnknown))
+			distribution.WriteError(w, http.StatusNotFound, distribution.CodeManifestUnknown, cerrors.Message(err))
 			return
 		}
 

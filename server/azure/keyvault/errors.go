@@ -12,16 +12,6 @@ import (
 // codeThrottled is the code of a request over the vault's limits.
 const codeThrottled = "Throttled"
 
-// Codes of a missing object.
-const (
-	codeCertificateNotFound = "CertificateNotFound"
-	codeContactsNotFound    = "ContactsNotFound"
-	codeIssuerNotFound      = "CertificateIssuerNotFound"
-	codeKeyNotFound         = "KeyNotFound"
-	codeObjectNotFound      = "NotFound"
-	codeVaultNotFound       = "VaultNotFound"
-)
-
 // errorTable holds the Key Vault codes that differ from the shared ones.
 // notFound names the missing object, such as SecretNotFound. A name that is
 // still soft-deleted is a Conflict with its reason as the inner code.
@@ -40,15 +30,13 @@ func errorTable(notFound string) wire.Table[azurearm.DataPlaneEntry] {
 	errs.Reasons[secretsdriver.AzureReasonDeletedButRecoverable] = azurearm.DataPlaneEntry{
 		Status: http.StatusConflict, Code: "Conflict", Inner: secretsdriver.AzureReasonDeletedButRecoverable,
 	}
-	errs.Reasons[azurearm.ReasonMethodNotAllowed] = azurearm.DataPlaneEntry{Status: http.StatusMethodNotAllowed, Code: "BadRequest"}
-
-	for _, code := range []string{
-		codeCertificateNotFound, codeContactsNotFound, codeIssuerNotFound, codeKeyNotFound, codeObjectNotFound, codeVaultNotFound,
-	} {
-		errs.Reasons[code] = azurearm.DataPlaneEntry{Status: http.StatusNotFound, Code: code}
-	}
 
 	return errs
+}
+
+// writeErr emits a Key Vault-style error body with the given HTTP status.
+func writeErr(w http.ResponseWriter, status int, code, msg string) {
+	azurearm.WriteDataPlaneError(w, azurearm.DataPlaneEntry{Status: status, Code: code}, msg)
 }
 
 // writeCErr writes err as the secret operations answer it.
@@ -58,15 +46,15 @@ func writeCErr(w http.ResponseWriter, err error) {
 
 // writeCertErr writes err as the certificate operations answer it.
 func writeCertErr(w http.ResponseWriter, err error) {
-	azurearm.WriteDataPlaneCErr(w, errorTable(codeCertificateNotFound), err)
+	azurearm.WriteDataPlaneCErr(w, errorTable("CertificateNotFound"), err)
 }
 
 // writeConfigErr writes err as the certificate issuer operations answer it.
 func writeConfigErr(w http.ResponseWriter, err error) {
-	azurearm.WriteDataPlaneCErr(w, errorTable(codeIssuerNotFound), err)
+	azurearm.WriteDataPlaneCErr(w, errorTable("CertificateIssuerNotFound"), err)
 }
 
 // writeKeyErr writes err as the key operations answer it.
 func writeKeyErr(w http.ResponseWriter, err error) {
-	azurearm.WriteDataPlaneCErr(w, errorTable(codeKeyNotFound), err)
+	azurearm.WriteDataPlaneCErr(w, errorTable("KeyNotFound"), err)
 }

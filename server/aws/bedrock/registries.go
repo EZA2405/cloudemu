@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	bedrockdriver "github.com/stackshy/cloudemu/v2/services/bedrock/driver"
 )
 
@@ -166,7 +165,7 @@ func (h *Handler) serveRegistries(w http.ResponseWriter, r *http.Request, p stri
 	case p == prefixARPolicies || strings.HasPrefix(p, prefixARPolicies+"/"):
 		h.serveARPolicies(w, r, strings.TrimPrefix(strings.TrimPrefix(p, prefixARPolicies), "/"))
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported path: "+p))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported path: "+p)
 	}
 }
 

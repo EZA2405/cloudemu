@@ -3,7 +3,6 @@ package search
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	srchdriver "github.com/stackshy/cloudemu/v2/services/azuresearch/driver"
 )
 
@@ -101,7 +100,7 @@ func (h *DataPlaneHandler) indexerAction(w http.ResponseWriter, r *http.Request,
 			},
 		})
 	default:
-		dpCErr(w, cerrors.New(cerrors.NotFound, "unknown indexer action: "+action))
+		dpErr(w, http.StatusNotFound, "unknown indexer action: "+action)
 	}
 }
 

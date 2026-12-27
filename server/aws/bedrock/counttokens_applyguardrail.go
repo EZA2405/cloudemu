@@ -3,7 +3,6 @@ package bedrock
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	bedrockdriver "github.com/stackshy/cloudemu/v2/services/bedrock/driver"
 )
 
@@ -23,7 +22,7 @@ func (h *Handler) countTokens(w http.ResponseWriter, r *http.Request, modelID st
 
 	req := body.Input
 	if req.InvokeModel == nil && req.Converse == nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "input must specify either converse or invokeModel"))
+		writeError(w, http.StatusBadRequest, "ValidationException", "input must specify either converse or invokeModel")
 
 		return
 	}

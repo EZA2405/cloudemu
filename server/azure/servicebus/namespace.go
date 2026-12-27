@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strconv"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	mqdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 )
@@ -47,7 +46,7 @@ func (h *Handler) serveNamespace(w http.ResponseWriter, r *http.Request, sp sbPa
 		existed, err := h.sb.DeleteNamespace(r.Context(), sp.ref())
 		writeDeleted(w, existed, err)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -118,7 +117,7 @@ func (h *Handler) listNamespaces(w http.ResponseWriter, r *http.Request, sp sbPa
 
 func (h *Handler) checkNameAvailability(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 

@@ -35,7 +35,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
@@ -165,7 +164,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rt, ok := parseRoute(r.URL.Path)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unrecognized Memorystore path"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unrecognized Memorystore path")
 		return
 	}
 
@@ -206,5 +205,5 @@ func (h *Handler) serveInstances(w http.ResponseWriter, r *http.Request, rt rout
 }
 
 func writeUnsupported(w http.ResponseWriter) {
-	gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonBadRequest, "unsupported Memorystore operation"))
+	gcprest.WriteError(w, http.StatusBadRequest, "badRequest", "unsupported Memorystore operation")
 }

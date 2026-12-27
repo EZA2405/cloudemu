@@ -325,7 +325,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // routes.
 func (h *Handler) serveBucketAPI(w http.ResponseWriter, r *http.Request, parts []string) {
 	if len(parts) == 0 || parts[0] != "b" {
-		writeErr(w, cerrors.New(cerrors.NotFound, "unknown collection"))
+		writeError(w, http.StatusNotFound, "notFound", "unknown collection")
 		return
 	}
 
@@ -363,7 +363,7 @@ func (h *Handler) serveBucketSubcollection(w http.ResponseWriter, r *http.Reques
 	case "storageLayout":
 		h.getStorageLayout(w, r, parts[1])
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unknown sub-collection"))
+		writeError(w, http.StatusNotFound, "notFound", "unknown sub-collection")
 	}
 }
 
@@ -384,7 +384,7 @@ type hierarchicalNamespace struct {
 // before an upload. cloudemu buckets never have a hierarchical namespace.
 func (h *Handler) getStorageLayout(w http.ResponseWriter, r *http.Request, name string) {
 	if r.Method != http.MethodGet {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -408,7 +408,7 @@ func (h *Handler) getStorageLayout(w http.ResponseWriter, r *http.Request, name 
 		}
 	}
 
-	writeErr(w, cerrors.New(cerrors.NotFound, "bucket "+name+" not found"))
+	writeError(w, http.StatusNotFound, "notFound", "bucket "+name+" not found")
 }
 
 // serveBucketSubresource routes the deep paths: /b/{bucket}/o/{obj}[/...],
@@ -433,7 +433,7 @@ func (h *Handler) serveBucketSubresource(w http.ResponseWriter, r *http.Request,
 	case parts[2] == subresDefaultObjectACL && len(parts) == pathACLEntity:
 		h.aclEntity(w, r, aclTarget{bucket: parts[1], scope: aclScopeDefaultObject}, parts[3])
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unknown sub-collection"))
+		writeError(w, http.StatusNotFound, "notFound", "unknown sub-collection")
 	}
 }
 
@@ -444,7 +444,7 @@ func (h *Handler) bucketCollection(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		h.listBuckets(w, r)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -457,7 +457,7 @@ func (h *Handler) bucketResource(w http.ResponseWriter, r *http.Request, name st
 	case http.MethodDelete:
 		h.deleteBucket(w, r, name)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -467,7 +467,7 @@ func decodeCreateBucket(w http.ResponseWriter, r *http.Request) (bucketResource,
 	var body bucketResource
 
 	if r.URL.Query().Get("project") == "" {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonRequired, "Required parameter: project"))
+		writeError(w, http.StatusBadRequest, "required", "Required parameter: project")
 		return body, false
 	}
 
@@ -476,7 +476,7 @@ func decodeCreateBucket(w http.ResponseWriter, r *http.Request) (bucketResource,
 	}
 
 	if body.Name == "" {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "bucket name required"))
+		writeError(w, http.StatusBadRequest, "invalid", "bucket name required")
 		return body, false
 	}
 
@@ -543,7 +543,7 @@ func (h *Handler) listBuckets(w http.ResponseWriter, r *http.Request) {
 
 	project := q.Get("project")
 	if project == "" {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonRequired, "Required parameter: project"))
+		writeError(w, http.StatusBadRequest, "required", "Required parameter: project")
 		return
 	}
 
@@ -608,7 +608,7 @@ func (h *Handler) getBucket(w http.ResponseWriter, r *http.Request, name string)
 		}
 	}
 
-	writeErr(w, cerrors.New(cerrors.NotFound, "bucket "+name+" not found"))
+	writeError(w, http.StatusNotFound, "notFound", "bucket "+name+" not found")
 }
 
 // bucketView builds the bucket JSON with its configured versioning, labels,
@@ -741,7 +741,7 @@ func (h *Handler) patchBucket(w http.ResponseWriter, r *http.Request, name strin
 
 	var body bucketResource
 	if err := json.Unmarshal(raw, &body); err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		writeError(w, http.StatusBadRequest, "invalid", err.Error())
 		return
 	}
 
@@ -862,7 +862,7 @@ func (h *Handler) applyLabelPatch(ctx context.Context, name string, raw []byte) 
 func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxPutBodyBytes))
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "could not read body"))
+		writeError(w, http.StatusBadRequest, "invalid", "could not read body")
 		return nil, false
 	}
 
@@ -994,12 +994,12 @@ func (h *Handler) deleteBucket(w http.ResponseWriter, r *http.Request, name stri
 // lets them finish.
 func (h *Handler) listEmptyCollection(w http.ResponseWriter, r *http.Request, bucket, kind string) {
 	if r.Method != http.MethodGet {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 		return
 	}
 
 	if !h.bucketExists(r, bucket) {
-		writeErr(w, cerrors.New(cerrors.NotFound, "bucket "+bucket+" not found"))
+		writeError(w, http.StatusNotFound, "notFound", "bucket "+bucket+" not found")
 		return
 	}
 
@@ -1010,7 +1010,7 @@ func (h *Handler) listEmptyCollection(w http.ResponseWriter, r *http.Request, bu
 // default empty policy when none was set), PUT/POST replaces it.
 func (h *Handler) bucketIAM(w http.ResponseWriter, r *http.Request, name string) {
 	if !h.bucketExists(r, name) {
-		writeErr(w, cerrors.New(cerrors.NotFound, "bucket "+name+" not found"))
+		writeError(w, http.StatusNotFound, "notFound", "bucket "+name+" not found")
 		return
 	}
 
@@ -1020,7 +1020,7 @@ func (h *Handler) bucketIAM(w http.ResponseWriter, r *http.Request, name string)
 	case http.MethodPut, http.MethodPost:
 		h.setBucketIAM(w, r, name)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -1038,14 +1038,14 @@ func (h *Handler) getBucketIAM(w http.ResponseWriter, r *http.Request, name stri
 func (h *Handler) setBucketIAM(w http.ResponseWriter, r *http.Request, name string) {
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxPutBodyBytes))
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "could not read body"))
+		writeError(w, http.StatusBadRequest, "invalid", "could not read body")
 		return
 	}
 
 	// Validate it is a JSON policy before storing.
 	var policy iamPolicyResource
 	if uErr := json.Unmarshal(raw, &policy); uErr != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, uErr.Error()))
+		writeError(w, http.StatusBadRequest, "invalid", uErr.Error())
 		return
 	}
 
@@ -1054,7 +1054,7 @@ func (h *Handler) setBucketIAM(w http.ResponseWriter, r *http.Request, name stri
 	// backend with the real, atomically minted value.
 	prepared, sErr := stampIAMPolicy(raw, name, policy.Etag)
 	if sErr != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, sErr.Error()))
+		writeError(w, http.StatusBadRequest, "invalid", sErr.Error())
 		return
 	}
 
@@ -1100,7 +1100,7 @@ func stampIAMPolicy(raw []byte, bucket, etag string) ([]byte, error) {
 // every requested permission back.
 func (h *Handler) testIAMPermissions(w http.ResponseWriter, r *http.Request, name string) {
 	if !h.bucketExists(r, name) {
-		writeErr(w, cerrors.New(cerrors.NotFound, "bucket "+name+" not found"))
+		writeError(w, http.StatusNotFound, "notFound", "bucket "+name+" not found")
 		return
 	}
 
@@ -1151,7 +1151,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request, rest string) {
 	parts := strings.Split(rest, "/")
 
 	if len(parts) < pathBO || parts[0] != "b" || parts[2] != "o" {
-		writeErr(w, cerrors.New(cerrors.NotFound, "unknown upload path"))
+		writeError(w, http.StatusNotFound, "notFound", "unknown upload path")
 		return
 	}
 
@@ -1177,7 +1177,8 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request, rest string) {
 	case uploadTypeResumable:
 		h.startResumable(w, r, bucket)
 	default:
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "only uploadType=media, multipart or resumable supported (got "+uploadType+")"))
+		writeError(w, http.StatusBadRequest, "invalid",
+			"only uploadType=media, multipart or resumable supported (got "+uploadType+")")
 	}
 }
 
@@ -1295,7 +1296,7 @@ func writeConditionalRead(w http.ResponseWriter, r *http.Request, status int) {
 		return
 	}
 
-	writeReadErr(w, r, cerrors.NewReason(cerrors.FailedPrecondition, gcprest.ReasonConditionNotMet, "conditionNotMet"))
+	writeReadError(w, r, http.StatusPreconditionFailed, "conditionNotMet", "conditionNotMet")
 }
 
 // storeObject writes an object through the preconditioned GCS path when the
@@ -1340,7 +1341,7 @@ func (h *Handler) storeObject(
 
 func (h *Handler) uploadMedia(w http.ResponseWriter, r *http.Request, bucket, name string) {
 	if name == "" {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "name query parameter required"))
+		writeError(w, http.StatusBadRequest, "invalid", "name query parameter required")
 		return
 	}
 
@@ -1348,7 +1349,7 @@ func (h *Handler) uploadMedia(w http.ResponseWriter, r *http.Request, bucket, na
 
 	data, err := io.ReadAll(limited)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "could not read body"))
+		writeError(w, http.StatusBadRequest, "invalid", "could not read body")
 		return
 	}
 
@@ -1376,7 +1377,7 @@ func (h *Handler) uploadMultipart(w http.ResponseWriter, r *http.Request, bucket
 
 	boundary := extractBoundary(contentType)
 	if boundary == "" {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "missing multipart boundary"))
+		writeError(w, http.StatusBadRequest, "invalid", "missing multipart boundary")
 		return
 	}
 
@@ -1384,13 +1385,13 @@ func (h *Handler) uploadMultipart(w http.ResponseWriter, r *http.Request, bucket
 
 	raw, err := io.ReadAll(limited)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "could not read body"))
+		writeError(w, http.StatusBadRequest, "invalid", "could not read body")
 		return
 	}
 
 	meta, payload, payloadCT, ok := parseMultipart(raw, boundary)
 	if !ok {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "malformed multipart body"))
+		writeError(w, http.StatusBadRequest, "invalid", "malformed multipart body")
 		return
 	}
 
@@ -1403,7 +1404,7 @@ func (h *Handler) uploadMultipart(w http.ResponseWriter, r *http.Request, bucket
 	// name (as before) rejected every such upload.
 	name := firstNonEmpty(r.URL.Query().Get("name"), meta.Name)
 	if name == "" {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "Required parameter: name"))
+		writeError(w, http.StatusBadRequest, "invalid", "Required parameter: name")
 		return
 	}
 
@@ -1454,7 +1455,7 @@ func (h *Handler) objectOp(w http.ResponseWriter, r *http.Request, bucket, objAn
 	case http.MethodDelete:
 		h.deleteObject(w, r, bucket, objAndRest)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -1474,7 +1475,7 @@ func (h *Handler) serveObjectVerb(w http.ResponseWriter, r *http.Request, bucket
 // that mutates system properties and/or custom metadata without touching data.
 func (h *Handler) updateObject(w http.ResponseWriter, r *http.Request, bucket, key string) {
 	if h.ext == nil {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "object update not supported"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "object update not supported")
 		return
 	}
 
@@ -1496,7 +1497,7 @@ func (h *Handler) updateObject(w http.ResponseWriter, r *http.Request, bucket, k
 	}
 
 	if err := withRetentionPatch(&upd, body.Retention, queryBool(r.URL.Query(), "overrideUnlockedRetention")); err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		writeError(w, http.StatusBadRequest, "invalid", err.Error())
 		return
 	}
 
@@ -1622,7 +1623,8 @@ func (*Handler) writeRangedObject(w http.ResponseWriter, r *http.Request, obj *s
 	switch outcome {
 	case rangeUnsatisfiable:
 		w.Header().Set("Content-Range", "bytes */"+strconv.FormatInt(total, 10))
-		writeReadErr(w, r, cerrors.NewReason(cerrors.InvalidArgument, gcsxml.ReasonRange, "the requested range is not satisfiable"))
+		writeReadError(w, r, http.StatusRequestedRangeNotSatisfiable, "requestedRangeNotSatisfiable",
+			"the requested range is not satisfiable")
 	case rangeOK:
 		w.Header().Set("Content-Type", obj.Info.ContentType)
 		w.Header().Set("Content-Length", strconv.FormatInt(end-start+1, 10))
@@ -1796,7 +1798,7 @@ func (h *Handler) directMedia(w http.ResponseWriter, r *http.Request) {
 	parts := strings.SplitN(rest, "/", pathBucketAndKey)
 
 	if len(parts) != pathBucketAndKey {
-		gcsxml.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, gcsxml.CodeNoSuchBucket, "malformed media path"))
+		gcsxml.WriteError(w, http.StatusNotFound, gcsxml.CodeNoSuchBucket, "malformed media path")
 		return
 	}
 
@@ -1824,7 +1826,7 @@ func (h *Handler) directMedia(w http.ResponseWriter, r *http.Request) {
 		setObjectHeaders(w, info)
 		w.WriteHeader(http.StatusOK)
 	default:
-		gcsxml.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		gcsxml.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -1916,7 +1918,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxPutBodyBytes)
 
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		writeError(w, http.StatusBadRequest, "invalid", err.Error())
 		return false
 	}
 
@@ -2023,7 +2025,7 @@ func parseMultipart(raw []byte, boundary string) (
 func writeResource(w http.ResponseWriter, r *http.Request, v any) {
 	raw, err := gcprest.FilterFields(v, r.URL.Query().Get("fields"))
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "Invalid field selection "+r.URL.Query().Get("fields")))
+		writeError(w, http.StatusBadRequest, "invalid", "Invalid field selection "+r.URL.Query().Get("fields"))
 		return
 	}
 

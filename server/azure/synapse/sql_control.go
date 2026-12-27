@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/synapse/driver"
 )
@@ -21,7 +20,8 @@ func (h *Handler) serveSQLControl(w http.ResponseWriter, r *http.Request, rp *az
 	}
 
 	if !strings.EqualFold(rp.SubResourceName, sqlControlName) {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "managed identity SQL control setting not found: "+rp.SubResourceName))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound",
+			"managed identity SQL control setting not found: "+rp.SubResourceName)
 
 		return
 	}

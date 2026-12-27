@@ -3,7 +3,6 @@ package vnet
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
@@ -183,7 +182,8 @@ func (h *Handler) gatewayCap() (netdriver.AzureNetworkGateways, bool) {
 func (h *Handler) routeVNGateway(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	svc, ok := h.gatewayCap()
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "network gateways are not supported by this networking driver"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"network gateways are not supported by this networking driver")
 
 		return
 	}
@@ -207,7 +207,7 @@ func (h *Handler) routeVNGateway(w http.ResponseWriter, r *http.Request, rp azur
 	case http.MethodDelete:
 		h.deleteVNGateway(w, r, rp, svc)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -216,7 +216,7 @@ func (*Handler) createVNGateway(w http.ResponseWriter, r *http.Request, rp azure
 	svc netdriver.AzureNetworkGateways,
 ) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -321,8 +321,7 @@ func (h *Handler) patchVNGateway(w http.ResponseWriter, r *http.Request, rp azur
 			return svc.GetAzureVirtualNetworkGateway(r.Context(), rp.ResourceGroup, rp.ResourceName)
 		},
 		func() {
-			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound,
-				"virtual network gateway "+rp.ResourceName+" not found"))
+			azurearm.WriteError(w, http.StatusNotFound, "NotFound", "virtual network gateway "+rp.ResourceName+" not found")
 		})
 	if ok {
 		writeAcceptedAsync(w, r, vngResponseFrom(stored, rp))
@@ -335,8 +334,8 @@ func (*Handler) getVNGateway(w http.ResponseWriter, r *http.Request, rp azurearm
 ) {
 	gw, ok := svc.GetAzureVirtualNetworkGateway(r.Context(), rp.ResourceGroup, rp.ResourceName)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound,
-			"virtual network gateway "+rp.ResourceName+" not found"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound",
+			"virtual network gateway "+rp.ResourceName+" not found")
 
 		return
 	}
@@ -447,7 +446,8 @@ func fromRecordBgp(in *netdriver.AzureGatewayBgpSettings) *bgpSettings {
 func (h *Handler) routeLNGateway(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	svc, ok := h.gatewayCap()
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "network gateways are not supported by this networking driver"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"network gateways are not supported by this networking driver")
 
 		return
 	}
@@ -471,7 +471,7 @@ func (h *Handler) routeLNGateway(w http.ResponseWriter, r *http.Request, rp azur
 	case http.MethodDelete:
 		h.deleteLNGateway(w, r, rp, svc)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -480,7 +480,7 @@ func (*Handler) createLNGateway(w http.ResponseWriter, r *http.Request, rp azure
 	svc netdriver.AzureNetworkGateways,
 ) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -529,8 +529,7 @@ func (h *Handler) patchLNGateway(w http.ResponseWriter, r *http.Request, rp azur
 			return svc.GetAzureLocalNetworkGateway(r.Context(), rp.ResourceGroup, rp.ResourceName)
 		},
 		func() {
-			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound,
-				"local network gateway "+rp.ResourceName+" not found"))
+			azurearm.WriteError(w, http.StatusNotFound, "NotFound", "local network gateway "+rp.ResourceName+" not found")
 		})
 	if ok {
 		azurearm.WriteJSON(w, http.StatusOK, lngResponseFrom(stored, rp))
@@ -543,7 +542,8 @@ func (*Handler) getLNGateway(w http.ResponseWriter, r *http.Request, rp azurearm
 ) {
 	gw, ok := svc.GetAzureLocalNetworkGateway(r.Context(), rp.ResourceGroup, rp.ResourceName)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "local network gateway "+rp.ResourceName+" not found"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound",
+			"local network gateway "+rp.ResourceName+" not found")
 
 		return
 	}
@@ -614,7 +614,8 @@ func lngResponseFrom(gw netdriver.AzureLocalNetworkGateway, rp azurearm.Resource
 func (h *Handler) routeConnection(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	svc, ok := h.gatewayCap()
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "network gateways are not supported by this networking driver"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"network gateways are not supported by this networking driver")
 
 		return
 	}
@@ -638,7 +639,7 @@ func (h *Handler) routeConnection(w http.ResponseWriter, r *http.Request, rp azu
 	case http.MethodDelete:
 		h.deleteConnection(w, r, rp, svc)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -647,7 +648,7 @@ func (*Handler) createConnection(w http.ResponseWriter, r *http.Request, rp azur
 	svc netdriver.AzureNetworkGateways,
 ) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -699,7 +700,7 @@ func (h *Handler) patchConnection(w http.ResponseWriter, r *http.Request, rp azu
 			return svc.GetAzureVirtualNetworkGatewayConnection(r.Context(), rp.ResourceGroup, rp.ResourceName)
 		},
 		func() {
-			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "connection "+rp.ResourceName+" not found"))
+			azurearm.WriteError(w, http.StatusNotFound, "NotFound", "connection "+rp.ResourceName+" not found")
 		})
 	if ok {
 		writeAcceptedAsync(w, r, connResponseFrom(stored, rp))
@@ -712,7 +713,8 @@ func (*Handler) getConnection(w http.ResponseWriter, r *http.Request, rp azurear
 ) {
 	conn, ok := svc.GetAzureVirtualNetworkGatewayConnection(r.Context(), rp.ResourceGroup, rp.ResourceName)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "connection "+rp.ResourceName+" not found"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound",
+			"connection "+rp.ResourceName+" not found")
 
 		return
 	}

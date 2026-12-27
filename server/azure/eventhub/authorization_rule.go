@@ -3,7 +3,6 @@ package eventhub
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/eventhub/driver"
 )
@@ -59,7 +58,7 @@ func (h *Handler) serveAuthRuleItem(w http.ResponseWriter, r *http.Request, tgt 
 		existed, err := h.hubs.DeleteAuthorizationRule(r.Context(), tgt.owner, name)
 		writeDeleted(w, existed, err)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -90,7 +89,7 @@ func (h *Handler) getAuthRule(w http.ResponseWriter, r *http.Request, tgt *authT
 
 func (h *Handler) listAuthRules(w http.ResponseWriter, r *http.Request, tgt *authTarget) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -110,7 +109,7 @@ func (h *Handler) listAuthRules(w http.ResponseWriter, r *http.Request, tgt *aut
 
 func (h *Handler) listKeys(w http.ResponseWriter, r *http.Request, tgt *authTarget, name string) {
 	if r.Method != http.MethodPost {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -120,7 +119,7 @@ func (h *Handler) listKeys(w http.ResponseWriter, r *http.Request, tgt *authTarg
 
 func (h *Handler) regenerateKeys(w http.ResponseWriter, r *http.Request, tgt *authTarget, name string) {
 	if r.Method != http.MethodPost {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 

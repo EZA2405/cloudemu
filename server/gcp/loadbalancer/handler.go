@@ -37,7 +37,6 @@ import (
 	"slices"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	providerlb "github.com/stackshy/cloudemu/v2/providers/gcp/loadbalancer"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
@@ -121,7 +120,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	rp, ok := parseLBPath(r.URL.Path)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed path"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "malformed path")
 		return
 	}
 
@@ -160,7 +159,7 @@ func (h *Handler) routeBackendServices(w http.ResponseWriter, r *http.Request, r
 		case http.MethodGet:
 			h.listBackendServices(w, r, rp)
 		default:
-			gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+			gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 		}
 
 		return
@@ -181,7 +180,7 @@ func (h *Handler) routeBackendServices(w http.ResponseWriter, r *http.Request, r
 	case http.MethodDelete:
 		h.deleteBackendService(w, r, rp)
 	default:
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -194,7 +193,7 @@ func (h *Handler) routeForwardingRules(w http.ResponseWriter, r *http.Request, r
 		case http.MethodGet:
 			h.listForwardingRules(w, r, rp)
 		default:
-			gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+			gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 		}
 
 		return
@@ -213,7 +212,7 @@ func (h *Handler) routeForwardingRules(w http.ResponseWriter, r *http.Request, r
 	case http.MethodDelete:
 		h.deleteForwardingRule(w, r, rp)
 	default:
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -250,7 +249,7 @@ func (h *Handler) backendServiceAction(w http.ResponseWriter, r *http.Request, r
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) routeOpaqueResource(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
 	if _, ok := resourceKind[rp.ResourceType]; !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unknown resource type"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unknown resource type")
 		return
 	}
 

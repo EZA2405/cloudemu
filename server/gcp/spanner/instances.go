@@ -8,7 +8,6 @@ import (
 
 	sp "google.golang.org/api/spanner/v1"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	spdriver "github.com/stackshy/cloudemu/v2/services/spanner/driver"
@@ -60,7 +59,7 @@ func (h *Handler) createInstance(w http.ResponseWriter, r *http.Request, project
 	}
 
 	if body.InstanceId == "" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "instanceId is required"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "instanceId is required")
 		return
 	}
 

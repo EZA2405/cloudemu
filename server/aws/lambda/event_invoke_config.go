@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"time"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 )
 
@@ -136,7 +134,7 @@ func epochSeconds(rfc3339 string) float64 {
 func (h *Handler) serveEventInvokeConfig(w http.ResponseWriter, r *http.Request, op opID, a *opArgs) {
 	mgr, ok := h.fn.(eventInvokeConfigManager)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "event invoke config not supported"))
+		writeError(w, http.StatusNotImplemented, "InvalidRequestException", "event invoke config not supported")
 		return
 	}
 
@@ -148,7 +146,7 @@ func (h *Handler) serveEventInvokeConfig(w http.ResponseWriter, r *http.Request,
 	)
 
 	if a.name == "" {
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported Lambda path"))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported Lambda path")
 		return
 	}
 
@@ -156,7 +154,7 @@ func (h *Handler) serveEventInvokeConfig(w http.ResponseWriter, r *http.Request,
 
 	if len(parts) == listParts && parts[2] == eventInvokeListSegment {
 		if op != opListEventInvokeConfigs {
-			writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+			writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 			return
 		}
 
@@ -166,7 +164,7 @@ func (h *Handler) serveEventInvokeConfig(w http.ResponseWriter, r *http.Request,
 	}
 
 	if len(parts) != itemParts {
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported Lambda path"))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported Lambda path")
 		return
 	}
 
@@ -199,7 +197,7 @@ func serveEventInvokeConfigItem(
 
 		w.WriteHeader(http.StatusNoContent)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }
 

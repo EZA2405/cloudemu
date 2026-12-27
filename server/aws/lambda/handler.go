@@ -431,10 +431,10 @@ func (h *Handler) serveFunctions(w http.ResponseWriter, r *http.Request, op opID
 		case subPolicy:
 			h.serveRemovePermission(w, r, op, name, a.parts[2])
 		default:
-			writeErr(w, cerrors.New(cerrors.NotFound, "unsupported Lambda path"))
+			writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported Lambda path")
 		}
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported Lambda path"))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported Lambda path")
 	}
 }
 
@@ -454,7 +454,7 @@ func (h *Handler) serveSubresource(w http.ResponseWriter, r *http.Request, op op
 	case subPolicy:
 		h.servePolicy(w, r, op, name)
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported Lambda path"))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported Lambda path")
 	}
 }
 
@@ -463,7 +463,7 @@ func (h *Handler) serveSubresource(w http.ResponseWriter, r *http.Request, op op
 func (h *Handler) serveTags(w http.ResponseWriter, r *http.Request, op opID, name string) {
 	tagger, ok := h.fn.(functionTagger)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "tagging not supported"))
+		writeError(w, http.StatusNotImplemented, "InvalidRequestException", "tagging not supported")
 		return
 	}
 
@@ -499,7 +499,7 @@ func (h *Handler) serveTags(w http.ResponseWriter, r *http.Request, op opID, nam
 
 		writeJSON(w, http.StatusOK, map[string]any{bodyTags: tags})
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }
 
@@ -561,7 +561,7 @@ func (*Handler) resolveFunctionRef(w http.ResponseWriter, r *http.Request, raw s
 
 	qualifier, ok := reconcileQualifier(embedded, r.URL.Query().Get("Qualifier"))
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "ValidationException", qualifierMismatchMessage))
+		writeError(w, http.StatusBadRequest, "ValidationException", qualifierMismatchMessage)
 		return "", false
 	}
 
@@ -602,7 +602,7 @@ func setQualifier(r *http.Request, qualifier string) {
 func (h *Handler) servePolicy(w http.ResponseWriter, r *http.Request, op opID, name string) {
 	pm, ok := h.fn.(policyManager)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "resource policies not supported"))
+		writeError(w, http.StatusNotImplemented, "InvalidRequestException", "resource policies not supported")
 		return
 	}
 
@@ -646,7 +646,7 @@ func (h *Handler) servePolicy(w http.ResponseWriter, r *http.Request, op opID, n
 
 		writeJSON(w, http.StatusOK, map[string]string{"Policy": policy, "RevisionId": "1"})
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }
 
@@ -683,13 +683,13 @@ func addedStatement(ctx context.Context, pm policyManager, name, qualifier, stat
 // serveRemovePermission handles DELETE .../{name}/policy/{statementId}.
 func (h *Handler) serveRemovePermission(w http.ResponseWriter, r *http.Request, op opID, name, statementID string) {
 	if op != opRemovePermission {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 		return
 	}
 
 	pm, ok := h.fn.(policyManager)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "resource policies not supported"))
+		writeError(w, http.StatusNotImplemented, "InvalidRequestException", "resource policies not supported")
 		return
 	}
 
@@ -719,7 +719,7 @@ func (h *Handler) serveConfiguration(w http.ResponseWriter, r *http.Request, op 
 	}
 
 	if op != opUpdateFunctionConfiguration {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 		return
 	}
 
@@ -791,7 +791,7 @@ func (h *Handler) writePublished(
 // usable source is a hard error.
 func (h *Handler) serveCode(w http.ResponseWriter, r *http.Request, op opID, name string) {
 	if op != opUpdateFunctionCode {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 		return
 	}
 
@@ -814,7 +814,8 @@ func (h *Handler) serveCode(w http.ResponseWriter, r *http.Request, op opID, nam
 	}
 
 	if len(code) == 0 {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "UpdateFunctionCode requires a deployment package (ZipFile or S3Bucket/S3Key)"))
+		writeError(w, http.StatusBadRequest, "InvalidParameterValueException",
+			"UpdateFunctionCode requires a deployment package (ZipFile or S3Bucket/S3Key)")
 		return
 	}
 
@@ -908,7 +909,7 @@ func (h *Handler) serveVersions(w http.ResponseWriter, r *http.Request, op opID,
 
 		writeJSON(w, http.StatusOK, out)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }
 
@@ -954,7 +955,7 @@ func (h *Handler) serveAliases(w http.ResponseWriter, r *http.Request, op opID, 
 
 		writeJSON(w, http.StatusOK, out)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }
 
@@ -994,7 +995,7 @@ func (h *Handler) serveAlias(w http.ResponseWriter, r *http.Request, op opID, na
 
 		w.WriteHeader(http.StatusNoContent)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }
 
@@ -1042,7 +1043,7 @@ func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, op opI
 	case opCreateFunction:
 		h.create(w, r)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }
 
@@ -1053,13 +1054,13 @@ func (h *Handler) serveResource(w http.ResponseWriter, r *http.Request, op opID,
 	case opDeleteFunction:
 		h.delete(w, r, name)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }
 
 func (h *Handler) serveInvoke(w http.ResponseWriter, r *http.Request, op opID, name string) {
 	if op != opInvoke {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 		return
 	}
 
@@ -1463,7 +1464,8 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request, name string) {
 	if qualifier := r.URL.Query().Get("Qualifier"); qualifier != "" {
 		vd, ok := h.fn.(versionDeleter)
 		if !ok {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "version-scoped delete is not supported by this provider"))
+			writeError(w, http.StatusBadRequest, "InvalidParameterValueException",
+				"version-scoped delete is not supported by this provider")
 
 			return
 		}
@@ -1492,7 +1494,7 @@ func (h *Handler) invoke(w http.ResponseWriter, r *http.Request, name string) {
 
 	payload, err := io.ReadAll(r.Body)
 	if err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, awsjson.ReasonTooLarge, err.Error()))
+		writeError(w, http.StatusRequestEntityTooLarge, "RequestEntityTooLargeException", err.Error())
 		return
 	}
 
@@ -1887,7 +1889,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "InvalidRequestContentException", err.Error()))
+		writeError(w, http.StatusBadRequest, "InvalidRequestContentException", err.Error())
 		return false
 	}
 

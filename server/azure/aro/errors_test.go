@@ -50,13 +50,13 @@ func TestErrorsGolden(t *testing.T) {
 		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, driver.ReasonPropertyChangeNotAllowed, "Changing property 'properties.clusterProfile.version' is not allowed."))
 	})
 	pair("azurearm.WriteError 400 InvalidPath", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "InvalidPath", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 400 PropertyChangeNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, driver.ReasonPropertyChangeNotAllowed, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "PropertyChangeNotAllowed", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 405 MethodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 405, "MethodNotAllowed", servetest.ErrorGoldenMessage)
 	})
 	pair("writeMethodNotAllowed", func(w http.ResponseWriter, r *http.Request) { writeMethodNotAllowed(w) })
 

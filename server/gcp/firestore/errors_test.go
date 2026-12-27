@@ -40,13 +40,13 @@ func TestErrorsGolden(t *testing.T) {
 
 	codes("writeErr", func(w http.ResponseWriter, r *http.Request, err error) { writeErr(w, err) })
 	pair("gcprest.WriteError 400 invalid", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "invalid", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 404 notFound", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 404, "notFound", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 405 methodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 405, "methodNotAllowed", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 400 INVALID_ARGUMENT", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "INVALID_ARGUMENT", servetest.ErrorGoldenMessage)

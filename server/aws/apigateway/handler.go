@@ -23,7 +23,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	"github.com/stackshy/cloudemu/v2/services/apigateway/driver"
@@ -226,7 +225,7 @@ func (h *Handler) serveControlPlane(w http.ResponseWriter, r *http.Request) {
 	case segsIntegResp:
 		h.serveIntegrationResponse(w, r, segs)
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported API Gateway path"))
+		writeError(w, http.StatusNotFound, "NotFoundException", "unsupported API Gateway path")
 	}
 }
 
@@ -369,7 +368,7 @@ func (h *Handler) serveAPISub(w http.ResponseWriter, r *http.Request, id, sub st
 		h.serveStages(w, r, id)
 	default:
 		if !h.serveAPIChild(w, r, id, sub, "") {
-			writeErr(w, cerrors.New(cerrors.NotFound, "unsupported API Gateway path"))
+			writeError(w, http.StatusNotFound, "NotFoundException", "unsupported API Gateway path")
 		}
 	}
 }
@@ -415,7 +414,7 @@ func (h *Handler) serveAPISubItem(w http.ResponseWriter, r *http.Request, segs [
 		h.serveDocCollection(w, r, id, item)
 	default:
 		if !h.serveAPIChild(w, r, id, sub, item) {
-			writeErr(w, cerrors.New(cerrors.NotFound, "unsupported API Gateway path"))
+			writeError(w, http.StatusNotFound, "NotFoundException", "unsupported API Gateway path")
 		}
 	}
 }
@@ -549,7 +548,7 @@ func (h *Handler) serveMethod(w http.ResponseWriter, r *http.Request, segs []str
 // PUT=PutIntegration, GET=GetIntegration.
 func (h *Handler) serveIntegration(w http.ResponseWriter, r *http.Request, segs []string) {
 	if segs[5] != segIntegration {
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported API Gateway path"))
+		writeError(w, http.StatusNotFound, "NotFoundException", "unsupported API Gateway path")
 		return
 	}
 
@@ -775,7 +774,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		writeError(w, http.StatusBadRequest, excBadRequest, err.Error())
 		return false
 	}
 
@@ -789,7 +788,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 func writeMethodNotAllowed(w http.ResponseWriter) {
-	writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+	writeError(w, http.StatusMethodNotAllowed, excBadRequest, "method not allowed")
 }
 
 // IAMService returns the IAM service prefix of the operations this handler

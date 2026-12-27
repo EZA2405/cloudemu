@@ -197,7 +197,7 @@ func generationFingerprint(driverName string, tags map[string]string, key string
 
 // writeConditionNotMet answers a stale fingerprint with GCP's 412.
 func writeConditionNotMet(w http.ResponseWriter, msg string) {
-	gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Aborted, gcprest.ReasonConditionNotMet, msg))
+	gcprest.WriteError(w, http.StatusPreconditionFailed, "conditionNotMet", msg)
 }
 
 // errStaleFingerprint marks a mutate closure that rejected a stale fingerprint.
@@ -282,7 +282,7 @@ func (h *Handler) setForwardingRuleTarget(w http.ResponseWriter, r *http.Request
 	}
 
 	if req.Target == "" {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonRequired, "Required field 'target' not specified"))
+		gcprest.WriteError(w, http.StatusBadRequest, "required", "Required field 'target' not specified")
 		return
 	}
 
@@ -338,7 +338,7 @@ func (h *Handler) mutateForwardingRule(w http.ResponseWriter, r *http.Request, r
 ) {
 	patcher, ok := h.lb.(lbdriver.GCPForwardingRulePatcher)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "load balancer driver cannot patch forwarding rules"))
+		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented", "load balancer driver cannot patch forwarding rules")
 		return
 	}
 

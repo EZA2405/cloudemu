@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 )
@@ -120,7 +119,7 @@ func (*Handler) serveConfig(w http.ResponseWriter, r *http.Request, rp azurearm.
 	action := strings.ToLower(rp.SubResourceAction)
 
 	if rp.Rest != "" || (action != "" && action != actionList) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "unknown config route"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "unknown config route")
 		return
 	}
 
@@ -130,8 +129,8 @@ func (*Handler) serveConfig(w http.ResponseWriter, r *http.Request, rp azurearm.
 
 	doc, ok := lookupConfigDoc(name)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonInvalidResourceType,
-			"config "+rp.SubResourceName+" is not a known site configuration"))
+		azurearm.WriteError(w, http.StatusNotFound, "InvalidResourceType",
+			"config "+rp.SubResourceName+" is not a known site configuration")
 
 		return
 	}
@@ -185,7 +184,7 @@ func serveAppSettingsConfig(
 }
 
 func writeConfigMethodNotAllowed(w http.ResponseWriter) {
-	azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported config route"))
+	azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "unsupported config route")
 }
 
 // configDocOp maps a request on a config document to the operation it
@@ -234,7 +233,7 @@ func serveConfigDoc(
 func readConfigDoc(w http.ResponseWriter, rp azurearm.ResourcePath, meta *sdrv.SiteMeta, name string, doc configDoc) {
 	props, ok := meta.Configs[name]
 	if !ok && doc.def == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "no "+name+" configuration is set for the site"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "no "+name+" configuration is set for the site")
 		return
 	}
 
@@ -268,7 +267,7 @@ func putConfigDoc(
 
 	if doc.validate != nil {
 		if err := doc.validate(props); err != nil {
-			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest, err.Error()))
+			azurearm.WriteError(w, http.StatusBadRequest, "BadRequest", err.Error())
 			return
 		}
 	}
@@ -373,7 +372,7 @@ func writeConfigWeb(
 
 	var knobs patchSiteConfig
 	if err := json.Unmarshal(props, &knobs); err != nil {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidRequestContent, err.Error()))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidRequestContent", err.Error())
 		return nil, nil
 	}
 
@@ -455,7 +454,7 @@ func decodeConfigProps(w http.ResponseWriter, r *http.Request) (json.RawMessage,
 
 	var req configWriteRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidRequestContent, err.Error()))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidRequestContent", err.Error())
 		return nil, false
 	}
 
@@ -465,7 +464,7 @@ func decodeConfigProps(w http.ResponseWriter, r *http.Request) (json.RawMessage,
 
 	var obj map[string]any
 	if err := json.Unmarshal(req.Properties, &obj); err != nil {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidRequestContent, "properties must be an object"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidRequestContent", "properties must be an object")
 		return nil, false
 	}
 

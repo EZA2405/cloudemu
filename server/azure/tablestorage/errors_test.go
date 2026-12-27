@@ -7,7 +7,6 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
-	"github.com/stackshy/cloudemu/v2/server/wire/azurestorage"
 	"github.com/stackshy/cloudemu/v2/services/tablestorage/driver"
 )
 
@@ -47,28 +46,28 @@ func TestErrorsGolden(t *testing.T) {
 	reason("writeBatchFailure driver.ErrTableNotFound", func(w http.ResponseWriter, r *http.Request) { writeBatchFailure(w, driver.ErrTableNotFound) })
 	reason("writeErr driver.ErrTableNotFound", func(w http.ResponseWriter, r *http.Request) { writeErr(w, driver.ErrTableNotFound) })
 	pair("writeError 400 InvalidInput", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
+		writeError(w, 400, "InvalidInput", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 400 InvalidResourceName", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonInvalidResourceName, servetest.ErrorGoldenMessage))
+		writeError(w, 400, "InvalidResourceName", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 400 InvalidUri", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonInvalidUri, servetest.ErrorGoldenMessage))
+		writeError(w, 400, "InvalidUri", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 400 InvalidXmlDocument", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonInvalidXmlDocument, servetest.ErrorGoldenMessage))
+		writeError(w, 400, "InvalidXmlDocument", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 404 TableNotFound", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.NotFound, azurestorage.ReasonTableNotFound, servetest.ErrorGoldenMessage))
+		writeError(w, 404, "TableNotFound", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 405 MethodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, azurestorage.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
+		writeError(w, 405, "MethodNotAllowed", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 409 TableAlreadyExists", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.AlreadyExists, azurestorage.ReasonTableAlreadyExists, servetest.ErrorGoldenMessage))
+		writeError(w, 409, "TableAlreadyExists", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 501 NotImplemented", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, servetest.ErrorGoldenMessage))
+		writeError(w, 501, "NotImplemented", servetest.ErrorGoldenMessage)
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)

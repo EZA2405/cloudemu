@@ -43,13 +43,14 @@ func (h *Handler) serviceAttachmentStore() (lbdriver.GCPServiceAttachmentStore, 
 func (h *Handler) routeServiceAttachments(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
 	store, ok := h.serviceAttachmentStore()
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "load balancer driver has no service attachment store"))
+		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented",
+			"load balancer driver has no service attachment store")
 
 		return
 	}
 
 	if rp.Scope != gcprest.ScopeRegions {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "serviceAttachments are regional resources"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "serviceAttachments are regional resources")
 		return
 	}
 
@@ -59,7 +60,7 @@ func (h *Handler) routeServiceAttachments(w http.ResponseWriter, r *http.Request
 	case rp.Action == "":
 		h.routeServiceAttachmentItem(w, r, rp, store)
 	default:
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -79,7 +80,7 @@ func (h *Handler) routeServiceAttachmentCollection(w http.ResponseWriter, r *htt
 
 		writeGCPResourceList(w, r, rp, items)
 	default:
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -107,7 +108,7 @@ func (h *Handler) routeServiceAttachmentItem(w http.ResponseWriter, r *http.Requ
 		gcpiam.DeletePolicies(r.Context(), h.iam, gcpiam.ComputeName(rp))
 		gcprest.WriteComputeOperation(w, r, hostOf(r))
 	default:
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 

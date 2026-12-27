@@ -1,11 +1,11 @@
 package resourcemanager
 
 import (
+	"fmt"
 	"net/http"
 	"regexp"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 )
@@ -22,11 +22,18 @@ const (
 
 var projectIDRe = regexp.MustCompile(`^[a-z][a-z0-9-]*[a-z0-9]$`)
 
-func invalid(format string, a ...any) error {
-	return cerrors.Newf(cerrors.InvalidArgument, format, a...)
+// apiError carries an HTTP status and canonical reason to the wire.
+type apiError struct {
+	status int
+	reason string
+	msg    string
 }
 
-func validateID(id string) error {
+func invalid(format string, a ...any) *apiError {
+	return &apiError{http.StatusBadRequest, "invalid", fmt.Sprintf(format, a...)}
+}
+
+func validateID(id string) *apiError {
 	if len(id) < minProjectIDLen || len(id) > maxProjectIDLen || !projectIDRe.MatchString(id) {
 		return invalid("project_id %q is invalid: must be 6 to 30 lowercase letters, digits or hyphens, "+
 			"start with a letter and not end with a hyphen", id)
@@ -35,7 +42,7 @@ func validateID(id string) error {
 	return nil
 }
 
-func validateParent(p *driver.ResourceID) error {
+func validateParent(p *driver.ResourceID) *apiError {
 	if p == nil {
 		return nil
 	}
@@ -47,7 +54,7 @@ func validateParent(p *driver.ResourceID) error {
 	return nil
 }
 
-func validateLabels(l map[string]string) error {
+func validateLabels(l map[string]string) *apiError {
 	if len(l) > maxLabels {
 		return invalid("a project can have at most %d labels", maxLabels)
 	}
@@ -55,7 +62,7 @@ func validateLabels(l map[string]string) error {
 	return nil
 }
 
-func validateName(n string) error {
+func validateName(n string) *apiError {
 	if n != "" && (len(n) < minNameLen || len(n) > maxNameLen) {
 		return invalid("name must be between %d and %d characters", minNameLen, maxNameLen)
 	}
@@ -74,7 +81,7 @@ func writeCErr(w http.ResponseWriter, err error) {
 	}
 
 	if cerrors.IsFailedPrecondition(err) {
-		gcprest.WriteCErr(w, wire.WithReason(err, gcprest.ReasonStateNotMet))
+		gcprest.WriteError(w, http.StatusBadRequest, reasonCondition, cerrors.Message(err))
 		return
 	}
 

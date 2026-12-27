@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"testing"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
@@ -28,19 +27,19 @@ func TestErrorsGolden(t *testing.T) {
 	}
 
 	pair("azurearm.WriteError 400 BadRequest", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "BadRequest", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 400 InvalidFilterInQueryString", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidFilterInQueryString, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "InvalidFilterInQueryString", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 404 NotFound", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 404, "NotFound", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 404 ResourceGroupNotFound", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonResourceGroupNotFound, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 404, "ResourceGroupNotFound", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 405 MethodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 405, "MethodNotAllowed", servetest.ErrorGoldenMessage)
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)

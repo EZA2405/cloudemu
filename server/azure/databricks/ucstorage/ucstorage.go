@@ -39,7 +39,6 @@ import (
 	"net/http"
 	"slices"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/databricks"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
@@ -150,7 +149,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	parts := splitPath(r.URL.Path)
 	if len(parts) < collectionSegs {
-		writeErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDatabricksEndpointNotFound, "unsupported path"))
+		writeError(w, http.StatusNotFound, codeNotFoundPath, "unsupported path")
 
 		return
 	}
@@ -174,6 +173,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case resWorkspaces:
 		h.serveAssignment(w, r, item, parts)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDatabricksEndpointNotFound, "unknown resource: "+parts[idxResource]))
+		writeError(w, http.StatusNotFound, codeNotFoundPath, "unknown resource: "+parts[idxResource])
 	}
 }

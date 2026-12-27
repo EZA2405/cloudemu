@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	logdriver "github.com/stackshy/cloudemu/v2/services/logging/driver"
 )
@@ -94,7 +93,7 @@ func serveBuckets(w http.ResponseWriter, r *http.Request, gcp logdriver.GCPLoggi
 	if bucket, rest, nested := strings.Cut(rt.id, "/"); nested {
 		collection, view, _ := strings.Cut(rest, "/")
 		if collection != viewsCollection {
-			gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unrecognized Cloud Logging path"))
+			gcprest.WriteError(w, http.StatusNotFound, "notFound", "unrecognized Cloud Logging path")
 			return
 		}
 
@@ -205,7 +204,7 @@ func serveAsyncBucket(w http.ResponseWriter, r *http.Request, gcp logdriver.GCPL
 	case rt.verb == verbUpdateAsync && rt.id != "":
 		run = updateFromBody
 	case rt.verb != verbCreateAsync || rt.id != "":
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unrecognized Cloud Logging path"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unrecognized Cloud Logging path")
 		return
 	}
 

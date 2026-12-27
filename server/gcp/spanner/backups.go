@@ -7,7 +7,6 @@ import (
 
 	sp "google.golang.org/api/spanner/v1"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	spdriver "github.com/stackshy/cloudemu/v2/services/spanner/driver"
@@ -52,7 +51,7 @@ func parseTime(w http.ResponseWriter, field, value string) (time.Time, bool) {
 
 	t, err := time.Parse(time.RFC3339Nano, value)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid "+field+": "+value))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid "+field+": "+value)
 		return time.Time{}, false
 	}
 
@@ -192,7 +191,7 @@ func (h *Handler) patchBackup(w http.ResponseWriter, r *http.Request, name strin
 
 	mask := normalizeMask(r.URL.Query().Get("updateMask"))
 	if len(mask) != 1 || mask[0] != "expiretime" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "updateMask must be expire_time"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "updateMask must be expire_time")
 		return
 	}
 

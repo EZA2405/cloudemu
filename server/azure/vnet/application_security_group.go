@@ -3,7 +3,6 @@ package vnet
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
@@ -55,7 +54,8 @@ func (h *Handler) asgCap() (netdriver.AzureApplicationSecurityGroups, bool) {
 func (h *Handler) routeASG(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	svc, ok := h.asgCap()
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "application security groups are not supported by this networking driver"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"application security groups are not supported by this networking driver")
 
 		return
 	}
@@ -79,7 +79,7 @@ func (h *Handler) routeASG(w http.ResponseWriter, r *http.Request, rp azurearm.R
 	case http.MethodDelete:
 		h.deleteASG(w, r, rp, svc)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -88,7 +88,7 @@ func (*Handler) createASG(w http.ResponseWriter, r *http.Request, rp azurearm.Re
 	svc netdriver.AzureApplicationSecurityGroups,
 ) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -128,8 +128,7 @@ func (h *Handler) patchASG(w http.ResponseWriter, r *http.Request, rp azurearm.R
 			return svc.GetAzureApplicationSecurityGroup(r.Context(), rp.ResourceGroup, rp.ResourceName)
 		},
 		func() {
-			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound,
-				"application security group "+rp.ResourceName+" not found"))
+			azurearm.WriteError(w, http.StatusNotFound, "NotFound", "application security group "+rp.ResourceName+" not found")
 		})
 	if ok {
 		azurearm.WriteJSON(w, http.StatusOK, asgResponseFrom(stored, rp))
@@ -142,8 +141,8 @@ func (*Handler) getASG(w http.ResponseWriter, r *http.Request, rp azurearm.Resou
 ) {
 	asg, ok := svc.GetAzureApplicationSecurityGroup(r.Context(), rp.ResourceGroup, rp.ResourceName)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound,
-			"application security group "+rp.ResourceName+" not found"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound",
+			"application security group "+rp.ResourceName+" not found")
 
 		return
 	}

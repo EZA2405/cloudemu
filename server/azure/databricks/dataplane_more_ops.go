@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strconv"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	dbxdriver "github.com/stackshy/cloudemu/v2/services/databricks/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
@@ -445,7 +444,7 @@ func toLibraryJSON(l *dbxdriver.LibrarySpec) libraryJSON {
 func int64Query(w http.ResponseWriter, r *http.Request, name string) (int64, bool) {
 	v, err := strconv.ParseInt(r.URL.Query().Get(name), 10, 64)
 	if err != nil {
-		dpWriteErr(w, cerrors.New(cerrors.InvalidArgument, "invalid "+name))
+		dpError(w, http.StatusBadRequest, "INVALID_PARAMETER_VALUE", "invalid "+name)
 
 		return 0, false
 	}

@@ -3,9 +3,6 @@ package eks
 import (
 	"context"
 	"net/http"
-
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 )
 
 // clusterTagger is the AWS-specific EKS tagging surface, asserted against the
@@ -21,7 +18,7 @@ type clusterTagger interface {
 func (h *Handler) serveTags(w http.ResponseWriter, r *http.Request, arn string) {
 	tagger, ok := h.eks.(clusterTagger)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "tagging not supported"))
+		writeError(w, http.StatusNotImplemented, "InvalidRequestException", "tagging not supported")
 		return
 	}
 
@@ -57,6 +54,6 @@ func (h *Handler) serveTags(w http.ResponseWriter, r *http.Request, arn string) 
 
 		writeJSON(w, map[string]any{"tags": tags})
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, reasonTagMethod, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }

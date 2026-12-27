@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
@@ -120,13 +119,13 @@ func (*DataPlane) OperationName(*http.Request) string { return "" }
 func (d *DataPlane) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	tgt, _ := d.resolve(r)
 	if tgt.apiID == "" {
-		writeErrorMessage(w, cerrors.PermissionDenied, "Forbidden")
+		writeMessage(w, http.StatusForbidden, "Forbidden")
 		return
 	}
 
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	if err != nil {
-		writeMessage(w, errorTable().Reasons[awsjson.ReasonTooLarge].Status, "Request Entity Too Large")
+		writeMessage(w, http.StatusRequestEntityTooLarge, "Request Entity Too Large")
 		return
 	}
 
@@ -136,7 +135,7 @@ func (d *DataPlane) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Host: r.Host, Protocol: r.Proto, UserAgent: r.UserAgent(),
 	})
 	if err != nil {
-		writeErrorMessage(w, cerrors.Internal, "Internal Server Error")
+		writeMessage(w, http.StatusInternalServerError, "Internal Server Error")
 		return
 	}
 
@@ -163,10 +162,6 @@ func (invocationCodec) WriteError(w http.ResponseWriter, _ *http.Request, err er
 // WriteNotImplemented answers an invocation cloudemu does not have.
 func (c invocationCodec) WriteNotImplemented(w http.ResponseWriter, r *http.Request) {
 	c.WriteError(w, r, wire.NotImplementedError(r))
-}
-
-func writeErrorMessage(w http.ResponseWriter, code cerrors.Code, msg string) {
-	writeMessage(w, errorTable().Codes[code].Status, msg)
 }
 
 func writeMessage(w http.ResponseWriter, status int, msg string) {

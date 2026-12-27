@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"testing"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 )
@@ -26,7 +25,7 @@ func TestErrorsGolden(t *testing.T) {
 	}
 
 	pair("gcprest.WriteError 501 notImplemented", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 501, "notImplemented", servetest.ErrorGoldenMessage)
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", flag.Lookup("update").Value.String() == "true", cases)

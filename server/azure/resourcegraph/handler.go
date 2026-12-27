@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
@@ -75,7 +74,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case pathResources:
 		h.queryResources(w, r)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "unknown Resource Graph path: "+r.URL.Path))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "unknown Resource Graph path: "+r.URL.Path)
 	}
 }
 
@@ -91,7 +90,7 @@ type queryRequest struct {
 
 func (h *Handler) queryResources(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "POST required"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "POST required")
 		return
 	}
 
@@ -110,9 +109,8 @@ func (h *Handler) queryResources(w http.ResponseWriter, r *http.Request) {
 
 	query, err := parseKQL(req.Query)
 	if err != nil {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest,
-			"Query is invalid. Please refer to the documentation "+
-				"for the Azure Resource Graph service and fix the error before retrying. "+err.Error()))
+		azurearm.WriteError(w, http.StatusBadRequest, "BadRequest", "Query is invalid. Please refer to the documentation "+
+			"for the Azure Resource Graph service and fix the error before retrying. "+err.Error())
 
 		return
 	}

@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"time"
-
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 )
 
 // Real ACR's data-plane requires challenge-based bearer auth: an unauthenticated
@@ -50,7 +48,7 @@ const (
 // catalog when repo is empty).
 func challenge(w http.ResponseWriter, repo string) {
 	w.Header().Set("WWW-Authenticate", challengeFor(repo))
-	writeCErr(w, cerrors.New(cerrors.Unauthenticated, "authentication required"))
+	writeErr(w, http.StatusUnauthorized, "UNAUTHORIZED", "authentication required")
 }
 
 // challengeFor returns the challenge for repo in the header shape
@@ -73,7 +71,7 @@ func serveOAuthExchange(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxOAuthFormBytes)
 
 	if err := r.ParseForm(); err != nil {
-		writeCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed oauth2/exchange form body"))
+		writeErr(w, http.StatusBadRequest, "INVALID_REQUEST", "malformed oauth2/exchange form body")
 		return
 	}
 
@@ -86,7 +84,7 @@ func serveOAuthToken(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxOAuthFormBytes)
 
 	if err := r.ParseForm(); err != nil {
-		writeCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed oauth2/token form body"))
+		writeErr(w, http.StatusBadRequest, "INVALID_REQUEST", "malformed oauth2/token form body")
 		return
 	}
 

@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	"github.com/stackshy/cloudemu/v2/services/apigatewayv2/driver"
 )
 
@@ -25,7 +23,7 @@ const (
 // needExt answers 501 when the backend lacks the extended API.
 func (h *Handler) needExt(w http.ResponseWriter) bool {
 	if h.ex == nil {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "operation not supported by this backend"))
+		writeError(w, http.StatusNotImplemented, "NotImplementedException", "operation not supported by this backend")
 		return false
 	}
 
@@ -55,7 +53,7 @@ func (h *Handler) serveVpcLinkTree(w http.ResponseWriter, r *http.Request, rest 
 	case 1:
 		h.serveVpcLinkItem(w, r, rest[0])
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported apigatewayv2 path"))
+		writeError(w, http.StatusNotFound, "NotFoundException", "unsupported apigatewayv2 path")
 	}
 }
 
@@ -71,7 +69,7 @@ func (h *Handler) serveDomainTree(w http.ResponseWriter, r *http.Request, rest [
 	case len(rest) == 3 && rest[1] == segAPIMappings:
 		h.serveMappingItem(w, r, rest[0], rest[2])
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported apigatewayv2 path"))
+		writeError(w, http.StatusNotFound, "NotFoundException", "unsupported apigatewayv2 path")
 	}
 }
 
@@ -259,7 +257,7 @@ func (h *Handler) serveNested(w http.ResponseWriter, r *http.Request, segs []str
 
 		writeJSON(w, http.StatusOK, map[string]string{"value": t})
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported apigatewayv2 path"))
+		writeError(w, http.StatusNotFound, "NotFoundException", "unsupported apigatewayv2 path")
 	}
 }
 
@@ -277,7 +275,7 @@ func (h *Handler) serveNestedItem(w http.ResponseWriter, r *http.Request, segs [
 	case parent == segIntegration && child == segIntResps:
 		h.serveIntegrationResponseItem(w, r, apiID, id, childID)
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported apigatewayv2 path"))
+		writeError(w, http.StatusNotFound, "NotFoundException", "unsupported apigatewayv2 path")
 	}
 }
 

@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	badriver "github.com/stackshy/cloudemu/v2/services/bedrockagent/driver"
 )
 
@@ -39,7 +38,8 @@ func (h *Handler) servePromptItem(w http.ResponseWriter, r *http.Request, id str
 
 	if suffix := promptSuffixVersion(id); suffix != "" && r.Method == http.MethodDelete {
 		if version != "" && version != suffix {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "promptIdentifier names version "+suffix+" but promptVersion is "+version))
+			writeError(w, http.StatusBadRequest, "ValidationException",
+				"promptIdentifier names version "+suffix+" but promptVersion is "+version)
 
 			return
 		}

@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/opensearch/driver"
 )
 
@@ -86,7 +85,7 @@ func (h *Handler) serveDomainByName(w http.ResponseWriter, r *http.Request, name
 func (h *Handler) createDomain(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "read body: "+err.Error()))
+		writeError(w, http.StatusBadRequest, driver.ExValidation, "read body: "+err.Error())
 
 		return
 	}
@@ -94,7 +93,7 @@ func (h *Handler) createDomain(w http.ResponseWriter, r *http.Request) {
 	var req createDomainRequest
 	if len(body) > 0 {
 		if uerr := json.Unmarshal(body, &req); uerr != nil {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+uerr.Error()))
+			writeError(w, http.StatusBadRequest, driver.ExValidation, "invalid JSON: "+uerr.Error())
 
 			return
 		}
@@ -199,7 +198,7 @@ func (h *Handler) describeDomainConfig(w http.ResponseWriter, r *http.Request, n
 func (h *Handler) updateDomainConfig(w http.ResponseWriter, r *http.Request, name string) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "read body: "+err.Error()))
+		writeError(w, http.StatusBadRequest, driver.ExValidation, "read body: "+err.Error())
 
 		return
 	}
@@ -207,7 +206,7 @@ func (h *Handler) updateDomainConfig(w http.ResponseWriter, r *http.Request, nam
 	var req updateDomainConfigRequest
 	if len(body) > 0 {
 		if uerr := json.Unmarshal(body, &req); uerr != nil {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+uerr.Error()))
+			writeError(w, http.StatusBadRequest, driver.ExValidation, "invalid JSON: "+uerr.Error())
 
 			return
 		}

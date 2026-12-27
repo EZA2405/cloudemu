@@ -5,7 +5,6 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire"
-	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 )
 
@@ -132,13 +131,13 @@ func issuerFromJSON(name string, base *secretsdriver.KVCertificateIssuer, body *
 // routeIssuers dispatches /certificates/issuers[/{name}].
 func (h *CertsHandler) routeIssuers(w http.ResponseWriter, r *http.Request, name string) {
 	if h.cfg == nil {
-		writeCErr(w, cerrors.New(cerrors.Internal, "Key Vault certificate issuer backend unavailable"))
+		writeErr(w, http.StatusInternalServerError, "InternalServerError", "Key Vault certificate issuer backend unavailable")
 		return
 	}
 
 	if name == "" {
 		if r.Method != http.MethodGet {
-			writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+			writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 			return
 		}
 
@@ -157,7 +156,7 @@ func (h *CertsHandler) routeIssuers(w http.ResponseWriter, r *http.Request, name
 	case http.MethodDelete:
 		h.deleteIssuer(w, r, name)
 	default:
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 	}
 }
 
@@ -231,7 +230,7 @@ func (h *CertsHandler) listIssuers(w http.ResponseWriter, r *http.Request) {
 // routeContacts dispatches /certificates/contacts.
 func (h *CertsHandler) routeContacts(w http.ResponseWriter, r *http.Request) {
 	if h.cfg == nil {
-		writeCErr(w, cerrors.New(cerrors.Internal, "Key Vault certificate contacts backend unavailable"))
+		writeErr(w, http.StatusInternalServerError, "InternalServerError", "Key Vault certificate contacts backend unavailable")
 		return
 	}
 
@@ -260,12 +259,12 @@ func (h *CertsHandler) routeContacts(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		list, err = h.cfg.DeleteCertificateContacts(r.Context(), vault)
 	default:
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 		return
 	}
 
 	if cerrors.IsNotFound(err) {
-		writeCErr(w, cerrors.NewReason(cerrors.NotFound, codeContactsNotFound, "Contacts not found."))
+		writeErr(w, http.StatusNotFound, "ContactsNotFound", "Contacts not found.")
 		return
 	}
 

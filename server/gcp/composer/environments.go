@@ -8,7 +8,6 @@ import (
 
 	composer "google.golang.org/api/composer/v1"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpenum"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	cdriver "github.com/stackshy/cloudemu/v2/services/composer/driver"
@@ -41,7 +40,7 @@ type rawEnvelope struct {
 func decodeEnvironment(w http.ResponseWriter, r *http.Request) (composer.Environment, rawEnvelope, bool) {
 	in, err := io.ReadAll(io.LimitReader(r.Body, maxBodyBytes))
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "reading request body: "+err.Error()))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "reading request body: "+err.Error())
 		return composer.Environment{}, rawEnvelope{}, false
 	}
 
@@ -49,7 +48,7 @@ func decodeEnvironment(w http.ResponseWriter, r *http.Request) (composer.Environ
 	// config passthrough both need the value names.
 	body, err := gcpenum.Normalize(in, environmentEnums)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return composer.Environment{}, rawEnvelope{}, false
 	}
 
@@ -60,7 +59,7 @@ func decodeEnvironment(w http.ResponseWriter, r *http.Request) (composer.Environ
 
 	if len(body) > 0 {
 		if err := json.Unmarshal(body, &typed); err != nil {
-			gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed JSON body: "+err.Error()))
+			gcprest.WriteError(w, http.StatusBadRequest, "invalid", "malformed JSON body: "+err.Error())
 			return composer.Environment{}, rawEnvelope{}, false
 		}
 
@@ -82,7 +81,8 @@ func (h *Handler) createEnvironment(w http.ResponseWriter, r *http.Request, rt r
 
 	id := environmentIDFromName(raw.Name)
 	if id == "" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "environment.name is required and must end in the environment id"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid",
+			"environment.name is required and must end in the environment id")
 		return
 	}
 
@@ -128,7 +128,7 @@ func (h *Handler) listEnvironments(w http.ResponseWriter, r *http.Request, rt ro
 	for i := range envs {
 		raw, mErr := toEnvironmentJSON(&envs[i])
 		if mErr != nil {
-			gcprest.WriteCErr(w, cerrors.New(cerrors.Internal, mErr.Error()))
+			gcprest.WriteError(w, http.StatusInternalServerError, "internalError", mErr.Error())
 			return
 		}
 
@@ -174,7 +174,7 @@ func (h *Handler) deleteEnvironment(w http.ResponseWriter, r *http.Request, rt r
 func writeEnvironment(w http.ResponseWriter, env *cdriver.Environment) {
 	raw, err := toEnvironmentJSON(env)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.Internal, err.Error()))
+		gcprest.WriteError(w, http.StatusInternalServerError, "internalError", err.Error())
 		return
 	}
 
@@ -188,7 +188,7 @@ func writeEnvironment(w http.ResponseWriter, env *cdriver.Environment) {
 func writeEnvOperation(w http.ResponseWriter, op *cdriver.Operation, env *cdriver.Environment) {
 	raw, err := toEnvironmentJSON(env)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.Internal, err.Error()))
+		gcprest.WriteError(w, http.StatusInternalServerError, "internalError", err.Error())
 		return
 	}
 

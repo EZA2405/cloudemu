@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strconv"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	crdriver "github.com/stackshy/cloudemu/v2/services/containerregistry/driver"
 )
@@ -39,7 +38,7 @@ func (h *Handler) servePackages(w http.ResponseWriter, r *http.Request, rt *rout
 	case "":
 		h.servePackage(w, r, rt)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported package sub-collection "+rt.pkgSub))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported package sub-collection "+rt.pkgSub)
 	}
 }
 
@@ -52,7 +51,7 @@ func (h *Handler) servePackage(w http.ResponseWriter, r *http.Request, rt *route
 	case http.MethodDelete:
 		h.deletePackage(w, r, rt)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported package operation"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported package operation")
 	}
 }
 
@@ -75,7 +74,7 @@ func (h *Handler) serveVersions(w http.ResponseWriter, r *http.Request, rt *rout
 	case http.MethodDelete:
 		h.deleteVersion(w, r, rt)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported version operation"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported version operation")
 	}
 }
 
@@ -105,7 +104,7 @@ func (h *Handler) deleteVersion(w http.ResponseWriter, r *http.Request, rt *rout
 	}
 
 	if rt.pkgSubID != img.Digest {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "version "+rt.pkgSubID+" not found"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "version "+rt.pkgSubID+" not found")
 		return
 	}
 
@@ -124,7 +123,7 @@ func requireGet(w http.ResponseWriter, r *http.Request, what string) bool {
 		return true
 	}
 
-	gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported "+what+" operation"))
+	gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported "+what+" operation")
 
 	return false
 }
@@ -139,7 +138,7 @@ func (h *Handler) getVersion(w http.ResponseWriter, r *http.Request, rt *route) 
 	}
 
 	if rt.pkgSubID != img.Digest {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "version "+rt.pkgSubID+" not found"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "version "+rt.pkgSubID+" not found")
 		return
 	}
 
@@ -160,7 +159,7 @@ func (h *Handler) getTag(w http.ResponseWriter, r *http.Request, rt *route) {
 		}
 	}
 
-	gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "tag "+rt.pkgSubID+" not found"))
+	gcprest.WriteError(w, http.StatusNotFound, "notFound", "tag "+rt.pkgSubID+" not found")
 }
 
 func (h *Handler) repoImages(w http.ResponseWriter, r *http.Request, rt *route) ([]crdriver.ImageDetail, bool) {
@@ -261,7 +260,7 @@ func (h *Handler) findImage(w http.ResponseWriter, r *http.Request, rt *route) (
 		}
 	}
 
-	gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "package "+rt.pkg+" not found"))
+	gcprest.WriteError(w, http.StatusNotFound, "notFound", "package "+rt.pkg+" not found")
 
 	return nil, false
 }

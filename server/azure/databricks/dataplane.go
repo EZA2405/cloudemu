@@ -19,7 +19,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/authctx"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
@@ -105,7 +104,7 @@ func NewDataPlane(drv dbxdriver.DataPlane) *DataPlaneHandler {
 func dispatch(w http.ResponseWriter, r *http.Request, action string, routes map[string]dpRoute) {
 	rt, ok := routes[action]
 	if !ok {
-		dpWriteErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDatabricksEndpointNotFound, "unknown action: "+action))
+		dpError(w, http.StatusNotFound, "ENDPOINT_NOT_FOUND", "unknown action: "+action)
 
 		return
 	}
@@ -153,7 +152,7 @@ func (h *DataPlaneHandler) Routes() []server.Route {
 func (h *DataPlaneHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	parts := dpSplit(r.URL.Path)
 	if len(parts) < minResourceSegs {
-		dpWriteErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDatabricksEndpointNotFound, "unsupported path"))
+		dpError(w, http.StatusNotFound, "ENDPOINT_NOT_FOUND", "unsupported path")
 
 		return
 	}
@@ -174,7 +173,7 @@ func (h *DataPlaneHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case resPermissions:
 		h.servePermissions(w, r, parts)
 	default:
-		dpWriteErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDatabricksEndpointNotFound, "unknown resource: "+resource))
+		dpError(w, http.StatusNotFound, "ENDPOINT_NOT_FOUND", "unknown resource: "+resource)
 	}
 }
 
@@ -197,7 +196,7 @@ func (h *DataPlaneHandler) servePoliciesResource(w http.ResponseWriter, r *http.
 		return
 	}
 
-	dpWriteErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDatabricksEndpointNotFound, "unknown policies path"))
+	dpError(w, http.StatusNotFound, "ENDPOINT_NOT_FOUND", "unknown policies path")
 }
 
 // dpSplit strips the leading "/api/" and returns [ver, resource, action, ...].
@@ -216,7 +215,7 @@ func dpDecode(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, dpMaxBodyBytes)
 
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		dpWriteErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonDatabricksMalformedRequest, "invalid JSON: "+err.Error()))
+		dpError(w, http.StatusBadRequest, "MALFORMED_REQUEST", "invalid JSON: "+err.Error())
 
 		return false
 	}
@@ -228,6 +227,18 @@ func dpJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+// dpErrorBody is the Databricks error envelope shape.
+type dpErrorBody struct {
+	ErrorCode string `json:"error_code"`
+	Message   string `json:"message"`
+}
+
+func dpError(w http.ResponseWriter, status int, code, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(dpErrorBody{ErrorCode: code, Message: msg})
 }
 
 // WriteDataPlaneError answers with err as a Databricks error response. The
@@ -256,5 +267,5 @@ func dpWriteErr(w http.ResponseWriter, err error) {
 }
 
 func dpMethodNotAllowed(w http.ResponseWriter) {
-	dpWriteErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+	dpError(w, http.StatusMethodNotAllowed, "INVALID_PARAMETER_VALUE", "method not allowed")
 }

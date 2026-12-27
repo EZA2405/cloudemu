@@ -8,7 +8,6 @@ import (
 	"regexp"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	template "github.com/stackshy/cloudemu/v2/internal/armtemplate"
 	"github.com/stackshy/cloudemu/v2/server/azure/subscriptions"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
@@ -61,8 +60,8 @@ func decode(w http.ResponseWriter, r *http.Request) (*deploymentRequest, bool) {
 	}
 
 	if req.Properties == nil {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidRequestContent,
-			"The request content was invalid and could not be deserialized: 'Required property 'properties' not found in JSON.'."))
+		azurearm.WriteError(w, http.StatusBadRequest, codeInvalidContent,
+			"The request content was invalid and could not be deserialized: 'Required property 'properties' not found in JSON.'.")
 
 		return nil, false
 	}
@@ -80,7 +79,7 @@ var unquotedTemplateKey = regexp.MustCompile(`([,{]\s*)template(\s*:)`)
 func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, azurearm.MaxBodyBytes))
 	if err != nil {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidRequestContent, err.Error()))
+		azurearm.WriteError(w, http.StatusBadRequest, codeInvalidContent, err.Error())
 		return false
 	}
 
@@ -91,7 +90,7 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 			return true
 		}
 
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidRequestContent, err.Error()))
+		azurearm.WriteError(w, http.StatusBadRequest, codeInvalidContent, err.Error())
 
 		return false
 	}

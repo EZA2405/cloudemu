@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	template "github.com/stackshy/cloudemu/v2/internal/armtemplate"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/armdeployments/driver"
@@ -65,7 +64,7 @@ func (h *Handler) exportTemplate(w http.ResponseWriter, r *http.Request, rt *rou
 
 	tpl, err := template.DecodeJSON(d.Template)
 	if err != nil {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Internal, azurearm.ReasonInternalServerError, "the stored template is unreadable"))
+		azurearm.WriteError(w, http.StatusInternalServerError, "InternalServerError", "the stored template is unreadable")
 		return
 	}
 
@@ -83,8 +82,8 @@ func (h *Handler) cancel(w http.ResponseWriter, r *http.Request, rt *route) {
 		return
 	}
 
-	azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonDeploymentCannotBeCancelled,
-		"The deployment '"+rt.name+"' cannot be canceled because it is in the terminal state '"+d.ProvisioningState+"'."))
+	azurearm.WriteError(w, http.StatusConflict, "DeploymentCannotBeCancelled",
+		"The deployment '"+rt.name+"' cannot be canceled because it is in the terminal state '"+d.ProvisioningState+"'.")
 }
 
 // operations lists the deployment operations, or returns one by id.
@@ -102,8 +101,8 @@ func (h *Handler) operations(w http.ResponseWriter, r *http.Request, rt *route) 
 			}
 		}
 
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDeploymentOperationNotFound,
-			"The deployment operation '"+rt.id+"' could not be found."))
+		azurearm.WriteError(w, http.StatusNotFound, "DeploymentOperationNotFound",
+			"The deployment operation '"+rt.id+"' could not be found.")
 
 		return
 	}

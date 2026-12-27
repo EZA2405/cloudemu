@@ -5,8 +5,6 @@ import (
 	"io"
 	"net/http"
 	"strings"
-
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 )
 
 // NetworkRuleSetName is the only name a Service Bus or Event Hubs namespace
@@ -90,7 +88,7 @@ func DecodeNetworkRuleSet(w http.ResponseWriter, r *http.Request) (*NetworkRuleS
 
 	r.Body = http.MaxBytesReader(w, r.Body, networkRuleSetMaxBody)
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, ReasonInvalidRequestContent, err.Error()))
+		WriteError(w, http.StatusBadRequest, "InvalidRequestContent", err.Error())
 		return nil, false
 	}
 
@@ -118,7 +116,7 @@ func DecodeNetworkRuleSet(w http.ResponseWriter, r *http.Request) (*NetworkRuleS
 	}
 
 	if msg := validateNetworkRuleSet(&out); msg != "" {
-		WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, ReasonBadRequest, msg))
+		WriteError(w, http.StatusBadRequest, "BadRequest", msg)
 		return nil, false
 	}
 
@@ -188,9 +186,10 @@ func ServeNetworkRuleSet(w http.ResponseWriter, r *http.Request, rest []string, 
 			networkRuleSetBody(nsID, st.Type, loc, &p),
 		}})
 	case len(rest) == 0:
-		WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, ReasonMethodNotAllowed, "method not allowed"))
+		WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	case len(rest) > 1 || !strings.EqualFold(rest[0], NetworkRuleSetName):
-		WriteCErr(w, cerrors.New(cerrors.NotFound, "network rule set not found: "+strings.Join(rest, "/")))
+		WriteError(w, http.StatusNotFound, "ResourceNotFound",
+			"network rule set not found: "+strings.Join(rest, "/"))
 	case r.Method == http.MethodGet:
 		nsID, loc, p, ok := st.Load()
 		if !ok {
@@ -202,7 +201,7 @@ func ServeNetworkRuleSet(w http.ResponseWriter, r *http.Request, rest []string, 
 	case r.Method == http.MethodPut:
 		putNetworkRuleSet(w, r, st)
 	default:
-		WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, ReasonMethodNotAllowed, "method not allowed"))
+		WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 

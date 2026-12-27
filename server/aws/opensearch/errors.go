@@ -23,6 +23,11 @@ type errorBody struct {
 	Message string `json:"message"`
 }
 
+// writeError writes a restJson1 error response with the given exception type.
+func writeError(w http.ResponseWriter, status int, errType, msg string) {
+	awsjson.WriteRESTError(w, status, errType, msg, errorBody{Type: errType, Message: msg})
+}
+
 // errorTable holds the OpenSearch Service exceptions that differ from the shared ones.
 // https://docs.aws.amazon.com/opensearch-service/latest/APIReference/API_CreateDomain.html
 func errorTable() wire.Table[awsjson.Entry] {
@@ -33,8 +38,6 @@ func errorTable() wire.Table[awsjson.Entry] {
 		cerrors.ResourceExhausted: {Status: http.StatusConflict, Type: driver.ExLimitExceeded},
 	}, Reasons: map[string]awsjson.Entry{
 		driver.ExInvalidPaginationToken: {Status: http.StatusBadRequest, Type: driver.ExInvalidPaginationToken},
-		awsjson.ReasonMethodNotAllowed:  {Status: http.StatusMethodNotAllowed, Type: driver.ExValidation},
-		awsjson.ReasonUnknownPath:       {Status: http.StatusNotFound, Type: driver.ExValidation},
 	}}))
 }
 
@@ -45,16 +48,16 @@ func writeErr(w http.ResponseWriter, err error) {
 		err = wire.WithReason(err, apiErr.Exception)
 	}
 
-	e, msg := errorTable().Resolve(err), cerrors.Message(err)
-	awsjson.WriteRESTError(w, e, msg, errorBody{Type: e.Type, Message: msg})
+	e := errorTable().Resolve(err)
+	writeError(w, e.Status, e.Type, cerrors.Message(err))
 }
 
 func notFoundPath(w http.ResponseWriter, path string) {
-	writeErr(w, cerrors.NewReason(cerrors.NotFound, awsjson.ReasonUnknownPath, "unsupported path: "+path))
+	writeError(w, http.StatusNotFound, driver.ExValidation, "unsupported path: "+path)
 }
 
 func methodNotAllowed(w http.ResponseWriter) {
-	writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+	writeError(w, http.StatusMethodNotAllowed, driver.ExValidation, "method not allowed")
 }
 
 // decodeJSON decodes the request body into v. An empty body is treated as an
@@ -67,7 +70,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 			return true
 		}
 
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+err.Error()))
+		writeError(w, http.StatusBadRequest, driver.ExValidation, "invalid JSON: "+err.Error())
 
 		return false
 	}

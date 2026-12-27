@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
@@ -35,7 +34,7 @@ func isNameCheckPath(rp *azurearm.ResourcePath) bool {
 // Microsoft.KeyVault/checkNameAvailability (Vaults.CheckNameAvailability).
 func (h *VaultARMHandler) checkNameAvailability(w http.ResponseWriter, r *http.Request, rt string) {
 	if r.Method != http.MethodPost {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 

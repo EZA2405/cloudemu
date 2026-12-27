@@ -3,7 +3,6 @@ package datacatalog
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	dcdriver "github.com/stackshy/cloudemu/v2/services/datacatalog/driver"
 )
@@ -240,7 +239,7 @@ func (h *Handler) deleteTagTemplateField(w http.ResponseWriter, r *http.Request,
 func writeField(w http.ResponseWriter, tt *dcdriver.TagTemplate, id string) {
 	f, ok := tt.Fields[id]
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Internal, gcprest.ReasonInternal, "field missing after write"))
+		gcprest.WriteError(w, http.StatusInternalServerError, "internal", "field missing after write")
 		return
 	}
 

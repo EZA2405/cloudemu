@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	dfdriver "github.com/stackshy/cloudemu/v2/services/datafusion/driver"
@@ -30,7 +29,7 @@ func (h *Handler) createInstance(w http.ResponseWriter, r *http.Request, rt *rou
 
 	id := createID(r, bodyName)
 	if id == "" {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonInvalidArgument, instanceIDParam+" is required"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalidArgument", instanceIDParam+" is required")
 		return
 	}
 
@@ -83,7 +82,7 @@ func (h *Handler) listInstances(w http.ResponseWriter, r *http.Request, rt *rout
 		func(a, b dfdriver.Resource) bool { return a.ID < b.ID },
 		r.URL.Query().Get("pageToken"), pageSize(r))
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pageToken"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid pageToken")
 		return
 	}
 
@@ -92,7 +91,7 @@ func (h *Handler) listInstances(w http.ResponseWriter, r *http.Request, rt *rout
 	for i := range page.Items {
 		raw, mErr := toInstanceJSON(&page.Items[i])
 		if mErr != nil {
-			gcprest.WriteCErr(w, cerrors.New(cerrors.Internal, mErr.Error()))
+			gcprest.WriteError(w, http.StatusInternalServerError, "internalError", mErr.Error())
 			return
 		}
 
@@ -156,7 +155,7 @@ func (h *Handler) restartInstance(w http.ResponseWriter, r *http.Request, rt *ro
 func writeInstance(w http.ResponseWriter, res *dfdriver.Resource) {
 	raw, err := toInstanceJSON(res)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.Internal, err.Error()))
+		gcprest.WriteError(w, http.StatusInternalServerError, "internalError", err.Error())
 		return
 	}
 
@@ -170,7 +169,7 @@ func writeInstance(w http.ResponseWriter, res *dfdriver.Resource) {
 func (h *Handler) writeInstanceOperation(w http.ResponseWriter, op *dfdriver.Operation, res *dfdriver.Resource) {
 	raw, err := toInstanceJSON(res)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.Internal, err.Error()))
+		gcprest.WriteError(w, http.StatusInternalServerError, "internalError", err.Error())
 		return
 	}
 

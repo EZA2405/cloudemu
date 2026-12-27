@@ -24,17 +24,22 @@ func errorTable() wire.Table[azurestorage.Entry] {
 	}})
 }
 
-// withReason returns err with its table code: a missing table and a missing
-// entity have their own.
-func withReason(err error) error {
+// errorEntry is how the table service answers err: a missing table and a
+// missing entity have their own codes.
+func errorEntry(err error) azurestorage.Entry {
 	if errors.Is(err, driver.ErrTableNotFound) {
-		return wire.WithReason(err, azurestorage.ReasonTableNotFound)
+		return azurestorage.Entry{Status: http.StatusNotFound, Code: "TableNotFound"}
 	}
 
-	return err
+	return errorTable().Resolve(err)
+}
+
+func writeError(w http.ResponseWriter, status int, code, msg string) {
+	azurestorage.WriteTableError(w, status, code, msg)
 }
 
 // writeErr maps CloudEmu canonical errors to Azure Table HTTP errors.
 func writeErr(w http.ResponseWriter, err error) {
-	azurestorage.WriteTableCErr(w, errorTable(), withReason(err))
+	e := errorEntry(err)
+	writeError(w, e.Status, e.Code, cerrors.Message(err))
 }

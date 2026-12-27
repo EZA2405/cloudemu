@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
@@ -23,7 +22,7 @@ func (h *Handler) routeSecurityRule(w http.ResponseWriter, r *http.Request, rp a
 
 	if rp.SubResourceName == "" {
 		if r.Method != http.MethodGet {
-			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+			azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 			return
 		}
 
@@ -40,7 +39,7 @@ func (h *Handler) routeSecurityRule(w http.ResponseWriter, r *http.Request, rp a
 	case http.MethodDelete:
 		h.deleteSecurityRule(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -76,14 +75,15 @@ func (h *Handler) getSecurityRule(w http.ResponseWriter, r *http.Request, rp azu
 		}
 	}
 
-	azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "security rule "+rp.SubResourceName+" not found"))
+	azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound", "security rule "+rp.SubResourceName+" not found")
 }
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) putSecurityRule(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	meta, ok := h.azureMeta()
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "network security groups are not supported by this networking driver"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"network security groups are not supported by this networking driver")
 
 		return
 	}
@@ -107,7 +107,7 @@ func (h *Handler) putSecurityRule(w http.ResponseWriter, r *http.Request, rp azu
 
 	updated, err := meta.UpsertAzureNSGRule(r.Context(), info.ID, rule)
 	if err != nil {
-		azurearm.WriteCErr(w, err)
+		writeARMCodeError(w, err)
 		return
 	}
 
@@ -120,14 +120,15 @@ func (h *Handler) putSecurityRule(w http.ResponseWriter, r *http.Request, rp azu
 		}
 	}
 
-	azurearm.WriteCErr(w, cerrors.New(cerrors.Internal, "security rule not found after create"))
+	azurearm.WriteError(w, http.StatusInternalServerError, "InternalError", "security rule not found after create")
 }
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) deleteSecurityRule(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	meta, ok := h.azureMeta()
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "network security groups are not supported by this networking driver"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"network security groups are not supported by this networking driver")
 
 		return
 	}

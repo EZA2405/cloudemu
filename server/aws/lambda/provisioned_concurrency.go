@@ -7,8 +7,6 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 )
 
@@ -119,13 +117,13 @@ func provisionedConcurrencyFunctionName(path string) (string, bool) {
 func (h *Handler) serveProvisionedConcurrency(w http.ResponseWriter, r *http.Request, op opID, a *opArgs) {
 	mgr, ok := h.fn.(provisionedConcurrencyManager)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "provisioned concurrency not supported"))
+		writeError(w, http.StatusNotImplemented, "InvalidRequestException", "provisioned concurrency not supported")
 		return
 	}
 
 	name := a.name
 	if name == "" {
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported Lambda path"))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported Lambda path")
 		return
 	}
 
@@ -144,7 +142,7 @@ func (h *Handler) serveProvisionedConcurrency(w http.ResponseWriter, r *http.Req
 	case opDeleteProvisionedConcurrency:
 		h.deleteProvisionedConcurrency(w, r, mgr, name, qualifier)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }
 
@@ -221,7 +219,7 @@ func (h *Handler) deleteProvisionedConcurrency(
 // qualifier, distinct from the generic ResourceNotFoundException a missing
 // function reports.
 func writeProvisionedConcurrencyNotFound(w http.ResponseWriter, err error) {
-	writeErr(w, wire.WithReason(err, "ProvisionedConcurrencyConfigNotFoundException"))
+	writeError(w, http.StatusNotFound, "ProvisionedConcurrencyConfigNotFoundException", cerrors.Message(err))
 }
 
 // listProvisionedConcurrencyConfigs renders ListProvisionedConcurrencyConfigs,

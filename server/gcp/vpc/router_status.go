@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcplist"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 )
@@ -54,9 +53,9 @@ type vmEndpointNatMappingsList struct {
 func (h *Handler) routerReadAction(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
 	if r.Method != http.MethodGet || (rp.Action != getRouterStatusAction && rp.Action != getNatMappingInfoAction) {
 		if r.Method == http.MethodGet {
-			gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unknown router action "+rp.Action))
+			gcprest.WriteError(w, http.StatusNotFound, "notFound", "unknown router action "+rp.Action)
 		} else {
-			gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+			gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 		}
 
 		return
@@ -64,7 +63,7 @@ func (h *Handler) routerReadAction(w http.ResponseWriter, r *http.Request, rp gc
 
 	body, ok := h.routers.get(rp.Project, rp.ScopeName, rp.ResourceName)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "router "+rp.ResourceName+" not found"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "router "+rp.ResourceName+" not found")
 		return
 	}
 

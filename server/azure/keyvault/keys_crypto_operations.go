@@ -4,7 +4,6 @@ import (
 	"encoding/base64"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 )
@@ -21,7 +20,7 @@ func cryptoOp(
 
 	value, err := base64.RawURLEncoding.DecodeString(req.Value)
 	if err != nil {
-		writeCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid base64url value"))
+		writeErr(w, http.StatusBadRequest, "BadParameter", "invalid base64url value")
 		return
 	}
 
@@ -75,13 +74,13 @@ func (h *KeysHandler) verify(w http.ResponseWriter, r *http.Request, name, versi
 
 	digest, err := base64.RawURLEncoding.DecodeString(req.Digest)
 	if err != nil {
-		writeCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid base64url digest"))
+		writeErr(w, http.StatusBadRequest, "BadParameter", "invalid base64url digest")
 		return
 	}
 
 	sig, err := base64.RawURLEncoding.DecodeString(req.Value)
 	if err != nil {
-		writeCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid base64url signature"))
+		writeErr(w, http.StatusBadRequest, "BadParameter", "invalid base64url signature")
 		return
 	}
 

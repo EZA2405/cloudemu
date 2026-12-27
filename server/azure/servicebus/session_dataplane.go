@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	mqdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
@@ -94,13 +93,13 @@ func parseSessionTail(tail []string, tgt *sessionTarget) bool {
 func (h *Handler) serveSessionPlane(w http.ResponseWriter, r *http.Request) {
 	tgt, ok := parseSessionPath(r.URL.Path)
 	if !ok || tgt.entity == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "malformed session data-plane path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed session data-plane path")
 		return
 	}
 
 	ep, ok := h.resolveSessionEntity(&tgt)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "entity not found: "+tgt.entity))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound", "entity not found: "+tgt.entity)
 		return
 	}
 
@@ -112,7 +111,7 @@ func (h *Handler) serveSessionPlane(w http.ResponseWriter, r *http.Request) {
 	case tgt.sessionID != "" && r.Method == http.MethodPost:
 		renewSessionLock(w, r, h.sb, ep.URL, tgt.sessionID)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -133,7 +132,7 @@ func serveSessionReceive(
 	w http.ResponseWriter, r *http.Request, sess mqdriver.AzureSessionQueue, url, sessionID string, lockSecs int,
 ) {
 	if r.Method != http.MethodPost && r.Method != http.MethodDelete {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -178,7 +177,7 @@ func serveSessionState(
 	w http.ResponseWriter, r *http.Request, sess mqdriver.AzureSessionQueue, url, sessionID string,
 ) {
 	if sessionID == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "session id required"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "session id required")
 		return
 	}
 
@@ -206,7 +205,7 @@ func serveSessionState(
 
 		w.WriteHeader(http.StatusOK)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 

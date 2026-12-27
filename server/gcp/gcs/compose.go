@@ -3,8 +3,6 @@ package gcs
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
@@ -12,12 +10,12 @@ import (
 // named source objects' bytes into the destination.
 func (h *Handler) composeObject(w http.ResponseWriter, r *http.Request, bucket, dstKey string) {
 	if r.Method != http.MethodPost {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 		return
 	}
 
 	if h.composer == nil {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "compose not supported"))
+		writeError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "compose not supported")
 		return
 	}
 

@@ -3,7 +3,6 @@ package vertexai
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/vertexai/driver"
 )
 
@@ -227,7 +226,7 @@ func (h *Handler) scheduleAction(w http.ResponseWriter, r *http.Request, name, a
 	case "resume":
 		err = h.svc.ResumeSchedule(r.Context(), name)
 	default:
-		writeCErr(w, cerrors.New(cerrors.NotFound, "unknown schedule action: "+action))
+		writeError(w, http.StatusNotFound, "notFound", "unknown schedule action: "+action)
 
 		return
 	}
@@ -444,7 +443,7 @@ func (h *Handler) notebookRuntimeAction(w http.ResponseWriter, r *http.Request, 
 	case "stop":
 		op, err = h.svc.StopNotebookRuntime(r.Context(), name)
 	default:
-		writeCErr(w, cerrors.New(cerrors.NotFound, "unknown notebookRuntime action: "+action))
+		writeError(w, http.StatusNotFound, "notFound", "unknown notebookRuntime action: "+action)
 
 		return
 	}

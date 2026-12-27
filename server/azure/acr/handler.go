@@ -47,7 +47,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/distribution"
 	crdriver "github.com/stackshy/cloudemu/v2/services/containerregistry/driver"
@@ -147,7 +146,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		writeCErr(w, cerrors.New(cerrors.Unimplemented, "unsupported ACR operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "UNSUPPORTED", "unsupported ACR operation")
 
 		return
 	}
@@ -217,7 +216,7 @@ func (h *Handler) serveRepository(w http.ResponseWriter, r *http.Request, repo s
 	case http.MethodDelete:
 		h.deleteRepository(w, r, repo)
 	default:
-		writeCErr(w, cerrors.New(cerrors.Unimplemented, "unsupported ACR operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "UNSUPPORTED", "unsupported ACR operation")
 	}
 }
 
@@ -228,7 +227,7 @@ func (h *Handler) serveTags(w http.ResponseWriter, r *http.Request, repo, tag st
 			return
 		}
 
-		writeCErr(w, cerrors.New(cerrors.Unimplemented, "unsupported ACR operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "UNSUPPORTED", "unsupported ACR operation")
 
 		return
 	}
@@ -241,7 +240,7 @@ func (h *Handler) serveTags(w http.ResponseWriter, r *http.Request, repo, tag st
 	case http.MethodDelete:
 		h.deleteTag(w, r, repo, tag)
 	default:
-		writeCErr(w, cerrors.New(cerrors.Unimplemented, "unsupported ACR operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "UNSUPPORTED", "unsupported ACR operation")
 	}
 }
 
@@ -252,7 +251,7 @@ func (h *Handler) serveManifests(w http.ResponseWriter, r *http.Request, repo, d
 			return
 		}
 
-		writeCErr(w, cerrors.New(cerrors.Unimplemented, "unsupported ACR operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "UNSUPPORTED", "unsupported ACR operation")
 
 		return
 	}
@@ -263,6 +262,11 @@ func (h *Handler) serveManifests(w http.ResponseWriter, r *http.Request, repo, d
 	case http.MethodPatch:
 		h.updateManifestProperties(w, r, repo, digest)
 	default:
-		writeCErr(w, cerrors.New(cerrors.Unimplemented, "unsupported ACR operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "UNSUPPORTED", "unsupported ACR operation")
 	}
+}
+
+// writeErr emits an ACR-style error body with the given HTTP status.
+func writeErr(w http.ResponseWriter, status int, code, msg string) {
+	distribution.WriteError(w, status, code, msg)
 }

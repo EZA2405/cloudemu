@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/databricks/driver"
 )
 
@@ -84,7 +83,7 @@ func decodeSpec(w http.ResponseWriter, r *http.Request) (spec driver.PipelineSpe
 
 	b, err := json.Marshal(fields)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+err.Error()))
+		writeErr(w, http.StatusBadRequest, "INVALID_PARAMETER_VALUE", "invalid JSON: "+err.Error())
 
 		return spec, false
 	}
@@ -96,7 +95,7 @@ func decodeSpec(w http.ResponseWriter, r *http.Request) (spec driver.PipelineSpe
 	}
 
 	if err := json.Unmarshal(b, &named); err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+err.Error()))
+		writeErr(w, http.StatusBadRequest, "INVALID_PARAMETER_VALUE", "invalid JSON: "+err.Error())
 
 		return spec, false
 	}

@@ -3,7 +3,6 @@ package ai
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	mldriver "github.com/stackshy/cloudemu/v2/services/azureai/driver"
 )
@@ -122,7 +121,7 @@ func (h *MachineLearningHandler) computeAction(w http.ResponseWriter, r *http.Re
 	case "restart":
 		err = h.svc.RestartCompute(r.Context(), p.resourceGroup, ws, name)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "unknown compute action: "+action))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "unknown compute action: "+action)
 
 		return
 	}
@@ -395,7 +394,7 @@ func (h *MachineLearningHandler) serveAssets(w http.ResponseWriter, r *http.Requ
 	name := p.rest[3]
 
 	if len(p.rest) < mlLenSub || p.rest[4] != subVersions {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "expected /versions under asset container"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "expected /versions under asset container")
 
 		return
 	}

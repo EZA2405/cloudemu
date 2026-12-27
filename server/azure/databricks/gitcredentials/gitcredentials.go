@@ -20,7 +20,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/databricks"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
@@ -70,7 +69,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	parts := splitPath(r.URL.Path)
 	if len(parts) < minResourceSegs {
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported path"))
+		writeErr(w, http.StatusNotFound, "RESOURCE_DOES_NOT_EXIST", "unsupported path")
 
 		return
 	}
@@ -100,7 +99,7 @@ func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) serveByID(w http.ResponseWriter, r *http.Request, idSeg string) {
 	id, err := strconv.ParseInt(idSeg, intBase, 64)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid credential_id: "+idSeg))
+		writeErr(w, http.StatusBadRequest, "INVALID_PARAMETER_VALUE", "invalid credential_id: "+idSeg)
 
 		return
 	}
@@ -227,7 +226,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+err.Error()))
+		writeErr(w, http.StatusBadRequest, "INVALID_PARAMETER_VALUE", "invalid JSON: "+err.Error())
 
 		return false
 	}
@@ -241,11 +240,18 @@ func writeJSON(w http.ResponseWriter, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// writeErr writes err as the API answers it.
-func writeErr(w http.ResponseWriter, err error) {
-	azurearm.WriteJSONDataPlaneCErr(w, azurearm.DatabricksErrors(), err)
+// errorBody is the Databricks error envelope shape.
+type errorBody struct {
+	ErrorCode string `json:"error_code"`
+	Message   string `json:"message"`
+}
+
+func writeErr(w http.ResponseWriter, status int, code, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(errorBody{ErrorCode: code, Message: msg})
 }
 
 func methodNotAllowed(w http.ResponseWriter) {
-	writeErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+	writeErr(w, http.StatusMethodNotAllowed, "INVALID_PARAMETER_VALUE", "method not allowed")
 }

@@ -31,7 +31,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	notifdriver "github.com/stackshy/cloudemu/v2/services/notification/driver"
@@ -84,7 +83,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "malformed ARM path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed ARM path")
 		return
 	}
 
@@ -138,7 +137,7 @@ func (h *Handler) route(w http.ResponseWriter, r *http.Request, rp *azurearm.Res
 	case eq(seg[1], subNotificationHubs):
 		h.routeHubSub(w, r, rp, seg)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "unsupported Notification Hubs path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "unsupported Notification Hubs path")
 	}
 }
 
@@ -159,7 +158,7 @@ func (h *Handler) routeHubSub(w http.ResponseWriter, r *http.Request, rp *azurea
 	case eq(seg[3], subAuthorizationRules):
 		h.routeHubAuthRule(w, r, rp, hub, seg)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "unsupported Notification Hubs path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "unsupported Notification Hubs path")
 	}
 }
 
@@ -176,7 +175,7 @@ func (h *Handler) routeHubAuthRule(w http.ResponseWriter, r *http.Request, rp *a
 	case len(seg) == segHubThreeSub && eq(seg[5], actionRegenerateKeys):
 		h.hubAuthRuleRegenerate(w, r, rp, hub, seg[4])
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "unsupported Notification Hubs path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "unsupported Notification Hubs path")
 	}
 }
 
@@ -231,5 +230,5 @@ func (h *Handler) serveHub(w http.ResponseWriter, r *http.Request, rp *azurearm.
 }
 
 func writeMethodNotAllowed(w http.ResponseWriter) {
-	azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+	azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 }

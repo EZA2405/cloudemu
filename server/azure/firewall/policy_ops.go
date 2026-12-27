@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	fwdriver "github.com/stackshy/cloudemu/v2/services/azurefirewall/driver"
 )
@@ -78,9 +77,9 @@ func (h *Handler) updatePolicyTags(w http.ResponseWriter, r *http.Request, rp *a
 // empty body completes the poller.
 func (h *Handler) deletePolicy(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if fwName := h.firewallUsingPolicy(r, rp); fwName != "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonFirewallPolicyInUse,
+		azurearm.WriteError(w, http.StatusBadRequest, "FirewallPolicyInUse",
 			"Firewall policy "+rp.ResourceName+" is referenced by Azure Firewall "+fwName+
-				" and cannot be deleted. Remove the association first."))
+				" and cannot be deleted. Remove the association first.")
 
 		return
 	}

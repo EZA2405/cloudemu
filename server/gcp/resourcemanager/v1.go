@@ -3,7 +3,6 @@ package resourcemanager
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 )
@@ -44,7 +43,7 @@ func (h *Handler) serveV1(w http.ResponseWriter, r *http.Request, rt route) {
 	case rt.verb == ancestryVerb:
 		h.v1Ancestry(w, r, rt.id)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unknown method "+rt.verb))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unknown method "+rt.verb)
 	}
 }
 
@@ -95,7 +94,7 @@ func (h *Handler) v1Create(w http.ResponseWriter, r *http.Request) {
 
 	e := firstErr(validateID(in.ProjectID), validateName(in.Name), validateParent(in.Parent), validateLabels(in.Labels))
 	if e != nil {
-		gcprest.WriteCErr(w, e)
+		writeAPIError(w, e)
 		return
 	}
 
@@ -117,12 +116,12 @@ func (h *Handler) v1Update(w http.ResponseWriter, r *http.Request, id string) {
 	}
 
 	if in.ProjectID != "" && in.ProjectID != id {
-		gcprest.WriteCErr(w, invalid("project_id is immutable"))
+		writeAPIError(w, invalid("project_id is immutable"))
 		return
 	}
 
 	if e := firstErr(validateName(in.Name), validateLabels(in.Labels)); e != nil {
-		gcprest.WriteCErr(w, e)
+		writeAPIError(w, e)
 		return
 	}
 
@@ -188,7 +187,7 @@ func (h *Handler) v1List(w http.ResponseWriter, r *http.Request) {
 	gcprest.WriteJSON(w, http.StatusOK, body)
 }
 
-func firstErr(errs ...error) error {
+func firstErr(errs ...*apiError) *apiError {
 	for _, e := range errs {
 		if e != nil {
 			return e

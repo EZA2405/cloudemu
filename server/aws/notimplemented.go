@@ -11,8 +11,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/wire/awsrestxml"
 )
 
-const codeUnknownOperation = "UnknownOperationException"
-
 // writeUnknownOperation answers a request no registered handler claimed with
 // the error envelope of the protocol the caller spoke, so SDKs and the CLI
 // surface a typed "unknown operation" error instead of a plain-text 501.

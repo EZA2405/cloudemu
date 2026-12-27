@@ -32,7 +32,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
@@ -133,7 +132,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rt, ok := parseRoute(r.URL.Path)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unrecognized Binary Authorization path"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unrecognized Binary Authorization path")
 		return
 	}
 
@@ -244,7 +243,7 @@ func (h *Handler) createAttestor(w http.ResponseWriter, r *http.Request, rt rout
 	}
 
 	if id == "" {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonInvalidArgument, "attestorId is required"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalidArgument", "attestorId is required")
 		return
 	}
 
@@ -280,7 +279,7 @@ func (h *Handler) listAttestors(w http.ResponseWriter, r *http.Request, rt route
 		func(a, b badriver.Attestor) bool { return a.Name < b.Name },
 		pageToken(r), pageSize(r))
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pageToken"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid pageToken")
 		return
 	}
 
@@ -318,7 +317,7 @@ func (h *Handler) deleteAttestor(w http.ResponseWriter, r *http.Request, rt rout
 }
 
 func writeUnsupported(w http.ResponseWriter) {
-	gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonBadRequest, "unsupported Binary Authorization operation"))
+	gcprest.WriteError(w, http.StatusBadRequest, "badRequest", "unsupported Binary Authorization operation")
 }
 
 // decodeBody reads a request body, normalizing integer enums to their canonical
@@ -327,7 +326,7 @@ func writeUnsupported(w http.ResponseWriter) {
 func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, gcprest.MaxBodyBytes))
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "read body: "+err.Error()))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "read body: "+err.Error())
 		return false
 	}
 
@@ -336,7 +335,7 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	}
 
 	if err := json.Unmarshal(normalizeEnumNumbers(body), v); err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+err.Error()))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid JSON: "+err.Error())
 		return false
 	}
 

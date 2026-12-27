@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	dnsdriver "github.com/stackshy/cloudemu/v2/services/dns/driver"
 	pddriver "github.com/stackshy/cloudemu/v2/services/privatedns/driver"
@@ -144,7 +143,7 @@ func toRecordJSON(rp *azurearm.ResourcePath, rs *pddriver.RecordSet) recordJSON 
 // 400 BadRequest real Azure returns. Anything else maps as usual.
 func writeRecordErr(w http.ResponseWriter, err error) {
 	if cerrors.ReasonOf(err) == dnsdriver.ReasonInvalidAddress {
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonBadRequest))
+		azurearm.WriteError(w, http.StatusBadRequest, "BadRequest", cerrors.Message(err))
 		return
 	}
 

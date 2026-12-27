@@ -21,7 +21,6 @@ import (
 	"regexp"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	azrg "github.com/stackshy/cloudemu/v2/providers/azure/resourcegroups"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/resourcegraph"
@@ -172,13 +171,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case kindValidateMove:
 		h.serveMove(w, r, sub, name, false)
 	case kindNone:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "unknown resource-group path"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "unknown resource-group path")
 	}
 }
 
 func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, sub string) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -198,7 +197,7 @@ func (h *Handler) serveGroup(w http.ResponseWriter, r *http.Request, sub, name s
 	case http.MethodDelete:
 		h.remove(w, r, sub, name)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -209,9 +208,9 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request, sub, name string) 
 	}
 
 	if !validGroupName(name) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidResourceGroupName,
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidResourceGroupName",
 			"Resource group name '"+name+"' is invalid. The name must be 1 to 90 characters of "+
-				"alphanumerics, underscores, hyphens, periods and parentheses, and cannot end with a period."))
+				"alphanumerics, underscores, hyphens, periods and parentheses, and cannot end with a period.")
 
 		return
 	}
@@ -220,16 +219,16 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request, sub, name string) 
 	// ARM rejects a create/update with no location.
 	loc, _ := body["location"].(string)
 	if strings.TrimSpace(loc) == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonLocationRequired,
-			"The location property is required for this definition."))
+		azurearm.WriteError(w, http.StatusBadRequest, "LocationRequired",
+			"The location property is required for this definition.")
 
 		return
 	}
 
 	if !subscriptions.IsRegion(loc) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonLocationNotAvailableForResourceGroup,
+		azurearm.WriteError(w, http.StatusBadRequest, "LocationNotAvailableForResourceGroup",
 			"The provided location '"+loc+"' is not available for resource group. "+
-				"List of available regions can be found at the locations API."))
+				"List of available regions can be found at the locations API.")
 
 		return
 	}
@@ -357,13 +356,13 @@ type exportTemplateRequest struct {
 
 func (h *Handler) serveExport(w http.ResponseWriter, r *http.Request, sub, name string) {
 	if r.Method != http.MethodPost {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "POST required"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "POST required")
 		return
 	}
 
 	if !h.store.Exists(sub, name) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonResourceGroupNotFound,
-			"Resource group '"+name+"' could not be found."))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceGroupNotFound",
+			"Resource group '"+name+"' could not be found.")
 
 		return
 	}

@@ -27,7 +27,6 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
-	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	mqdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -331,7 +330,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	sp, kind, ok := parseSBPath(r.URL.Path)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "malformed ARM path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed ARM path")
 		return
 	}
 
@@ -361,7 +360,8 @@ func (h *Handler) serveChild(w http.ResponseWriter, r *http.Request, sp sbPath) 
 	case strings.EqualFold(sp.segs[0], segDRConfigs):
 		h.serveDRConfigs(w, r, sp)
 	default:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "unsupported sub-resource: "+sp.segs[0]))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"unsupported sub-resource: "+sp.segs[0])
 	}
 }
 
@@ -369,7 +369,7 @@ func (h *Handler) serveChild(w http.ResponseWriter, r *http.Request, sp sbPath) 
 // returns, each item through render.
 func list[T any](w http.ResponseWriter, r *http.Request, render func(*T) any, fetch func() ([]T, error)) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -404,7 +404,7 @@ func writeDeleted(w http.ResponseWriter, existed bool, err error) {
 // BadRequest, where other ARM providers use InvalidParameter.
 func writeErr(w http.ResponseWriter, err error) {
 	if cerrors.IsInvalidArgument(err) {
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonBadRequest))
+		azurearm.WriteError(w, http.StatusBadRequest, "BadRequest", cerrors.Message(err))
 		return
 	}
 

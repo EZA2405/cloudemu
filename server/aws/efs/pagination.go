@@ -5,7 +5,6 @@ import (
 	"sort"
 	"strconv"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
 )
 
@@ -49,7 +48,7 @@ func respondPaged[T, W any](
 
 	page, err := pagination.Paginate(items, token, maxItems)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pagination token"))
+		writeError(w, http.StatusBadRequest, "invalid pagination token")
 		return
 	}
 

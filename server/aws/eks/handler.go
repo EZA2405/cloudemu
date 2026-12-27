@@ -24,7 +24,6 @@ import (
 	"net/url"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	eksdriver "github.com/stackshy/cloudemu/v2/providers/aws/eks/driver"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsidentity"
@@ -138,7 +137,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	parts, ok := splitPath(r.URL.EscapedPath())
 	if !ok {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "malformed path: "+r.URL.Path))
+		writeError(w, http.StatusBadRequest, "InvalidParameterException", "malformed path: "+r.URL.Path)
 		return
 	}
 
@@ -170,14 +169,14 @@ func (h *Handler) serveClusterPath(w http.ResponseWriter, r *http.Request, parts
 
 	case pathSegsPolicyAssociation:
 		if parts[1] != segAccessEntries || parts[3] != segAccessPolicies {
-			writeErr(w, cerrors.New(cerrors.NotFound, "unsupported path: "+r.URL.Path))
+			writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported path: "+r.URL.Path)
 			return
 		}
 
 		h.disassociateAccessPolicy(w, r, parts[0], parts[2], parts[4])
 
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported path: "+r.URL.Path))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported path: "+r.URL.Path)
 	}
 }
 
@@ -239,7 +238,8 @@ func (h *Handler) serveClusterSubresource(w http.ResponseWriter, r *http.Request
 		h.serveAccessEntriesCollection(w, r, name)
 
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unknown cluster sub-resource: "+action))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException",
+			"unknown cluster sub-resource: "+action)
 	}
 }
 
@@ -296,7 +296,8 @@ func (h *Handler) serveChildResource(w http.ResponseWriter, r *http.Request, clu
 
 		h.describeUpdate(w, r, clusterName, child)
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unknown child resource: "+kind))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException",
+			"unknown child resource: "+kind)
 	}
 }
 
@@ -354,7 +355,8 @@ func (h *Handler) serveChildAction(w http.ResponseWriter, r *http.Request, clust
 	case kind == segAddons && action == segUpdate:
 		h.updateAddon(w, r, clusterName, child)
 	default:
-		writeErr(w, cerrors.New(cerrors.NotFound, "unknown child action: "+kind+"/"+action))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException",
+			"unknown child action: "+kind+"/"+action)
 	}
 }
 
@@ -384,14 +386,14 @@ func splitPath(escaped string) (parts []string, ok bool) {
 }
 
 func methodNotAllowed(w http.ResponseWriter) {
-	writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+	writeError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+err.Error()))
+		writeError(w, http.StatusBadRequest, "InvalidParameterException", "invalid JSON: "+err.Error())
 
 		return false
 	}

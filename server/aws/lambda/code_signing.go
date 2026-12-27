@@ -6,8 +6,6 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 )
 
@@ -130,7 +128,7 @@ func codeSigningFunctionName(path string) (string, bool) {
 // CodeSigningConfigArn; Terraform's function read calls it on every refresh.
 func (h *Handler) serveFunctionCodeSigningConfig(w http.ResponseWriter, r *http.Request, op opID, name string) {
 	if name == "" {
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported Lambda path"))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported Lambda path")
 		return
 	}
 
@@ -168,7 +166,7 @@ func (h *Handler) serveFunctionCodeSigningConfig(w http.ResponseWriter, r *http.
 
 		w.WriteHeader(http.StatusNoContent)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, reasonCodeSigningMethod, "unsupported method for code-signing-config"))
+		writeError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "unsupported method for code-signing-config")
 	}
 }
 
@@ -177,7 +175,7 @@ func (h *Handler) putFunctionCodeSigningConfig(
 	w http.ResponseWriter, r *http.Request, csm codeSigningManager, ok bool, name string,
 ) {
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "code signing not supported"))
+		writeError(w, http.StatusNotImplemented, "InvalidRequestException", "code signing not supported")
 		return
 	}
 
@@ -225,7 +223,7 @@ func (h *Handler) checkCodeSigningConfigExists(w http.ResponseWriter, r *http.Re
 
 	if _, err := csm.GetCodeSigningConfig(r.Context(), arn); err != nil {
 		if cerrors.IsNotFound(err) {
-			writeErr(w, wire.WithReason(err, codeSigningConfigNotFound))
+			writeError(w, http.StatusNotFound, codeSigningConfigNotFound, cerrors.Message(err))
 		} else {
 			writeErr(w, err)
 		}
@@ -240,7 +238,7 @@ func (h *Handler) checkCodeSigningConfigExists(w http.ResponseWriter, r *http.Re
 func (h *Handler) serveCodeSigningConfigs(w http.ResponseWriter, r *http.Request, op opID, a *opArgs) {
 	csm, ok := h.fn.(codeSigningManager)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "code signing not supported"))
+		writeError(w, http.StatusNotImplemented, "InvalidRequestException", "code signing not supported")
 		return
 	}
 
@@ -269,7 +267,7 @@ func (h *Handler) serveCodeSigningConfigs(w http.ResponseWriter, r *http.Request
 	case opListFunctionsByCodeSigningConfig:
 		listFunctionsByCodeSigningConfig(w, r, csm, a.item)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }
 
@@ -396,7 +394,7 @@ type codeSigningTagger interface {
 func (h *Handler) serveCodeSigningConfigTags(w http.ResponseWriter, r *http.Request, op opID, arn string) {
 	tagger, ok := h.fn.(codeSigningTagger)
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, "tagging not supported"))
+		writeError(w, http.StatusNotImplemented, "InvalidRequestException", "tagging not supported")
 		return
 	}
 
@@ -436,6 +434,6 @@ func (h *Handler) serveCodeSigningConfigTags(w http.ResponseWriter, r *http.Requ
 
 		writeJSON(w, http.StatusOK, map[string]any{bodyTags: tags})
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, "method not allowed"))
+		writeError(w, http.StatusMethodNotAllowed, "InvalidRequestException", "method not allowed")
 	}
 }

@@ -133,7 +133,7 @@ func WriteOperationStatus(w http.ResponseWriter, op *opdriver.Operation, details
 	case op.Canceled:
 		body.Status = statusCanceled
 	case op.Err != nil:
-		code := operationError(op.Err).Code
+		_, code := operationError(op.Err)
 		body.Status = statusFailed
 		body.Error = &operationFault{errorBody: errorBody{Code: code, Message: op.Err.Message}, Details: details}
 	}
@@ -146,7 +146,8 @@ func WriteOperationStatus(w http.ResponseWriter, op *opdriver.Operation, details
 // or a nil result, is an empty 200.
 func WriteOperationResult(w http.ResponseWriter, op *opdriver.Operation, renderer ResultRenderer) {
 	if op.Err != nil {
-		WriteError(w, operationError(op.Err), op.Err.Message)
+		status, code := operationError(op.Err)
+		WriteError(w, status, code, op.Err.Message)
 
 		return
 	}
@@ -171,10 +172,8 @@ func WriteOperationResult(w http.ResponseWriter, op *opdriver.Operation, rendere
 
 // operationError is the ARM status and code of a failed operation. The reason
 // the provider gave is the code ARM documents for it.
-func operationError(e *opdriver.Error) Entry {
+func operationError(e *opdriver.Error) (status int, code string) {
 	entry := Errors().Resolve(cerrors.New(e.Code, ""))
 
-	entry.Code = cmp.Or(e.Reason, entry.Code)
-
-	return entry
+	return entry.Status, cmp.Or(e.Reason, entry.Code)
 }

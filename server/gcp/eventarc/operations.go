@@ -51,7 +51,7 @@ func (h *Handler) rule(ctx context.Context, rt *route) (*ebdriver.Rule, error) {
 func (h *Handler) createTrigger(w http.ResponseWriter, r *http.Request, rt *route) {
 	triggerID := r.URL.Query().Get("triggerId")
 	if triggerID == "" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "triggerId is required"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "triggerId is required")
 		return
 	}
 
@@ -298,7 +298,7 @@ func (h *Handler) listTriggers(w http.ResponseWriter, r *http.Request, rt *route
 		func(a, b ebdriver.Rule) bool { return a.Name < b.Name },
 		r.URL.Query().Get("pageToken"), pageSize(r, maxTriggerPageSize))
 	if perr != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pageToken"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid pageToken")
 		return
 	}
 

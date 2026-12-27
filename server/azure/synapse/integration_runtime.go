@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/synapse/driver"
 )
@@ -54,7 +53,7 @@ func (h *Handler) intRuntimeAction(w http.ResponseWriter, r *http.Request, rp *a
 		err := h.synapse.StopIntegrationRuntime(r.Context(), workspaceRef(rp), rp.SubResourceName)
 		writeDeleted(w, true, err)
 	default:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported integration runtime action"))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound", "unsupported integration runtime action")
 	}
 }
 

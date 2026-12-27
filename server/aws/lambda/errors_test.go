@@ -7,7 +7,6 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 )
 
 var updateErrorsGolden = flag.Bool("update", false, "rewrite testdata/errors.golden from what today's error writers answer")
@@ -43,43 +42,43 @@ func TestErrorsGolden(t *testing.T) {
 	pair("http.Error 501", func(w http.ResponseWriter, r *http.Request) { http.Error(w, servetest.ErrorGoldenMessage, 501) })
 	pair("writeAccessDenied", func(w http.ResponseWriter, r *http.Request) { writeAccessDenied(w, servetest.ErrorGoldenMessage) })
 	pair("writeError 400 InvalidParameterValueException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
+		writeError(w, 400, "InvalidParameterValueException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 400 InvalidRequestContentException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "InvalidRequestContentException", servetest.ErrorGoldenMessage))
+		writeError(w, 400, "InvalidRequestContentException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 400 ValidationException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "ValidationException", servetest.ErrorGoldenMessage))
+		writeError(w, 400, "ValidationException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 404 CodeSigningConfigNotFoundException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.NotFound, "CodeSigningConfigNotFoundException", servetest.ErrorGoldenMessage))
+		writeError(w, 404, "CodeSigningConfigNotFoundException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 404 ProvisionedConcurrencyConfigNotFoundException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.NotFound, "ProvisionedConcurrencyConfigNotFoundException", servetest.ErrorGoldenMessage))
+		writeError(w, 404, "ProvisionedConcurrencyConfigNotFoundException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 404 ResourceNotFoundException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
+		writeError(w, 404, "ResourceNotFoundException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 405 InvalidRequestException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
+		writeError(w, 405, "InvalidRequestException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 405 MethodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, reasonCodeSigningMethod, servetest.ErrorGoldenMessage))
+		writeError(w, 405, "MethodNotAllowed", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 409 ResourceConflictException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.AlreadyExists, servetest.ErrorGoldenMessage))
+		writeError(w, 409, "ResourceConflictException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 412 PreconditionFailedException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.FailedPrecondition, servetest.ErrorGoldenMessage))
+		writeError(w, 412, "PreconditionFailedException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 413 RequestEntityTooLargeException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, awsjson.ReasonTooLarge, servetest.ErrorGoldenMessage))
+		writeError(w, 413, "RequestEntityTooLargeException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 500 ServiceException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.Internal, servetest.ErrorGoldenMessage))
+		writeError(w, 500, "ServiceException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 501 InvalidRequestException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, awsjson.ReasonNotSupported, servetest.ErrorGoldenMessage))
+		writeError(w, 501, "InvalidRequestException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeFunctionURLForbidden", func(w http.ResponseWriter, r *http.Request) { writeFunctionURLForbidden(w) })
 	pair("writeThrottle", func(w http.ResponseWriter, r *http.Request) {

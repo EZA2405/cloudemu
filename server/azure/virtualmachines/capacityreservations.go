@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 )
@@ -191,7 +190,7 @@ func putReservationGroup(
 	case r.Method == http.MethodPatch:
 		g = *cur
 	case req.Location == "":
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonLocationRequired, msgLocationRequired))
+		azurearm.WriteError(w, http.StatusBadRequest, codeLocationRequired, msgLocationRequired)
 		return
 	default:
 		g = computedriver.AzureCapacityReservationGroup{
@@ -346,11 +345,11 @@ func putReservation(
 	case r.Method == http.MethodPatch:
 		res = *cur
 	case req.Location == "":
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonLocationRequired, msgLocationRequired))
+		azurearm.WriteError(w, http.StatusBadRequest, codeLocationRequired, msgLocationRequired)
 		return
 	case req.SKU == nil || req.SKU.Capacity == nil:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.InvalidArgument,
-			"Required parameter 'sku' is missing a value: sku.name and sku.capacity are required."))
+		azurearm.WriteError(w, http.StatusBadRequest, codeInvalidParameter,
+			"Required parameter 'sku' is missing a value: sku.name and sku.capacity are required.")
 
 		return
 	default:

@@ -3,9 +3,6 @@ package acr
 import (
 	"net/http"
 	"strings"
-
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/distribution"
 )
 
 // v2Prefix and v2ManifestsMarker locate the OCI-distribution manifest path
@@ -63,7 +60,7 @@ func (h *Handler) serveV2Manifest(w http.ResponseWriter, r *http.Request, repo, 
 	case http.MethodDelete:
 		h.deleteManifestContent(w, r, repo, reference)
 	default:
-		writeCErr(w, cerrors.New(cerrors.Unimplemented, "unsupported ACR operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "UNSUPPORTED", "unsupported ACR operation")
 	}
 }
 
@@ -72,14 +69,13 @@ func (h *Handler) serveV2Manifest(w http.ResponseWriter, r *http.Request, repo, 
 // response body with a Docker-Content-Digest header.
 func (h *Handler) getManifestContent(w http.ResponseWriter, r *http.Request, repo, reference string) {
 	if _, err := h.registry.GetRepository(r.Context(), repo); err != nil {
-		writeCErr(w, cerrors.New(cerrors.NotFound, "repository "+repo+" not found"))
+		writeErr(w, http.StatusNotFound, "NAME_UNKNOWN", "repository "+repo+" not found")
 		return
 	}
 
 	img, err := h.registry.GetImage(r.Context(), repo, reference)
 	if err != nil {
-		writeCErr(w, cerrors.NewReason(cerrors.NotFound, distribution.CodeManifestUnknown,
-			"manifest "+reference+" not found in repository "+repo))
+		writeErr(w, http.StatusNotFound, "MANIFEST_UNKNOWN", "manifest "+reference+" not found in repository "+repo)
 		return
 	}
 
@@ -106,13 +102,12 @@ func (h *Handler) getManifestContent(w http.ResponseWriter, r *http.Request, rep
 // codes rather than a generic 404.
 func (h *Handler) deleteManifestContent(w http.ResponseWriter, r *http.Request, repo, reference string) {
 	if _, err := h.registry.GetRepository(r.Context(), repo); err != nil {
-		writeCErr(w, cerrors.New(cerrors.NotFound, "repository "+repo+" not found"))
+		writeErr(w, http.StatusNotFound, "NAME_UNKNOWN", "repository "+repo+" not found")
 		return
 	}
 
 	if err := h.registry.DeleteImage(r.Context(), repo, reference); err != nil {
-		writeCErr(w, cerrors.NewReason(cerrors.NotFound, distribution.CodeManifestUnknown,
-			"manifest "+reference+" not found in repository "+repo))
+		writeErr(w, http.StatusNotFound, "MANIFEST_UNKNOWN", "manifest "+reference+" not found in repository "+repo)
 		return
 	}
 

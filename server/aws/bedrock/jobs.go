@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	bedrockdriver "github.com/stackshy/cloudemu/v2/services/bedrock/driver"
 )
 
@@ -342,7 +341,7 @@ func (h *Handler) serveEvalJobStop(w http.ResponseWriter, r *http.Request, rest 
 	const suffix = "/stop"
 
 	if !strings.HasSuffix(rest, suffix) {
-		writeErr(w, cerrors.New(cerrors.NotFound, "unsupported evaluation-job path"))
+		writeError(w, http.StatusNotFound, "ResourceNotFoundException", "unsupported evaluation-job path")
 
 		return
 	}

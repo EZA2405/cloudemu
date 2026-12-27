@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 )
@@ -164,7 +163,7 @@ func (h *Handler) putGalleryImageVersion(
 	case r.Method == http.MethodPatch:
 		v = *cur
 	case req.Location == "":
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonLocationRequired, msgLocationRequired))
+		azurearm.WriteError(w, http.StatusBadRequest, codeLocationRequired, msgLocationRequired)
 		return
 	default:
 		v = computedriver.AzureGalleryImageVersion{
@@ -177,7 +176,7 @@ func (h *Handler) putGalleryImageVersion(
 
 	if getErr != nil {
 		if ae := h.resolveVersionSource(ctx, &v); ae != nil {
-			azurearm.WriteCErr(w, ae)
+			azurearm.WriteError(w, ae.status, ae.code, ae.message)
 			return
 		}
 	} else {
@@ -260,7 +259,7 @@ func (pp *versionPublishingWire) applyTo(v *computedriver.AzureGalleryImageVersi
 // resolveVersionSource checks that a new version's source exists (a managed
 // image, snapshot, managed disk, VM or another image version) and records the
 // OS disk size it reports. A missing source id is left to the provider.
-func (h *Handler) resolveVersionSource(ctx context.Context, v *computedriver.AzureGalleryImageVersion) *cerrors.Error {
+func (h *Handler) resolveVersionSource(ctx context.Context, v *computedriver.AzureGalleryImageVersion) *armError {
 	src := v.SourceID
 	if src == "" {
 		src = v.OSDiskSourceID
@@ -272,7 +271,8 @@ func (h *Handler) resolveVersionSource(ctx context.Context, v *computedriver.Azu
 		return nil
 	}
 
-	notFound := cerrors.New(cerrors.InvalidArgument, "The source resource '"+src+"' of the gallery image version was not found.")
+	notFound := &armError{http.StatusBadRequest, codeInvalidParameter,
+		"The source resource '" + src + "' of the gallery image version was not found."}
 
 	sp, ok := azurearm.ParsePath(foldIDKeywords(src))
 	if !ok || sp.ResourceName == "" || !strings.EqualFold(sp.Provider, providerName) {

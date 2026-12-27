@@ -4,8 +4,6 @@ import (
 	"encoding/base64"
 	"net/http"
 	"strconv"
-
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 )
 
 // Bedrock List operations accept maxResults in 1..1000.
@@ -22,7 +20,7 @@ func paginate[T any](w http.ResponseWriter, r *http.Request, items []T) (page []
 
 	start, ok := decodePageToken(q.Get("nextToken"), len(items))
 	if !ok {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "The provided pagination token is invalid."))
+		writeError(w, http.StatusBadRequest, "ValidationException", "The provided pagination token is invalid.")
 
 		return nil, "", false
 	}
@@ -32,9 +30,9 @@ func paginate[T any](w http.ResponseWriter, r *http.Request, items []T) (page []
 	if raw := q.Get("maxResults"); raw != "" {
 		n, err := strconv.Atoi(raw)
 		if err != nil || n < minPageSize || n > maxPageSize {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument,
+			writeError(w, http.StatusBadRequest, "ValidationException",
 				"1 validation error detected: Value '"+raw+"' at 'maxResults' failed to satisfy constraint: "+
-					"Member must have value between 1 and 1000"))
+					"Member must have value between 1 and 1000")
 
 			return nil, "", false
 		}

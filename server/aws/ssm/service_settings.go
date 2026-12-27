@@ -123,13 +123,13 @@ func toServiceSettingJSON(s *ssmdriver.ServiceSetting) serviceSettingJSON {
 func policyErrorCode(err error) (string, bool) {
 	switch {
 	case errors.Is(err, ssmdriver.ErrInvalidPolicyType):
-		return "InvalidPolicyTypeException", true
+		return excInvalidPolicyType, true
 	case errors.Is(err, ssmdriver.ErrInvalidPolicyAttribute):
-		return "InvalidPolicyAttributeException", true
+		return excInvalidPolicyAttribute, true
 	case errors.Is(err, ssmdriver.ErrIncompatiblePolicy):
-		return "IncompatiblePolicyException", true
+		return excIncompatiblePolicy, true
 	case errors.Is(err, ssmdriver.ErrPoliciesLimitExceeded):
-		return "PoliciesLimitExceededException", true
+		return excPoliciesLimitExceeded, true
 	default:
 		return "", false
 	}

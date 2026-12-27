@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 )
@@ -45,7 +44,7 @@ func toV3(p *driver.Project) v3Project {
 }
 
 // parseParent turns "organizations/1" or "folders/2" into a ResourceID.
-func parseParent(s string) (*driver.ResourceID, error) {
+func parseParent(s string) (*driver.ResourceID, *apiError) {
 	if s == "" {
 		return nil, nil
 	}
@@ -73,7 +72,7 @@ func (h *Handler) serveV3(w http.ResponseWriter, r *http.Request, rt route) {
 	case rt.verb == moveVerb:
 		h.v3Move(w, r, rt.id)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unknown method "+rt.verb))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unknown method "+rt.verb)
 	}
 }
 
@@ -131,7 +130,7 @@ func (h *Handler) v3Create(w http.ResponseWriter, r *http.Request) {
 
 	e := firstErr(validateID(in.ProjectID), validateName(in.DisplayName), perr, validateLabels(in.Labels))
 	if e != nil {
-		gcprest.WriteCErr(w, e)
+		writeAPIError(w, e)
 		return
 	}
 
@@ -155,7 +154,7 @@ func (h *Handler) v3Patch(w http.ResponseWriter, r *http.Request, id string) {
 	all := len(mask) == 0 || mask["*"]
 
 	if e := firstErr(validateName(in.DisplayName), validateLabels(in.Labels)); e != nil {
-		gcprest.WriteCErr(w, e)
+		writeAPIError(w, e)
 		return
 	}
 
@@ -202,7 +201,7 @@ func (h *Handler) v3Move(w http.ResponseWriter, r *http.Request, id string) {
 	}
 
 	if e != nil {
-		gcprest.WriteCErr(w, e)
+		writeAPIError(w, e)
 		return
 	}
 
@@ -221,7 +220,7 @@ func (h *Handler) v3List(w http.ResponseWriter, r *http.Request) {
 
 	parent, e := parseParent(q.Get("parent"))
 	if e != nil || parent == nil {
-		gcprest.WriteCErr(w, invalid("parent is required: organizations/{id} or folders/{id}"))
+		writeAPIError(w, invalid("parent is required: organizations/{id} or folders/{id}"))
 		return
 	}
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
@@ -17,12 +16,12 @@ import (
 // the account's SKU/kind/tags/encryption.
 func (h *Handler) serveBlobService(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if r.Method != http.MethodGet && r.Method != http.MethodPut {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
 	if h.blobSvc == nil {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "blob service properties not supported"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented", "blob service properties not supported")
 		return
 	}
 

@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	agdriver "github.com/stackshy/cloudemu/v2/services/applicationgateway/driver"
 )
@@ -18,8 +17,8 @@ import (
 // collections carry stamped, individually-addressable ids.
 func (h *Handler) serveSubResource(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if !isModeledCollection(rp.SubResource) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound,
-			"unknown application gateway sub-resource "+rp.SubResource))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound",
+			"unknown application gateway sub-resource "+rp.SubResource)
 
 		return
 	}
@@ -63,7 +62,8 @@ func (h *Handler) getSubResource(w http.ResponseWriter, r *http.Request, rp *azu
 
 	child, found := findChild(gw.Collections[rp.SubResource], rp.SubResourceName)
 	if !found {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, rp.SubResource+" "+rp.SubResourceName+" not found"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound",
+			rp.SubResource+" "+rp.SubResourceName+" not found")
 
 		return
 	}

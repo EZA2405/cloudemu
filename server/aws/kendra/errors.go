@@ -52,7 +52,6 @@ func writeErr(w http.ResponseWriter, err error) {
 
 			return
 		}
-
 	}
 
 	awsjson.WriteCErr(w, errorTable(), err)

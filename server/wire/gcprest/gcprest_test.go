@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 )
 
@@ -137,9 +136,13 @@ func TestWriteCErrMapping(t *testing.T) {
 	}
 }
 
-// TestWriteErrorCanonicalReasonPassthrough guards the APIs (Vertex AI, FCM) whose
-// reason is the google.rpc.Code name itself: the name has to be in errors[0] and
-// in the status field.
+// TestWriteErrorCanonicalReasonPassthrough guards a regression: some callers
+// (vertexai's predict-no-models path, eventarc, fcm) pass an already-canonical
+// google.rpc.Code NAME as the reason arg. WriteError must surface that NAME in
+// the top-level status field verbatim (not drop it via omitempty). Before the
+// isCanonicalCode passthrough, only "INVALID_ARGUMENT" had an alias case and
+// "FAILED_PRECONDITION" fell through to "", silently dropping the status of a
+// previously-correct response.
 func TestWriteErrorCanonicalReasonPassthrough(t *testing.T) {
 	canonical := []string{
 		"FAILED_PRECONDITION", "INVALID_ARGUMENT", "NOT_FOUND", "ALREADY_EXISTS",
@@ -151,10 +154,7 @@ func TestWriteErrorCanonicalReasonPassthrough(t *testing.T) {
 	for _, code := range canonical {
 		t.Run(code, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			errs := gcprest.Errors().With(wire.Table[gcprest.Entry]{Reasons: map[string]gcprest.Entry{
-				code: {HTTP: http.StatusBadRequest, Status: code, Reason: code},
-			}})
-			gcprest.WriteCErrFrom(rec, errs, cerrors.NewReason(cerrors.InvalidArgument, code, "boom"))
+			gcprest.WriteError(rec, http.StatusBadRequest, code, "boom")
 
 			var env struct {
 				Error struct {
@@ -184,7 +184,7 @@ func TestWriteErrorCanonicalReasonPassthrough(t *testing.T) {
 // matching real GCP.
 func TestWriteErrorReasonWithoutCanonicalCode(t *testing.T) {
 	rec := httptest.NewRecorder()
-	gcprest.WriteCErr(rec, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "nope"))
+	gcprest.WriteError(rec, http.StatusMethodNotAllowed, "methodNotAllowed", "nope")
 
 	body := rec.Body.String()
 	if strings.Contains(body, `"status"`) {

@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/azurestorage"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
@@ -32,8 +30,8 @@ func (h *Handler) createPageBlob(
 
 	size, err := strconv.ParseInt(r.Header.Get("X-Ms-Blob-Content-Length"), 10, 64)
 	if err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonInvalidHeaderValue,
-			"x-ms-blob-content-length must be a non-negative multiple of 512"))
+		writeError(w, http.StatusBadRequest, "InvalidHeaderValue",
+			"x-ms-blob-content-length must be a non-negative multiple of 512")
 		return
 	}
 
@@ -70,8 +68,8 @@ func (h *Handler) putPage(
 
 	start, end, ok := parsePageRange(pageRangeHeader(r))
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonInvalidPageRange,
-			"the x-ms-range header is missing or malformed"))
+		writeError(w, http.StatusRequestedRangeNotSatisfiable, "InvalidPageRange",
+			"the x-ms-range header is missing or malformed")
 		return
 	}
 
@@ -81,8 +79,8 @@ func (h *Handler) putPage(
 	case pageWriteUpdate, "":
 		updatePage(w, r, page, container, blob, start, end)
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonInvalidHeaderValue,
-			"x-ms-page-write must be 'update' or 'clear'"))
+		writeError(w, http.StatusBadRequest, "InvalidHeaderValue",
+			"x-ms-page-write must be 'update' or 'clear'")
 	}
 }
 
@@ -122,7 +120,7 @@ func clearPage(
 func (h *Handler) getPageRanges(w http.ResponseWriter, r *http.Request, container, blob string) {
 	page, ok := h.bucket.(storagedriver.AzurePageBlob)
 	if !ok {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, "page blobs are not supported"))
+		writeError(w, http.StatusNotImplemented, "NotImplemented", "page blobs are not supported")
 		return
 	}
 

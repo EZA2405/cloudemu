@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpenum"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
@@ -19,7 +18,7 @@ import (
 func (h *Handler) createInstance(w http.ResponseWriter, r *http.Request, rt route) {
 	instanceID := r.URL.Query().Get("instanceId")
 	if instanceID == "" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "instanceId query parameter is required"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "instanceId query parameter is required")
 		return
 	}
 
@@ -67,7 +66,8 @@ func (h *Handler) getInstance(w http.ResponseWriter, r *http.Request, rt route) 
 // resource name, matching real Memorystore's NOT_FOUND for an id that isn't in
 // the addressed location.
 func writeInstanceNotFound(w http.ResponseWriter, rt route) {
-	gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "instance "+instanceResourceName(rt.project, rt.location, rt.name)+" not found"))
+	gcprest.WriteError(w, http.StatusNotFound, "notFound",
+		"instance "+instanceResourceName(rt.project, rt.location, rt.name)+" not found")
 }
 
 // listInstances handles GET .../instances: List, scoped to the request's
@@ -106,7 +106,7 @@ func (h *Handler) listInstances(w http.ResponseWriter, r *http.Request, rt route
 		func(a, b instanceJSON) bool { return a.Name < b.Name },
 		q.Get("pageToken"), atoiOr(q.Get("pageSize"), 0))
 	if perr != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pageToken"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid pageToken")
 		return
 	}
 
@@ -211,7 +211,7 @@ func (h *Handler) patchInstance(w http.ResponseWriter, r *http.Request, rt route
 	mask := parseFieldMask(r.URL.Query().Get("updateMask"))
 
 	if msg := checkUpdateMask(mask); msg != "" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, msg))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", msg)
 		return
 	}
 

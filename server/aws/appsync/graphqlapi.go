@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/appsync/driver"
 )
 
@@ -106,13 +105,13 @@ func (h *Handler) listGraphqlAPIs(w http.ResponseWriter, r *http.Request) {
 func unmarshalBody(w http.ResponseWriter, raw map[string]json.RawMessage, v any) bool {
 	b, err := json.Marshal(raw)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.AlreadyExists, "invalid JSON: "+err.Error()))
+		writeError(w, http.StatusBadRequest, driver.ExBadRequest, "invalid JSON: "+err.Error())
 
 		return false
 	}
 
 	if err := json.Unmarshal(b, v); err != nil {
-		writeErr(w, cerrors.New(cerrors.AlreadyExists, "invalid JSON: "+err.Error()))
+		writeError(w, http.StatusBadRequest, driver.ExBadRequest, "invalid JSON: "+err.Error())
 
 		return false
 	}

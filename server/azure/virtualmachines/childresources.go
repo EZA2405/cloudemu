@@ -37,7 +37,7 @@ func writePutErr(w http.ResponseWriter, err error) {
 	}
 
 	if cerrors.ReasonOf(err) == netdriver.AzureReasonNICNotFound {
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonNetworkInterfaceNotFound))
+		azurearm.WriteError(w, http.StatusBadRequest, netdriver.AzureReasonNICNotFound, cerrors.Message(err))
 		return
 	}
 
@@ -92,14 +92,16 @@ func childID(subscription, resourceGroup, parentType, parentName string, segs ..
 func writeVMPutErr(w http.ResponseWriter, subscription string, err error) {
 	if inUse, ok := cerrors.DetailOf[netdriver.AzureNICHolder](err); ok {
 		nicID := azurearm.BuildResourceID(subscription, inUse.ResourceGroup, "Microsoft.Network", "networkInterfaces", inUse.Name)
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonNicInUse, "Network Interface "+nicID+
+		azurearm.WriteError(w, http.StatusBadRequest, "NicInUse", "Network Interface "+nicID+
 			" is used by existing resource "+inUse.VMID+". In order to delete the network interface, it must be"+
-			" dissociated from the resource. To learn more, see aka.ms/deletenic."))
+			" dissociated from the resource. To learn more, see aka.ms/deletenic.")
 
 		return
 	}
 
-	azurearm.WriteCErr(w, err)
+	azurearm.WriteCErrFrom(w, azurearm.Errors().With(wire.Table[azurearm.Entry]{Reasons: map[string]azurearm.Entry{
+		netdriver.AzureReasonNICNotFound: {Status: http.StatusBadRequest, Code: netdriver.AzureReasonNICNotFound},
+	}}), err)
 }
 
 // writeAcceptedAsync answers 202 with the poll URLs of the operation the

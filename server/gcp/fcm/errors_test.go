@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"testing"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 )
@@ -28,16 +27,16 @@ func TestErrorsGolden(t *testing.T) {
 	}
 
 	pair("gcprest.WriteError 400 INVALID_ARGUMENT", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonCanonicalInvalid, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "INVALID_ARGUMENT", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 400 badRequest", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonBadRequest, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "badRequest", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 400 invalid", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "invalid", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 404 notFound", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 404, "notFound", servetest.ErrorGoldenMessage)
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)

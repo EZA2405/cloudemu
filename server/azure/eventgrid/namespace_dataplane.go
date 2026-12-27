@@ -10,7 +10,6 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	egprov "github.com/stackshy/cloudemu/v2/providers/azure/eventgrid"
 	"github.com/stackshy/cloudemu/v2/server"
-	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
@@ -118,14 +117,14 @@ func (h *NamespaceDataPlaneHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 
 	k1, k2, err := h.queues.NamespaceKeysByName(ns)
 	if err != nil {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "The namespace "+ns+" was not found."))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "The namespace "+ns+" was not found.")
 		return
 	}
 
 	if !publishAuthorized(r, []string{k1, k2}, time.Now()) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unauthenticated, azurearm.ReasonUnauthorized,
+		azurearm.WriteError(w, http.StatusUnauthorized, "Unauthorized",
 			"Request must contain one of the following authorization signature: Authorization: SharedAccessKey, "+
-				"Authorization: SharedAccessSignature, or a Microsoft Entra bearer token."))
+				"Authorization: SharedAccessSignature, or a Microsoft Entra bearer token.")
 
 		return
 	}
@@ -138,7 +137,7 @@ func (h *NamespaceDataPlaneHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 	case egprov.SettleAcknowledge, egprov.SettleRelease, egprov.SettleReject, egprov.SettleRenewLock:
 		h.settle(w, r, ns, &op)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "unsupported operation "+op.action))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "unsupported operation "+op.action)
 	}
 }
 
@@ -150,7 +149,7 @@ func (h *NamespaceDataPlaneHandler) publish(w http.ResponseWriter, r *http.Reque
 
 	events, msg := decodeCloudEvents(body, topic)
 	if msg != "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest, msg))
+		azurearm.WriteError(w, http.StatusBadRequest, "BadRequest", msg)
 		return
 	}
 
@@ -162,7 +161,7 @@ func (h *NamespaceDataPlaneHandler) publish(w http.ResponseWriter, r *http.Reque
 	}
 
 	if err := h.queues.PublishToNamespaceTopic(ns, topic, out); err != nil {
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonNotFound))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", cerrors.Message(err))
 		return
 	}
 
@@ -199,7 +198,7 @@ func (h *NamespaceDataPlaneHandler) receive(w http.ResponseWriter, r *http.Reque
 	if v := r.URL.Query().Get("maxEvents"); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil || n < 1 || n > maxReceiveEvents {
-			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest, "maxEvents must be between 1 and 100."))
+			azurearm.WriteError(w, http.StatusBadRequest, "BadRequest", "maxEvents must be between 1 and 100.")
 			return
 		}
 
@@ -208,7 +207,7 @@ func (h *NamespaceDataPlaneHandler) receive(w http.ResponseWriter, r *http.Reque
 
 	got, err := h.queues.ReceiveFromNamespaceSubscription(ns, op.topic, op.subscription, maxEvents)
 	if err != nil {
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonNotFound))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", cerrors.Message(err))
 		return
 	}
 
@@ -238,8 +237,7 @@ func (h *NamespaceDataPlaneHandler) settle(w http.ResponseWriter, r *http.Reques
 	}
 
 	if len(body.LockTokens) == 0 {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest,
-			"lockTokens must contain at least one token."))
+		azurearm.WriteError(w, http.StatusBadRequest, "BadRequest", "lockTokens must contain at least one token.")
 		return
 	}
 
@@ -248,7 +246,7 @@ func (h *NamespaceDataPlaneHandler) settle(w http.ResponseWriter, r *http.Reques
 	ok, failed, err := h.queues.SettleNamespaceEvents(ns, op.topic, op.subscription, op.action, body.LockTokens,
 		time.Duration(delaySeconds)*time.Second)
 	if err != nil {
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonNotFound))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", cerrors.Message(err))
 		return
 	}
 

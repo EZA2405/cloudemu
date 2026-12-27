@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	bastiondriver "github.com/stackshy/cloudemu/v2/services/bastion/driver"
 )
@@ -28,8 +27,8 @@ func (h *Handler) createOrUpdateBastionHost(w http.ResponseWriter, r *http.Reque
 	for i := range host.IPConfigurations {
 		subnet := host.IPConfigurations[i].SubnetID
 		if subnet != "" && subnet[strings.LastIndex(subnet, "/")+1:] != bastionSubnetName {
-			azurearm.WriteCErr(w, cerrors.New(cerrors.InvalidArgument,
-				"Subnet "+subnet+" used by Bastion host must be named "+bastionSubnetName+"."))
+			azurearm.WriteError(w, http.StatusBadRequest, "InvalidParameter",
+				"Subnet "+subnet+" used by Bastion host must be named "+bastionSubnetName+".")
 
 			return
 		}

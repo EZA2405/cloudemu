@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
@@ -172,7 +171,8 @@ func (h *Handler) routePrivateLinkResourceType(w http.ResponseWriter, r *http.Re
 func (h *Handler) routePrivateEndpoint(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	svc, ok := h.privateLinkCap()
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "private link is not supported by this networking driver"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"private link is not supported by this networking driver")
 
 		return
 	}
@@ -199,7 +199,7 @@ func (h *Handler) routePrivateEndpoint(w http.ResponseWriter, r *http.Request, r
 	case http.MethodDelete:
 		h.deletePrivateEndpoint(w, r, rp, svc)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -208,7 +208,7 @@ func (*Handler) createPrivateEndpoint(w http.ResponseWriter, r *http.Request, rp
 	svc netdriver.AzurePrivateLink,
 ) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -284,7 +284,8 @@ func (*Handler) getPrivateEndpoint(w http.ResponseWriter, r *http.Request, rp az
 ) {
 	pe, ok := svc.GetAzurePrivateEndpoint(r.Context(), rp.ResourceGroup, rp.ResourceName)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "private endpoint "+rp.ResourceName+" not found"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound",
+			"private endpoint "+rp.ResourceName+" not found")
 
 		return
 	}
@@ -384,7 +385,8 @@ func fromRecordConnections(in []netdriver.AzurePrivateLinkServiceConnection) []p
 func (h *Handler) routePrivateLinkService(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	svc, ok := h.privateLinkCap()
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "private link is not supported by this networking driver"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"private link is not supported by this networking driver")
 
 		return
 	}
@@ -406,7 +408,7 @@ func (h *Handler) routePrivateLinkService(w http.ResponseWriter, r *http.Request
 	case http.MethodDelete:
 		h.deletePrivateLinkService(w, r, rp, svc)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -415,7 +417,7 @@ func (*Handler) createPrivateLinkService(w http.ResponseWriter, r *http.Request,
 	svc netdriver.AzurePrivateLink,
 ) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -491,7 +493,8 @@ func (*Handler) getPrivateLinkService(w http.ResponseWriter, r *http.Request, rp
 ) {
 	pls, ok := svc.GetAzurePrivateLinkService(r.Context(), rp.ResourceGroup, rp.ResourceName)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "private link service "+rp.ResourceName+" not found"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound",
+			"private link service "+rp.ResourceName+" not found")
 
 		return
 	}

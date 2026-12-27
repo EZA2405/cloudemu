@@ -6,7 +6,6 @@ import (
 	"io"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/kusto/driver"
 )
@@ -23,7 +22,7 @@ func (h *Handler) serveCluster(w http.ResponseWriter, r *http.Request, kp kustoP
 		existed, err := h.kusto.DeleteCluster(r.Context(), kp.ref())
 		writeDeleted(w, existed, err)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -85,7 +84,7 @@ func (*Handler) setClusterState(
 
 func (h *Handler) listClusters(w http.ResponseWriter, r *http.Request, kp kustoPath) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -162,7 +161,7 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil && err != io.EOF {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidRequestContent, err.Error()))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidRequestContent", err.Error())
 		return false
 	}
 

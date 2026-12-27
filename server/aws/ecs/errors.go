@@ -9,6 +9,13 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 )
 
+// Exceptions that answer more than one error.
+const (
+	excClient   = "ClientException"
+	excConflict = "ConflictException"
+	excServer   = "ServerException"
+)
+
 // typeInvalidParameter answers more than one error.
 const typeInvalidParameter = "InvalidParameterException"
 
@@ -23,20 +30,20 @@ type ecsExceptioner interface {
 // errorTable holds the ECS exceptions that differ from the shared ones.
 func errorTable() wire.Table[awsjson.Entry] {
 	return awsjson.Errors().With(wire.Table[awsjson.Entry]{Codes: map[cerrors.Code]awsjson.Entry{
-		cerrors.NotFound:           {Status: http.StatusBadRequest, Type: "ClientException"},
+		cerrors.NotFound:           {Status: http.StatusBadRequest, Type: excClient},
 		cerrors.AlreadyExists:      {Status: http.StatusBadRequest, Type: typeInvalidParameter},
 		cerrors.InvalidArgument:    {Status: http.StatusBadRequest, Type: typeInvalidParameter},
 		cerrors.FailedPrecondition: {Status: http.StatusBadRequest, Type: typeInvalidParameter},
-		cerrors.Internal:           {Status: http.StatusInternalServerError, Type: "ServerException"},
-		cerrors.Aborted:            {Status: http.StatusBadRequest, Type: "ConflictException"},
+		cerrors.Internal:           {Status: http.StatusInternalServerError, Type: excServer},
+		cerrors.Aborted:            {Status: http.StatusBadRequest, Type: excConflict},
 	}, Reasons: awsjson.Reasons(map[int][]string{
 		http.StatusBadRequest: {
-			"ClientException",
+			excClient,
 			"ClusterContainsContainerInstancesException",
 			"ClusterContainsServicesException",
 			"ClusterContainsTasksException",
 			"ClusterNotFoundException",
-			"ConflictException",
+			excConflict,
 			"InvalidParameterException",
 			"ServiceDeploymentNotFoundException",
 			"ServiceNotActiveException",
@@ -44,7 +51,7 @@ func errorTable() wire.Table[awsjson.Entry] {
 			"TaskSetNotFoundException",
 			"UnsupportedFeatureException",
 		},
-		http.StatusInternalServerError: {"ServerException"},
+		http.StatusInternalServerError: {excServer},
 	})})
 }
 

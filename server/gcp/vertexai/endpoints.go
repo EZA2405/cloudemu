@@ -5,8 +5,6 @@ import (
 	"io"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/vertexai/driver"
 )
 
@@ -109,7 +107,7 @@ func (h *Handler) endpointAction(w http.ResponseWriter, r *http.Request, p *vPat
 		// requests aren't collapsed to non-streaming.
 		h.runGenAI(w, r, p.name, p.action)
 	default:
-		writeCErr(w, cerrors.New(cerrors.NotFound, "unknown endpoint action: "+p.action))
+		writeError(w, http.StatusNotFound, "notFound", "unknown endpoint action: "+p.action)
 	}
 }
 
@@ -310,7 +308,7 @@ func (h *Handler) predict(w http.ResponseWriter, r *http.Request, endpoint strin
 func (h *Handler) rawPredict(w http.ResponseWriter, r *http.Request, endpoint string) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxBodyBytes))
 	if err != nil {
-		writeCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonBadRequest, "failed to read body"))
+		writeError(w, http.StatusBadRequest, "badRequest", "failed to read body")
 
 		return
 	}

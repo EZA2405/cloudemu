@@ -42,19 +42,19 @@ func TestErrorsGolden(t *testing.T) {
 	codes("writeCErr", func(w http.ResponseWriter, r *http.Request, err error) { writeCErr(w, err) })
 	codes("writeQueueOrErr", func(w http.ResponseWriter, r *http.Request, err error) { writeQueueOrErr(w, new(driver.Queue), err) })
 	pair("gcprest.WriteError 400 badRequest", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonBadRequest, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "badRequest", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 400 failedPrecondition", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.FailedPrecondition, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "failedPrecondition", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 400 invalid", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "invalid", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 400 invalidArgument", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonInvalidArgument, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 400, "invalidArgument", servetest.ErrorGoldenMessage)
 	})
 	pair("gcprest.WriteError 404 notFound", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
+		gcprest.WriteError(w, 404, "notFound", servetest.ErrorGoldenMessage)
 	})
 	pair("writeUnsupported", func(w http.ResponseWriter, r *http.Request) { writeUnsupported(w) })
 

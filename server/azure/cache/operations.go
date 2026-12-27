@@ -40,7 +40,8 @@ func (h *Handler) createOrUpdateCache(w http.ResponseWriter, r *http.Request, rp
 	case err == nil && existing.Scope.Matches(reqScope):
 		h.updateExistingCache(w, r, rp, &body)
 	case r.Method == http.MethodPatch:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "cache "+rp.ResourceName+" not found in resource group "+rp.ResourceGroup))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound",
+			"cache "+rp.ResourceName+" not found in resource group "+rp.ResourceGroup)
 	default:
 		h.createNewCache(w, r, rp, &body)
 	}
@@ -129,8 +130,8 @@ func rejectClusteringOnNonPremium(w http.ResponseWriter, body *redisJSON) bool {
 		return false
 	}
 
-	azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidParameterValue,
-		"shardCount/replicasPerPrimary require a Premium SKU"))
+	azurearm.WriteError(w, http.StatusBadRequest, "InvalidParameterValue",
+		"shardCount/replicasPerPrimary require a Premium SKU")
 
 	return true
 }
@@ -207,7 +208,8 @@ func (h *Handler) getCache(w http.ResponseWriter, r *http.Request, rp *azurearm.
 	}
 
 	if !info.Scope.Matches(scope.Scope{Subscription: rp.Subscription, ResourceGroup: rp.ResourceGroup}) {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "cache "+rp.ResourceName+" not found in resource group "+rp.ResourceGroup))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound",
+			"cache "+rp.ResourceName+" not found in resource group "+rp.ResourceGroup)
 		return
 	}
 
@@ -219,8 +221,7 @@ func (h *Handler) getCache(w http.ResponseWriter, r *http.Request, rp *azurearm.
 func (h *Handler) listKeys(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	keys, ok := h.cache.(cachedriver.AccessKeys)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidAction,
-			"access keys are not supported by this backend"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidAction", "access keys are not supported by this backend")
 		return
 	}
 
@@ -243,8 +244,7 @@ func (h *Handler) listKeys(w http.ResponseWriter, r *http.Request, rp *azurearm.
 func (h *Handler) regenerateKey(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	keys, ok := h.cache.(cachedriver.AccessKeys)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidAction,
-			"access keys are not supported by this backend"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidAction", "access keys are not supported by this backend")
 		return
 	}
 
@@ -254,8 +254,7 @@ func (h *Handler) regenerateKey(w http.ResponseWriter, r *http.Request, rp *azur
 	}
 
 	if body.KeyType != "Primary" && body.KeyType != "Secondary" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidParameterValue,
-			"keyType must be Primary or Secondary"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidParameterValue", "keyType must be Primary or Secondary")
 		return
 	}
 
@@ -283,7 +282,8 @@ func (h *Handler) cacheInScope(w http.ResponseWriter, r *http.Request, rp *azure
 	}
 
 	if !info.Scope.Matches(scope.Scope{Subscription: rp.Subscription, ResourceGroup: rp.ResourceGroup}) {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "cache "+rp.ResourceName+" not found in resource group "+rp.ResourceGroup))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound",
+			"cache "+rp.ResourceName+" not found in resource group "+rp.ResourceGroup)
 		return false
 	}
 

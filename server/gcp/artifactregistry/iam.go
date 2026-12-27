@@ -3,7 +3,6 @@ package artifactregistry
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 )
@@ -14,7 +13,7 @@ import (
 // enforce IAM.
 func (h *Handler) serveIAM(w http.ResponseWriter, r *http.Request, rt *route) {
 	if !gcpiam.IsVerb(rt.verb) {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported verb "+rt.verb))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported verb "+rt.verb)
 		return
 	}
 

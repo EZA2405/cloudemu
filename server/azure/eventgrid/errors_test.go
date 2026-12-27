@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"testing"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
@@ -28,43 +27,43 @@ func TestErrorsGolden(t *testing.T) {
 	}
 
 	pair("azurearm.WriteError 400 BadRequest", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "BadRequest", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 400 InvalidParameter", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "InvalidParameter", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 400 InvalidPath", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "InvalidPath", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 400 InvalidRequest", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidRequest, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "InvalidRequest", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 400 LocationRequired", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonLocationRequired, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "LocationRequired", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 401 Unauthorized", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unauthenticated, azurearm.ReasonUnauthorized, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 401, "Unauthorized", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 403 Forbidden", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.PermissionDenied, azurearm.ReasonForbidden, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 403, "Forbidden", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 404 NotFound", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 404, "NotFound", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 404 ParentResourceNotFound", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonParentResourceNotFound, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 404, "ParentResourceNotFound", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 404 ResourceNotFound", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 404, "ResourceNotFound", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 405 MethodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 405, "MethodNotAllowed", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 413 RequestEntityTooLarge", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonRequestEntityTooLarge, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 413, "RequestEntityTooLarge", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 501 NotImplemented", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 501, "NotImplemented", servetest.ErrorGoldenMessage)
 	})
 	pair("writeChildNotFound", func(w http.ResponseWriter, r *http.Request) { writeChildNotFound(w, "typ", "id") })
 	pair("writeMethodNotAllowed", func(w http.ResponseWriter, r *http.Request) { writeMethodNotAllowed(w) })

@@ -48,31 +48,31 @@ func TestErrorsGolden(t *testing.T) {
 	reason("writeErr apimanagement.ErrSoftDeleted", func(w http.ResponseWriter, r *http.Request) { writeErr(w, driver.ErrSoftDeleted) })
 	reason("writeErr apimanagement.ErrTierNotSupported", func(w http.ResponseWriter, r *http.Request) { writeErr(w, driver.ErrTierNotSupported) })
 	pair("azurearm.WriteError 400 InvalidPath", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "InvalidPath", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 400 MethodNotAllowedInPricingTier", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonMethodNotAllowedInPricingTier, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "MethodNotAllowedInPricingTier", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 400 ValidationError", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonValidationError, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 400, "ValidationError", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 404 InvalidResourceType", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonInvalidResourceType, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 404, "InvalidResourceType", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 405 MethodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 405, "MethodNotAllowed", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 409 InvalidResourceLocation", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonInvalidResourceLocation, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 409, "InvalidResourceLocation", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 409 ServiceAlreadyExists", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.AlreadyExists, azurearm.ReasonServiceAlreadyExists, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 409, "ServiceAlreadyExists", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 409 ServiceAlreadyExistsInSoftDeletedState", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.AlreadyExists, azurearm.ReasonServiceAlreadyExistsInSoftDeletedState, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 409, "ServiceAlreadyExistsInSoftDeletedState", servetest.ErrorGoldenMessage)
 	})
 	pair("azurearm.WriteError 412 PreconditionFailed", func(w http.ResponseWriter, r *http.Request) {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Aborted, servetest.ErrorGoldenMessage))
+		azurearm.WriteError(w, 412, "PreconditionFailed", servetest.ErrorGoldenMessage)
 	})
 	pair("methodNotAllowed", func(w http.ResponseWriter, r *http.Request) { methodNotAllowed(w) })
 	pair("unsupportedChild", func(w http.ResponseWriter, r *http.Request) { unsupportedChild(w, "what") })

@@ -50,7 +50,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	badriver "github.com/stackshy/cloudemu/v2/services/bedrockagent/driver"
@@ -174,7 +173,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+err.Error()))
+		writeError(w, http.StatusBadRequest, "ValidationException", "invalid JSON: "+err.Error())
 
 		return false
 	}
@@ -193,7 +192,7 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	}
 
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid JSON: "+err.Error()))
+		writeError(w, http.StatusBadRequest, "ValidationException", "invalid JSON: "+err.Error())
 
 		return false
 	}
@@ -224,7 +223,8 @@ func writeNoContent(w http.ResponseWriter) {
 func capabilityOf[T any](d badriver.BedrockAgent, w http.ResponseWriter, op string) (T, bool) {
 	c, ok := d.(T)
 	if !ok {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "The operation "+op+" is not supported by this Bedrock Agent backend."))
+		writeError(w, http.StatusBadRequest, "ValidationException",
+			"The operation "+op+" is not supported by this Bedrock Agent backend.")
 	}
 
 	return c, ok

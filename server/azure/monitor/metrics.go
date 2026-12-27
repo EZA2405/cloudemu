@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/stackshy/cloudemu/v2/config"
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	insightsdriver "github.com/stackshy/cloudemu/v2/services/insights/driver"
@@ -73,7 +72,7 @@ func (h *MetricsHandler) Routes() []server.Route {
 
 func (h *MetricsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "GET required"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "GET required")
 		return
 	}
 
@@ -264,8 +263,8 @@ func (h *MetricsHandler) listMetrics(w http.ResponseWriter, r *http.Request) {
 
 	win, ok := parseWindow(r.URL.Query(), h.now())
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest,
-			"Invalid timespan or interval. Use an ISO 8601 interval such as 2024-01-01T00:00:00Z/2024-01-01T01:00:00Z and a duration such as PT1M."))
+		azurearm.WriteError(w, http.StatusBadRequest, "BadRequest",
+			"Invalid timespan or interval. Use an ISO 8601 interval such as 2024-01-01T00:00:00Z/2024-01-01T01:00:00Z and a duration such as PT1M.")
 
 		return
 	}

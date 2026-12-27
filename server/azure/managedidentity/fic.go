@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/managedidentity/driver"
 )
@@ -50,7 +49,7 @@ func (h *Handler) serveFIC(w http.ResponseWriter, r *http.Request, rp *azurearm.
 
 	if name == "" {
 		if r.Method != http.MethodGet {
-			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+			azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 			return
 		}
 
@@ -89,7 +88,7 @@ func (h *Handler) serveFIC(w http.ResponseWriter, r *http.Request, rp *azurearm.
 
 		w.WriteHeader(http.StatusNoContent)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 

@@ -18,7 +18,6 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
-	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/containerapps/driver"
 )
@@ -123,7 +122,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "malformed ARM path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed ARM path")
 		return
 	}
 
@@ -166,13 +165,13 @@ func (h *Handler) serveEnvironment(w http.ResponseWriter, r *http.Request, rp *a
 	case http.MethodDelete:
 		h.deleteEnvironment(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
 func (h *Handler) putEnvironment(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -228,7 +227,7 @@ func (h *Handler) getEnvironment(w http.ResponseWriter, r *http.Request, rp *azu
 func (h *Handler) deleteEnvironment(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	existed, err := h.store.DeleteEnvironment(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName)
 	if cerrors.IsFailedPrecondition(err) {
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonManagedEnvironmentHasContainerApps))
+		azurearm.WriteError(w, http.StatusConflict, codeEnvInUse, cerrors.Message(err))
 		return
 	}
 
@@ -275,13 +274,13 @@ func (h *Handler) serveApp(w http.ResponseWriter, r *http.Request, rp *azurearm.
 	case http.MethodDelete:
 		h.deleteApp(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
 func (h *Handler) putApp(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -342,7 +341,7 @@ func (h *Handler) patchApp(w http.ResponseWriter, r *http.Request, rp *azurearm.
 // NotFound is the environment it names.
 func writeEnvironmentErr(w http.ResponseWriter, err error) {
 	if cerrors.IsNotFound(err) {
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonManagedEnvironmentNotFound))
+		azurearm.WriteError(w, http.StatusNotFound, codeEnvNotFound, cerrors.Message(err))
 		return
 	}
 
@@ -353,7 +352,7 @@ func writeEnvironmentErr(w http.ResponseWriter, err error) {
 // InvalidResourceLocation.
 func writePutErr(w http.ResponseWriter, err error) {
 	if errors.Is(err, driver.ErrLocationMismatch) {
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonInvalidResourceLocation))
+		azurearm.WriteError(w, http.StatusConflict, "InvalidResourceLocation", cerrors.Message(err))
 		return
 	}
 
@@ -364,7 +363,7 @@ func writePutErr(w http.ResponseWriter, err error) {
 // that returns secret values (azurerm_container_app reads them here).
 func (h *Handler) listAppSecrets(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if r.Method != http.MethodPost {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -387,7 +386,7 @@ func writeSecrets(w http.ResponseWriter, secrets []driver.AppSecret) {
 }
 
 func writeMethodNotAllowed(w http.ResponseWriter) {
-	azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+	azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 }
 
 func (h *Handler) getApp(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
@@ -437,7 +436,7 @@ func (h *Handler) serveRevision(w http.ResponseWriter, r *http.Request, rp *azur
 	}
 
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -452,7 +451,7 @@ func (h *Handler) serveRevision(w http.ResponseWriter, r *http.Request, rp *azur
 
 func (h *Handler) listRevisions(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -475,7 +474,7 @@ func (h *Handler) listRevisions(w http.ResponseWriter, r *http.Request, rp *azur
 // content terminates the SDK call.
 func (h *Handler) revisionAction(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if r.Method != http.MethodPost {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -489,7 +488,7 @@ func (h *Handler) revisionAction(w http.ResponseWriter, r *http.Request, rp *azu
 	case actionRestart:
 		err = h.store.RestartRevision(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName, rp.SubResourceName)
 	default:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "unknown revision action"))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound", "unknown revision action")
 		return
 	}
 
@@ -513,7 +512,7 @@ func writeList[T, R any](
 	project func(*T) R,
 ) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 

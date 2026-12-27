@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
@@ -19,7 +17,8 @@ func (h *Handler) serveRoleAssignments(w http.ResponseWriter, r *http.Request, s
 	switch r.Method {
 	case http.MethodPut:
 		if id == "" {
-			writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "PUT requires a role assignment id"))
+			writeARMError(w, http.StatusMethodNotAllowed, "MethodNotAllowed",
+				"PUT requires a role assignment id")
 			return
 		}
 
@@ -33,13 +32,15 @@ func (h *Handler) serveRoleAssignments(w http.ResponseWriter, r *http.Request, s
 		h.getRoleAssignment(w, r, scope, id)
 	case http.MethodDelete:
 		if id == "" {
-			writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "DELETE requires a role assignment id"))
+			writeARMError(w, http.StatusMethodNotAllowed, "MethodNotAllowed",
+				"DELETE requires a role assignment id")
 			return
 		}
 
 		h.deleteRoleAssignment(w, r, scope, id)
 	default:
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported verb on roleAssignments: "+r.Method))
+		writeARMError(w, http.StatusMethodNotAllowed, "MethodNotAllowed",
+			"unsupported verb on roleAssignments: "+r.Method)
 	}
 }
 
@@ -47,8 +48,8 @@ func (h *Handler) createRoleAssignment(
 	w http.ResponseWriter, r *http.Request, scope, id string,
 ) {
 	if !iamdriver.IsGUID(id) {
-		writeCErr(w, cerrors.NewReason(cerrors.InvalidArgument,
-			"InvalidRoleAssignmentId", "The role assignment ID '"+id+"' is not valid. The role assignment ID must be a GUID."))
+		writeARMError(w, http.StatusBadRequest, "InvalidRoleAssignmentId",
+			"The role assignment ID '"+id+"' is not valid. The role assignment ID must be a GUID.")
 		return
 	}
 
@@ -60,12 +61,14 @@ func (h *Handler) createRoleAssignment(
 	props := in.Properties
 
 	if props.RoleDefinitionID == "" {
-		writeCErr(w, cerrors.NewReason(cerrors.InvalidArgument, "MissingProperty", "properties.roleDefinitionId is required"))
+		writeARMError(w, http.StatusBadRequest, "MissingProperty",
+			"properties.roleDefinitionId is required")
 		return
 	}
 
 	if props.PrincipalID == "" {
-		writeCErr(w, cerrors.NewReason(cerrors.InvalidArgument, "MissingProperty", "properties.principalId is required"))
+		writeARMError(w, http.StatusBadRequest, "MissingProperty",
+			"properties.principalId is required")
 		return
 	}
 
@@ -73,7 +76,7 @@ func (h *Handler) createRoleAssignment(
 	props.Scope = scope
 
 	if identity, group, missing := h.scopeResourceMissing(r, scope); missing {
-		writeCErr(w, cerrors.New(cerrors.NotFound, scopeNotFoundMessage(identity, group)))
+		writeARMError(w, http.StatusNotFound, "ResourceNotFound", scopeNotFoundMessage(identity, group))
 		return
 	}
 
@@ -116,7 +119,8 @@ func (h *Handler) findRoleAssignment(ctx context.Context, at, id string) (*iamdr
 func (h *Handler) getRoleAssignment(w http.ResponseWriter, r *http.Request, scope, id string) {
 	info, ok := h.findRoleAssignment(r.Context(), scope, id)
 	if !ok {
-		writeCErr(w, cerrors.NewReason(cerrors.NotFound, "RoleAssignmentNotFound", "The role assignment '"+id+"' is not found."))
+		writeARMError(w, http.StatusNotFound, "RoleAssignmentNotFound",
+			"The role assignment '"+id+"' is not found.")
 		return
 	}
 
@@ -279,17 +283,19 @@ func decodeJSONBody(w http.ResponseWriter, r *http.Request, v any) bool {
 
 	raw, err := io.ReadAll(r.Body)
 	if err != nil {
-		writeCErr(w, cerrors.NewReason(cerrors.InvalidArgument, "InvalidBody", "could not read request body: "+err.Error()))
+		writeARMError(w, http.StatusBadRequest, "InvalidBody",
+			"could not read request body: "+err.Error())
 		return false
 	}
 
 	if len(raw) == 0 {
-		writeCErr(w, cerrors.NewReason(cerrors.InvalidArgument, "InvalidBody", "empty request body"))
+		writeARMError(w, http.StatusBadRequest, "InvalidBody", "empty request body")
 		return false
 	}
 
 	if err := json.Unmarshal(raw, v); err != nil {
-		writeCErr(w, cerrors.NewReason(cerrors.InvalidArgument, "InvalidBody", "could not parse JSON body: "+err.Error()))
+		writeARMError(w, http.StatusBadRequest, "InvalidBody",
+			"could not parse JSON body: "+err.Error())
 		return false
 	}
 

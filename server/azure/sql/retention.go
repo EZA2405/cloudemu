@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	rdsdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 )
@@ -37,7 +36,7 @@ func serveSingletonPolicy(w http.ResponseWriter, r *http.Request, rp *azurearm.R
 ) {
 	switch {
 	case name != "" && !strings.EqualFold(name, singletonDefault):
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "policy "+name+" not found"))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound", "policy "+name+" not found")
 		return
 	case name == "" && r.Method != http.MethodGet:
 		writeMethodNotAllowed(w)

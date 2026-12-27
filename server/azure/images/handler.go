@@ -71,7 +71,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "malformed ARM path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed ARM path")
 		return
 	}
 
@@ -94,14 +94,16 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		h.delete(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "not implemented: "+r.Method+" "+r.URL.Path))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"not implemented: "+r.Method+" "+r.URL.Path)
 	}
 }
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "not implemented: "+r.Method+" "+r.URL.Path))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"not implemented: "+r.Method+" "+r.URL.Path)
 
 		return
 	}
@@ -131,7 +133,7 @@ func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, rp azu
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -188,7 +190,7 @@ func (h *Handler) updateTags(w http.ResponseWriter, r *http.Request, rp azurearm
 
 	updater, ok := h.compute.(computedriver.ImageTagUpdater)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "image tag update is not supported"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented", "image tag update is not supported")
 		return
 	}
 

@@ -12,9 +12,6 @@ import (
 const (
 	excResourceInUse = "ResourceInUseException"
 	excInvalidState  = "InvalidStateException"
-
-	// reasonTagMethod is a method the tags path does not take.
-	reasonTagMethod = "TagMethodNotAllowed"
 )
 
 // errorBody is the JSON body shape EKS returns for failures. The SDK reads
@@ -23,6 +20,11 @@ const (
 type errorBody struct {
 	Code    string `json:"code,omitempty"`
 	Message string `json:"message"`
+}
+
+// writeError writes a restJson1 error response with the given exception type.
+func writeError(w http.ResponseWriter, status int, errType, msg string) {
+	awsjson.WriteRESTError(w, status, errType, msg, errorBody{Code: errType, Message: msg})
 }
 
 // errorTable holds the EKS exceptions that differ from the shared ones.
@@ -36,10 +38,7 @@ func errorTable() wire.Table[awsjson.Entry] {
 		cerrors.ResourceExhausted:  {Status: http.StatusBadRequest, Type: "ResourceLimitExceededException"},
 		cerrors.Aborted:            {Status: http.StatusConflict, Type: excResourceInUse},
 	}, Reasons: map[string]awsjson.Entry{
-		excInvalidState:                {Status: http.StatusBadRequest, Type: excInvalidState},
-		awsjson.ReasonMethodNotAllowed: {Status: http.StatusMethodNotAllowed, Type: "MethodNotAllowed"},
-		reasonTagMethod:                {Status: http.StatusMethodNotAllowed, Type: "InvalidRequestException"},
-		awsjson.ReasonNotSupported:     {Status: http.StatusNotImplemented, Type: "InvalidRequestException"},
+		excInvalidState: {Status: http.StatusBadRequest, Type: excInvalidState},
 	}}))
 }
 
@@ -52,6 +51,6 @@ func writeErr(w http.ResponseWriter, err error) {
 		err = wire.WithReason(err, ex.EKSException())
 	}
 
-	e, msg := errorTable().Resolve(err), cerrors.Message(err)
-	awsjson.WriteRESTError(w, e, msg, errorBody{Code: e.Type, Message: msg})
+	e := errorTable().Resolve(err)
+	writeError(w, e.Status, e.Type, cerrors.Message(err))
 }

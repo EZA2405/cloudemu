@@ -33,7 +33,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
@@ -178,7 +177,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rt, ok := parseRoute(r.URL.Path)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed Artifact Registry v1 path"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "malformed Artifact Registry v1 path")
 		return
 	}
 
@@ -205,7 +204,7 @@ func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, rt *ro
 	case http.MethodPost:
 		h.createRepository(w, r, rt)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported repositories operation"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported repositories operation")
 	}
 }
 
@@ -224,7 +223,7 @@ func (h *Handler) serveResource(w http.ResponseWriter, r *http.Request, rt *rout
 	case http.MethodDelete:
 		h.deleteRepository(w, r, rt)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported repository operation"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported repository operation")
 	}
 }
 
@@ -240,7 +239,7 @@ func (h *Handler) serveSub(w http.ResponseWriter, r *http.Request, rt *route) {
 	}
 
 	if r.Method != http.MethodGet {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported "+rt.sub+" operation"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported "+rt.sub+" operation")
 		return
 	}
 
@@ -250,6 +249,6 @@ func (h *Handler) serveSub(w http.ResponseWriter, r *http.Request, rt *route) {
 	case filesSeg:
 		h.listFiles(w, r, rt)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported sub-collection "+rt.sub))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported sub-collection "+rt.sub)
 	}
 }

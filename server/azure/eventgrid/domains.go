@@ -3,7 +3,6 @@ package eventgrid
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	ebdriver "github.com/stackshy/cloudemu/v2/services/eventbus/driver"
 )
@@ -102,7 +101,7 @@ func (h *Handler) serveDomains(w http.ResponseWriter, r *http.Request, rp *azure
 		// collection sharing the same "topics" path segment.
 		h.serveDomainTopics(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "unsupported domain sub-resource"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "unsupported domain sub-resource")
 	}
 }
 

@@ -13,7 +13,6 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
-	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/kusto/driver"
 )
@@ -139,7 +138,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	kp, ok := parseKustoPath(r.URL.Path)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "malformed ARM path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed ARM path")
 		return
 	}
 
@@ -165,7 +164,7 @@ func (h *Handler) serveClusterChild(w http.ResponseWriter, r *http.Request, kp k
 	case eq(kp.segs[0], segDatabases) && len(kp.segs) == namePairLen:
 		h.serveDatabase(w, r, kp, kp.segs[1])
 	default:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "unsupported path"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented", "unsupported path")
 	}
 }
 
@@ -197,7 +196,7 @@ func writeDeleted(w http.ResponseWriter, existed bool, err error) {
 // location, which ARM reports with its own code.
 func writeErr(w http.ResponseWriter, err error) {
 	if cerrors.IsFailedPrecondition(err) {
-		azurearm.WriteCErr(w, wire.WithReason(err, azurearm.ReasonInvalidResourceLocation))
+		azurearm.WriteError(w, http.StatusConflict, "InvalidResourceLocation", cerrors.Message(err))
 		return
 	}
 

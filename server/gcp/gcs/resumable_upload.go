@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
@@ -31,7 +30,7 @@ const (
 // client PUTs chunks to.
 func (h *Handler) startResumable(w http.ResponseWriter, r *http.Request, bucket string) {
 	if h.resumable == nil {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, "resumable uploads not supported"))
+		writeError(w, http.StatusNotImplemented, "notImplemented", "resumable uploads not supported")
 		return
 	}
 
@@ -43,7 +42,7 @@ func (h *Handler) startResumable(w http.ResponseWriter, r *http.Request, bucket 
 	// init body carries no metadata name.
 	name := firstNonEmpty(q.Get("name"), meta.Name)
 	if name == "" {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "name required for resumable upload"))
+		writeError(w, http.StatusBadRequest, "invalid", "name required for resumable upload")
 		return
 	}
 
@@ -95,7 +94,7 @@ func (*Handler) readResumableMetadata(r *http.Request) uploadMetadata {
 // anything else brings a chunk or asks for the status.
 func (h *Handler) resumeUpload(w http.ResponseWriter, r *http.Request, id string) {
 	if h.resumable == nil {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, "resumable uploads not supported"))
+		writeError(w, http.StatusNotImplemented, "notImplemented", "resumable uploads not supported")
 		return
 	}
 
@@ -119,7 +118,7 @@ func (h *Handler) resumeUpload(w http.ResponseWriter, r *http.Request, id string
 func (h *Handler) uploadResumableChunk(w http.ResponseWriter, r *http.Request, id string) {
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxPutBodyBytes))
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "could not read chunk body"))
+		writeError(w, http.StatusBadRequest, "invalid", "could not read chunk body")
 		return
 	}
 
@@ -128,7 +127,7 @@ func (h *Handler) uploadResumableChunk(w http.ResponseWriter, r *http.Request, i
 	// byte (which could arrive after a gap and truncate the object).
 	start, _, total, ok := parseContentRange(r.Header.Get("Content-Range"))
 	if !ok {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "malformed Content-Range"))
+		writeError(w, http.StatusBadRequest, "invalid", "malformed Content-Range")
 		return
 	}
 

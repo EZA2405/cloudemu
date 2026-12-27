@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/synapse/driver"
 )
@@ -74,7 +73,7 @@ func (h *Handler) sqlPoolAction(w http.ResponseWriter, r *http.Request, rp *azur
 	case actionResume:
 		pool, err = h.synapse.ResumeSQLPool(r.Context(), workspaceRef(rp), rp.SubResourceName)
 	default:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported SQL pool action"))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound", "unsupported SQL pool action")
 		return
 	}
 

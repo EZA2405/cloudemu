@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strconv"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 )
 
@@ -77,8 +76,7 @@ func checkPeeringFields(w http.ResponseWriter, body map[string]any) bool {
 	}
 
 	if n, _ := body["network"].(string); n == "" {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonRequired,
-			"Required field 'resource.network' not specified"))
+		gcprest.WriteError(w, http.StatusBadRequest, "required", "Required field 'resource.network' not specified")
 		return false
 	}
 

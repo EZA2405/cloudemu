@@ -14,7 +14,6 @@ import (
 
 	bt "google.golang.org/api/bigtableadmin/v2"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
@@ -121,7 +120,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "backups":
 		h.serveBackups(w, r, &rt)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported Bigtable path: "+r.URL.Path))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported Bigtable path: "+r.URL.Path)
 	}
 }
 
@@ -225,5 +224,5 @@ func (h *Handler) serveIamVerb(w http.ResponseWriter, r *http.Request, resource,
 }
 
 func methodNotAllowed(w http.ResponseWriter) {
-	gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+	gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 }

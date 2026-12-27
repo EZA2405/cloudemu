@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	mqdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 )
@@ -87,7 +86,8 @@ func (h *Handler) serveDRConfigs(w http.ResponseWriter, r *http.Request, sp sbPa
 			return nil, err
 		})
 	case r.Method == http.MethodGet:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "disaster recovery config not found: "+strings.Join(sp.segs[1:], "/")))
+		azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound",
+			"disaster recovery config not found: "+strings.Join(sp.segs[1:], "/"))
 	default:
 		notImplemented(w)
 	}

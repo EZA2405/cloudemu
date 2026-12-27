@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	bdrdriver "github.com/stackshy/cloudemu/v2/services/backupdr/driver"
@@ -44,7 +43,7 @@ func (h *Handler) createVault(w http.ResponseWriter, r *http.Request, rt route) 
 	}
 
 	if id == "" {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonInvalidArgument, vaultIDParam+" is required"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalidArgument", vaultIDParam+" is required")
 		return
 	}
 
@@ -108,7 +107,7 @@ func (h *Handler) listVaults(w http.ResponseWriter, r *http.Request, rt route) {
 
 	page, err := pagination.PaginateSorted(matched, vaultLess(field, desc), q.Get("pageToken"), pageSize(r))
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pageToken"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid pageToken")
 		return
 	}
 
@@ -197,7 +196,7 @@ func boolParam(w http.ResponseWriter, r *http.Request, name string) (value, ok b
 
 	v, err := strconv.ParseBool(raw)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonInvalidArgument, "invalid boolean for "+name+": "+raw))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalidArgument", "invalid boolean for "+name+": "+raw)
 		return false, false
 	}
 

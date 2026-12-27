@@ -174,7 +174,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "malformed ARM path"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed ARM path")
 		return
 	}
 
@@ -220,7 +220,8 @@ func (h *Handler) routeByResourceType(w http.ResponseWriter, r *http.Request, rp
 			return
 		}
 
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "unsupported resource type: "+rp.ResourceType))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
+			"unsupported resource type: "+rp.ResourceType)
 	}
 }
 
@@ -283,7 +284,7 @@ func (h *Handler) routeVNet(w http.ResponseWriter, r *http.Request, rp azurearm.
 	// of an IPAddressAvailabilityResult.
 	if strings.EqualFold(rp.SubResource, subResCheckIPAvail) && rp.SubResourceName == "" {
 		if r.Method != http.MethodGet {
-			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+			azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 			return
 		}
 
@@ -311,7 +312,7 @@ func (h *Handler) routeVNet(w http.ResponseWriter, r *http.Request, rp azurearm.
 	case http.MethodDelete:
 		h.deleteVNet(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -334,7 +335,7 @@ func (h *Handler) routeSubnet(w http.ResponseWriter, r *http.Request, rp azurear
 	case http.MethodDelete:
 		h.deleteSubnet(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -374,7 +375,7 @@ func (h *Handler) routeNSG(w http.ResponseWriter, r *http.Request, rp azurearm.R
 	case http.MethodDelete:
 		h.deleteNSG(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
@@ -383,7 +384,7 @@ func (h *Handler) routeNSG(w http.ResponseWriter, r *http.Request, rp azurearm.R
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) createVNet(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -396,18 +397,18 @@ func (h *Handler) createVNet(w http.ResponseWriter, r *http.Request, rp azurearm
 	prefixes := vnetPrefixes(&req)
 
 	if msg := invalidCIDRMessage(prefixes, rp.ResourceName); msg != "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidCIDRNotation, msg))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidCIDRNotation", msg)
 		return
 	}
 
 	if verr := h.validateSubnetsInSpace(r.Context(), rp.ResourceGroup, rp.ResourceName, prefixes,
 		req.Properties.Subnets); verr != nil {
-		azurearm.WriteCErr(w, verr)
+		writeARMCodeError(w, verr)
 		return
 	}
 
 	if verr := h.checkOmittedSubnetsFree(r.Context(), rp, req.Properties.Subnets); verr != nil {
-		azurearm.WriteCErr(w, verr)
+		writeARMCodeError(w, verr)
 		return
 	}
 
@@ -431,7 +432,7 @@ func (h *Handler) createVNet(w http.ResponseWriter, r *http.Request, rp azurearm
 	// (Subnets.Get resolves them) rather than a body-only echo, and make this
 	// PUT authoritative over the whole subnets collection.
 	if err := h.materializeSubnets(r.Context(), rp.Subscription, info.ID, req.Properties.Subnets); err != nil {
-		azurearm.WriteCErr(w, err)
+		writeARMCodeError(w, err)
 
 		return
 	}
@@ -810,8 +811,8 @@ func (h *Handler) deleteVNet(w http.ResponseWriter, r *http.Request, rp azurearm
 	// A virtual network with a subnet still bound to a network interface cannot
 	// be deleted; ARM answers 400 with this code, which armnetwork switches on.
 	if h.vnetSubnetInUse(r.Context(), rp.ResourceName) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonInUseSubnetCannotBeDeleted,
-			"virtual network "+rp.ResourceName+" has a subnet in use by a network interface"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InUseSubnetCannotBeDeleted",
+			"virtual network "+rp.ResourceName+" has a subnet in use by a network interface")
 
 		return
 	}
@@ -899,7 +900,7 @@ func (h *Handler) createSubnet(w http.ResponseWriter, r *http.Request, rp azurea
 	prefixes := req.Properties.addressPrefixList()
 
 	if verr := h.validateSubnetCIDRs(r.Context(), vnet.ID, rp.SubResourceName, prefixes); verr != nil {
-		azurearm.WriteCErr(w, verr)
+		writeARMCodeError(w, verr)
 		return
 	}
 
@@ -973,7 +974,7 @@ func (*Handler) resolveSubnetRef(
 
 	rp, parsed := azurearm.ParsePath(ref.ID)
 	if !parsed || rp.ResourceType != expectType {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed "+label+" id"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidParameter", "malformed "+label+" id")
 		return "", false
 	}
 
@@ -1202,7 +1203,7 @@ func (h *Handler) deleteSubnet(w http.ResponseWriter, r *http.Request, rp azurea
 	// ARM answers 400 InUseSubnetCannotBeDeleted (verified against the real
 	// error: https://learn.microsoft.com/en-us/troubleshoot/azure/azure-kubernetes/error-codes/publicipaddr-inusesubnet-netsecgrp-error).
 	if ferr := h.subnetFree(r.Context(), rp.Subscription, rp.SubResourceName, info.ID); ferr != nil {
-		azurearm.WriteCErr(w, ferr)
+		writeARMCodeError(w, ferr)
 		return
 	}
 
@@ -1225,9 +1226,8 @@ func (h *Handler) subnetFree(ctx context.Context, subscription, subnetName, subn
 	ipcID := azurearm.BuildResourceID(subscription, nic.ResourceGroup, providerName, typeNIC, nic.Name) +
 		"/" + subResIPConfigs + "/" + ipConfig
 
-	return cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonInUseSubnetCannotBeDeleted,
-		"Subnet "+subnetName+" is in use by "+ipcID+
-			" and cannot be deleted. In order to delete the subnet, delete all the resources within the subnet. See aka.ms/deletesubnet.")
+	return armCodeError("InUseSubnetCannotBeDeleted", "Subnet "+subnetName+" is in use by "+ipcID+
+		" and cannot be deleted. In order to delete the subnet, delete all the resources within the subnet. See aka.ms/deletesubnet.")
 }
 
 // checkOmittedSubnetsFree refuses, before a VNet PUT changes anything, a body
@@ -1325,7 +1325,7 @@ func resolveSubnetDriverID(ctx context.Context, n netdriver.Networking, subs []n
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) createNSG(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -1338,7 +1338,7 @@ func (h *Handler) createNSG(w http.ResponseWriter, r *http.Request, rp azurearm.
 	rules := toAzureNSGRules(req.Properties.SecurityRules)
 
 	if verr := netdriver.ValidateAzureNSGRules(rules); verr != nil {
-		azurearm.WriteCErr(w, verr)
+		writeARMCodeError(w, verr)
 		return
 	}
 
@@ -1470,8 +1470,8 @@ func (h *Handler) deleteNSG(w http.ResponseWriter, r *http.Request, rp azurearm.
 	id := azurearm.BuildResourceID(rp.Subscription, rp.ResourceGroup, providerName, typeNSG, rp.ResourceName)
 
 	if refs := append(h.nsgAssociatedSubnets(r.Context(), id), h.nsgAssociatedNICs(r.Context(), id)...); len(refs) > 0 {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonInUseNetworkSecurityGroupCannotBeDeleted,
-			inUseMessage("Network security group", rp.ResourceName, refs)))
+		azurearm.WriteError(w, http.StatusBadRequest, "InUseNetworkSecurityGroupCannotBeDeleted",
+			inUseMessage("Network security group", rp.ResourceName, refs))
 
 		return
 	}
@@ -1511,14 +1511,14 @@ func (h *Handler) routePublicIP(w http.ResponseWriter, r *http.Request, rp azure
 	case http.MethodDelete:
 		h.deletePublicIP(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) createPublicIP(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -1536,9 +1536,9 @@ func (h *Handler) createPublicIP(w http.ResponseWriter, r *http.Request, rp azur
 
 	// Standard SKU public IPs only support static allocation.
 	if strings.EqualFold(sku, "Standard") && strings.EqualFold(req.Properties.PublicIPAllocationMethod, "Dynamic") {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonStandardSkuPublicIPAddressesCannotBeDynamic,
+		azurearm.WriteError(w, http.StatusBadRequest, "StandardSkuPublicIPAddressesCannotBeDynamic",
 			"Standard sku publicIp /subscriptions/"+rp.Subscription+"/resourceGroups/"+rp.ResourceGroup+
-				"/providers/Microsoft.Network/publicIPAddresses/"+rp.ResourceName+" must have AllocationMethod set to Static."))
+				"/providers/Microsoft.Network/publicIPAddresses/"+rp.ResourceName+" must have AllocationMethod set to Static.")
 
 		return
 	}
@@ -1639,8 +1639,8 @@ func (h *Handler) deletePublicIP(w http.ResponseWriter, r *http.Request, rp azur
 	id := azurearm.BuildResourceID(rp.Subscription, rp.ResourceGroup, providerName, typePublicIP, rp.ResourceName)
 
 	if h.publicIPConfigurationRef(r.Context(), rp.Subscription, id) != nil {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonPublicIPAddressCannotBeDeleted,
-			"Public IP address "+id+" can not be deleted since it is still allocated to a network interface ipConfiguration."))
+		azurearm.WriteError(w, http.StatusBadRequest, "PublicIPAddressCannotBeDeleted",
+			"Public IP address "+id+" can not be deleted since it is still allocated to a network interface ipConfiguration.")
 
 		return
 	}
@@ -1650,8 +1650,8 @@ func (h *Handler) deletePublicIP(w http.ResponseWriter, r *http.Request, rp azur
 		// this specific code, naming the ARM resource id (never the internal
 		// allocation id), not the generic 409 WriteCErr would emit.
 		if cerrors.IsFailedPrecondition(err) {
-			azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonPublicIPAddressCannotBeDeleted,
-				"Public IP address "+id+" can not be deleted since it is still allocated to a resource."))
+			azurearm.WriteError(w, http.StatusBadRequest, "PublicIPAddressCannotBeDeleted",
+				"Public IP address "+id+" can not be deleted since it is still allocated to a resource.")
 			return
 		}
 

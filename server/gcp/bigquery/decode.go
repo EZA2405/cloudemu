@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/bigquery/driver"
 )
@@ -23,7 +22,7 @@ func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return nil, false
 	}
 
@@ -38,7 +37,7 @@ func decodeJSON(w http.ResponseWriter, body []byte, v any) bool {
 	}
 
 	if err := json.Unmarshal(body, v); err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
 		return false
 	}
 

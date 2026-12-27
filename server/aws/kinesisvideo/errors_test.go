@@ -62,13 +62,13 @@ func TestErrorsGolden(t *testing.T) {
 	})
 	pair("notFoundPath", func(w http.ResponseWriter, r *http.Request) { notFoundPath(w, "path") })
 	pair("writeError 400 InvalidArgumentException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
+		writeError(w, 400, "InvalidArgumentException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 400 TagsPerResourceExceededLimitException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "TagsPerResourceExceededLimitException", servetest.ErrorGoldenMessage))
+		writeError(w, 400, "TagsPerResourceExceededLimitException", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 404 ResourceNotFoundException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
+		writeError(w, 404, "ResourceNotFoundException", servetest.ErrorGoldenMessage)
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)

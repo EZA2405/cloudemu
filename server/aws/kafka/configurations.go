@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strconv"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/kafka/driver"
 )
 
@@ -64,7 +63,7 @@ func (h *Handler) serveConfigurationRevisions(w http.ResponseWriter, r *http.Req
 
 	rev, err := strconv.ParseInt(rest[0], 10, 64)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid revision: "+rest[0]))
+		writeError(w, http.StatusBadRequest, driver.ExBadRequest, "invalid revision: "+rest[0])
 
 		return
 	}

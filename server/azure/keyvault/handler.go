@@ -32,7 +32,6 @@ import (
 	"slices"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -148,14 +147,14 @@ func serveDataPlane(
 	}
 
 	if backendUnavailable {
-		writeCErr(w, cerrors.New(cerrors.Internal, unavailableMsg))
+		writeErr(w, http.StatusInternalServerError, "InternalServerError", unavailableMsg)
 		return
 	}
 
 	// A soft-deleted vault has no data plane: on real Azure its DNS name stops
 	// resolving. The closest HTTP answer is a 404 VaultNotFound.
 	if routes.softDeleted != nil && routes.softDeleted(vaultFromRequest(r)) {
-		writeCErr(w, cerrors.NewReason(cerrors.NotFound, codeVaultNotFound, "The vault '"+vaultFromRequest(r)+"' is deleted."))
+		writeErr(w, http.StatusNotFound, "VaultNotFound", "The vault '"+vaultFromRequest(r)+"' is deleted.")
 		return
 	}
 
@@ -175,7 +174,7 @@ func (h *Handler) routeSecrets(w http.ResponseWriter, r *http.Request, tail stri
 	case tail == restoreSeg && r.Method == http.MethodPost:
 		h.restoreSecret(w, r)
 	case tail == "":
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 	default:
 		h.routeNamedSecret(w, r, tail)
 	}
@@ -195,13 +194,13 @@ func (h *Handler) routeNamedSecret(w http.ResponseWriter, r *http.Request, tail 
 	case sub == backupSeg && r.Method == http.MethodPost:
 		h.backupSecret(w, r, name)
 	case strings.Contains(sub, "/"):
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 	case r.Method == http.MethodGet:
 		h.getSecret(w, r, name, sub)
 	case r.Method == http.MethodPatch:
 		h.updateSecret(w, r, name, sub)
 	default:
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 	}
 }
 
@@ -218,7 +217,7 @@ func (h *Handler) routeBareSecret(w http.ResponseWriter, r *http.Request, name s
 		// UpdateSecret with an empty version targets the current version.
 		h.updateSecret(w, r, name, "")
 	default:
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 	}
 }
 
@@ -232,7 +231,7 @@ func (h *Handler) routeDeleted(w http.ResponseWriter, r *http.Request, tail stri
 			return
 		}
 
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 
 		return
 	}
@@ -247,7 +246,7 @@ func (h *Handler) routeDeleted(w http.ResponseWriter, r *http.Request, tail stri
 	case sub == recoverSeg && r.Method == http.MethodPost:
 		h.recoverDeletedSecret(w, r, name)
 	default:
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 	}
 }
 
@@ -330,7 +329,7 @@ func bearerChallenge(w http.ResponseWriter, r *http.Request) bool {
 
 	w.Header().Set("WWW-Authenticate",
 		`Bearer authorization="https://login.microsoftonline.com/common", resource="https://vault.azure.net"`)
-	writeCErr(w, cerrors.New(cerrors.Unauthenticated, "bearer token required"))
+	writeErr(w, http.StatusUnauthorized, "Unauthorized", "bearer token required")
 
 	return true
 }

@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 )
 
 const (
@@ -24,7 +22,7 @@ func pageOf[T any](w http.ResponseWriter, r *http.Request, items []T) (page []T,
 
 	start, ok := skipOffset(q.Get(skipTokenParam), len(items))
 	if !ok {
-		writeCErr(w, cerrors.New(cerrors.InvalidArgument, "The $skiptoken query parameter is invalid."))
+		writeErr(w, http.StatusBadRequest, "BadParameter", "The $skiptoken query parameter is invalid.")
 
 		return nil, nil, false
 	}

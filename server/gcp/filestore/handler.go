@@ -54,7 +54,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire"
@@ -211,7 +210,7 @@ func bodyLooksLikeFilestore(r *http.Request) bool {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rt, ok := parseRoute(r.URL.Path)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unrecognized Filestore path"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unrecognized Filestore path")
 		return
 	}
 
@@ -252,5 +251,5 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func writeUnsupported(w http.ResponseWriter) {
-	gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonBadRequest, "unsupported Filestore operation"))
+	gcprest.WriteError(w, http.StatusBadRequest, "badRequest", "unsupported Filestore operation")
 }

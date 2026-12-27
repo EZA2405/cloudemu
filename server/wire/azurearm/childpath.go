@@ -1,10 +1,9 @@
 package azurearm
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
-
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 )
 
 // providersSegment marks an extension resource when it sits at a type
@@ -80,7 +79,7 @@ func (rp *ResourcePath) extension() (ns, typ string, ok bool) {
 // WriteUnknownType writes the 404 InvalidResourceType response real ARM
 // returns for a nested type the resource provider does not have.
 func WriteUnknownType(w http.ResponseWriter, r *http.Request, rp *ResourcePath) {
-	WriteCErr(w, cerrors.NewReasonf(cerrors.NotFound, ReasonInvalidResourceType,
+	WriteError(w, http.StatusNotFound, "InvalidResourceType", fmt.Sprintf(
 		"The resource type '%s' could not be found in the namespace '%s' for api version '%s'.",
 		rp.NestedType(), rp.Provider, r.URL.Query().Get("api-version")))
 }
@@ -90,13 +89,15 @@ func WriteUnknownType(w http.ResponseWriter, r *http.Request, rp *ResourcePath) 
 func WriteExtensionNotImplemented(w http.ResponseWriter, rp *ResourcePath) {
 	ns, typ, _ := rp.extension()
 
-	WriteCErr(w, cerrors.Newf(cerrors.Unimplemented, "cloudemu does not implement extension resource %s/%s", ns, typ))
+	WriteError(w, http.StatusNotImplemented, codeNotImplemented,
+		fmt.Sprintf("cloudemu does not implement extension resource %s/%s", ns, typ))
 }
 
 // WriteChildNotImplemented writes 501 for a nested type real Azure has but
 // cloudemu does not model yet.
 func WriteChildNotImplemented(w http.ResponseWriter, rp *ResourcePath) {
-	WriteCErr(w, cerrors.Newf(cerrors.Unimplemented, "cloudemu does not implement %s/%s", rp.Provider, rp.NestedType()))
+	WriteError(w, http.StatusNotImplemented, codeNotImplemented,
+		fmt.Sprintf("cloudemu does not implement %s/%s", rp.Provider, rp.NestedType()))
 }
 
 // RejectChild answers a child path the handler does not route: 501 for an
@@ -152,7 +153,8 @@ func ServeDeferred(w http.ResponseWriter, r *http.Request, rp *ResourcePath, kin
 	case DeferredCollection:
 		WriteJSON(w, http.StatusOK, map[string]any{"value": []any{}})
 	case DeferredItem:
-		WriteCErr(w, cerrors.Newf(cerrors.NotFound, "The Resource '%s' was not found.", rp.NestedType()))
+		WriteError(w, http.StatusNotFound, "ResourceNotFound",
+			fmt.Sprintf("The Resource '%s' was not found.", rp.NestedType()))
 	}
 }
 

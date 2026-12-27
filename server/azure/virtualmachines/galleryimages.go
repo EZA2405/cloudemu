@@ -4,7 +4,6 @@ import (
 	"maps"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 )
@@ -100,7 +99,7 @@ func putGalleryImage(w http.ResponseWriter, r *http.Request, rp azurearm.Resourc
 			img.Tags = req.Tags
 		}
 	case req.Location == "":
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonLocationRequired, msgLocationRequired))
+		azurearm.WriteError(w, http.StatusBadRequest, codeLocationRequired, msgLocationRequired)
 		return
 	default:
 		img = computedriver.AzureGalleryImage{

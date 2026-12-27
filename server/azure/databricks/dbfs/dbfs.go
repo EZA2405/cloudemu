@@ -25,7 +25,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/databricks"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
@@ -111,14 +110,14 @@ func routes() map[string]route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	parts := splitPath(r.URL.Path)
 	if len(parts) < minSegs {
-		writeErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDatabricksEndpointNotFound, "unsupported path"))
+		writeErr(w, http.StatusNotFound, codeNotFoundPath, "unsupported path")
 
 		return
 	}
 
 	rt, ok := routes()[parts[3]]
 	if !ok {
-		writeErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonDatabricksEndpointNotFound, "unknown action: "+parts[3]))
+		writeErr(w, http.StatusNotFound, codeNotFoundPath, "unknown action: "+parts[3])
 
 		return
 	}
@@ -170,7 +169,7 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 
 	data, err := base64.StdEncoding.DecodeString(req.Contents)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "contents is not valid base64"))
+		writeErr(w, http.StatusBadRequest, codeInvalidParam, "contents is not valid base64")
 
 		return
 	}
@@ -216,7 +215,7 @@ func (h *Handler) addBlock(w http.ResponseWriter, r *http.Request) {
 
 	data, err := base64.StdEncoding.DecodeString(req.Data)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "data is not valid base64"))
+		writeErr(w, http.StatusBadRequest, codeInvalidParam, "data is not valid base64")
 
 		return
 	}
@@ -318,7 +317,7 @@ func parseReadRange(w http.ResponseWriter, offsetStr, lengthStr string) (offset,
 	if offsetStr != "" {
 		offset, err = strconv.ParseInt(offsetStr, 10, 64)
 		if err != nil || offset < 0 {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid offset"))
+			writeErr(w, http.StatusBadRequest, codeInvalidParam, "invalid offset")
 
 			return 0, 0, false
 		}
@@ -327,7 +326,7 @@ func parseReadRange(w http.ResponseWriter, offsetStr, lengthStr string) (offset,
 	if lengthStr != "" {
 		length, err = strconv.ParseInt(lengthStr, 10, 64)
 		if err != nil || length < 0 {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid length"))
+			writeErr(w, http.StatusBadRequest, codeInvalidParam, "invalid length")
 
 			return 0, 0, false
 		}
@@ -368,7 +367,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonDatabricksMalformedRequest, "invalid JSON: "+err.Error()))
+		writeErr(w, http.StatusBadRequest, codeMalformed, "invalid JSON: "+err.Error())
 
 		return false
 	}
@@ -382,11 +381,18 @@ func writeJSON(w http.ResponseWriter, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// writeErr writes err as the API answers it.
-func writeErr(w http.ResponseWriter, err error) {
-	azurearm.WriteJSONDataPlaneCErr(w, azurearm.DatabricksErrors(), err)
+// errorBody is the Databricks error envelope shape.
+type errorBody struct {
+	ErrorCode string `json:"error_code"`
+	Message   string `json:"message"`
+}
+
+func writeErr(w http.ResponseWriter, status int, code, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(errorBody{ErrorCode: code, Message: msg})
 }
 
 func methodNotAllowed(w http.ResponseWriter) {
-	writeErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+	writeErr(w, http.StatusMethodNotAllowed, codeMethod, "method not allowed")
 }

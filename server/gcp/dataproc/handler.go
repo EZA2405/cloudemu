@@ -34,7 +34,6 @@ import (
 	dp "google.golang.org/api/dataproc/v1"
 	"google.golang.org/api/googleapi"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
@@ -112,7 +111,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	parts := trimParts(r.URL.Path)
 	if len(parts) < partsCollection || parts[idxRegionsKw] != segRegions {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unrecognized Dataproc path"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unrecognized Dataproc path")
 		return
 	}
 
@@ -124,7 +123,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case segOperations:
 		h.serveOperation(w, r)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unrecognized Dataproc path"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unrecognized Dataproc path")
 	}
 }
 
@@ -247,5 +246,5 @@ func clusterResponseAny(c *dp.Cluster) json.RawMessage {
 }
 
 func writeMethodNotAllowed(w http.ResponseWriter) {
-	gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+	gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 }

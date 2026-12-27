@@ -83,7 +83,7 @@ func serveCRUD(w http.ResponseWriter, r *http.Request, rt *route, c crud) {
 	}
 
 	if fn == nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported "+rt.collection+" operation"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported "+rt.collection+" operation")
 		return
 	}
 
@@ -106,7 +106,7 @@ func (h *Handler) serveResourceVerb(w http.ResponseWriter, r *http.Request, rt *
 	case rt.verb == verbListEnrollments && rt.collection == ebdriver.EventarcMessageBus && r.Method == http.MethodGet:
 		h.listBusEnrollments(w, r, rt)
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported method "+rt.verb))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported method "+rt.verb)
 	}
 }
 
@@ -134,7 +134,7 @@ func (h *Handler) listBusEnrollments(w http.ResponseWriter, r *http.Request, rt 
 func writePage[T any](w http.ResponseWriter, r *http.Request, key string, items []T, less func(a, b T) bool) {
 	page, err := pagination.PaginateSorted(items, less, r.URL.Query().Get("pageToken"), pageSize(r, maxPageSize))
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pageToken"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid pageToken")
 		return
 	}
 
@@ -231,7 +231,7 @@ func (h *Handler) createResource(w http.ResponseWriter, r *http.Request, rt *rou
 
 	rt.id = r.URL.Query().Get(typ.idParam)
 	if rt.id == "" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, typ.idParam+" is required"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", typ.idParam+" is required")
 		return
 	}
 
@@ -326,13 +326,13 @@ func (h *Handler) serveGoogleChannelConfig(w http.ResponseWriter, r *http.Reques
 
 		gcprest.WriteJSON(w, http.StatusOK, resourceJSON(res))
 	default:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported googleChannelConfig operation"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported googleChannelConfig operation")
 	}
 }
 
 func (h *Handler) serveProviders(w http.ResponseWriter, r *http.Request, rt *route) {
 	if r.Method != http.MethodGet || rt.verb != "" {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unsupported providers operation"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unsupported providers operation")
 		return
 	}
 
@@ -342,7 +342,7 @@ func (h *Handler) serveProviders(w http.ResponseWriter, r *http.Request, rt *rou
 	if rt.id != "" {
 		i := slices.IndexFunc(all, func(p ebdriver.EventarcProvider) bool { return p.ID == rt.id })
 		if i < 0 {
-			gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "Resource '"+base+rt.id+"' was not found"))
+			gcprest.WriteError(w, http.StatusNotFound, "notFound", "Resource '"+base+rt.id+"' was not found")
 			return
 		}
 

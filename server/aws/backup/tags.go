@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/backup/driver"
 )
 
@@ -117,7 +116,7 @@ func strictPageFromQuery(w http.ResponseWriter, r *http.Request) (driver.Page, b
 
 	n, err := strconv.ParseInt(raw[0], 10, 32)
 	if err != nil || n < 1 {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "maxResults must be a positive integer"))
+		writeError(w, http.StatusBadRequest, driver.ExInvalidParameter, "maxResults must be a positive integer")
 
 		return driver.Page{}, false
 	}

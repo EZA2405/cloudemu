@@ -23,7 +23,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	gcecompute "github.com/stackshy/cloudemu/v2/providers/gcp/compute"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
@@ -147,7 +146,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	rp, ok := gcprest.ParsePath(r.URL.Path)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed path"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "malformed path")
 		return
 	}
 
@@ -509,7 +508,7 @@ var instanceMutationVerbs = map[string]instanceVerb{
 }
 
 func writeNotImplemented(w http.ResponseWriter, what string) {
-	gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "not implemented: "+what))
+	gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented", "not implemented: "+what)
 }
 
 // hostFromRequest returns the scheme://host of the incoming request, so

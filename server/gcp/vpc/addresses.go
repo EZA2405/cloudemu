@@ -137,7 +137,7 @@ func (h *Handler) routeAddresses(w http.ResponseWriter, r *http.Request, rp gcpr
 		if r.Method == http.MethodGet {
 			h.aggregatedListAddresses(w, r, rp)
 		} else {
-			gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+			gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 		}
 
 		return
@@ -150,7 +150,7 @@ func (h *Handler) routeAddresses(w http.ResponseWriter, r *http.Request, rp gcpr
 		case http.MethodGet:
 			h.listAddresses(w, r, rp)
 		default:
-			gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+			gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 		}
 
 		return
@@ -160,7 +160,7 @@ func (h *Handler) routeAddresses(w http.ResponseWriter, r *http.Request, rp gcpr
 		if rp.Action == setLabelsAction && r.Method == http.MethodPost {
 			h.setAddressLabels(w, r, rp)
 		} else {
-			gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+			gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 		}
 
 		return
@@ -172,7 +172,7 @@ func (h *Handler) routeAddresses(w http.ResponseWriter, r *http.Request, rp gcpr
 	case http.MethodDelete:
 		h.deleteAddress(w, r, rp)
 	default:
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
@@ -188,7 +188,7 @@ func (h *Handler) insertAddress(w http.ResponseWriter, r *http.Request, rp gcpre
 	}
 
 	if err := json.Unmarshal(raw, &named); err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed address body"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "malformed address body")
 		return
 	}
 
@@ -198,14 +198,15 @@ func (h *Handler) insertAddress(w http.ResponseWriter, r *http.Request, rp gcpre
 	}
 
 	if _, exists := h.addresses.get(r.Context(), rp.Project, scopeOf(rp), named.Name); exists {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.AlreadyExists, "address "+named.Name+" already exists"))
+		gcprest.WriteError(w, http.StatusConflict, "alreadyExists",
+			"address "+named.Name+" already exists")
 
 		return
 	}
 
 	var body map[string]any
 	if err := json.Unmarshal(raw, &body); err != nil || body == nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "address body must be a JSON object"))
+		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "address body must be a JSON object")
 		return
 	}
 
@@ -260,7 +261,8 @@ func (h *Handler) enrichAddress(ctx context.Context, body map[string]any, rp gcp
 func (h *Handler) getAddress(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
 	body, ok := h.addresses.get(r.Context(), rp.Project, scopeOf(rp), rp.ResourceName)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "address "+rp.ResourceName+" not found"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound",
+			"address "+rp.ResourceName+" not found")
 
 		return
 	}
@@ -355,7 +357,8 @@ func (h *Handler) deleteAddress(w http.ResponseWriter, r *http.Request, rp gcpre
 	// cleanly once the instance releasing it is gone.
 	body, ok := h.addresses.get(r.Context(), rp.Project, scopeOf(rp), rp.ResourceName)
 	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "address "+rp.ResourceName+" not found"))
+		gcprest.WriteError(w, http.StatusNotFound, "notFound",
+			"address "+rp.ResourceName+" not found")
 
 		return
 	}
@@ -363,8 +366,8 @@ func (h *Handler) deleteAddress(w http.ResponseWriter, r *http.Request, rp gcpre
 	if ip := addressIP(body); ip != "" {
 		if users := h.addressUsersByIP(r.Context(), host, rp.Project)[ip]; len(users) > 0 {
 			addrLink := gcprest.SelfLink(host, rp.Project, rp.Scope, rp.ScopeName, resourceAddresses, rp.ResourceName)
-			gcprest.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, gcprest.ReasonResourceInUse,
-				"The address resource '"+addrLink+"' is already being used by '"+users[0]+"'"))
+			gcprest.WriteError(w, http.StatusBadRequest, "resourceInUseByAnotherResource",
+				"The address resource '"+addrLink+"' is already being used by '"+users[0]+"'")
 
 			return
 		}
@@ -505,7 +508,7 @@ func addressIP(body json.RawMessage) string {
 // driver without the address capability with 501.
 func writeAddressErr(w http.ResponseWriter, err error) {
 	if cerrors.GetCode(err) == cerrors.Unimplemented {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, cerrors.Message(err)))
+		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented", cerrors.Message(err))
 		return
 	}
 

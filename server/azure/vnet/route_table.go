@@ -49,14 +49,14 @@ func (h *Handler) routeRouteTable(w http.ResponseWriter, r *http.Request, rp azu
 	case http.MethodDelete:
 		h.deleteRouteTable(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) createRouteTable(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	if rp.ResourceGroup == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "missing resourceGroups segment"))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "missing resourceGroups segment")
 		return
 	}
 
@@ -193,8 +193,8 @@ func (h *Handler) deleteRouteTable(w http.ResponseWriter, r *http.Request, rp az
 	id := azurearm.BuildResourceID(rp.Subscription, rp.ResourceGroup, providerName, typeRouteTable, rp.ResourceName)
 
 	if refs := h.routeTableAssociatedSubnets(r.Context(), id); len(refs) > 0 {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, azurearm.ReasonInUseRouteTableCannotBeDeleted,
-			inUseMessage("Route table", rp.ResourceName, refs)))
+		azurearm.WriteError(w, http.StatusBadRequest, "InUseRouteTableCannotBeDeleted",
+			inUseMessage("Route table", rp.ResourceName, refs))
 
 		return
 	}

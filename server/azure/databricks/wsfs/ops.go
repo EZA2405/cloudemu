@@ -7,9 +7,7 @@ import (
 	"mime"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/azure/databricks"
-	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/databricks/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
@@ -82,7 +80,7 @@ func decodeImport(w http.ResponseWriter, r *http.Request) (in *driver.WorkspaceI
 
 	content, err := base64.StdEncoding.DecodeString(req.Content)
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "content is not valid base64"))
+		wsfsError(w, http.StatusBadRequest, "INVALID_PARAMETER_VALUE", "content is not valid base64")
 
 		return nil, false
 	}
@@ -97,7 +95,7 @@ func decodeImportForm(w http.ResponseWriter, r *http.Request) (in *driver.Worksp
 
 	file, _, err := r.FormFile("content")
 	if err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonDatabricksMalformedRequest, "invalid form: "+err.Error()))
+		wsfsError(w, http.StatusBadRequest, "MALFORMED_REQUEST", "invalid form: "+err.Error())
 
 		return nil, false
 	}
@@ -105,7 +103,7 @@ func decodeImportForm(w http.ResponseWriter, r *http.Request) (in *driver.Worksp
 
 	content, err := io.ReadAll(file)
 	if err != nil {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonDatabricksMalformedRequest, "invalid form: "+err.Error()))
+		wsfsError(w, http.StatusBadRequest, "MALFORMED_REQUEST", "invalid form: "+err.Error())
 
 		return nil, false
 	}

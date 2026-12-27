@@ -5,7 +5,6 @@ import (
 	"io"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 )
@@ -25,7 +24,7 @@ func (*Handler) serveFunctions(
 	case rp.SubResourceAction == "":
 		serveFunctionResource(w, r, rp, store)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported function route"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "unsupported function route")
 	}
 }
 
@@ -41,14 +40,14 @@ func serveFunctionResource(
 	case http.MethodDelete:
 		deleteFunction(w, r, rp, store)
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
 }
 
 //nolint:gocritic // rp travels the dispatch chain once per request.
 func listFunctions(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath, store sdrv.FunctionApps) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -83,7 +82,7 @@ func createFunction(w http.ResponseWriter, r *http.Request, rp azurearm.Resource
 
 	var req createFunctionRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidRequestContent, err.Error()))
+		azurearm.WriteError(w, http.StatusBadRequest, "InvalidRequestContent", err.Error())
 		return
 	}
 
@@ -121,7 +120,7 @@ func deleteFunction(w http.ResponseWriter, r *http.Request, rp azurearm.Resource
 //nolint:gocritic // rp travels the dispatch chain once per request.
 func listFunctionKeys(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath, store sdrv.FunctionApps) {
 	if r.Method != http.MethodPost {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "listkeys requires POST"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "listkeys requires POST")
 		return
 	}
 

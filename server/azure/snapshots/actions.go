@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 )
@@ -34,8 +33,8 @@ func isAccessAction(rp *azurearm.ResourcePath) bool {
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) serveAction(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
 	if r.Method != http.MethodPost {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed,
-			"method not allowed: "+r.Method+" "+r.URL.Path))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed",
+			"method not allowed: "+r.Method+" "+r.URL.Path)
 
 		return
 	}
@@ -46,7 +45,7 @@ func (h *Handler) serveAction(w http.ResponseWriter, r *http.Request, rp azurear
 	case "endgetaccess":
 		h.endGetAccess(w, r, rp)
 	default:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "not implemented: action "+rp.SubResource))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented", "not implemented: action "+rp.SubResource)
 	}
 }
 
@@ -54,7 +53,7 @@ func (h *Handler) serveAction(w http.ResponseWriter, r *http.Request, rp azurear
 func (h *Handler) controller(w http.ResponseWriter) (computedriver.AzureSnapshotController, bool) {
 	ctrl, ok := h.compute.(computedriver.AzureSnapshotController)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "snapshot operations not supported"))
+		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented", "snapshot operations not supported")
 	}
 
 	return ctrl, ok

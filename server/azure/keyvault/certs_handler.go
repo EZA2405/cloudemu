@@ -34,7 +34,6 @@ import (
 	"net/http"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
@@ -110,7 +109,7 @@ func (h *CertsHandler) routeCerts(w http.ResponseWriter, r *http.Request, tail s
 			return
 		}
 
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 
 		return
 	}
@@ -134,7 +133,7 @@ func (h *CertsHandler) routeBareCert(w http.ResponseWriter, r *http.Request, nam
 	case http.MethodPatch:
 		h.updateCertificate(w, r, name, "")
 	default:
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 	}
 }
 
@@ -148,13 +147,13 @@ func (h *CertsHandler) routeNamedCert(w http.ResponseWriter, r *http.Request, na
 
 	switch {
 	case strings.Contains(sub, "/"):
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 	case r.Method == http.MethodGet:
 		h.getCertificate(w, r, name, sub)
 	case r.Method == http.MethodPatch:
 		h.updateCertificate(w, r, name, sub)
 	default:
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 	}
 }
 
@@ -210,7 +209,7 @@ func (h *CertsHandler) routeDeleted(w http.ResponseWriter, r *http.Request, tail
 			return
 		}
 
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 
 		return
 	}
@@ -225,6 +224,6 @@ func (h *CertsHandler) routeDeleted(w http.ResponseWriter, r *http.Request, tail
 	case sub == recoverSeg && r.Method == http.MethodPost:
 		h.recoverDeletedCertificate(w, r, name)
 	default:
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
+		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
 	}
 }

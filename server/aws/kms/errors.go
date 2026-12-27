@@ -10,6 +10,16 @@ import (
 	kmsdriver "github.com/stackshy/cloudemu/v2/services/kms/driver"
 )
 
+// Exceptions that answer more than one error.
+const (
+	excDisabled            = "DisabledException"
+	excIncorrectKey        = "IncorrectKeyException"
+	excInvalidCiphertext   = "InvalidCiphertextException"
+	excInvalidKeyUsage     = "InvalidKeyUsageException"
+	excKMSInvalidMac       = "KMSInvalidMacException"
+	excKMSInvalidSignature = "KMSInvalidSignatureException"
+)
+
 // errorTable holds the KMS exceptions that differ from the shared ones.
 func errorTable() wire.Table[awsjson.Entry] {
 	return awsjson.Errors().With(wire.Table[awsjson.Entry]{Codes: map[cerrors.Code]awsjson.Entry{
@@ -36,12 +46,12 @@ func errorTable() wire.Table[awsjson.Entry] {
 			kmsdriver.ExXksProxyURIEndpointInUse,
 			kmsdriver.ExXksProxyURIInUse,
 			kmsdriver.ExXksProxyVpcEndpointServiceInUse,
-			"DisabledException",
-			"IncorrectKeyException",
-			"InvalidCiphertextException",
-			"InvalidKeyUsageException",
-			"KMSInvalidMacException",
-			"KMSInvalidSignatureException",
+			excDisabled,
+			excIncorrectKey,
+			excInvalidCiphertext,
+			excInvalidKeyUsage,
+			excKMSInvalidMac,
+			excKMSInvalidSignature,
 		},
 	})})
 }

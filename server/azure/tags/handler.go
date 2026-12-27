@@ -28,7 +28,6 @@ import (
 	"net/http/httptest"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/tagsatscope/driver"
@@ -87,7 +86,7 @@ func (h *Handler) Routes() []server.Route {
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	scope, ok := scopeOf(r.URL.Path)
 	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "not a tags-at-scope path"))
+		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "not a tags-at-scope path")
 		return
 	}
 
@@ -146,7 +145,7 @@ func decodeChange(w http.ResponseWriter, r *http.Request) (*tagChange, bool) {
 	case http.MethodDelete:
 		return &tagChange{op: driver.OpReplace}, true
 	default:
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
+		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 		return nil, false
 	}
 }
@@ -344,5 +343,5 @@ func passThrough(w http.ResponseWriter, rec *httptest.ResponseRecorder) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	azurearm.WriteError(w, azurearm.Entry{Status: rec.Code, Code: env.Error.Code}, env.Error.Message)
+	azurearm.WriteError(w, rec.Code, env.Error.Code, env.Error.Message)
 }

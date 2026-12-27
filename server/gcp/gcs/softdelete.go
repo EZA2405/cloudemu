@@ -3,20 +3,18 @@ package gcs
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
 // listSoftDeleted serves objects.list?softDeleted=true.
 func (h *Handler) listSoftDeleted(w http.ResponseWriter, r *http.Request, bucket string, opts *storagedriver.ListOptions) {
 	if queryBool(r.URL.Query(), "versions") {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "softDeleted and versions cannot both be set"))
+		writeError(w, http.StatusBadRequest, "invalid", "softDeleted and versions cannot both be set")
 		return
 	}
 
 	if h.softDelete == nil {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, "soft delete not supported"))
+		writeError(w, http.StatusNotImplemented, "notImplemented", "soft delete not supported")
 		return
 	}
 
@@ -38,13 +36,13 @@ func (h *Handler) listSoftDeleted(w http.ResponseWriter, r *http.Request, bucket
 // softDeletedGeneration reads the generation a soft-deleted request must name.
 func (h *Handler) softDeletedGeneration(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	if h.softDelete == nil {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, "soft delete not supported"))
+		writeError(w, http.StatusNotImplemented, "notImplemented", "soft delete not supported")
 		return 0, false
 	}
 
 	gen := parseGeneration(r.URL.Query())
 	if gen == nil {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonRequired, "Required parameter: generation"))
+		writeError(w, http.StatusBadRequest, "required", "Required parameter: generation")
 		return 0, false
 	}
 
@@ -54,7 +52,7 @@ func (h *Handler) softDeletedGeneration(w http.ResponseWriter, r *http.Request) 
 // getSoftDeleted serves objects.get?softDeleted=true&generation=N.
 func (h *Handler) getSoftDeleted(w http.ResponseWriter, r *http.Request, bucket, key string) {
 	if r.URL.Query().Get("alt") == altMedia {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "The data of a soft-deleted object cannot be read"))
+		writeError(w, http.StatusBadRequest, "invalid", "The data of a soft-deleted object cannot be read")
 		return
 	}
 

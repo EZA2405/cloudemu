@@ -7,8 +7,6 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
-	"github.com/stackshy/cloudemu/v2/server/wire"
-	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 )
 
 var updateErrorsGolden = flag.Bool("update", false, "rewrite testdata/errors.golden from what today's error writers answer")
@@ -42,18 +40,16 @@ func TestErrorsGolden(t *testing.T) {
 	codes("writeCErr", func(w http.ResponseWriter, r *http.Request, err error) { writeCErr(w, err) })
 	pair("methodNotAllowed", func(w http.ResponseWriter, r *http.Request) { methodNotAllowed(w) })
 	pair("writeError 400 FAILED_PRECONDITION", func(w http.ResponseWriter, r *http.Request) {
-		gcprest.WriteCErrFrom(w, gcprest.Errors().With(wire.Table[gcprest.Entry]{Codes: map[cerrors.Code]gcprest.Entry{
-			cerrors.FailedPrecondition: {HTTP: 400, Status: "FAILED_PRECONDITION", Reason: "FAILED_PRECONDITION"},
-		}}), cerrors.New(cerrors.FailedPrecondition, servetest.ErrorGoldenMessage))
+		writeError(w, 400, "FAILED_PRECONDITION", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 400 badRequest", func(w http.ResponseWriter, r *http.Request) {
-		writeCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonBadRequest, servetest.ErrorGoldenMessage))
+		writeError(w, 400, "badRequest", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 404 notFound", func(w http.ResponseWriter, r *http.Request) {
-		writeCErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
+		writeError(w, 404, "notFound", servetest.ErrorGoldenMessage)
 	})
 	pair("writeError 405 methodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
-		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
+		writeError(w, 405, "methodNotAllowed", servetest.ErrorGoldenMessage)
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)

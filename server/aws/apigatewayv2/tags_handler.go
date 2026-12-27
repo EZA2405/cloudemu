@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 )
 
 // serveTags handles /v2/tags/{resource-arn}: GET=GetTags, POST=TagResource,
@@ -14,7 +12,7 @@ import (
 func (h *Handler) serveTags(w http.ResponseWriter, r *http.Request) {
 	arn, err := url.PathUnescape(strings.TrimPrefix(r.URL.EscapedPath(), tagsPrefix))
 	if err != nil {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "Invalid resource ARN specified"))
+		writeError(w, http.StatusBadRequest, excBadRequest, "Invalid resource ARN specified")
 		return
 	}
 

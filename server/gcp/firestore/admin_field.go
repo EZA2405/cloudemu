@@ -60,7 +60,7 @@ func (p *adminPath) fieldRef() dbdriver.FirestoreFieldRef {
 // create verb. They come into existence via patch.
 func (h *AdminHandler) serveFieldCollection(w http.ResponseWriter, r *http.Request, p *adminPath) {
 	if r.Method != http.MethodGet {
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 		return
 	}
 
@@ -75,7 +75,7 @@ func (h *AdminHandler) serveFieldResource(w http.ResponseWriter, r *http.Request
 	case http.MethodPatch:
 		h.patchField(w, r, p)
 	default:
-		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
+		gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
 	}
 }
 
