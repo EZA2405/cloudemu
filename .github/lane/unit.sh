@@ -1,0 +1,3 @@
+go test -count=1 ./internal/archguard/... ./persist -run TestGuard
+go test -race -count=1 ./server ./server/aws/ecr ./providers/aws/lambda ./server/kubernetes ./server/wire/...
+go test -count=1 ./server/aws
