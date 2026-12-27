@@ -13,6 +13,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -25,6 +26,9 @@ import (
 	btadminpb "cloud.google.com/go/bigtable/admin/apiv2/adminpb"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
 
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/persist"
@@ -204,6 +208,7 @@ func persistRestartRows() []persistRow {
 		{label: "P06", leg: servetest.LegOther, run: persistRefusesBadServices},
 		{label: "P08a", leg: servetest.LegOther, run: persistFailedSaveIsLoud},
 		{label: "P08b", leg: servetest.LegAWS, run: persistSkippedSavesAreReported},
+		{label: "P11", leg: servetest.LegOther, run: persistKeepsStoppedProviders},
 		{label: "P13", leg: servetest.LegOther, run: startRefusesCorruptFile},
 		{label: "P15", leg: servetest.LegAWS, run: persistMetadataOnly},
 		{label: "P16", leg: servetest.LegAWS, run: persistManualSavesOnlyOnRequest},
@@ -234,7 +239,12 @@ func persistRefusesOtherSchemas(t *testing.T, on servetest.Option) error {
 
 // persistRefusesTruncatedFile is P03: the first half of a valid state file.
 func persistRefusesTruncatedFile(t *testing.T, on servetest.Option) error {
-	valid, err := persisttest.Bundle(t.Context(), &persist.Capture{Meta: persist.Meta{Name: "p03"}})
+	state := sharedState(t)
+	if err := persisttest.WriteState(t.Context(), state, &persist.Capture{}); err != nil {
+		return err
+	}
+
+	valid, err := os.ReadFile(state)
 	if err != nil {
 		return err
 	}
@@ -252,6 +262,17 @@ func refuseStateFile(t *testing.T, on servetest.Option, content []byte) error {
 		return err
 	}
 
+	return refuseState(t, on, path)
+}
+
+// refuseState starts serve on the state file path: serve exits non-zero on its
+// own, its output names the file, and the saved state keeps its bytes.
+func refuseState(t *testing.T, on servetest.Option, path string) error {
+	before, err := savedBytes(path)
+	if err != nil {
+		return err
+	}
+
 	exit := servetest.StartExpectExit(t, on, servetest.WithProviders(servetest.AWS),
 		servetest.WithPersist("scheduled"), servetest.WithStateFile(path))
 
@@ -263,13 +284,13 @@ func refuseStateFile(t *testing.T, on servetest.Option, content []byte) error {
 		return fmt.Errorf("%w: serve's output does not name the state file %s:\n%s", errUnexpected, path, exit.Output)
 	}
 
-	got, err := os.ReadFile(path)
+	after, err := savedBytes(path)
 	if err != nil {
 		return err
 	}
 
-	if !bytes.Equal(got, content) {
-		return fmt.Errorf("%w: the unreadable state file changed: %q, want %q", errMismatch, got, content)
+	if !maps.Equal(before, after) {
+		return fmt.Errorf("%w: the unreadable state changed: %q, want %q", errMismatch, after, before)
 	}
 
 	return nil
@@ -283,7 +304,7 @@ func exitText(e servetest.Exit) string {
 	return fmt.Sprintf("exit %d", e.Code)
 }
 
-// persistRefusesBadServices is P06 at start: a state file with one corrupt
+// persistRefusesBadServices is P06 at start: a saved state with one corrupt
 // service, and one whose object bodies are gone.
 func persistRefusesBadServices(t *testing.T, on servetest.Option) error {
 	_, export, err := startWithLiveState(t, on)
@@ -291,22 +312,33 @@ func persistRefusesBadServices(t *testing.T, on servetest.Option) error {
 		return err
 	}
 
-	corrupt, err := editServices(t.Context(), export, awsUSEast1, func(s persist.Segments) { s["sqs"] = json.RawMessage(corruptState) })
+	state, err := persist.ReadBundle(bytes.NewReader(export))
 	if err != nil {
 		return err
 	}
 
-	if err := refuseStateFile(t, on, corrupt); err != nil {
-		return fmt.Errorf("corrupt sqs: %w", err)
-	}
-
-	bodiless, err := withoutBodies(t.Context(), export)
-	if err != nil {
+	bodiless := sharedState(t)
+	if err := persisttest.WriteState(t.Context(), bodiless, state); err != nil {
 		return err
 	}
 
-	if err := refuseStateFile(t, on, bodiless); err != nil {
+	if err := os.RemoveAll(filepath.Join(persist.StateDataDir(bodiless), "bodies")); err != nil {
+		return err
+	}
+
+	if err := refuseState(t, on, bodiless); err != nil {
 		return fmt.Errorf("no bodies: %w", err)
+	}
+
+	state.Providers[awsUSEast1]["sqs"] = json.RawMessage(corruptState)
+
+	corrupt := sharedState(t)
+	if err := persisttest.WriteState(t.Context(), corrupt, state); err != nil {
+		return err
+	}
+
+	if err := refuseState(t, on, corrupt); err != nil {
+		return fmt.Errorf("corrupt sqs: %w", err)
 	}
 
 	return nil
@@ -458,6 +490,69 @@ func persistFailedSaveIsLoud(t *testing.T, on servetest.Option) error {
 
 		time.Sleep(50 * time.Millisecond)
 	}
+}
+
+const p11Cluster = "p11"
+
+// persistKeepsStoppedProviders is P11: a run with fewer providers keeps the
+// saved state of the others, GCP and the Kubernetes data plane here.
+func persistKeepsStoppedProviders(t *testing.T, on servetest.Option) error {
+	state, ctx := sharedState(t), t.Context()
+	all := []servetest.Cloud{servetest.AWS, servetest.GCP, servetest.K8s}
+
+	inst := servetest.Start(t, persistOn(on, state, all))
+	if err := createCarriedBucket(ctx, inst); err != nil {
+		return err
+	}
+
+	cfg, err := eksCluster(ctx, inst, p11Cluster)
+	if err != nil {
+		return err
+	}
+
+	cs, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		return err
+	}
+
+	if _, err := cs.CoreV1().ConfigMaps(metav1.NamespaceDefault).Create(ctx, &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{Name: p11Cluster},
+	}, metav1.CreateOptions{}); err != nil {
+		return err
+	}
+
+	inst.Stop(servetest.StopGraceful)
+
+	some := servetest.Start(t, persistOn(on, state, []servetest.Cloud{servetest.AWS}))
+	if err := putS3Object(ctx, some, p04Bucket, p04Key, p04Body); err != nil {
+		return err
+	}
+
+	some.Stop(servetest.StopGraceful)
+
+	inst = servetest.Start(t, persistOn(on, state, all))
+	if err := carriedBucketExists(ctx, inst); err != nil {
+		return err
+	}
+
+	cluster, err := eksDescribe(ctx, inst, p11Cluster)
+	if err != nil {
+		return fmt.Errorf("cluster %w: %w", errNoSavedState, err)
+	}
+
+	if cfg, err = eksConfig(cluster); err != nil {
+		return err
+	}
+
+	if cs, err = kubernetes.NewForConfig(cfg); err != nil {
+		return err
+	}
+
+	if _, err := cs.CoreV1().ConfigMaps(metav1.NamespaceDefault).Get(ctx, p11Cluster, metav1.GetOptions{}); err != nil {
+		return fmt.Errorf("ConfigMap %w: %w", errNoSavedState, err)
+	}
+
+	return nil
 }
 
 // startRefusesCorruptFile is P13: `cloudemu start --persist` on a run dir

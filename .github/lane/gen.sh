@@ -1,5 +1,5 @@
-set +e +o pipefail; mkdir -p /tmp/e; git show 34ebe93e592ea29c16cb5c5a9737a0254e8f47d7 --stat >/dev/null 2>&1
-git show 34ebe93e592ea29c16cb5c5a9737a0254e8f47d7:persist/testdata/format_keys.golden > /tmp/e/fk-base.txt
+set +e +o pipefail; mkdir -p /tmp/e; git show 74be9d442308aab830f7eb4f85d2ade11525988c --stat >/dev/null 2>&1
+git show 74be9d442308aab830f7eb4f85d2ade11525988c:persist/testdata/format_keys.golden > /tmp/e/fk-base.txt
 E=/tmp/e; R=$PWD; F=persist/testdata/format_keys.golden
 go build ./... || exit 1
 go vet ./... 2>&1 | grep -v '^#' | head -40

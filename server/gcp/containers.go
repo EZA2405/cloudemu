@@ -31,7 +31,7 @@ func newContainerChecker(d *Drivers) containerChecker {
 
 // Check implements server.ContainerChecker.
 func (k containerChecker) Check(ctx context.Context, c *server.Call) error {
-	project := c.Scope.Scope.Project
+	project := c.Scope.Project
 	if k.projects == nil || project == "" || project == "-" || project == "_" || answersForProject(c.Resource) {
 		return nil
 	}
