@@ -88,14 +88,16 @@ func (a *App) saveState(ctx context.Context, includeBodies bool) error {
 }
 
 // snapshot captures current state as JSON. It acts on the whole emulator, like
-// reset, so a call to any provider port covers every provider.
+// reset, so a call to any provider port covers every provider. The JSON has no
+// indentation, which would add half to a large state and to the time a restore
+// takes to read it.
 func (a *App) snapshot() ([]byte, error) {
 	snap, err := a.capture(context.Background(), true)
 	if err != nil {
 		return nil, err
 	}
 
-	return json.MarshalIndent(snap, "", "  ")
+	return json.Marshal(snap)
 }
 
 func (a *App) capture(ctx context.Context, includeBodies bool) (persist.Snapshot, error) {
