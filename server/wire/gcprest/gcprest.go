@@ -144,6 +144,7 @@ type errorBody struct {
 	Message string        `json:"message"`
 	Errors  []errorDetail `json:"errors,omitempty"`
 	Status  string        `json:"status,omitempty"`
+	Details []any         `json:"details,omitempty"`
 }
 
 type errorDetail struct {
@@ -306,7 +307,12 @@ func WriteCErrFrom(w http.ResponseWriter, t wire.Table[Entry], err error) {
 	writeEntry(w, t.Resolve(err), cerrors.Message(err))
 }
 
-func writeEntry(w http.ResponseWriter, e Entry, msg string) {
+// WriteCErrDetails is WriteCErr with details, google.rpc messages as Any JSON.
+func WriteCErrDetails(w http.ResponseWriter, err error, details ...any) {
+	writeEntry(w, Errors().Resolve(err), cerrors.Message(err), details...)
+}
+
+func writeEntry(w http.ResponseWriter, e Entry, msg string, details ...any) {
 	if _, ok := w.(legacyWriter); ok {
 		writeLegacyEntry(w, e, msg)
 		return
@@ -319,6 +325,7 @@ func writeEntry(w http.ResponseWriter, e Entry, msg string) {
 			Message: msg,
 			Status:  e.Status,
 			Errors:  []errorDetail{{Message: msg, Reason: e.Reason}},
+			Details: details,
 		},
 	})
 }
