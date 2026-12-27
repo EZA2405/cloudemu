@@ -26,7 +26,7 @@ func (*Fallback) claims(r *http.Request) bool {
 // Routes declares every compute path; the routes of the implemented resource
 // types are more specific.
 func (h *Fallback) Routes() []server.Route {
-	return server.WithCodec(gcprest.LegacyAPI, sharedpath.Routes(sharedpath.Compute, h.claims,
+	return sharedpath.ComputeAPI(sharedpath.Routes(sharedpath.Compute, h.claims,
 		gcprest.BasePrefix+"**",
 	))
 }

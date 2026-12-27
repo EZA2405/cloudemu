@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
+	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 )
 
 // Route declares one family of requests a Handler serves. A route matches a
@@ -60,6 +61,10 @@ type Route struct {
 	// go through that server's stages, and through none of this one: neither
 	// its normalizers nor its gates see them. See Mounted.
 	Mount *Server
+	// MissingProject words the refusal of a request in a GCP project that does
+	// not exist or is pending deletion. The codec writes it. Nil uses the words
+	// most Google APIs share.
+	MissingProject *gcprest.ProjectRefusal
 }
 
 // APIVersionRule says what the api-version query parameter of a request must
@@ -96,6 +101,15 @@ func WithCodec(c Codec, routes []Route) []Route {
 		if routes[i].Codec == nil {
 			routes[i].Codec = c
 		}
+	}
+
+	return routes
+}
+
+// WithProjectRefusal gives refusal to each of routes, and returns routes.
+func WithProjectRefusal(refusal *gcprest.ProjectRefusal, routes []Route) []Route {
+	for i := range routes {
+		routes[i].MissingProject = refusal
 	}
 
 	return routes

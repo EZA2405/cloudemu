@@ -132,7 +132,9 @@ func (*Handler) claims(r *http.Request) bool {
 // Routes declares the projects, the policy verbs of an organization and the
 // operations.
 func (h *Handler) Routes() []server.Route {
-	return server.WithCodec(gcprest.OnePlatform, append(sharedpath.Routes(serviceLabel, h.claims,
+	refusal := gcprest.ResourceManagerProject(answersForProject)
+
+	return server.WithProjectRefusal(refusal, server.WithCodec(gcprest.OnePlatform, append(sharedpath.Routes(serviceLabel, h.claims,
 		v1Projects,
 		v1Projects+"/{project}",
 		v3Projects,
@@ -141,7 +143,15 @@ func (h *Handler) Routes() []server.Route {
 		orgsPrefix+"{organization}",
 	),
 		sharedpath.RootOperations().Choose(serviceLabel, h.claims),
-	))
+	)))
+}
+
+// answersForProject reports a call on a project itself, such as get and
+// undelete. The IAM policy is only for an active project.
+func answersForProject(path string) bool {
+	rt, ok := parse(path)
+
+	return ok && !gcpiam.IsVerb(rt.verb)
 }
 
 // served reports whether this handler serves method on the route.
