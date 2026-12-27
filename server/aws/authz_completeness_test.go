@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	cloudemu "github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsauthz"
 )
@@ -21,7 +22,7 @@ func fullServer(t *testing.T) (*server.Server, []server.Handler) {
 
 	hs := handlers(d)
 
-	return server.MustNew(server.Gates{Cloud: "aws"}, hs...), hs
+	return server.MustNew(servetest.OpenGates("aws"), hs...), hs
 }
 
 // targetServices is the IAM service of every X-Amz-Target prefix the server
