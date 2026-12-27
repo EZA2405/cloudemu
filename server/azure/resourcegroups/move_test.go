@@ -379,10 +379,10 @@ func (m *moveRecorder) MoveTree(_ context.Context, mv scope.Move) error {
 	return nil
 }
 
-// TestMoveExtensionsGetOldAndNewIDs: after each resource moves, a service that
+// TestMoveObserverGetsOldAndNewIDs: after each resource moves, a service that
 // keeps state by its id is told its old and new id, across subscriptions too, and not for a resource
 // whose move failed.
-func TestMoveExtensionsGetOldAndNewIDs(t *testing.T) {
+func TestMoveObserverGetsOldAndNewIDs(t *testing.T) {
 	h := newMoveHandler(t, "src")
 
 	const otherSub = "sub-other"
