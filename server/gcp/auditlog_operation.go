@@ -53,6 +53,10 @@ func (a *auditor) describe(h server.Handler, r *http.Request) (auditCall, bool) 
 	}
 
 	service := auditService(h, r.URL.Path)
+	if call, ok := server.GRPCCallOf(r); ok {
+		return describeGRPC(service, call)
+	}
+
 	if service == storageService {
 		return a.describeStorage(r)
 	}
@@ -68,6 +72,25 @@ func (a *auditor) describe(h server.Handler, r *http.Request) (auditCall, bool) 
 
 	return auditCall{
 		project: project, service: service, method: method, resource: auditResourceName(service, r),
+		resourceType: auditedResource,
+		labels:       map[string]string{labelService: service + ".googleapis.com", "method": method},
+	}, true
+}
+
+// describeGRPC names a gRPC call the way its API does in the audit log:
+// google.bigtable.admin.v2.BigtableTableAdmin.CreateTable.
+// https://cloud.google.com/bigtable/docs/audit-logging
+func describeGRPC(service string, call server.GRPCCall) (auditCall, bool) {
+	for _, read := range []string{"Get", "List", "Check", "Test", "Generate"} {
+		if strings.HasPrefix(call.Method, read) {
+			return auditCall{}, false
+		}
+	}
+
+	method := call.Service + "." + call.Method
+
+	return auditCall{
+		project: scope.FromPath(call.Resource), service: service, method: method, resource: call.Resource,
 		resourceType: auditedResource,
 		labels:       map[string]string{labelService: service + ".googleapis.com", "method": method},
 	}, true
@@ -131,6 +154,10 @@ func auditService(h server.Handler, path string) string {
 				return name
 			}
 
+			return pkg
+		}
+
+		if pkg, ok := strings.CutPrefix(t.Elem().PkgPath(), "github.com/stackshy/cloudemu/v2/server/grpc/"); ok {
 			return pkg
 		}
 	}

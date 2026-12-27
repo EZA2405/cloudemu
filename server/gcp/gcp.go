@@ -72,6 +72,7 @@ import (
 	vpcaccesssrv "github.com/stackshy/cloudemu/v2/server/gcp/vpcaccess"
 	workflowssrv "github.com/stackshy/cloudemu/v2/server/gcp/workflows"
 	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
+	bigtablegrpc "github.com/stackshy/cloudemu/v2/server/grpc/bigtableadmin"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	acmdriver "github.com/stackshy/cloudemu/v2/services/accesscontextmanager/driver"
 	agdriver "github.com/stackshy/cloudemu/v2/services/apigatewaygcp/driver"
@@ -662,7 +663,7 @@ func handlers(d Drivers) ([]server.Handler, *iam.Handler) {
 	}
 
 	if d.Bigtable != nil {
-		hs = append(hs, bigtableserver.New(d.Bigtable))
+		hs = append(hs, bigtableserver.New(d.Bigtable), bigtablegrpc.NewHandler())
 	}
 
 	if d.BigQuery != nil {
