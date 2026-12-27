@@ -22,7 +22,7 @@ Access key IDs must be `AKIA` followed by 16 uppercase letters or digits. Then u
 
 | Cloud | Authentication | Authorization |
 |---|---|---|
-| AWS | SigV4 signature from a registered IAM access key or an STS temporary (`ASIA`) credential. Unknown or expired sessions are rejected, as are requests outside a 5-minute clock skew. Returns `403`. | IAM policies, explicit deny overriding allow. Per operation for query and JSON-RPC services; per resource for S3 (bucket and object ARNs), Lambda (including resource-based policies and function URLs), Route 53, CloudFront and invokes of API Gateway REST methods with `AWS_IAM`; service level for other REST services. |
+| AWS | SigV4 signature from a registered IAM access key or an STS temporary (`ASIA`) credential. Unknown or expired sessions are rejected, as are requests outside a 5-minute clock skew. Returns `403`, or `400` from services that speak the AWS JSON protocol, such as DynamoDB, SQS and KMS. A denied permission has the same status. | IAM policies, explicit deny overriding allow. Per operation for query and JSON-RPC services; per resource for S3 (bucket and object ARNs), Lambda (including resource-based policies and function URLs), Route 53, CloudFront and invokes of API Gateway REST methods with `AWS_IAM`; service level for other REST services. |
 | Azure | `Authorization: Bearer` token with an accepted audience, unexpired `exp` and a principal claim. Returns `401`. | Not enforced (no RBAC). |
 | GCP | `Authorization: Bearer` token: an access token from the emulator's `/token` endpoint or `generateAccessToken`, a self-signed service-account JWT, or the admin token. Returns `401` with Google's `UNAUTHENTICATED` body. | Not enforced yet (no IAM role checks). |
 | OCI | An OCI request signature (`Authorization: Signature ...`, RSA-SHA256) made with an API key a user holds, covering the request target, host and date; a POST, PUT or PATCH also covers `x-content-sha256`, `content-type` and `content-length`, except Object Storage PutObject and UploadPart. The body must match its signed hash and the date must be within 5 minutes. The admin token is also accepted as a bearer token. Returns `401` `NotAuthenticated`. Pre-authenticated request URLs (`/p/...`) need no signature. A bucket with `publicAccessType` `ObjectRead` serves GetObject, HeadObject and ListObjects without credentials, and `ObjectReadWithoutList` the first two; an unsigned read of any other bucket answers `404` `BucketNotFound` as if it did not exist. | Not enforced. |
@@ -37,14 +37,14 @@ Every cloud checks a request in the same order (see [the request pipeline](archi
 | Authenticate | SigV4 | bearer token claims | bearer token | request signature | cluster token |
 | Admit | none | api-version of Resource Manager and Key Vault calls | none | none | none |
 | Scope | region | subscription, resource group | project | compartment of a list | none |
-| Authorize | IAM policies | not modeled (`D1-def-authz`) | not modeled (`D1-def-authz`) | not modeled (`D1-def-authz`) | not modeled (`D1-def-authz`) |
+| Authorize | IAM policies | not yet | not yet | not yet | not yet |
 | Containers | none | provider registration, resource group | none | none | none |
 | Locks | none | management locks | none | none | none |
-| Audit | CloudTrail | Activity Log | Cloud Audit Logs | not modeled (`D1-def-audit`) | not modeled (`D1-def-audit`) |
+| Audit | CloudTrail | Activity Log | Cloud Audit Logs | not yet | not yet |
 
 CloudTrail records the calls a service answered, with `errorCode` and `errorMessage` for a failure, and the calls IAM denied. The Activity Log records writes, deletes and actions as `Started` and then `Succeeded` or `Failed`, and the ones refused for a missing resource group, an unregistered provider or a lock as `Failed`. No cloud records a request that failed authentication.
 
-The ids are rows of the [Deferrals](architecture.md#deferrals) table. A request for something cloudemu does not serve gets the authentication error first too, and the not-implemented answer only with valid credentials.
+A request for something cloudemu does not serve also needs valid credentials. Only then does it get the not-implemented answer.
 
 ## OCI API keys
 
@@ -111,7 +111,7 @@ curl http://localhost:4569/service_accounts/v1/jwk/app-account@my-proj.iam.gserv
 - GCP checks authentication only. Roles and project IAM bindings are not evaluated, so any authenticated caller can do anything.
 - GCP API keys (`?key=`) are not supported under `--enforce-auth` and get `401`. Public objects (`allUsers`) are not honoured either.
 - GCP token endpoint (POST), API discovery, service-account public keys and `/_cloudemu` are reachable without a token. GCS signed URLs are not verified, so under `--enforce-auth` they need a bearer token too. Deleting or disabling a service account stops its issued tokens at once. Undelete restores its keys. Creating a new account with the same email revokes old access tokens and starts with no keys. User credentials (`authorized_user`), workload identity federation and ID tokens are not emulated. Google-managed keys are not rotated, and `signJwt` never adds a missing `exp` claim (the deprecated `iam.googleapis.com` method does).
-- The GCP gRPC transport (the Bigtable emulator port) does not check credentials, as real `*_EMULATOR_HOST` clients send none.
+- The GCP gRPC port (the Bigtable admin API) takes the same bearer tokens as the REST port and answers `UNAUTHENTICATED` without one. Clients that dial through `BIGTABLE_EMULATOR_HOST` send no credentials, so they need per-RPC credentials or a server without `--enforce-auth`. Health checks and reflection stay open.
 - OCI checks authentication only: IAM policies are not evaluated. Instance, resource and security-token principals are not emulated.
 - Kubernetes checks authentication only: there is no RBAC. AKS clusters do not take Entra ID tokens from `kubelogin`. The OpenShift OAuth server takes any username and password.
 - `--enforce-auth` is for testing auth behavior locally. It is not a security boundary.
