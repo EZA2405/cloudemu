@@ -195,7 +195,7 @@ const serviceLabel = "apigateway"
 // claims accepts the apis/gateways/operations shapes on both version prefixes,
 // except a /v1/ operations path: the shared poller (server/gcp/lro) serves
 // those, and only those.
-func (h *Handler) claims(r *http.Request) bool {
+func (*Handler) claims(r *http.Request) bool {
 	rt, ok := parseRoute(r.URL.Path)
 	if !ok {
 		return false

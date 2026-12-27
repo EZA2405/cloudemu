@@ -99,7 +99,7 @@ const serviceLabel = "composer"
 // environments guard keeps it disjoint from the other /v1/projects/ handlers
 // (functions, clusters, instances, secrets, …). The shared poller
 // (server/gcp/lro) serves the operations.
-func (h *Handler) claims(r *http.Request) bool {
+func (*Handler) claims(r *http.Request) bool {
 	_, ok := parseRoute(r.URL.Path)
 
 	return ok
