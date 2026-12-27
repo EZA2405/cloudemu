@@ -142,7 +142,7 @@ func TestServeWireErrors(t *testing.T) {
 			Call: computeInstanceNotFound},
 		{Label: "disk-in-use", Name: "gcp/error/disk-in-use", Code: "resourceInUseByAnotherResource", Status: http.StatusBadRequest,
 			Call: computeDiskInUse},
-		{Label: "bigquery-stale-etag", Name: "gcp/error/bigquery-stale-etag", Code: "aborted", Status: http.StatusConflict,
+		{Label: "bigquery-stale-etag", Name: "gcp/error/bigquery-stale-etag", Code: "conditionNotMet", Status: http.StatusPreconditionFailed,
 			Call: bigQueryStaleEtag},
 		{Label: "injected-grpc-unauthenticated", Name: "gcp/error/grpc-unauthenticated", Code: "Unauthenticated",
 			Opts: []servetest.Option{servetest.WithProviders(servetest.GCP, servetest.GCPGRPC)}, Call: bigtableInjectedUnauthenticated},
@@ -347,13 +347,9 @@ func faultCells() []faultCell {
 			c.Set, c.Code, c.Status = v.set, v.want.code, v.want.status
 			c.Fault.Code, c.Fault.Message = v.code, "injected "+v.set
 
-			switch {
-			case c.Codec == "k8s":
-				c.Reached, c.Shape = k8sNotInjectable(), &servetest.Gap{Issues: []string{"H1"}, Symptom: `the call succeeded`}
-			case v.want.gap != "":
+			c.Shape = nil
+			if v.want.gap != "" {
 				c.Shape = &servetest.Gap{Issues: []string{"F1"}, Symptom: v.want.gap}
-			default:
-				c.Shape = nil
 			}
 
 			out = append(out, c)
@@ -1426,12 +1422,7 @@ func k8sConfigMapNotFound(ctx context.Context, inst *servetest.Instance, c *capt
 
 // k8sCaptured is client-go for a new EKS cluster, with c on the wire.
 func k8sCaptured(ctx context.Context, inst *servetest.Instance, cluster string, c *capture) (*kubernetes.Clientset, error) {
-	endpoint, err := eksCluster(ctx, inst, cluster)
-	if err != nil {
-		return nil, err
-	}
-
-	cfg, err := k8sConfig(ctx, inst, endpoint, "")
+	cfg, err := eksCluster(ctx, inst, cluster)
 	if err != nil {
 		return nil, err
 	}

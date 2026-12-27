@@ -1,19 +1,24 @@
 package gcp_test
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/providers/gcp"
 	"github.com/stackshy/cloudemu/v2/providers/gcp/compute"
+	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 	cachedriver "github.com/stackshy/cloudemu/v2/services/cache/driver"
 	assetdriver "github.com/stackshy/cloudemu/v2/services/cloudasset/driver"
 	rundriver "github.com/stackshy/cloudemu/v2/services/cloudrun/driver"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 	crdriver "github.com/stackshy/cloudemu/v2/services/containerregistry/driver"
 	ebdriver "github.com/stackshy/cloudemu/v2/services/eventbus/driver"
+	filestoredriver "github.com/stackshy/cloudemu/v2/services/filestore/driver"
 	lbdriver "github.com/stackshy/cloudemu/v2/services/loadbalancer/driver"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
@@ -94,11 +99,18 @@ func TestFactoryRecordsMarkedOperations(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if _, err := p.Filestore.CreateInstance(t.Context(), &filestoredriver.InstanceConfig{
+		Name: parent + "/instances/nfs", Tier: filestoredriver.TierBasicHDD,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
 	for service, target := range map[string]string{
 		assetdriver.OperationService:      "projects/p",
 		sndriver.OperationService:         network,
 		rundriver.OperationService:        parent + "/services/web",
 		fndriver.FunctionOperationService: parent + "/functions/f",
+		filestoredriver.OperationService:  parent + "/instances/nfs",
 
 		rdsdriver.AlloyDBOperationService:         parent + "/clusters/c",
 		crdriver.ArtifactRegistryOperationService: parent + "/repositories/r",
@@ -163,7 +175,9 @@ func TestComputeInsertOperation(t *testing.T) {
 					return err
 				}
 
-				_, err = p.VPC.CreateSecurityGroup(t.Context(), netdriver.SecurityGroupConfig{Name: "fw", VPCID: vpc.ID})
+				_, err = p.VPC.InsertGCPFirewall(t.Context(), &netdriver.GCPFirewallConfig{
+					Name: "fw", Network: vpc.ID, Allowed: []netdriver.GCPFirewallRule{{Protocol: "tcp"}},
+				})
 
 				return err
 			},
@@ -219,4 +233,54 @@ func TestComputeInsertOperation(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestGCPOperationCapPerParent: the registry keeps the newest 1,000 operations
+// of a parent, so a poll of the one before them is 404.
+func TestGCPOperationCapPerParent(t *testing.T) {
+	const (
+		parent = "projects/p/locations/l"
+		limit  = 1000
+	)
+
+	clock := config.NewFakeClock(time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC))
+	p := gcp.New(config.WithClock(clock), config.WithGCPProjects("p"))
+	srv := gcpserver.NewFromProvider(p)
+
+	record := func(parent string, n int) string {
+		name := parent + "/operations/op-" + strconv.Itoa(n)
+		if _, err := p.Operations.Record(opdriver.Start{Name: name, Kind: opdriver.KindLRO, Parent: parent}); err != nil {
+			t.Fatal(err)
+		}
+
+		clock.Advance(time.Second)
+
+		return name
+	}
+	poll := func(name string, want int) {
+		t.Helper()
+
+		w := httptest.NewRecorder()
+		srv.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/"+name, http.NoBody))
+
+		if w.Code != want {
+			t.Errorf("GET %s = %d %s, want %d", name, w.Code, w.Body, want)
+		}
+	}
+
+	other := record("projects/p/locations/other", 1)
+
+	first := record(parent, 1)
+	for n := 2; n <= limit; n++ {
+		record(parent, n)
+	}
+
+	poll(first, http.StatusOK)
+
+	last := record(parent, limit+1)
+
+	poll(first, http.StatusNotFound)
+	poll(parent+"/operations/op-2", http.StatusOK)
+	poll(last, http.StatusOK)
+	poll(other, http.StatusOK)
 }

@@ -24,10 +24,12 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
 
 	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/persist"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 )
 
 // TestPersistRestorePolicy holds the rows that restore a bundle into a running
@@ -45,6 +47,10 @@ func persistRestoreRows() []persistRow {
 		{label: "P12", leg: servetest.LegAWS, run: restoreUnknownService},
 		{label: "P14", leg: servetest.LegOther, run: restoreStoppedProviders},
 		{label: "P14-empty-sections", leg: servetest.LegOther, run: restoreEmptySectionsOfStoppedProviders},
+		{
+			label: "aws-unknown-region-key", leg: servetest.LegAWS,
+			run: restoreUnknownAWSRegion,
+		},
 	}
 }
 
@@ -65,7 +71,7 @@ func restoreCorruptService(t *testing.T, on servetest.Option) error {
 		return err
 	}
 
-	bad, err := editServices(before, awsUSEast1, func(s map[string]json.RawMessage) { s["sqs"] = json.RawMessage(corruptState) })
+	bad, err := editServices(t.Context(), before, awsUSEast1, func(s persist.Segments) { s["sqs"] = json.RawMessage(corruptState) })
 	if err != nil {
 		return err
 	}
@@ -81,7 +87,7 @@ func restoreUnknownService(t *testing.T, on servetest.Option) error {
 		return err
 	}
 
-	bad, err := editServices(before, awsUSEast1, func(s map[string]json.RawMessage) { s["s3renamed"] = json.RawMessage(`{}`) })
+	bad, err := editServices(t.Context(), before, awsUSEast1, func(s persist.Segments) { s["s3renamed"] = json.RawMessage(`{}`) })
 	if err != nil {
 		return err
 	}
@@ -111,7 +117,7 @@ func loadCorruptService(t *testing.T, on servetest.Option) error {
 		return err
 	}
 
-	bad, err := editServices(saved, awsUSEast1, func(s map[string]json.RawMessage) { s["sqs"] = json.RawMessage(corruptState) })
+	bad, err := editServices(t.Context(), saved, awsUSEast1, func(s persist.Segments) { s["sqs"] = json.RawMessage(corruptState) })
 	if err != nil {
 		return err
 	}
@@ -152,7 +158,7 @@ func restoreStoppedProviders(t *testing.T, on servetest.Option) error {
 		return err
 	}
 
-	if err := gcpStorage(t, src).Bucket("p14-bucket").Create(ctx, "demo-project", nil); err != nil {
+	if err := gcpStorage(t, src).Bucket("p14-bucket").Create(ctx, defaultProject, nil); err != nil {
 		return err
 	}
 
@@ -178,19 +184,13 @@ func restoreBundleWithoutBodies(t *testing.T, on servetest.Option) error {
 		return err
 	}
 
-	var doc map[string]json.RawMessage
-	if err := json.Unmarshal(before, &doc); err != nil {
-		return err
-	}
+	ctx := t.Context()
 
-	delete(doc, "bodies")
-
-	bad, err := json.Marshal(doc)
+	bad, err := withoutBodies(ctx, before)
 	if err != nil {
 		return err
 	}
 
-	ctx := t.Context()
 	if err := refusedRestore(ctx, inst, before, bad, "s3"); err != nil {
 		return err
 	}
@@ -249,12 +249,12 @@ func liveStateKept(ctx context.Context, inst *servetest.Instance, before []byte)
 		return err
 	}
 
-	want, err := withoutIDCounters(before)
+	want, err := withoutIDCounter(before)
 	if err != nil {
 		return err
 	}
 
-	got, err := withoutIDCounters(after)
+	got, err := withoutIDCounter(after)
 	if err != nil {
 		return err
 	}
@@ -266,38 +266,65 @@ func liveStateKept(ctx context.Context, inst *servetest.Instance, before []byte)
 	return nil
 }
 
-// withoutIDCounters drops the shared id counter of every provider: it only
-// moves forward, and building a provider set to restore into uses ids.
-func withoutIDCounters(bundle []byte) ([]byte, error) {
-	var snap persist.Snapshot
-	if err := json.Unmarshal(bundle, &snap); err != nil {
+// withoutIDCounter is the state in bundle without the id counter: it only moves
+// forward, and building a provider set to restore into uses ids.
+func withoutIDCounter(bundle []byte) ([]byte, error) {
+	state, err := persist.ReadBundle(bytes.NewReader(bundle))
+	if err != nil {
 		return nil, err
 	}
 
-	for name, ps := range snap.Providers {
-		ps.IDCounter = 0
-		snap.Providers[name] = ps
+	state.IDCounter = 0
+
+	return json.Marshal(state)
+}
+
+// withoutBodies returns bundle without its object bodies, and with an end
+// marker that fits.
+func withoutBodies(ctx context.Context, bundle []byte) ([]byte, error) {
+	state, err := persist.ReadBundle(bytes.NewReader(bundle))
+	if err != nil {
+		return nil, err
 	}
 
-	return json.Marshal(snap)
+	state.Bodies = nil
+
+	return persisttest.Bundle(ctx, state)
+}
+
+// minuteOld returns bundle as if it was taken a minute ago.
+func minuteOld(ctx context.Context, bundle []byte) ([]byte, error) {
+	state, err := persist.ReadBundle(bytes.NewReader(bundle))
+	if err != nil {
+		return nil, err
+	}
+
+	now := time.Now()
+
+	err = shiftTimes(state, now, now.Add(-time.Minute-time.Second))
+	if err != nil {
+		return nil, err
+	}
+
+	return persisttest.Bundle(ctx, state)
 }
 
 // editServices returns bundle with the services of one provider section
 // changed by edit.
-func editServices(bundle []byte, provider string, edit func(map[string]json.RawMessage)) ([]byte, error) {
-	var snap persist.Snapshot
-	if err := json.Unmarshal(bundle, &snap); err != nil {
+func editServices(ctx context.Context, bundle []byte, provider string, edit func(persist.Segments)) ([]byte, error) {
+	state, err := persist.ReadBundle(bytes.NewReader(bundle))
+	if err != nil {
 		return nil, err
 	}
 
-	ps, ok := snap.Providers[provider]
+	services, ok := state.Providers[provider]
 	if !ok {
 		return nil, fmt.Errorf("%w: the bundle has no %s section", errMismatch, provider)
 	}
 
-	edit(ps.Services)
+	edit(services)
 
-	return json.Marshal(snap)
+	return persisttest.Bundle(ctx, state)
 }
 
 const p14eBucket = "p14e-kept"
@@ -351,6 +378,50 @@ func restoreEmptySectionsOfStoppedProviders(t *testing.T, on servetest.Option) e
 	return nil
 }
 
+const unknownRegionBucket = "unknown-region-kept"
+
+// restoreUnknownAWSRegion: a bundle with a section for a region AWS does not
+// have is refused with a 400 naming the section, and the running state stays.
+func restoreUnknownAWSRegion(t *testing.T, on servetest.Option) error {
+	ctx := t.Context()
+	inst := servetest.Start(t, on, servetest.WithProviders(servetest.AWS))
+
+	bundle, err := inst.Admin().Export(ctx)
+	if err != nil {
+		return err
+	}
+
+	state, err := persist.ReadBundle(bytes.NewReader(bundle))
+	if err != nil {
+		return err
+	}
+
+	state.Providers["aws@zz-fake-1"] = state.Providers[awsUSEast1]
+
+	if bundle, err = persisttest.Bundle(ctx, state); err != nil {
+		return err
+	}
+
+	if _, err := awsS3(inst).CreateBucket(ctx, &s3.CreateBucketInput{Bucket: aws.String(unknownRegionBucket)}); err != nil {
+		return err
+	}
+
+	code, body, err := inst.Admin().Restore(ctx, bundle)
+	if err != nil {
+		return err
+	}
+
+	if code != http.StatusBadRequest || !strings.Contains(string(body), "aws@zz-fake-1") {
+		return fmt.Errorf("%w: restore of aws@zz-fake-1: status %d %s, want 400 naming the key", errStatus, code, body)
+	}
+
+	if _, err := awsS3(inst).HeadBucket(ctx, &s3.HeadBucketInput{Bucket: aws.String(unknownRegionBucket)}); err != nil {
+		return fmt.Errorf("the refused restore lost the running state: %w", err)
+	}
+
+	return nil
+}
+
 const emptyDataPlaneBucket = "data-plane-off"
 
 // TestRestoreEmptyDataPlaneSection: an export of a default server carries a
@@ -373,12 +444,12 @@ func TestRestoreEmptyDataPlaneSection(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	snap, err := persist.Decode(bundle)
+	snap, err := persist.ReadBundle(bytes.NewReader(bundle))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if len(snap.Providers["kubernetes"].Services["dataplane"]) == 0 {
+	if len(snap.Providers["kubernetes"]["dataplane"]) == 0 {
 		t.Fatal("the export of a server with the data plane has no kubernetes section; the test needs one")
 	}
 
@@ -419,12 +490,12 @@ func dataPlaneIsARegularTarget(t *testing.T) error {
 
 	inst := servetest.Start(t, servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.AWS, servetest.K8s))
 
-	endpoint, err := eksCluster(ctx, inst, "data-plane-target")
+	cfg, err := eksCluster(ctx, inst, "data-plane-target")
 	if err != nil {
 		return err
 	}
 
-	cs, err := k8sClientset(ctx, inst, endpoint, "")
+	cs, err := kubernetes.NewForConfig(cfg)
 	if err != nil {
 		return err
 	}
@@ -440,12 +511,12 @@ func dataPlaneIsARegularTarget(t *testing.T) error {
 		return err
 	}
 
-	snap, err := persist.Decode(bundle)
+	snap, err := persist.ReadBundle(bytes.NewReader(bundle))
 	if err != nil {
 		return err
 	}
 
-	section, ok := snap.Providers["kubernetes"].Services["dataplane"]
+	section, ok := snap.Providers["kubernetes"]["dataplane"]
 	if !ok {
 		return fmt.Errorf("%w: providers.kubernetes.dataplane missing", errMismatch)
 	}
@@ -454,9 +525,9 @@ func dataPlaneIsARegularTarget(t *testing.T) error {
 		return fmt.Errorf("%w: providers.kubernetes.dataplane does not hold the ConfigMap", errMismatch)
 	}
 
-	snap.Providers["kubernetes"].Services["dataplane"] = json.RawMessage(`{"clusters":{"broken":{}}}`)
+	snap.Providers["kubernetes"]["dataplane"] = json.RawMessage(`{"clusters":{"broken":{}}}`)
 
-	if bundle, err = json.Marshal(snap); err != nil {
+	if bundle, err = persisttest.Bundle(ctx, snap); err != nil {
 		return err
 	}
 
@@ -470,6 +541,57 @@ func dataPlaneIsARegularTarget(t *testing.T) error {
 	}
 
 	return nil
+}
+
+// TestRestoreInstallsClusterCA: a bundle exported from one server and loaded
+// into another takes the cluster CA along, so client-go with the CA from the
+// first server connects to the second.
+func TestRestoreInstallsClusterCA(t *testing.T) {
+	servetest.SkipInShort(t, "builds and execs a binary")
+
+	servetest.Expect(t, nil, "restore-installs-cluster-ca", func() error {
+		return restoreInstallsClusterCA(t)
+	})
+}
+
+func restoreInstallsClusterCA(t *testing.T) error {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+
+	on := []servetest.Option{servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.AWS, servetest.K8s)}
+	src, dst := servetest.Start(t, on...), servetest.Start(t, on...)
+
+	if err := caEKSCreate(ctx, src); err != nil {
+		return err
+	}
+
+	was, err := caEKSAccess(ctx, src)
+	if err != nil {
+		return err
+	}
+
+	bundle, err := src.Admin().Export(ctx)
+	if err != nil {
+		return err
+	}
+
+	code, body, err := dst.Admin().Restore(ctx, bundle)
+	if err != nil {
+		return err
+	}
+
+	if code != http.StatusOK {
+		return fmt.Errorf("%w: restore into the second server = %d: %s, want 200", errStatus, code, body)
+	}
+
+	is, err := caEKSAccess(ctx, dst)
+	if err != nil {
+		return err
+	}
+
+	return verifyDataPlane(is.Host, was.CAData)
 }
 
 const (
@@ -510,7 +632,7 @@ func sameBodyStoredOnce(t *testing.T) error {
 	}
 
 	gcs := gcpStorage(t, inst).Bucket(sameBodyBucket)
-	if err := gcs.Create(ctx, "demo-project", nil); err != nil {
+	if err := gcs.Create(ctx, defaultProject, nil); err != nil {
 		return err
 	}
 
@@ -634,4 +756,51 @@ func metadataOnlyRestoreIsConsistent(t *testing.T) error {
 	}
 
 	return nil
+}
+
+const (
+	checkpointObjectMB = 32
+	checkpointBudgetMB = 8
+)
+
+// TestCheckpointDoesNotCopyBodies: a time-travel save shares the object bytes
+// of the live state, so it needs next to no memory for a large object.
+func TestCheckpointDoesNotCopyBodies(t *testing.T) {
+	inst := servetest.Start(t, servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.AWS))
+
+	servetest.Expect(t, nil, "checkpoint", func() error {
+		ctx, c := t.Context(), awsS3(inst)
+
+		if _, err := c.CreateBucket(ctx, &s3.CreateBucketInput{Bucket: aws.String("checkpoint")}); err != nil {
+			return err
+		}
+
+		// The first save builds views that later ones use again.
+		if err := inst.Admin().Save(ctx, "small"); err != nil {
+			return err
+		}
+
+		if _, err := c.PutObject(ctx, &s3.PutObjectInput{
+			Bucket: aws.String("checkpoint"), Key: aws.String("large"),
+			Body: bytes.NewReader(make([]byte, checkpointObjectMB*mebibyte)),
+		}); err != nil {
+			return err
+		}
+
+		before := peakRSS(t, inst)
+
+		if err := inst.Admin().Save(ctx, "large"); err != nil {
+			return err
+		}
+
+		grown := peakRSS(t, inst) - before
+		t.Logf("a checkpoint of a %d MiB object grew the peak by %d KiB", checkpointObjectMB, grown>>10)
+
+		if grown >= checkpointBudgetMB*mebibyte {
+			return fmt.Errorf("%w: over budget: the checkpoint grew the peak memory by %d MiB, want under %d",
+				errUnexpected, grown/mebibyte, checkpointBudgetMB)
+		}
+
+		return nil
+	})
 }

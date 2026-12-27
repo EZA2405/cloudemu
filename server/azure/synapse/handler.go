@@ -56,11 +56,6 @@ func New(synapse driver.Synapse) *Handler {
 	return &Handler{synapse: synapse}
 }
 
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
 // claims reports whether r targets a Microsoft.Synapse/workspaces URL.
 func (*Handler) claims(r *http.Request) bool {
 	rp, ok := azurearm.ParsePath(r.URL.Path)
@@ -117,12 +112,6 @@ func (h *Handler) serveChild(w http.ResponseWriter, r *http.Request, rp *azurear
 	default:
 		azurearm.WriteUnknownType(w, r, rp)
 	}
-}
-
-// PurgeResourceGroup deletes the resource group's workspaces, backing the
-// resource-group cascade.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.synapse.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // workspaceRef names the workspace of an ARM path.

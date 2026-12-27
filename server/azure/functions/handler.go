@@ -67,22 +67,11 @@ func New(fn sdrv.Serverless) *Handler {
 	return &Handler{fn: fn}
 }
 
-// PurgeResourceGroup deletes every site and App Service plan in the resource
-// group, backing the resource-group cascade.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return azurearm.PurgeVia(ctx, h.fn, subscription, resourceGroup)
-}
-
 // siteStore returns the Azure site surface when the backend provides it.
 func (h *Handler) siteStore() (sdrv.FunctionApps, bool) {
 	s, ok := h.fn.(sdrv.FunctionApps)
 
 	return s, ok
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims accepts ARM Microsoft.Web/sites paths plus the non-ARM /api/{name}
@@ -108,8 +97,8 @@ func (*Handler) claims(r *http.Request) bool {
 // Routes declares the ARM resource types the handler serves and the function
 // invocation path.
 func (h *Handler) Routes() []server.Route {
-	return append(server.ARMRoutes(providerName, h.claims, resourceType, serverFarmsType, checkNameType),
-		server.Route{Service: providerName, Match: server.Match{Template: invokePathPrefix + "{function}/**"}, Owns: h.claims})
+	return server.WithCodec(azurearm.ARM, append(server.ARMRoutes(providerName, h.claims, resourceType, serverFarmsType, checkNameType),
+		server.Route{Service: providerName, Match: server.Match{Template: invokePathPrefix + "{function}/**"}, Owns: h.claims}))
 }
 
 // isInvokeRequest reports whether r addresses the Functions HTTP-invoke surface
@@ -119,9 +108,8 @@ func (h *Handler) Routes() []server.Route {
 // version token: Azure function-app names must start with a letter, whereas
 // other Azure data planes served under /api/ version themselves numerically
 // (e.g. Databricks /api/2.1/clusters/create, /api/2.0/jobs/...). Excluding a
-// numeric-version first segment keeps this matcher from swallowing those data
-// planes, which, being registered after Functions, lose the first-match race
-// and become unreachable through `cloudemu serve`.
+// numeric-version first segment keeps this route from claiming the requests of
+// those data planes.
 func isInvokeRequest(r *http.Request) bool {
 	if !strings.HasPrefix(r.URL.Path, invokePathPrefix) {
 		return false

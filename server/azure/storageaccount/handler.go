@@ -109,16 +109,15 @@ type attrBackend interface {
 // storage bucket driver.
 type Handler struct {
 	bucket     storagedriver.Bucket
-	accounts   storagedriver.AzureStorageAccounts     // nil when the driver doesn't model accounts
-	mover      storagedriver.AzureStorageAccountMover // nil when the driver can't move accounts
-	containers containerBackend                       // nil when the driver doesn't expose container properties
-	attrs      attrBackend                            // nil when the driver doesn't expose account attributes
-	keys       storagedriver.StorageAccountKeys       // nil when the driver doesn't expose access keys
-	blobSvc    storagedriver.BlobServiceConfig        // nil when the driver doesn't expose blob service properties
-	encryption storagedriver.AccountEncryptionConfig  // nil when the driver doesn't expose account encryption
-	settings   storagedriver.AccountServiceSettings   // nil when the driver doesn't keep account settings
-	queues     mqdriver.MessageQueue                  // nil unless WithQueues wires the Queue Storage plane
-	tables     tabledriver.TableStorage               // nil unless WithTables wires the Table Storage plane
+	accounts   storagedriver.AzureStorageAccounts    // nil when the driver doesn't model accounts
+	containers containerBackend                      // nil when the driver doesn't expose container properties
+	attrs      attrBackend                           // nil when the driver doesn't expose account attributes
+	keys       storagedriver.StorageAccountKeys      // nil when the driver doesn't expose access keys
+	blobSvc    storagedriver.BlobServiceConfig       // nil when the driver doesn't expose blob service properties
+	encryption storagedriver.AccountEncryptionConfig // nil when the driver doesn't expose account encryption
+	settings   storagedriver.AccountServiceSettings  // nil when the driver doesn't keep account settings
+	queues     mqdriver.MessageQueue                 // nil unless WithQueues wires the Queue Storage plane
+	tables     tabledriver.TableStorage              // nil unless WithTables wires the Table Storage plane
 }
 
 // New returns a storage-account handler backed by b.
@@ -126,10 +125,6 @@ func New(b storagedriver.Bucket) *Handler {
 	h := &Handler{bucket: b}
 	if a, ok := b.(storagedriver.AzureStorageAccounts); ok {
 		h.accounts = a
-	}
-
-	if mv, ok := b.(storagedriver.AzureStorageAccountMover); ok {
-		h.mover = mv
 	}
 
 	if c, ok := b.(containerBackend); ok {
@@ -157,11 +152,6 @@ func New(b storagedriver.Bucket) *Handler {
 	}
 
 	return h
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims accepts the ARM management path for storage accounts plus the
@@ -873,35 +863,6 @@ func (h *Handler) deleteAccount(w http.ResponseWriter, r *http.Request, rp *azur
 	}
 
 	w.WriteHeader(http.StatusOK)
-}
-
-// PurgeResourceGroup deletes every storage account created under the given
-// resource group, with all of their containers and data, backing the
-// resource-group cascade delete. A driver that does not model accounts holds
-// none, so nothing matches.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	if h.accounts == nil {
-		return nil
-	}
-
-	accounts, err := h.accounts.ListStorageAccounts(ctx)
-	if err != nil {
-		return err
-	}
-
-	rp := azurearm.ResourcePath{Subscription: subscription, ResourceGroup: resourceGroup}
-
-	for i := range accounts {
-		if !inScope(&accounts[i], &rp) {
-			continue
-		}
-
-		if err := h.purgeQueuesAndTables(ctx, accounts[i].Name); err != nil {
-			return err
-		}
-	}
-
-	return h.accounts.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // requireAccounts writes 501 and reports false when the driver does not model

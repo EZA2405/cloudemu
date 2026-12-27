@@ -11,15 +11,15 @@
 //	     POST /v1/organizations/{org}:{getIamPolicy|setIamPolicy|testIamPermissions}
 //
 // Deleting a project moves it to DELETE_REQUESTED and keeps its id reserved. A
-// project id nobody created is still reported ACTIVE by get, because every other
-// GCP service in the emulator accepts any project id.
+// project nobody created answers 403, as real GCP does not tell it from one the
+// caller may not see.
 //
 // These are the endpoints Terraform's google_project_iam_* and
 // google_organization_iam_* resources drive via read-modify-write with an
 // etag, and the ones google.golang.org/api/cloudresourcemanager/v1 clients call.
 //
-// The emulator accepts every project and organization id, the same stance the
-// iam handler takes for organization custom roles. Policies live in the shared
+// The emulator accepts every organization id, the same stance the iam handler
+// takes for organization custom roles. Policies live in the shared
 // resource IAM driver under "projects/{p}" and "organizations/{o}", so etag,
 // updateMask and conditional-binding rules match every other GCP resource
 // policy.
@@ -30,6 +30,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
@@ -113,16 +115,33 @@ func parseTail(version, coll, tail string) (route, bool) {
 	return rt, rt.id != ""
 }
 
-// Matches claims the project lifecycle, project number lookups, the operation
+// serviceLabel is the googleapis host label of the API.
+const serviceLabel = "cloudresourcemanager"
+
+// claims accepts the project lifecycle, project number lookups, the operation
 // names this handler mints, and the IAM verbs on a single project or
-// organization segment. The no-'/' guard keeps it disjoint from the iam
-// handler (serviceAccounts, roles, organization roles), Monitoring, Firestore
-// and every other /v1/projects/ handler, but it must register ahead of the
-// handlers that claim /v1/operations/ by prefix and ahead of Firestore.
-func (*Handler) Matches(r *http.Request) bool {
+// organization segment. The no-'/' guard keeps it disjoint from the iam handler
+// (serviceAccounts, roles, organization roles), Monitoring, Firestore and every
+// other /v1/projects/ handler.
+func (*Handler) claims(r *http.Request) bool {
 	rt, ok := parse(r.URL.Path)
 
 	return ok && rt.served(r.Method)
+}
+
+// Routes declares the projects, the policy verbs of an organization and the
+// operations.
+func (h *Handler) Routes() []server.Route {
+	return server.WithCodec(gcprest.OnePlatform, append(sharedpath.Routes(serviceLabel, h.claims,
+		v1Projects,
+		v1Projects+"/{project}",
+		v3Projects,
+		v3Projects+":"+searchVerb,
+		v3Projects+"/{project}",
+		orgsPrefix+"{organization}",
+	),
+		sharedpath.RootOperations().Choose(serviceLabel, h.claims),
+	))
 }
 
 // served reports whether this handler serves method on the route.

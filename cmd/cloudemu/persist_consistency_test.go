@@ -21,8 +21,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/eventgrid/armeventgrid/v2"
+	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/network/armnetwork"
+	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs"
@@ -38,7 +41,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/aws/smithy-go/middleware"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
 
 	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
@@ -391,12 +396,12 @@ func (t readOnlyBody) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 func holdWatch(ctx context.Context, inst *servetest.Instance, wg *sync.WaitGroup) error {
-	endpoint, err := eksCluster(ctx, inst, "held-watch")
+	cfg, err := eksCluster(ctx, inst, "held-watch")
 	if err != nil {
 		return err
 	}
 
-	cs, err := k8sClientset(ctx, inst, endpoint, "")
+	cs, err := kubernetes.NewForConfig(cfg)
 	if err != nil {
 		return err
 	}
@@ -553,20 +558,9 @@ func TestKubectlExecWithPersistence(t *testing.T) {
 	inst.WaitSaved(since)
 	inst.Restart(servetest.StopCrash)
 
-	// The serving CA changes on each start while the cluster still advertises
-	// the first one (A12), so kubectl trusts the CA the listener presents now.
-	ca, err := inst.K8sPresentedCA(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	caFile := filepath.Join(t.TempDir(), "ca.pem")
-	if err := os.WriteFile(caFile, ca, 0o600); err != nil {
-		t.Fatal(err)
-	}
-
+	// The kubeconfig from before the crash still works: the CA is saved state.
 	for i := range execRounds {
-		got, err := kubectl.ok(ctx, "--certificate-authority", caFile, "get", "configmap", fmt.Sprintf("exec-%d", i), "-o", "jsonpath={.data.round}")
+		got, err := kubectl.ok(ctx, "get", "configmap", fmt.Sprintf("exec-%d", i), "-o", "jsonpath={.data.round}")
 		if err != nil {
 			t.Fatalf("after the crash restart: %v", err)
 		}
@@ -603,10 +597,129 @@ var (
 
 // TestPersistConsistency holds the rows about what one snapshot contains.
 func TestPersistConsistency(t *testing.T) {
-	runServeRows(t, []serveRow{{
-		Name: "P10", Leg: servetest.LegOther, Run: snapshotsUnderChurn(p10Snapshots, p10Snapshots),
-		Opts: []servetest.Option{servetest.WithProviders(servetest.AWS, servetest.Azure)},
-	}})
+	runServeRows(t, []serveRow{
+		{
+			Name: "P09", Leg: servetest.LegOther, Run: readsDoNotSave,
+			Opts: []servetest.Option{
+				servetest.WithProviders(servetest.AWS, servetest.Azure, servetest.OCI, servetest.K8s),
+				servetest.WithPersist("scheduled"), servetest.WithFlags("--persist-interval", "1s"),
+			},
+		},
+		{
+			Name: "P10", Leg: servetest.LegOther, Run: snapshotsUnderChurn(p10Snapshots, p10Snapshots),
+			Opts: []servetest.Option{servetest.WithProviders(servetest.AWS, servetest.Azure)},
+		},
+	})
+}
+
+const (
+	p09Reads  = 200
+	p09Run    = 5 * time.Second
+	p09Settle = 3 * time.Second // three save intervals
+	p09Name   = "p09"
+)
+
+// readsDoNotSave is P09: reads leave the state file as it is.
+func readsDoNotSave(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+
+	reads, err := p09Resources(ctx, inst)
+	if err != nil {
+		return err
+	}
+
+	time.Sleep(p09Settle)
+
+	before, err := os.Stat(inst.StateFile)
+	if err != nil {
+		return err
+	}
+
+	for i := range p09Reads {
+		if err := reads[i%len(reads)](); err != nil {
+			return fmt.Errorf("read %d: %w", i, err)
+		}
+
+		time.Sleep(p09Run / p09Reads)
+	}
+
+	time.Sleep(p09Settle)
+
+	after, err := os.Stat(inst.StateFile)
+	if err != nil {
+		return err
+	}
+
+	if !after.ModTime().Equal(before.ModTime()) {
+		return fmt.Errorf("%w: mtime changed by %d reads: %s, then %s", errMismatch, p09Reads, before.ModTime(), after.ModTime())
+	}
+
+	return nil
+}
+
+// p09Resources creates a resource group, a VNet, a VCN and a ConfigMap, and
+// returns a read of each.
+func p09Resources(ctx context.Context, inst *servetest.Instance) ([]func() error, error) {
+	if err := azureEnsureSubscription(ctx, inst); err != nil {
+		return nil, err
+	}
+
+	groups, err := armresources.NewResourceGroupsClient(azureSubscription, sdkCred(), azureOpts(inst))
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := groups.CreateOrUpdate(ctx, p09Name, armresources.ResourceGroup{Location: to.Ptr("eastus")}, nil); err != nil {
+		return nil, err
+	}
+
+	vnets, err := armnetwork.NewVirtualNetworksClient(azureSubscription, sdkCred(), azureOpts(inst))
+	if err != nil {
+		return nil, err
+	}
+
+	poll, err := vnets.BeginCreateOrUpdate(ctx, p09Name, p09Name, armnetwork.VirtualNetwork{
+		Location: to.Ptr("eastus"),
+		Properties: &armnetwork.VirtualNetworkPropertiesFormat{
+			AddressSpace: &armnetwork.AddressSpace{AddressPrefixes: []*string{to.Ptr("10.9.0.0/16")}},
+		},
+	}, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := poll.PollUntilDone(ctx, &runtime.PollUntilDoneOptions{Frequency: time.Millisecond}); err != nil {
+		return nil, err
+	}
+
+	env := &servetest.Env{Inst: inst}
+
+	vcn, err := ociVCNCreate(ctx, env)
+	if err != nil {
+		return nil, err
+	}
+
+	cfg, err := eksCluster(ctx, inst, p09Name)
+	if err != nil {
+		return nil, err
+	}
+
+	cs, err := kubernetes.NewForConfig(cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	maps := cs.CoreV1().ConfigMaps(metav1.NamespaceDefault)
+	if _, err := maps.Create(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: p09Name}}, metav1.CreateOptions{}); err != nil {
+		return nil, err
+	}
+
+	return []func() error{
+		func() error { _, err := groups.Get(ctx, p09Name, nil); return err },
+		func() error { _, err := vnets.Get(ctx, p09Name, p09Name, nil); return err },
+		func() error { _, err := ociVCNRead(ctx, env, vcn); return err },
+		func() error { _, err := maps.Get(ctx, p09Name, metav1.GetOptions{}); return err },
+	}, nil
 }
 
 // churnStep is one round of a churn worker: it creates a parent and a child
@@ -926,7 +1039,7 @@ func TestRGDeleteNeverSnapshotsDeleting(t *testing.T) {
 	on := servetest.Options(servetest.WithLeg(servetest.LegAzure), servetest.WithProviders(servetest.Azure))
 	inst := servetest.Start(t, on)
 
-	servetest.Expect(t, &servetest.Gap{Issues: []string{"B3"}, Symptom: "Deleting|orphan", Flaky: true}, "P18", func() error {
+	servetest.Expect(t, nil, "P18", func() error {
 		ctx, cancel := context.WithTimeout(t.Context(), instantBudget)
 		defer cancel()
 
@@ -1038,15 +1151,17 @@ func eksChurn(inst *servetest.Instance) churnStep {
 func everyClusterHasDataPlane(state []byte) error {
 	var snap struct {
 		Providers map[string]struct {
-			Services struct {
-				EKS struct {
+			EKS struct {
+				State struct {
 					Clusters map[string]json.RawMessage `json:"clusters"`
 					K8sUIDs  map[string]string          `json:"k8sUids"`
-				} `json:"eks"`
-				DataPlane struct {
+				} `json:"state"`
+			} `json:"eks"`
+			DataPlane struct {
+				State struct {
 					Clusters map[string]json.RawMessage `json:"clusters"`
-				} `json:"dataplane"`
-			} `json:"services"`
+				} `json:"state"`
+			} `json:"dataplane"`
 		} `json:"providers"`
 	}
 
@@ -1054,7 +1169,7 @@ func everyClusterHasDataPlane(state []byte) error {
 		return err
 	}
 
-	eks, plane := snap.Providers["aws@"+awsRegion].Services.EKS, snap.Providers["kubernetes"].Services.DataPlane
+	eks, plane := snap.Providers["aws@"+awsRegion].EKS.State, snap.Providers["kubernetes"].DataPlane.State
 
 	for name := range eks.Clusters {
 		uid := eks.K8sUIDs[name]

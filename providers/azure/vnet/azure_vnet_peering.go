@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
 
@@ -13,6 +14,7 @@ import (
 // sub-resource by name via an atomic read-modify-write on the stored slice,
 // leaving every sibling peering on the same VNet untouched.
 //
+//cloudemu:operation arm
 //nolint:gocritic // hugeParam: peering is a small value type; interface method signature cannot be changed.
 func (m *Mock) UpsertAzureVNetPeering(_ context.Context, vnetID string, peering driver.AzureVNetPeering) (driver.AzureVNetPeering, error) {
 	vpc, ok := m.vpcs.Get(vnetID)
@@ -86,7 +88,11 @@ func (m *Mock) ListAzureVNetPeerings(_ context.Context, vnetID string) []driver.
 
 // DeleteAzureVNetPeering removes a single peering by name via an atomic
 // read-modify-write, leaving every sibling peering untouched.
-func (m *Mock) DeleteAzureVNetPeering(_ context.Context, vnetID, peeringName string) error {
+//
+//cloudemu:operation arm
+func (m *Mock) DeleteAzureVNetPeering(ctx context.Context, vnetID, peeringName string) (err error) {
+	defer m.Extensions().DeletedID(ctx, &err, containers.ChildID(m.vnetID(ctx, vnetID), "virtualNetworkPeerings", peeringName))
+
 	if !m.vpcs.Has(vnetID) {
 		return cerrors.Newf(cerrors.NotFound, "virtual network %q not found", vnetID)
 	}

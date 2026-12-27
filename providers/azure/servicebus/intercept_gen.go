@@ -9,6 +9,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/features/intercept"
 	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
+	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
@@ -496,21 +497,6 @@ func (a *API) PurgeQueue(ctx context.Context, queue string) error {
 		func(ctx context.Context) error { return a.Mock.PurgeQueue(ctx, queue) })
 }
 
-func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resourceGroup string) error {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup)
-	}
-
-	return intercept.CallE(ctx, a.chain, config.Op{Service: "messagequeue", Native: a.native, Operation: "PurgeResourceGroup", CanFail: true},
-		func() map[string]any {
-			return map[string]any{"subscription": subscription, "resourceGroup": resourceGroup}
-		},
-		func(ctx context.Context) error { return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup) })
-}
-
 func (a *API) PutAuthorizationRule(ctx context.Context, scope *driver.AzureAuthorizationScope, name string, rights []string) (*driver.AzureAuthorizationRule, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
@@ -534,10 +520,13 @@ func (a *API) PutNamespace(ctx context.Context, ref driver.AzureNamespaceRef, in
 		return a.Mock.PutNamespace(ctx, ref, in)
 	}
 
-	return intercept.Call2(ctx, a.chain, config.Op{Service: "messagequeue", Native: a.native, Operation: "PutNamespace", CanFail: true},
+	return intercept.Call2Op(ctx, a.chain, config.Op{Service: "messagequeue", Native: a.native, Operation: "PutNamespace", CanFail: true, OpKind: "arm"},
 		func() map[string]any { return map[string]any{"ref": ref, "in": in} },
 		func(ctx context.Context) (*driver.AzureNamespace, bool, error) {
 			return a.Mock.PutNamespace(ctx, ref, in)
+		},
+		func(ctx context.Context, out *driver.AzureNamespace, out2 bool) (opdriver.Start, bool) {
+			return a.Mock.putNamespaceOperation(ctx, ref, in, out, out2)
 		})
 }
 

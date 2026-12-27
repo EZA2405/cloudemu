@@ -3,7 +3,7 @@
 CloudEmu keeps all state in memory. By default, everything you create is lost
 when the process exits, and `/_cloudemu/reset` empties it. Persistence is opt-in:
 CloudEmu doesn't write to disk unless you ask it to. When you do, it saves the
-whole emulator as one JSON document and can restore it into a fresh instance.
+whole emulator and can restore it into a fresh instance.
 
 Two things to know about it:
 
@@ -15,9 +15,11 @@ Two things to know about it:
   same resources after a restore. A restored EC2 instance keeps its original `i-…`
   ID.
 
-The snapshot is one readable JSON file that covers every provider plus the shared
-Kubernetes data plane, and it diffs cleanly in version control. It starts with
-`"format": "cloudemu-snapshot", "formatVersion": 6`.
+A snapshot is one JSON file, a bundle, that covers every provider plus the shared
+Kubernetes data plane. [Bundle format](#bundle-format) has its layout. It is one
+long line; `jq . snapshot.json` makes it readable, and such a copy still loads.
+`--persist` keeps the same state in a [state directory](#state-directory) instead,
+so a save writes only what changed.
 
 ## Which surface should I use?
 
@@ -37,12 +39,12 @@ With `--persist`, the background server keeps your resources across a
 ```sh
 cloudemu start --persist          # save periodically + on stop, restore on start
 # create buckets / tables / instances / secrets …
-cloudemu stop                     # writes <run-dir>/snapshot.json
+cloudemu stop                     # writes <run-dir>/snapshot.json and snapshot.json.d/
 cloudemu start --persist          # your resources are back, same IDs
-cloudemu delete                   # also removes the snapshot
+cloudemu delete                   # also removes the saved state
 ```
 
-`start` manages the snapshot path for you. For the foreground server you must
+`start` manages the path for you. For the foreground server you must
 give the path:
 
 ```sh
@@ -59,11 +61,49 @@ docker run -p 4566:4566 -v cloudemu-data:/data ghcr.io/stackshy/cloudemu:latest 
   serve --host 0.0.0.0 --persist --state-file /data/state.json
 ```
 
-By default the snapshot includes object bodies (an S3 object comes back with
-its contents). `--persist-metadata-only` keeps only the resource structure for a
-smaller file; restored objects then come back empty until re-uploaded: size 0, with
+Mount the directory, not the file: a state file that is a mount of its own cannot
+be replaced, so serve refuses to start on it.
+
+By default the saved state includes object bodies (an S3 object comes back with
+its contents). `--persist-metadata-only` writes no new bodies, for a smaller
+state; the objects without one come back empty until re-uploaded: size 0, with
 the ETag and checksums of an empty object, in HEAD, GET and lists alike.
 Databricks DBFS files and workspace notebooks and files come back empty the same way.
+Bodies that an earlier run saved stay, as long as their objects are unchanged. The
+parts of unfinished uploads do not.
+
+### State directory
+
+`--state-file` names a small manifest. The state is next to it, in the directory
+`<state-file>.d`:
+
+```text
+state.json                                          the manifest: format cloudemu-state, version 6
+state.json.d/segments/aws@us-east-1/s3.<hash>.json  the state of one service
+state.json.d/bodies/sha256/ab/ab12...               the bytes of one object chunk
+state.json.d/LOCK                                   held by the server that uses the state
+```
+
+The two belong together: move, copy or delete both. A symbolic link as
+`--state-file` works; the directory is then next to the real file.
+
+- A save writes the services that changed and the bodies that are new, and then
+  replaces the manifest. Files no longer in use are removed after that. When
+  nothing changed, it writes nothing, so reads leave the disk alone. Many
+  services count their writes. A save does not encode one whose count stands
+  still, so a large one that nobody uses costs nothing. Without bodies
+  (`--persist-metadata-only`) every service is encoded.
+- One server uses a state at a time. A second one refuses to start. On a file
+  system without locks serve warns and starts.
+- When something else changes or removes the state file while serve runs, saves
+  fail and leave it alone. `/_cloudemu/health` answers 503 until the file is
+  back as it was.
+- A run with fewer providers (`--providers aws`, `--k8s-port ""`) keeps the
+  saved state of the others. It is there when they run again. A reset empties
+  only the providers that run.
+- The state file is no bundle. serve refuses to start on a bundle; load it with
+  `cloudemu snapshot load` or `POST /_cloudemu/snapshot`. For a single file with
+  the whole state use `cloudemu snapshot save` or `GET /_cloudemu/snapshot`.
 
 ### Save strategy (`--persist-strategy`, `--persist-interval`)
 
@@ -109,42 +149,39 @@ Details:
 - Every snapshot is one instant across all clouds and the Kubernetes data plane.
   To take one, serve lets the running writes finish (for up to 1 s), holds new
   ones back while it takes a view of the state, and lets them go on before it
-  encodes the view and writes the file. A snapshot never holds a child whose
+  encodes the view and writes the files. A snapshot never holds a child whose
   parent it lacks because of a write that was half done.
 - A save that cannot pause the writers within 1 s is skipped, so no half-done
-  write reaches the file. The next save tries again. `/_cloudemu/health`
+  write reaches the disk. The next save tries again. `/_cloudemu/health`
   counts these saves in `skippedSaves`. On shutdown, the final save tries again
   until `--shutdown-timeout`.
 - Every save (background, on-request and shutdown) includes object bodies by
   default, so an S3 object survives a crash with its contents instead of coming
   back as an empty key. LocalStack behaves the same way. Pass
-  `--persist-metadata-only` to leave bodies out of every save for a smaller, faster
-  snapshot; restored objects then come back empty until re-uploaded.
+  `--persist-metadata-only` to write no new bodies, for a smaller and faster save;
+  objects without a saved body come back empty until re-uploaded.
 
 ### Long-running operations
 
-A snapshot keeps the operations of the GCP services that record them in the
-provider: Compute Engine (with its networks and load balancers), Cloud Run,
-Cloud Functions, Cloud SQL, AlloyDB, Memorystore, Artifact Registry, Eventarc,
-Access Context Manager, API Gateway, Backup and DR, Certificate Manager, Cloud
-Deploy, Cloud IDS, Composer, Data Fusion, Dataplex, Datastream, Resource Manager,
-the Firestore Admin API, Service Networking and Cloud Asset exports so far. A
-client that started one before a restart can still poll it afterwards, and list
-it where the API has a list.
+A snapshot keeps the OCI work requests and the operations of the GCP services.
+A client that started one before a restart can still poll it afterwards, and list
+it where the API has a list. The provider keeps the newest 1,000 operations of
+each parent of a GCP service, such as a project's location.
 
 ### A state file serve cannot read or write
 
-serve never replaces a state file it cannot read. If the file is not valid JSON,
-is cut short, has another format version, is a directory or cannot be opened,
+serve never replaces a state it cannot read. If the state file is not valid JSON,
+is cut short, has another format version, is a directory or cannot be opened, or if
+a file in the state directory is missing or has other bytes than were saved,
 `serve --persist` (and `cloudemu start --persist`) stops at start with an error
-that names the file and leaves the file as it is:
+that names the file and leaves everything as it is:
 
 ```text
-cloudemu: restore persisted state: state file ./state.json: parse snapshot: ...; the file was not changed: move or delete it to start empty
+cloudemu: restore persisted state: state file ./state.json: the state file is missing or empty, but /work/state.json.d holds saved data; nothing was changed: move or delete it and ./state.json.d to start empty
 ```
 
-Move or delete the file to start empty. A missing file or an empty one is a
-first run and starts empty.
+Move or delete both to start empty. Without a state directory, a missing state
+file or an empty one is a first run and starts empty.
 
 A save that fails (a read-only or full disk, a missing directory) logs
 `error: save state file <path>: <err>` every time it fails, and
@@ -163,18 +200,19 @@ logs the error once and health answers the same 503 until a save succeeds.
 
 ### Crash-safe writes
 
-Each save is atomic. The file is written to a temp file, `fsync`ed, `rename`d onto
-the target, and then the parent directory is `fsync`ed. An interrupted write or
-power loss leaves the previous snapshot (or none), never a truncated or empty state
-file. On macOS this is best-effort: Go's `File.Sync` issues `fsync(2)`, which
-doesn't flush the drive's own write cache. A full device flush needs
-`fcntl(F_FULLFSYNC)`, which isn't issued here, so there is no hard power-loss
-guarantee on darwin.
+Each save is atomic. Every file is written to a temp file, `fsync`ed and `rename`d
+into place. The manifest comes last, once the directories of the new files are
+`fsync`ed, and then its own directory is. A crash or power loss at any point leaves
+the state of the save before (or none), never half of one. What the crash left
+behind is removed at the next start. On macOS a
+save flushes the cache of the drive once, before the manifest is replaced.
 
 ### Kubernetes data-plane
 
 The shared Kubernetes data plane is persisted too, as the service `dataplane` of
-the provider `kubernetes`, next to the clouds under `providers`. Everything a client created
+the provider `kubernetes`, next to the clouds under `providers`. The service `pki`
+holds the CA the clusters advertise and its private key, so a kubeconfig works
+after a restart or a restore. A reset makes a new CA. Everything a client created
 through an EKS/AKS/GKE cluster's kubeconfig endpoint survives a stop/start and a
 crash: Namespaces, Pods, Deployments, Services and their Endpoints,
 ConfigMaps/Secrets, every registry-backed kind (ReplicaSets, Jobs, Ingresses, …),
@@ -213,9 +251,14 @@ cloudemu snapshot delete baseline
 ```
 
 Each snapshot is a JSON file under `~/.cloudemu/snapshots/<name>.json` (change
-the directory with `--home`). You can read it, diff it, and share it: copy the file
+the directory with `--home`). You can read it and share it: copy the file
 to a teammate and `snapshot load` gives them the same state. Names match
 `[A-Za-z0-9._-]` (1 to 64 chars).
+
+`save` writes what the server sends to a temp file and checks the whole bundle
+while it arrives. The snapshot appears only when it is complete; a server that
+stops halfway leaves nothing behind and `save` fails. `list` reads only the start
+of each file, so it is quick for snapshots of any size.
 
 `save` and `load` talk to the running server's control plane, so they need the
 `--admin` plane (on by default). Any provider will do: they use the AWS, GCP or
@@ -282,11 +325,15 @@ at once, so a call to any provider port covers the whole emulator:
 curl http://127.0.0.1:4566/_cloudemu/snapshot > state.json
 
 # replace the whole-emulator state from a JSON document
-curl -X POST http://127.0.0.1:4566/_cloudemu/snapshot --data @state.json
+curl -X POST http://127.0.0.1:4566/_cloudemu/snapshot -T state.json
 ```
 
-Both return `501` when the server is started with `--admin=false`. A POST larger
-than 512 MiB is rejected. The export includes secret values such as IAM secret
+Both directions stream, so the size has no limit and a big state needs little
+memory beyond itself. An export that fails halfway breaks the connection, and
+the file then lacks its end and does not load. `?name=baseline` puts the name, the
+time and the CloudEmu version in the `meta` section.
+
+Both return `501` when the server is started with `--admin=false`. The export includes secret values such as IAM secret
 access keys, so under `--enforce-auth` both directions (and the named snapshots
 below) need `-H "Authorization: Bearer $CLOUDEMU_ADMIN_TOKEN"` and return `401`
 without it. See the control-plane section of
@@ -311,7 +358,7 @@ curl -X DELETE http://127.0.0.1:4566/_cloudemu/snapshot/exp                # dro
 ```
 
 `rewind` replaces the running state with the named checkpoint (the same as
-`snapshot load`). `fork` copies a checkpoint to a new name, so you can
+`snapshot load`). `fork` gives a checkpoint a second name, so you can
 start several experiments from one baseline. Like the endpoints above, these need
 the `--admin` plane.
 
@@ -321,7 +368,7 @@ In-process Go code can call the same functions directly. Each provider exposes
 `SnapshotServices()`, which returns the services that can snapshot themselves,
 keyed by the `snapshot:"<key>"` struct tag on each provider field. It returns an
 error when a service field has no tag, when a tagged field is nil, or when two
-fields share a key. `ExportAll`/`RestoreAll` take a `provider → services` map
+fields share a key. `Freeze` and `RestoreBundle` take a `provider → services` map
 (`persist/example_test.go` runs this flow):
 
 ```go
@@ -336,9 +383,23 @@ if err != nil {
     return err
 }
 
-// Capture and write to disk.
-snap, _ := persist.ExportAll(ctx, map[string]persist.Services{"aws": services}, persist.Options{IncludeAssets: true})
-_ = snap.WriteFile("state.json")
+// Take the state and write it. Nothing may write to the providers during
+// Freeze; WriteBundle can run next to new writes. The nil clock and the 0 mean
+// that Freeze has no time limit.
+frozen, err := persist.Freeze(ctx, map[string]persist.Services{"aws": services}, persist.Options{IncludeBodies: true}, nil, 0)
+if err != nil {
+    return err
+}
+
+out, err := os.Create("state.json")
+if err != nil {
+    return err
+}
+defer out.Close()
+
+if err := frozen.WriteBundle(ctx, out); err != nil {
+    return err
+}
 
 // Later, into a freshly built provider set:
 fresh := cloudemu.NewAWS()
@@ -347,8 +408,14 @@ if err != nil {
     return err
 }
 
-loaded, _ := persist.ReadFile("state.json")
-_ = persist.RestoreAll(ctx, &loaded, map[string]persist.Services{"aws": targets})
+in, err := os.Open("state.json")
+if err != nil {
+    return err
+}
+defer in.Close()
+
+_, err = persist.RestoreBundle(ctx, in, map[string]persist.Services{"aws": targets}, nil)
+return err
 ```
 
 The key comes from the tag, not the field name, so renaming a field keeps older
@@ -357,12 +424,43 @@ Global Accelerator, Savings Plans, STS and the ROSA cluster manager, OCM) `,glob
 saves those once under `aws` and every region's other services under
 `aws@<region>`.
 
-`persist.Options{IncludeAssets: false}` (the default) gives a metadata-only
-snapshot. `ReadFile` reads only format 6. Any other file fails with an error that
-names it, and the file is not changed. Restore into freshly built (empty)
-providers. `RestoreAll`, `Apply` and `Restore` return a `*persist.RestoreError` with
-every service that failed, an unknown service key or a provider without a target
+`persist.Options{IncludeBodies: false}` (the default) gives a metadata-only
+snapshot. To keep a state in memory, `Frozen.Capture` returns a `*persist.Capture`,
+which `Apply` restores as often as you like; it shares the object bodies with the
+running state, so it copies none. `ReadBundle` makes one from a bundle.
+`VerifyBundle` checks a bundle and keeps nothing of it, and `ReadBundleMeta` reads
+only its `meta`. A bundle that does not read fails with `ErrIncomplete`, `ErrDamaged`,
+`ErrFormat` or `ErrOlderBuild` before anything is restored.
+
+Restore into freshly built (empty) providers. `RestoreBundle` and `Apply` return a
+`*persist.RestoreError` with every service that failed, an unknown service key or a provider without a target
 included; throw the providers away then, because they hold a part of the snapshot.
+
+## Bundle format
+
+A bundle is one JSON object, without white space, whose members come in this order:
+
+```json
+{"format": "cloudemu-snapshot", "formatVersion": 6,
+ "meta": {"name": "baseline", "createdAt": "2026-01-02T03:04:05Z", "cloudemuVersion": "...", "providers": ["aws", "gcp"]},
+ "idCounter": 42,
+ "providers": {"aws@us-east-1": {"s3": {"state": {}, "bodies": ["<sha256>"]}}},
+ "bodies": {"<sha256>": "<base64>"},
+ "end": {"segments": 1, "bodies": 1, "sha256": "..."}}
+```
+
+- `meta` is there only for a named snapshot.
+- `idCounter` is the last number the ID generator gave out, so IDs made after a
+  restore are new.
+- `providers` has each service's `state`, and in `bodies` the digests of the object
+  bodies the state names.
+- The top-level `bodies` has the bytes, each distinct chunk once.
+- `end` comes last. It counts the services and the bodies, and its `sha256` covers
+  the ID counter, every state and every body digest. A bundle without `end` was cut
+  short, and one that does not match its `end` was changed. Neither loads.
+
+A bundle edited by hand does not match its `end`. To change a state, load it, change
+it through the cloud's API, and save it again.
 
 ## Notes
 
@@ -375,10 +473,13 @@ included; throw the providers away then, because they hold a part of the snapsho
 - A build reads one format and never converts an older one. A state file written
   by an older build (schema 5 or earlier) stops `serve --persist` at start:
   `state file <path>: written by an older build (schema 5); this build reads
-  format 6; the file was not changed`. Keep the file for the build that wrote it,
+  format 6; nothing was changed: ...`. Keep the file for the build that wrote it,
   or move it away and start empty. A file of a newer format stops start the same
   way, and an admin restore or `cloudemu snapshot load` of another format answers
   with the same error.
+- A GCP project has to exist, also after a restore. A state file saved when any
+  project id was accepted keeps its resources, but the projects it does not hold
+  must be created or named with `--gcp-project` before their resources can be read.
 - The golden state `cmd/cloudemu/testdata/state_golden.json` holds every state
   row's resources in format 6, and `TestGoldenStateRestores` restores it on every
   run, with its times moved from `meta.createdAt` to now so nothing in it has

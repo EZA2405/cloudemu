@@ -14,7 +14,6 @@
 package sqlvirtualmachine
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -37,11 +36,6 @@ type Handler struct {
 // New returns a SQL-virtual-machine handler backed by store.
 func New(store driver.SQLVirtualMachines) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets a sqlVirtualMachines ARM URL. The provider
@@ -94,12 +88,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
-}
-
-// PurgeResourceGroup deletes every SQL virtual machine under sub/rg so a
-// resource-group delete cascades (resourcegroups.ResourceGroupPurger).
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
@@ -215,6 +203,6 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request, rp *azurearm.Reso
 
 // compile-time check that Handler satisfies the dispatch contract.
 var _ interface {
-	Matches(*http.Request) bool
+	Routes() []server.Route
 	http.Handler
 } = (*Handler)(nil)

@@ -13,7 +13,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
-var _ snapshot.Snapshottable = (*Mock)(nil)
+var _ snapshot.Versioned = (*Mock)(nil)
 
 // monitoringSnapshot is the full serialized state of the OCI Monitoring mock.
 // The metric store saves its own series. Alarms carry an exported form because
@@ -34,7 +34,7 @@ type monitoringSnapshot struct {
 type alarmSnapshot struct {
 	ID             string                     `json:"id"`
 	Place          scope.Scope                `json:"place,omitempty"`
-	Spec           OCIAlarmSpec               `json:"spec"`
+	Spec           driver.OCIAlarmSpec        `json:"spec"`
 	Status         string                     `json:"status,omitempty"`
 	LifecycleState string                     `json:"lifecycleState,omitempty"`
 	TimeCreated    time.Time                  `json:"timeCreated,omitempty"`
@@ -43,6 +43,9 @@ type alarmSnapshot struct {
 	BreachSince    time.Time                  `json:"breachSince,omitempty"`
 	History        []driver.AlarmHistoryEntry `json:"history,omitempty"`
 }
+
+// Generation counts the writes of the whole state.
+func (m *Mock) Generation() uint64 { return m.writes.Load() + m.metrics.Generation() }
 
 // Snapshot captures the mock's entire state as JSON. IncludeBodies is unused:
 // Monitoring holds no bulk object bodies.

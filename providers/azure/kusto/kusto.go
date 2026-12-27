@@ -12,28 +12,31 @@ import (
 	"time"
 
 	"github.com/stackshy/cloudemu/v2/config"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/services/kusto/driver"
 )
 
 var (
-	_ driver.Kusto           = (*Mock)(nil)
-	_ snapshot.Snapshottable = (*Mock)(nil)
+	_ driver.Kusto       = (*Mock)(nil)
+	_ snapshot.Versioned = (*Mock)(nil)
 )
 
 // Mock is the Azure Data Explorer of one subscription set.
 type Mock struct {
+	containers.Reporter
+
 	clock config.Clock
 
-	// createMu makes the check that a cluster name is free in its location and
-	// the write of the cluster one step.
-	createMu sync.Mutex
+	// mu keeps clusters, databases and tables in step. Control commands hold it
+	// for reading. Making a cluster, a delete with its tables, and a snapshot
+	// hold it for writing.
+	mu       sync.RWMutex
 	clusters *memstore.Store[clusterData] // by clusterKey
+	tables   *memstore.Store[tableData]   // by tableKey
 
-	// tables are the tables of every query database, by tableKey. A client
-	// names a database by query host, so they are not tied to clusters.
-	tables *memstore.Store[tableData]
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // clusterData is a cluster with its databases by lower-cased name.
@@ -44,7 +47,10 @@ type clusterData struct {
 
 // New returns a Mock with no clusters.
 func New(o *config.Options) *Mock {
-	return &Mock{clock: o.Clock, clusters: memstore.New[clusterData](), tables: memstore.New[tableData]()}
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
+	return &Mock{writes: writes, clock: o.Clock, clusters: memstore.New[clusterData](counted), tables: memstore.New[tableData](counted)}
 }
 
 func (m *Mock) now() time.Time { return m.clock.Now().UTC() }
@@ -62,8 +68,14 @@ type kustoSnapshot struct {
 	Tables   json.RawMessage `json:"tables"`
 }
 
+// Generation counts the writes of the whole state.
+func (m *Mock) Generation() uint64 { return m.writes.Load() }
+
 // Snapshot saves the clusters, databases and tables.
 func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	clusters, err := m.clusters.Snapshot()
 	if err != nil {
 		return nil, fmt.Errorf("kusto: snapshot clusters: %w", err)
@@ -84,9 +96,12 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 	}
 
 	var in kustoSnapshot
-	if err := json.Unmarshal(seg.State, &in); err != nil {
+	if err := seg.Decode(&in); err != nil {
 		return fmt.Errorf("kusto: parse snapshot: %w", err)
 	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
 
 	if err := m.clusters.LoadSnapshot(in.Clusters); err != nil {
 		return fmt.Errorf("kusto: restore clusters: %w", err)

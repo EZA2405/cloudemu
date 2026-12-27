@@ -28,9 +28,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/containerapps/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -71,6 +73,8 @@ func (m *Mock) ListAppSecrets(_ context.Context, sub, rg, name string) ([]driver
 
 // Mock is the in-memory backend for Container Apps.
 type Mock struct {
+	containers.Reporter
+
 	mu    sync.RWMutex
 	clock config.Clock
 	envs  *memstore.Store[driver.Environment]
@@ -83,25 +87,31 @@ type Mock struct {
 	// executions holds the jobs' executions, keyed by the job key plus "/" and
 	// the execution name.
 	executions *memstore.Store[executionRecord]
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New creates an empty Container Apps mock. The clock stamps revision createdTime
 // values; it falls back to the real clock when opts (or its clock) is nil so the
 // mock stays usable standalone (e.g. New(nil) in tests).
 func New(opts *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	clock := config.Clock(config.RealClock{})
 	if opts != nil && opts.Clock != nil {
 		clock = opts.Clock
 	}
 
 	return &Mock{
+		writes:     writes,
 		clock:      clock,
-		envs:       memstore.New[driver.Environment](),
-		apps:       memstore.New[driver.ContainerApp](),
-		dapr:       memstore.New[envChildRecord[driver.DaprComponent]](),
-		storages:   memstore.New[envChildRecord[driver.EnvStorage]](),
-		jobs:       memstore.New[driver.Job](),
-		executions: memstore.New[executionRecord](),
+		envs:       memstore.New[driver.Environment](counted),
+		apps:       memstore.New[driver.ContainerApp](counted),
+		dapr:       memstore.New[envChildRecord[driver.DaprComponent]](counted),
+		storages:   memstore.New[envChildRecord[driver.EnvStorage]](counted),
+		jobs:       memstore.New[driver.Job](counted),
+		executions: memstore.New[executionRecord](counted),
 	}
 }
 
@@ -122,6 +132,8 @@ func shortHash(s string) string {
 // CreateOrUpdateEnvironment creates or updates a managed environment. The minted
 // DefaultDomain and StaticIP are set only on first create and preserved on
 // update. Returns the stored environment and whether it was newly created.
+//
+//cloudemu:operation arm
 func (m *Mock) CreateOrUpdateEnvironment(
 	_ context.Context, sub, rg, name string, in driver.EnvironmentInput,
 ) (driver.Environment, bool, error) {
@@ -201,7 +213,9 @@ func (m *Mock) GetEnvironment(_ context.Context, sub, rg, name string) (driver.E
 
 // DeleteEnvironment removes an environment, reporting whether it existed. An
 // environment that still hosts container apps or jobs is FailedPrecondition.
-func (m *Mock) DeleteEnvironment(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) DeleteEnvironment(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.App/managedEnvironments", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -233,6 +247,8 @@ func (m *Mock) ListEnvironmentsBySubscription(_ context.Context, sub string) ([]
 // LatestRevisionName are minted only on first create and preserved on update;
 // the fqdn is derived from the referenced environment's default domain. An
 // environment that does not exist is NotFound.
+//
+//cloudemu:operation arm
 func (m *Mock) CreateOrUpdateApp(
 	_ context.Context, sub, rg, name string, in *driver.AppInput,
 ) (driver.ContainerApp, bool, error) {
@@ -326,7 +342,9 @@ func (m *Mock) GetApp(_ context.Context, sub, rg, name string) (driver.Container
 }
 
 // DeleteApp removes a container app, reporting whether it existed.
-func (m *Mock) DeleteApp(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) DeleteApp(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.App/containerApps", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -357,24 +375,28 @@ func (m *Mock) DiscoverApps(_ context.Context) ([]driver.ContainerApp, error) {
 	return m.filterApps(func(*driver.ContainerApp) bool { return true }), nil
 }
 
-// PurgeResourceGroup deletes every container app, job and environment under
-// sub/rg, so a resource-group delete cascades into its Container Apps resources.
+// Purge deletes every container app, job and environment in the resource
+// group in.
 // An environment that still hosts apps or jobs of another group stays and is
 // reported.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	inGroup := func(sub, rg string) bool {
+		return strings.EqualFold(sub, in.Subscription) && strings.EqualFold(rg, in.ResourceGroup)
+	}
+
 	apps := m.apps.All()
 	for k := range apps {
-		if strings.EqualFold(apps[k].Subscription, sub) && strings.EqualFold(apps[k].ResourceGroup, rg) {
+		if inGroup(apps[k].Subscription, apps[k].ResourceGroup) {
 			m.apps.Delete(k)
 		}
 	}
 
 	jobs := m.jobs.All()
 	for k := range jobs {
-		if strings.EqualFold(jobs[k].Subscription, sub) && strings.EqualFold(jobs[k].ResourceGroup, rg) {
+		if inGroup(jobs[k].Subscription, jobs[k].ResourceGroup) {
 			m.deleteJobLocked(k)
 		}
 	}
@@ -383,7 +405,7 @@ func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
 
 	envs := m.envs.All()
 	for k := range envs {
-		if !strings.EqualFold(envs[k].Subscription, sub) || !strings.EqualFold(envs[k].ResourceGroup, rg) {
+		if !inGroup(envs[k].Subscription, envs[k].ResourceGroup) {
 			continue
 		}
 

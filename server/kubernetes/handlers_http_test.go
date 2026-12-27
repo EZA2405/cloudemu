@@ -16,6 +16,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
+	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	k8s "github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	k8sserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
 )
@@ -56,7 +57,7 @@ func newFixture(t *testing.T) (string, func()) {
 }
 
 func TestHandler_Matches(t *testing.T) {
-	h := k8sserver.New(k8s.NewAPIServer())
+	h := k8sserver.Mounted(nil, k8s.NewAPIServer(), k8sserver.Access{})[0]
 
 	cases := map[string]bool{
 		"/k8s/abc/api/v1/pods": true,
@@ -68,8 +69,8 @@ func TestHandler_Matches(t *testing.T) {
 
 	for path, want := range cases {
 		req := httptest.NewRequest(http.MethodGet, "http://x"+path, nil)
-		if got := h.Matches(req); got != want {
-			t.Fatalf("Matches(%q) = %v, want %v", path, got, want)
+		if got := servetest.Claims(h, req); got != want {
+			t.Fatalf("claims(%q) = %v, want %v", path, got, want)
 		}
 	}
 }

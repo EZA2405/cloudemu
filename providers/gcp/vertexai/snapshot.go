@@ -8,7 +8,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 )
 
-var _ snapshot.Snapshottable = (*Mock)(nil)
+var _ snapshot.Versioned = (*Mock)(nil)
 
 // vertexaiSnapshot is the full serialized state of the Vertex AI mock. Every
 // store's value type is fully exported (driver.*), so each round-trips through
@@ -40,8 +40,10 @@ type vertexaiSnapshot struct {
 	Schedules      json.RawMessage `json:"schedules,omitempty"`
 	NBTemplates    json.RawMessage `json:"nbTemplates,omitempty"`
 	NBRuntimes     json.RawMessage `json:"nbRuntimes,omitempty"`
-	Operations     json.RawMessage `json:"operations,omitempty"`
 }
+
+// Generation counts the writes of the whole state.
+func (m *Mock) Generation() uint64 { return m.writes.Load() }
 
 // Snapshot captures the mock's entire state as JSON. IncludeBodies is unused:
 // Vertex AI holds no bulk object bodies.
@@ -84,7 +86,6 @@ func (m *Mock) snapshotStores(snap *vertexaiSnapshot) error {
 		{&snap.Schedules, m.schedules.Snapshot},
 		{&snap.NBTemplates, m.nbTemplates.Snapshot},
 		{&snap.NBRuntimes, m.nbRuntimes.Snapshot},
-		{&snap.Operations, m.operations.Snapshot},
 	}
 
 	for _, d := range dumps {
@@ -140,7 +141,6 @@ func (m *Mock) restoreStores(snap *vertexaiSnapshot) error {
 		{snap.Schedules, m.schedules.LoadSnapshot},
 		{snap.NBTemplates, m.nbTemplates.LoadSnapshot},
 		{snap.NBRuntimes, m.nbRuntimes.LoadSnapshot},
-		{snap.Operations, m.operations.LoadSnapshot},
 	}
 
 	for _, l := range loads {

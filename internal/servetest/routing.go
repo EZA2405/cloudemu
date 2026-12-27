@@ -1,22 +1,29 @@
 package servetest
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
-	"runtime"
+	"slices"
 	"strings"
 	"testing"
+
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/wire/awsquery"
+	"github.com/stackshy/cloudemu/v2/server/wire/sigv4"
 )
 
 // RoutingRow is one probe of a routing golden file: a request and the route
-// that answers it today. Each cloud's server package keeps one file,
+// that answers it. Each cloud's server package keeps one file,
 // testdata/routing_golden.txt, so a change to any routing rule shows up as a
 // diff of that file.
 //
@@ -365,29 +372,46 @@ func CheckRoutingCoverage[H any](tb testing.TB, rows []RoutingRow, handlers []H)
 
 // CheckRoutesNeedAuth sends every row to a cloud's server h, built with auth
 // enforced, once without credentials and, when the row carries a signature,
-// once with its placeholder signature. Each must be refused with 401 or 403,
-// so a path the auth gate lets through, or a handler outside the gate, fails.
+// once with its placeholder signature. Each must be refused with 401, 403 or
+// the 400 of a JSON protocol that names the sign-in error, so a path the auth
+// gate lets through, or a handler outside the gate, fails.
 // A row marked public must be answered: a refused one is a stale mark or a
-// gate stricter than the cloud. serve sends one row to the listener and
-// returns the status, so the caller fills placeholders.
-func CheckRoutesNeedAuth(tb testing.TB, rows []RoutingRow, serve func(RoutingRow) int) {
+// gate stricter than the cloud. serve sends one row to the listener,
+// so the caller fills placeholders.
+func CheckRoutesNeedAuth(tb testing.TB, rows []RoutingRow, serve func(RoutingRow) *httptest.ResponseRecorder) {
 	tb.Helper()
 
 	for i := range rows {
 		probes := rows[i].uncredentialed()
 		for j := range probes {
 			probe := &probes[j]
-			status := serve(*probe)
-			refused := status == http.StatusUnauthorized || status == http.StatusForbidden
+			rec := serve(*probe)
+			status, refused := rec.Code, refusedSignIn(rec)
 
 			switch {
 			case !refused && probe.Public == "":
-				tb.Errorf("%s: answered %d without valid credentials under --enforce-auth, want 401 or 403. Put the route "+
+				tb.Errorf("%s: answered %d without valid credentials under --enforce-auth, want 401, 403 or a JSON sign-in error. Put the route "+
 					"behind the auth gate; only a request the real cloud answers to anyone is marked public", probe.Name(), status)
 			case refused && probe.Public != "":
 				tb.Errorf("%s: marked public (%s) but refused with %d", probe.Name(), probe.Public, status)
 			}
 		}
+	}
+}
+
+// refusedSignIn reports whether the answer refuses the caller. The AWS JSON
+// protocols do it with 400, so there the error type decides.
+func refusedSignIn(rec *httptest.ResponseRecorder) bool {
+	switch rec.Code {
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return true
+	case http.StatusBadRequest:
+		return slices.Contains([]string{
+			"MissingAuthenticationTokenException", "IncompleteSignatureException",
+			"InvalidSignatureException", "UnrecognizedClientException",
+		}, rec.Header().Get("X-Amzn-Errortype"))
+	default:
+		return false
 	}
 }
 
@@ -417,19 +441,84 @@ const catchAllFields = 4
 // ErrBadCatchAll means a line of CatchAllFile breaks the format.
 var ErrBadCatchAll = errors.New("servetest: bad catch-all line")
 
-// Matcher is the part of a server handler the catch-all check calls.
-type Matcher interface {
-	Matches(r *http.Request) bool
+// Claims reports whether a route of h claims r, on a router that holds h alone.
+// A form post has its form parsed first, as the AWS query normalizer does. The
+// body of r stays readable.
+func Claims(h server.Handler, r *http.Request) bool {
+	return claimedBy(h, r) != nil
 }
 
-// CheckNoCatchAll asks every handler of a cloud's server whether it claims
-// each probe, a request no handler owns (a service, namespace or API that
-// does not exist). A claim is a catch-all: the cloud's not-implemented answer
-// must reach that request. Each handler is asked on its own, so a greedy
+// Public reports whether the route of h that claims r serves it without
+// credentials.
+func Public(h server.Handler, r *http.Request) bool {
+	route := claimedBy(h, r)
+
+	return route != nil && route.Public != nil && route.Public(r)
+}
+
+// Refuse returns how the route of h that claims r writes err, an error raised
+// before the handler runs.
+func Refuse(h server.Handler, r *http.Request, err error) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	claimedBy(h, r).Codec.WriteError(rec, r, err)
+
+	return rec
+}
+
+// Deny is Refuse for an IAM denial with msg.
+func Deny(h server.Handler, r *http.Request, msg string) *httptest.ResponseRecorder {
+	return Refuse(h, r, cerrors.NewReason(cerrors.PermissionDenied, sigv4.ReasonAccessDenied, msg))
+}
+
+// claimedBy returns the route of h that claims r, or nil.
+func claimedBy(h server.Handler, r *http.Request) *server.Route {
+	rt, err := server.NewRouter([]server.Handler{h}, parseForm)
+	if err != nil {
+		panic(err) // the handler declares a bad route
+	}
+
+	_, route, _ := rt.Resolve(r)
+
+	return route
+}
+
+// parseForm returns r with the form of a form post parsed and its body whole.
+func parseForm(r *http.Request) *http.Request {
+	if !awsquery.IsFormPost(r) || r.PostForm != nil {
+		return r
+	}
+
+	body, err := server.PeekBody(r, math.MaxInt64)
+	if err != nil {
+		return r
+	}
+
+	out := r.Clone(r.Context())
+	out.Body = io.NopCloser(bytes.NewReader(body))
+
+	if out.ParseForm() != nil {
+		return r
+	}
+
+	out.Body = r.Body
+
+	return out
+}
+
+// CheckNoCatchAll asks every handler of a cloud's server whether one of its
+// routes claims each probe, a request no handler owns (a service, namespace or
+// API that does not exist). A claim is a catch-all: the cloud's not-implemented
+// answer must reach that request. Each handler is asked on its own, so a greedy
 // handler behind another one is found too. A claim CatchAllFile does not list
 // fails, and so does a listed claim of this cloud that no longer happens.
+//
+// storage names the probes whose path may be a path-style storage URL, whose
+// first segment is any bucket, container or account name. On these the one
+// Catchall route of the cloud's object store may claim the request; it
+// answers that the bucket does not exist, as the real store does.
+//
 // probe builds a fresh request per call.
-func CheckNoCatchAll[H Matcher](tb testing.TB, cloud string, handlers []H, probes map[string]func() *http.Request) {
+func CheckNoCatchAll(tb testing.TB, cloud string, handlers []server.Handler, probes map[string]func() *http.Request, storage ...string) {
 	tb.Helper()
 
 	known, err := readCatchAlls()
@@ -441,7 +530,8 @@ func CheckNoCatchAll[H Matcher](tb testing.TB, cloud string, handlers []H, probe
 
 	for name, probe := range probes {
 		for _, h := range handlers {
-			if !h.Matches(probe()) {
+			route := claimedBy(h, probe())
+			if route == nil || isStorageAnswer(route, name, storage) {
 				continue
 			}
 
@@ -449,10 +539,10 @@ func CheckNoCatchAll[H Matcher](tb testing.TB, cloud string, handlers []H, probe
 			claimed[key] = true
 
 			if !known[key] {
-				tb.Errorf("%s: %T claims the probe %s (%s), a request no %s handler owns: a Matches answers only for "+
-					"the routes its service declares, and an unknown route gets the cloud's not-implemented answer "+
-					"(contract 1, Router). Narrow its Matches; %s lists only the catch-alls an open issue owns",
-					matchesAt(h), h, name, describeProbe(probe()), cloud, CatchAllFile)
+				tb.Errorf("%T claims the probe %s (%s), a request no %s handler owns: its %s route is too wide "+
+					"and an unknown route gets the cloud's not-implemented answer (contract 1, Router). Narrow the route; "+
+					"%s lists only the catch-alls an open issue owns",
+					h, name, describeProbe(probe()), cloud, route.Service, CatchAllFile)
 			}
 		}
 	}
@@ -464,28 +554,104 @@ func CheckNoCatchAll[H Matcher](tb testing.TB, cloud string, handlers []H, probe
 	}
 }
 
-// matchesAt returns where h's Matches method is declared, relative to the
-// repository root, or its type when the runtime does not know.
-func matchesAt(h any) string {
-	m, ok := reflect.TypeOf(h).MethodByName("Matches")
-	if !ok {
-		return fmt.Sprintf("%T", h)
+// isStorageAnswer reports whether route is an object store's catch-all and
+// probe one it may answer.
+func isStorageAnswer(route *server.Route, probe string, storage []string) bool {
+	return route.Catchall && slices.Contains(storage, probe)
+}
+
+// wirePackages is where the codec of a protocol lives.
+const wirePackages = "github.com/stackshy/cloudemu/v2/server/wire/"
+
+// CheckCodecs reports every route without a codec, and every codec that is not
+// one of server/wire, unless own lists its type: a handler may supply a codec
+// only when the error body is provider state.
+func CheckCodecs(tb testing.TB, handlers []server.Handler, own ...string) {
+	tb.Helper()
+
+	unused := map[string]bool{}
+	for _, name := range own {
+		unused[name] = true
 	}
 
-	fn := runtime.FuncForPC(m.Func.Pointer())
-	if fn == nil {
-		return fmt.Sprintf("%T", h)
-	}
+	for _, h := range handlers {
+		routes := h.Routes()
+		for i := range routes {
+			codec := routes[i].Codec
+			if pick, ok := codec.(server.PickCodec); ok {
+				codec = pick(httptest.NewRequestWithContext(tb.Context(), http.MethodGet, "/", http.NoBody))
+			}
 
-	file, line := fn.FileLine(fn.Entry())
-	if root, err := RepoRoot(); err == nil {
-		if rel, relErr := filepath.Rel(root, file); relErr == nil && !strings.HasPrefix(rel, "..") {
-			file = filepath.ToSlash(rel)
+			if codec == nil {
+				tb.Errorf("%T: a route of %s has no codec", h, routes[i].Service)
+
+				continue
+			}
+
+			typ := reflect.TypeOf(codec)
+			for typ.Kind() == reflect.Pointer {
+				typ = typ.Elem()
+			}
+
+			delete(unused, typ.String())
+
+			if !strings.HasPrefix(typ.PkgPath(), wirePackages) && !slices.Contains(own, typ.String()) {
+				tb.Errorf("%T: codec %s is not from server/wire", h, typ)
+			}
 		}
 	}
 
-	return fmt.Sprintf("%s:%d", file, line)
+	for name := range unused {
+		tb.Errorf("no route uses the listed codec %s: remove it", name)
+	}
 }
+
+// CheckBodyIntact sends a body larger than any routing peek limit through the
+// routes of every handler and reports each one that leaves it truncated. Form
+// posts are left out: the query normalizer reads those.
+func CheckBodyIntact(tb testing.TB, handlers []server.Handler) {
+	tb.Helper()
+
+	// Valid JSON, so a peek that parses it keeps going.
+	body := []byte(`{"pad":"` + strings.Repeat("a", bigBody) + `"}`)
+
+	// Request shapes that reach each body-reading route of every cloud.
+	shapes := []struct{ method, path, ctype string }{
+		{http.MethodPost, "/TagResource", contentJSON},
+		{http.MethodPost, "/UntagResource", contentJSON},
+		{http.MethodPost, "/ListTagsForResource", contentJSON},
+		{http.MethodPost, "/", "application/x-amz-json-1.1"},
+		{http.MethodPost, "/v1/projects/p/locations/l/instances", contentJSON},
+		{http.MethodPost, "/v1/projects/p/instances", contentJSON},
+		{http.MethodPost, "/v1/projects/p/locations/l/clusters", contentJSON},
+		{http.MethodPost, "/v1/projects/p/locations/l/repositories", contentJSON},
+		{http.MethodPost, "/v1/projects/p/locations/us-central1-a/instances", contentJSON},
+		{http.MethodPost, "/v1/projects/p/locations/l/backupPlans", contentJSON},
+		{http.MethodPost, "/v1/projects/p/instances/i/databases", contentJSON},
+		{http.MethodPost, "/v1/projects/p/locations/l/endpoints", contentJSON},
+		{http.MethodPut, "/bucket/key", "application/octet-stream"},
+	}
+
+	for _, h := range handlers {
+		for _, sh := range shapes {
+			req := httptest.NewRequestWithContext(tb.Context(), sh.method, sh.path, bytes.NewReader(body))
+			req.Header.Set("Content-Type", sh.ctype)
+
+			claimedBy(h, req)
+
+			got, err := io.ReadAll(req.Body)
+			if err != nil || !bytes.Equal(got, body) {
+				tb.Errorf("%T: %s %s left %d of %d body bytes (err %v)", h, sh.method, sh.path, len(got), len(body), err)
+			}
+		}
+	}
+}
+
+const (
+	contentJSON = "application/json"
+	// bigBody is more than every peek limit; the largest is 8 MiB.
+	bigBody = 9 << 20
+)
 
 func describeProbe(r *http.Request) string {
 	s := r.Method + " " + r.Host + r.URL.RequestURI()
@@ -528,25 +694,6 @@ func readCatchAlls() (map[string]bool, error) {
 	return out, nil
 }
 
-const (
-	// NoHandler is how a winner func names a request no handler claims: the
-	// %T of a nil handler.
-	NoHandler = "<nil>"
-	// UnknownRoute is the expected-after value of a row no declared route
-	// claims; the router answers it with the cloud's not-implemented error.
-	UnknownRoute = "not-implemented"
-)
-
-// DeclaredWinner is what a router built from the declared routes must pick
-// for the row: its expected-after route when it has one, with UnknownRoute
-// read as no handler, and its golden winner otherwise.
-func (r *RoutingRow) DeclaredWinner() string {
-	switch r.ExpectedAfter {
-	case "":
-		return r.Winner
-	case UnknownRoute:
-		return NoHandler
-	default:
-		return r.ExpectedAfter
-	}
-}
+// NoHandler is how a winner func names a request no route claims: the %T of a
+// nil handler.
+const NoHandler = "<nil>"

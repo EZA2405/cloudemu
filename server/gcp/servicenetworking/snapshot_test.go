@@ -16,6 +16,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/chaos"
 	"github.com/stackshy/cloudemu/v2/persist"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	"github.com/stackshy/cloudemu/v2/providers/gcp"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 )
@@ -49,19 +50,19 @@ func restored(t *testing.T, p *gcp.Provider) *gcp.Provider {
 		t.Fatal(err)
 	}
 
-	ps, err := persist.Export(t.Context(), services, persist.Options{})
+	ps, err := persisttest.Save(t.Context(), services, persist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	fresh := cloudemu.NewGCP()
+	fresh := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 
 	freshServices, err := fresh.SnapshotServices()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if err := persist.Restore(t.Context(), freshServices, &ps); err != nil {
+	if err := persisttest.Load(t.Context(), freshServices, ps); err != nil {
 		t.Fatal(err)
 	}
 
@@ -84,7 +85,7 @@ func connect(t *testing.T, svc *servicenetworking.APIService) *servicenetworking
 // TestConnectionSurvivesProviderRestore: a connection made before a provider
 // snapshot lists the same from a server over the restored provider.
 func TestConnectionSurvivesProviderRestore(t *testing.T) {
-	p := cloudemu.NewGCP()
+	p := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	connect(t, client(t, p))
 
 	list, err := client(t, restored(t, p)).Services.Connections.List(parent).Network(network).Context(t.Context()).Do()
@@ -103,7 +104,7 @@ func TestConnectionSurvivesProviderRestore(t *testing.T) {
 // same answer.
 func TestServiceNetworkingOperationAfterRestore(t *testing.T) {
 	ctx := context.Background()
-	p := cloudemu.NewGCP()
+	p := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	svc := client(t, p)
 
 	created := connect(t, svc)
@@ -138,7 +139,7 @@ func TestChaosReachesServiceNetworking(t *testing.T) {
 	engine := chaos.New(config.RealClock{})
 	t.Cleanup(engine.Stop)
 
-	svc := client(t, cloudemu.NewGCP(config.WithInterceptors(engine)))
+	svc := client(t, cloudemu.NewGCP(config.WithGCPProjects("demo"), config.WithInterceptors(engine)))
 	outage := engine.Apply(chaos.ServiceOutage("servicenetworking", time.Hour))
 
 	_, err := svc.Services.Connections.Create(parent, &servicenetworking.Connection{Network: network}).Context(ctx).Do()

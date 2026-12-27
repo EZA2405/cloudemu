@@ -27,6 +27,8 @@ internal/lifecycle.Pool.running	building-block	-	lifecycle building block; the p
 internal/lifecycle.generation.wg	building-block	-	lifecycle building block; the provider service that holds it closes it
 internal/memstore.Cell.mu	building-block	-	storage building block; the provider that holds it saves it
 internal/memstore.Cell.v	building-block	-	storage building block; the provider that holds it saves it
+internal/memstore.Chunk.hash	building-block	-	storage building block; the digest of bytes that never change, computed on first need
+internal/memstore.Counter.n	building-block	-	storage building block; counts the writes of a provider, a new instance starts again
 internal/memstore.Store.idx	building-block	-	storage building block; the ordered indexes of items, rebuilt from them
 internal/memstore.Store.items	building-block	-	storage building block; the provider that holds it saves it
 internal/memstore.Store.mu	building-block	-	storage building block; the provider that holds it saves it
@@ -55,10 +57,10 @@ internal/vtl.Map.vals	building-block	-	template language map value, built per re
 server/admin.Backend.h	process	-	admin endpoint of the serve process
 server/admin.Backend.mu	process	-	admin endpoint of the serve process
 server/admin.Control.tokenSum	process	-	admin endpoint of the serve process
-server/aws.RegionMux.built	process	-	cache of per-region servers, rebuilt from the providers
-server/aws.RegionMux.holders	process	-	cache of per-region servers, rebuilt from the providers
-server/aws.RegionMux.mu	process	-	cache of per-region servers, rebuilt from the providers
-server/aws.regionHolder.once	process	-	cache of per-region servers, rebuilt from the providers
+server/aws.RegionSet.built	process	-	cache of per-region handlers, rebuilt from the providers
+server/aws.RegionSet.holders	process	-	cache of per-region handlers, rebuilt from the providers
+server/aws.RegionSet.mu	process	-	cache of per-region handlers, rebuilt from the providers
+server/aws.regionHolder.once	process	-	cache of per-region handlers, rebuilt from the providers
 server/aws/aoss.Handler.routes	static	-	route table built once when the handler is assembled
 server/aws/apprunner.Handler.routes	static	-	route table built once when the handler is assembled
 server/aws/codeartifact.Handler.paths	static	-	route table built once when the handler is assembled
@@ -68,83 +70,6 @@ server/aws/glue.Handler.routes	static	-	route table built once when the handler 
 server/aws/healthlake.Handler.routes	static	-	route table built once when the handler is assembled
 server/aws/kendra.Handler.routes	static	-	route table built once when the handler is assembled
 server/aws/timestreamwrite.Handler.routes	static	-	route table built once when the handler is assembled
-server/azure.asyncOps.mu	debt	C1	WS2-15
-server/azure.asyncOps.order	debt	C1	WS2-15
-server/azure.asyncOps.seen	debt	C1	WS2-15
-server/azure/databricks/dbfs.Handler.blocks	debt	A5	WS2-32
-server/azure/databricks/dbfs.Handler.bpaths	debt	A5	WS2-32
-server/azure/databricks/dbfs.Handler.dirs	debt	A5	WS2-32
-server/azure/databricks/dbfs.Handler.files	debt	A5	WS2-32
-server/azure/databricks/dbfs.Handler.mu	debt	A5	WS2-32
-server/azure/databricks/dbfs.Handler.nextHnd	debt	A5	WS2-32
-server/azure/databricks/gitcredentials.Handler.mu	debt	A5	WS2-31
-server/azure/databricks/gitcredentials.Handler.nextID	debt	A5	WS2-31
-server/azure/databricks/gitcredentials.Handler.store	debt	A5	WS2-31
-server/azure/databricks/pipelines.Handler.items	debt	A5	WS2-36
-server/azure/databricks/pipelines.Handler.mu	debt	A5	WS2-36
-server/azure/databricks/pipelines.Handler.nextID	debt	A5	WS2-36
-server/azure/databricks/pipelines.Handler.updateID	debt	A5	WS2-36
-server/azure/databricks/repos.Handler.mu	debt	A5	WS2-32
-server/azure/databricks/repos.Handler.nextID	debt	A5	WS2-32
-server/azure/databricks/repos.Handler.repos	debt	A5	WS2-32
-server/azure/databricks/scim.Handler.groups	debt	A5	WS2-35
-server/azure/databricks/scim.Handler.mu	debt	A5	WS2-35
-server/azure/databricks/scim.Handler.nextID	debt	A5	WS2-35
-server/azure/databricks/scim.Handler.servicePrincipals	debt	A5	WS2-35
-server/azure/databricks/scim.Handler.users	debt	A5	WS2-35
-server/azure/databricks/secrets.Handler.mu	debt	A5	WS2-31
-server/azure/databricks/secrets.Handler.scopes	debt	A5	WS2-31
-server/azure/databricks/serving.Handler.items	debt	A5	WS2-36
-server/azure/databricks/serving.Handler.mu	debt	A5	WS2-36
-server/azure/databricks/serving.Handler.nextID	debt	A5	WS2-36
-server/azure/databricks/sqlwarehouses.Handler.items	debt	A5	WS2-33
-server/azure/databricks/sqlwarehouses.Handler.mu	debt	A5	WS2-33
-server/azure/databricks/sqlwarehouses.Handler.nextID	debt	A5	WS2-33
-server/azure/databricks/token.Handler.mu	debt	A5	WS2-31
-server/azure/databricks/token.Handler.nextID	debt	A5	WS2-31
-server/azure/databricks/token.Handler.tokens	debt	A5	WS2-31
-server/azure/databricks/ucstorage.Handler.credentials	debt	A5	WS2-34
-server/azure/databricks/ucstorage.Handler.extLocs	debt	A5	WS2-34
-server/azure/databricks/ucstorage.Handler.metastores	debt	A5	WS2-34
-server/azure/databricks/ucstorage.Handler.mu	debt	A5	WS2-34
-server/azure/databricks/ucstorage.Handler.volumes	debt	A5	WS2-34
-server/azure/databricks/unitycatalog.Handler.catalogs	debt	A5	WS2-34
-server/azure/databricks/unitycatalog.Handler.mu	debt	A5	WS2-34
-server/azure/databricks/unitycatalog.Handler.schemas	debt	A5	WS2-34
-server/azure/databricks/unitycatalog.Handler.tables	debt	A5	WS2-34
-server/azure/databricks/wsfs.Handler.mu	debt	A5	WS2-32
-server/azure/databricks/wsfs.Handler.nextID	debt	A5	WS2-32
-server/azure/databricks/wsfs.Handler.objects	debt	A5	WS2-32
-server/azure/deployments.Handler.mu	lock	G1	WS2-65
-server/azure/deployments.Handler.whatIf	debt	C1	WS2-15
-server/azure/deployments.Handler.whatIfKeys	debt	C1	WS2-15
-server/azure/eventgrid.Handler.domains	debt	A1	WS2-45
-server/azure/eventgrid.Handler.mu	debt	A1	WS2-45
-server/azure/eventgrid.Handler.scopedSubs	debt	A1	WS2-45
-server/azure/eventgrid.Handler.systemTopics	debt	A1	WS2-45
-server/azure/eventgrid.Handler.topicKeyGens	debt	A1	WS2-45
-server/azure/managedcassandra.Handler.invokeResults	debt	C1	WS2-15
-server/azure/managedcassandra.Handler.opCounter	debt	C1	WS2-15
-server/azure/resourcegroups.Handler.moveMu	lock	G1	WS3-35c
-server/azure/resourcegroups.Handler.mu	lock	G1	WS3-35
-server/azure/resourcegroups.Handler.ops	debt	C1	WS2-15
-server/azure/resourcegroups.Handler.opsMu	debt	C1	WS2-15
-server/gcp/clouddns.Handler.opSeq	debt	A3	WS2-10
-server/gcp/lro.Registry.mu	debt	C1	WS2-09
-server/gcp/lro.Registry.ops	debt	C1	WS2-09
-server/gcp/pubsub.Handler.closed	debt	I1	WS2-52
-server/gcp/pubsub.Handler.mu	debt	I1	WS2-52
-server/gcp/pubsub.Handler.retryAt	debt	I1	WS2-52
-server/gcp/pubsub.Handler.retryTimer	debt	I1	WS2-52
-server/gcp/pubsub.Handler.triggerCancel	debt	I1	WS2-52
-server/gcp/pubsub.Handler.triggerCtx	debt	I1	WS2-52
-server/gcp/pubsub.Handler.triggerGen	debt	I1	WS2-52
-server/gcp/pubsub.Handler.triggerQueue	debt	I1	WS2-52
-server/gcp/pubsub.Handler.triggerWorkers	debt	I1	WS2-52
-server/oci/workrequest.Store.mu	debt	C1	WS2-14
-server/oci/workrequest.Store.order	debt	C1	WS2-14
-server/oci/workrequest.Store.requests	debt	C1	WS2-14
-server/oci/workrequest/workrequest.go:New:memstore.New	debt	C1	WS2-14
 server/serverkit.App.adminToken	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.App.exportMu	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.App.installMu	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring

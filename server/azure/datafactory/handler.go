@@ -6,10 +6,7 @@
 // resource, configured with a custom endpoint, hit this handler the same way
 // they hit management.azure.com, driving the shared datafactory driver.
 //
-// Microsoft.DataFactory is a distinct ARM provider namespace, so registration
-// order relative to the other Azure handlers is unconstrained; it must register
-// before the permissive BlobStorage fallback so a factory request is not
-// swallowed as a blob call.
+// Microsoft.DataFactory is a distinct ARM provider namespace.
 //
 // Coverage:
 //
@@ -29,7 +26,6 @@
 package datafactory
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/stackshy/cloudemu/v2/server"
@@ -48,14 +44,8 @@ func New(df dfdriver.Factories) *Handler {
 	return &Handler{df: df}
 }
 
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
-// claims accepts ARM URLs targeting Microsoft.DataFactory/factories. The provider
-// namespace is disjoint from every other Azure handler, so registration order is
-// unconstrained; registered before the BlobStorage fallback.
+// claims accepts ARM URLs targeting Microsoft.DataFactory/factories. The
+// provider namespace is disjoint from every other Azure handler.
 func (*Handler) claims(r *http.Request) bool {
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
@@ -109,27 +99,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeMethodNotAllowed(w)
 	}
-}
-
-// PurgeResourceGroup deletes every factory stored under the given resource group,
-// backing the resource-group cascade delete. Best-effort: a single failure is
-// returned but does not stop the remaining teardown. The subscription is unused
-// (the emulator is single-estate).
-func (h *Handler) PurgeResourceGroup(ctx context.Context, _, resourceGroup string) error {
-	factories, err := h.df.ListFactoriesByResourceGroup(ctx, resourceGroup)
-	if err != nil {
-		return err
-	}
-
-	var firstErr error
-
-	for i := range factories {
-		if derr := h.df.DeleteFactory(ctx, factories[i].ResourceGroup, factories[i].Name); derr != nil && firstErr == nil {
-			firstErr = derr
-		}
-	}
-
-	return firstErr
 }
 
 func writeMethodNotAllowed(w http.ResponseWriter) {

@@ -14,7 +14,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/server"
-	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 	k8sserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
 )
 
@@ -23,8 +22,7 @@ var updateRoutingGolden = flag.Bool("update", false, "rewrite testdata/routing_g
 // TestRoutingGolden pins which handler answers each request on the AWS port,
 // built the way serve builds it (OCM and the Kubernetes data plane mounted),
 // and what the Kubernetes listener answers. The [aws] rows record the handler
-// type the dispatcher picks; the region mux in front only picks which
-// region's copy of that dispatcher runs. The Kubernetes listener has no
+// type the dispatcher picks; every region has handlers of the same types. The Kubernetes listener has no
 // dispatcher, so its [k8s] rows record what it answers: status and kind, or
 // the document type. {api} in an [aws] host is an HTTP API that exists and
 // {uid} in a [k8s] target a registered cluster. server/aws checks that a row
@@ -33,13 +31,7 @@ func TestRoutingGolden(t *testing.T) {
 	k8s := kubernetes.NewAPIServer()
 	uid, _ := k8s.RegisterCluster()
 
-	b := newAWSBuild(k8s, nil, func() *awsserver.RegionMux { return nil })
-
-	awsPort, ok := b.server(b.base).(*server.Server)
-	if !ok {
-		t.Fatalf("the AWS port's region server is %T, not *server.Server", b.server(b.base))
-	}
-
+	awsPort := (&App{}).buildAWSMux(kubeFront{api: k8s, server: k8sserver.NewServer(k8s, k8sserver.Access{})}, nil).Server()
 	apiID := seedHTTPAPI(t, awsPort)
 
 	servetest.CheckRoutingGolden(t, "testdata/routing_golden.txt", *updateRoutingGolden, func(row servetest.RoutingRow) string {
@@ -47,7 +39,9 @@ func TestRoutingGolden(t *testing.T) {
 		case "aws":
 			row.Host = strings.ReplaceAll(row.Host, "{api}", apiID)
 
-			return fmt.Sprintf("%T", awsPort.Match(row.Request()))
+			_, _, h := awsPort.Resolve(row.Request())
+
+			return fmt.Sprintf("%T", h)
 		case "k8s":
 			row.Target = strings.ReplaceAll(row.Target, "{uid}", uid)
 
@@ -108,15 +102,14 @@ func k8sAnswer(k8s *kubernetes.APIServer, r *http.Request) string {
 	return "kubernetes:" + strconv.Itoa(rec.Code) + ":" + what
 }
 
-// TestDeclaredRoutesMatchGolden resolves the [k8s] golden rows with a router
+// TestKubernetesRoutesMatchGolden resolves the [k8s] golden rows with a router
 // built from the routes the Kubernetes listener declares: every row must
-// reach its handler. server/aws resolves the [aws] rows the same way, since
-// only that package can list the AWS port's handlers.
-func TestDeclaredRoutesMatchGolden(t *testing.T) {
+// reach its handler.
+func TestKubernetesRoutesMatchGolden(t *testing.T) {
 	k8s := kubernetes.NewAPIServer()
 	uid, _ := k8s.RegisterCluster()
 
-	listener := k8sserver.NewListener(k8s)
+	listener := k8sserver.New(k8s)
 
 	k8sRouter, err := server.NewRouter([]server.Handler{listener})
 	if err != nil {

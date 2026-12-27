@@ -27,6 +27,8 @@ const (
 
 // CreateOrUpdateJob creates or replaces a job. Its environment must exist. It
 // returns the stored job and whether it is new.
+//
+//cloudemu:operation arm
 func (m *Mock) CreateOrUpdateJob(_ context.Context, sub, rg, name string, in *driver.JobInput) (driver.Job, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -114,7 +116,9 @@ func (m *Mock) GetJob(_ context.Context, sub, rg, name string) (driver.Job, erro
 }
 
 // DeleteJob removes a job and its executions, reporting whether it existed.
-func (m *Mock) DeleteJob(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) DeleteJob(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.App/jobs", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 

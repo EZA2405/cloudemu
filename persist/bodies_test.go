@@ -7,7 +7,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"slices"
 	"strconv"
@@ -15,8 +14,11 @@ import (
 	"testing"
 
 	cloudemu "github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
+	"github.com/stackshy/cloudemu/v2/internal/enginetest"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/persist"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	awsprovider "github.com/stackshy/cloudemu/v2/providers/aws"
 	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	gcpprovider "github.com/stackshy/cloudemu/v2/providers/gcp"
@@ -68,10 +70,23 @@ type assetClouds struct {
 	azure *azureprovider.Provider
 	gcp   *gcpprovider.Provider
 	oci   *ociprovider.Provider
+
+	upload string // the token of the Cloud Functions source upload
 }
 
+// emptyClouds has a function engine: without one, no provider keeps the code
+// of a function.
 func emptyClouds() assetClouds {
-	return assetClouds{aws: cloudemu.NewAWS(), azure: cloudemu.NewAzure(), gcp: cloudemu.NewGCP(), oci: cloudemu.NewOCI()}
+	var rec enginetest.Recorder
+
+	engine := config.WithFunctionEngine(rec.Function())
+
+	return assetClouds{aws: cloudemu.NewAWS(engine), azure: cloudemu.NewAzure(), gcp: cloudemu.NewGCP(engine), oci: cloudemu.NewOCI()}
+}
+
+// functionWithCode is a function whose deployment package is code.
+func functionWithCode(code []byte) lambdadriver.FunctionConfig {
+	return lambdadriver.FunctionConfig{Name: "assets", Runtime: "python3.12", Handler: "h.h", Code: code}
 }
 
 func (c assetClouds) targets(t *testing.T) map[string]persist.Services {
@@ -94,7 +109,8 @@ func newAssetClouds(t *testing.T, data []byte) assetClouds {
 	_, repoErr := aws.ECR.CreateRepository(ctx, registrydriver.RepositoryConfig{Name: "assets"})
 	_, blobErr := aws.ECR.PutBlob(ctx, "assets", "sha256:"+digestHex(data), data)
 	_, layerErr := aws.Lambda.PublishLayerVersion(ctx, lambdadriver.LayerConfig{Name: "assets", Content: data})
-	must(t, repoErr, blobErr, layerErr)
+	_, fnErr := aws.Lambda.CreateFunction(ctx, functionWithCode(data))
+	must(t, repoErr, blobErr, layerErr, fnErr)
 
 	_, domainErr := aws.CodeArtifact.CreateDomain(ctx, &artifactdriver.CreateDomainInput{Name: "assets"})
 	_, repositoryErr := aws.CodeArtifact.CreateRepository(ctx, &artifactdriver.CreateRepositoryInput{Domain: "assets", Repository: "assets"})
@@ -113,6 +129,12 @@ func newAssetClouds(t *testing.T, data []byte) assetClouds {
 	_, _, _, addErr := blobs.AppendBlock(ctx, "assets", "append", data)
 	_, _, snapErr := blobs.CreateBlobSnapshot(ctx, "assets", "append")
 	must(t, pageErr, writeErr, appendErr, addErr, snapErr)
+
+	_, gcpFnErr := gcp.CloudFunctions.CreateFunction(ctx, functionWithCode(data))
+	upload, uploadErr := gcp.CloudFunctions.GenerateUploadURL(ctx)
+	must(t, gcpFnErr, uploadErr, gcp.CloudFunctions.PutUpload(ctx, upload, data))
+
+	c.upload = upload
 
 	must(t, gcp.GCS.CreateBucket(ctx, "assets"), gcp.GCS.PutObject(ctx, "assets", "k", data, "", nil),
 		oci.ObjectStorage.CreateBucket(ctx, "assets"), oci.ObjectStorage.PutObject(ctx, "assets", "k", data, "", nil))
@@ -147,25 +169,20 @@ func holdsBytes(text, data []byte) bool {
 func TestNoBodiesInsideSegments(t *testing.T) {
 	data := marker(t)
 
-	snap, err := persist.ExportAll(t.Context(), assetTargets(t, data), persist.Options{IncludeAssets: true})
+	snap, err := persisttest.Capture(t.Context(), assetTargets(t, data), persist.Options{IncludeBodies: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for provider, ps := range snap.Providers {
-		for key, state := range ps.Services {
+		for key, state := range ps {
 			if holdsBytes(state, data) {
 				t.Errorf("the state of %s/%s holds object bytes", provider, key)
 			}
 		}
 	}
 
-	table, err := json.Marshal(snap.Bodies)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if !holdsBytes(table, data) {
+	if _, ok := snap.Bodies[digestHex(data)]; !ok {
 		t.Error("the body table does not hold the bytes")
 	}
 }
@@ -175,7 +192,7 @@ func TestNoBodiesInsideSegments(t *testing.T) {
 func TestSameBodyIsOneChunk(t *testing.T) {
 	data := marker(t)
 
-	snap, err := persist.ExportAll(t.Context(), assetTargets(t, data), persist.Options{IncludeAssets: true})
+	snap, err := persisttest.Capture(t.Context(), assetTargets(t, data), persist.Options{IncludeBodies: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,20 +203,13 @@ func TestSameBodyIsOneChunk(t *testing.T) {
 	}
 }
 
-// TestSameBodyRestoresEverywhere writes the snapshot to a file, reads it back
-// and restores it: every service has its bytes again.
+// TestSameBodyRestoresEverywhere writes a bundle and restores it: every service
+// has its bytes again.
 func TestSameBodyRestoresEverywhere(t *testing.T) {
 	ctx, data := t.Context(), marker(t)
+	src := newAssetClouds(t, data)
 
-	snap, err := persist.ExportAll(ctx, assetTargets(t, data), persist.Options{IncludeAssets: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	path := t.TempDir() + "/state.json"
-	must(t, snap.WriteFile(path))
-
-	loaded, err := persist.ReadFile(path)
+	snap, err := persisttest.Export(ctx, src.targets(t), persist.Options{IncludeBodies: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,12 +217,13 @@ func TestSameBodyRestoresEverywhere(t *testing.T) {
 	c := emptyClouds()
 	aws, azure, gcp, oci := c.aws, c.azure, c.gcp, c.oci
 
-	must(t, persist.RestoreAll(ctx, &loaded, c.targets(t)))
+	must(t, persisttest.Restore(ctx, snap, c.targets(t)))
 
 	zip, zipErr := aws.Lambda.GetLayerVersionContent(ctx, "assets", 1)
-	must(t, zipErr)
+	source, sourceErr := gcp.CloudFunctions.TakeUpload(ctx, src.upload)
+	must(t, zipErr, sourceErr)
 
-	got := map[string][]byte{"aws/lambda layer": zip}
+	got := map[string][]byte{"aws/lambda layer": zip, "gcp/cloudfunctions upload": source}
 
 	s3Obj, s3Err := aws.S3.GetObject(ctx, "assets", "k")
 	gcsObj, gcsErr := gcp.GCS.GetObject(ctx, "assets", "k")
@@ -262,7 +273,7 @@ func TestSnapshotFrozenWhileWriting(t *testing.T) {
 	var all []taken
 
 	for provider, services := range c.targets(t) {
-		for _, key := range []string{"s3", "ecr", "lambda", "codeartifact", "blobstorage", "gcs", "objectstorage"} {
+		for _, key := range []string{"s3", "ecr", "lambda", "codeartifact", "blobstorage", "gcs", "cloudfunctions", "objectstorage"} {
 			svc, ok := services[key]
 			if !ok {
 				continue
@@ -279,7 +290,7 @@ func TestSnapshotFrozenWhileWriting(t *testing.T) {
 	}
 
 	const (
-		services = 7
+		services = 8
 		rounds   = 40
 	)
 

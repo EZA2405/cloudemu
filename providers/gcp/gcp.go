@@ -69,7 +69,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/providers/gcp/workflows"
 	"github.com/stackshy/cloudemu/v2/providers/operations"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
-	resourcemanagerdriver "github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 )
 
 // gkeDiscovery adapts the GKE mock to the resourcediscovery KubernetesClusters
@@ -154,7 +153,7 @@ type Provider struct {
 	GKEBackup            *gkebackupprov.API           `snapshot:"gkebackup"`
 	GKEHub               *gkehubprov.API              `snapshot:"gkehub"`
 	DataFusion           *datafusionprov.API          `snapshot:"datafusion"`
-	Filestore            *filestoreprov.Mock          `snapshot:"filestore"`
+	Filestore            *filestoreprov.API           `snapshot:"filestore"`
 	CloudBilling         *cloudbillingprov.API        `snapshot:"cloudbilling"`
 	OAuth                *oauthprov.API               `snapshot:"oauth"`
 	ServiceNetworking    *servicenetworkingprov.API   `snapshot:"servicenetworking"`
@@ -187,11 +186,16 @@ type Provider struct {
 	EnforceAuth bool
 }
 
+// operationsPerParent is how many operations the provider keeps for each
+// parent, such as a project's location. Past it the oldest is dropped.
+const operationsPerParent = 1000
+
 // New creates a new GCP provider with all mock services.
 func New(opts ...config.Option) *Provider {
 	o := config.NewOptions(opts...)
-	ops := operations.New(o.Clock, operations.Limits{})
-	chain := intercept.New(o, "gcp", intercept.WithOperations(ops))
+	ops := operations.New(o.Clock, operations.Limits{PerParent: operationsPerParent})
+	projects := resourcemanagerprov.New(o, ops)
+	chain := intercept.New(o, "gcp", intercept.WithOperations(ops), intercept.WithInterceptor(projectCheck{projects}))
 	p := &Provider{
 		GCS:                  gcs.NewAPI(gcs.New(o), chain, "gcs"),
 		GCE:                  compute.NewAPI(compute.New(o), chain, "compute"),
@@ -201,7 +205,7 @@ func New(opts ...config.Option) *Provider {
 		VPC:                  vpc.NewAPI(vpc.New(o), chain, "vpc"),
 		CloudMonitoring:      monitoring.NewAPI(monitoring.New(o), chain, "monitoring"),
 		IAM:                  iam.NewAPI(iam.New(o), chain, "iam"),
-		CloudDNS:             clouddns.NewAPI(clouddns.New(o), chain, "clouddns"),
+		CloudDNS:             clouddns.NewAPI(clouddns.New(o, ops), chain, "clouddns"),
 		LB:                   loadbalancer.NewAPI(loadbalancer.New(o), chain, "loadbalancer"),
 		PubSub:               pubsub.NewAPI(pubsub.New(o), chain, "pubsub"),
 		Memorystore:          memorystore.NewAPI(memorystore.New(o), chain, "memorystore"),
@@ -210,30 +214,30 @@ func New(opts ...config.Option) *Provider {
 		FCM:                  fcm.NewAPI(fcm.New(o), chain, "fcm"),
 		ArtifactRegistry:     artifactregistry.NewAPI(artifactregistry.New(o), chain, "artifactregistry"),
 		Eventarc:             eventarc.NewAPI(eventarc.New(o), chain, "eventarc"),
-		Bigtable:             bigtable.NewAPI(bigtable.New(o), chain, "bigtable"),
+		Bigtable:             bigtable.NewAPI(bigtable.New(o, ops), chain, "bigtable"),
 		BigQuery:             bigquery.NewAPI(bigquery.New(o), chain, "bigquery"),
 		CloudSQL:             cloudsql.NewAPI(cloudsql.New(o), chain, "cloudsql"),
 		AlloyDB:              alloydb.NewAPI(alloydb.New(o), chain, "alloydb"),
-		GKE:                  gke.NewAPI(gke.New(o), chain, "gke"),
-		VertexAI:             vertexai.NewAPI(vertexai.New(o), chain, "vertexai"),
-		Spanner:              spannerprov.NewAPI(spannerprov.New(o), chain, "spanner"),
-		Dataproc:             dataproc.NewAPI(dataproc.New(o), chain, "dataproc"),
+		GKE:                  gke.NewAPI(gke.New(o, ops), chain, "gke"),
+		VertexAI:             vertexai.NewAPI(vertexai.New(o, ops), chain, "vertexai"),
+		Spanner:              spannerprov.NewAPI(spannerprov.New(o, ops), chain, "spanner"),
+		Dataproc:             dataproc.NewAPI(dataproc.New(o, ops), chain, "dataproc"),
 		Datastream:           datastream.NewAPI(datastream.New(o, ops), chain, "datastream"),
 		CertificateManager:   certmanagerprov.NewAPI(certmanagerprov.New(o, ops), chain, "certificatemanager"),
 		AccessContextManager: acmprov.NewAPI(acmprov.New(o, ops), chain, "accesscontextmanager"),
-		PrivateCA:            privatecaprov.NewAPI(privatecaprov.New(o), chain, "privateca"),
+		PrivateCA:            privatecaprov.NewAPI(privatecaprov.New(o, ops), chain, "privateca"),
 		KMS:                  kmsprov.NewAPI(kmsprov.New(o), chain, "kms"),
 		Dataplex:             dataplexprov.NewAPI(dataplexprov.New(o, ops), chain, "dataplex"),
-		Metastore:            metastoreprov.NewAPI(metastoreprov.New(o), chain, "metastore"),
-		VPCAccess:            vpcaccessprov.NewAPI(vpcaccessprov.New(o), chain, "vpcaccess"),
+		Metastore:            metastoreprov.NewAPI(metastoreprov.New(o, ops), chain, "metastore"),
+		VPCAccess:            vpcaccessprov.NewAPI(vpcaccessprov.New(o, ops), chain, "vpcaccess"),
 		CloudIDS:             cloudidsprov.NewAPI(cloudidsprov.New(o, ops), chain, "cloudids"),
-		ManagedKafka:         managedkafkaprov.NewAPI(managedkafkaprov.New(o), chain, "managedkafka"),
+		ManagedKafka:         managedkafkaprov.NewAPI(managedkafkaprov.New(o, ops), chain, "managedkafka"),
 		BackupDR:             backupdrprov.NewAPI(backupdrprov.New(o, ops), chain, "backupdr"),
-		SecureSourceManager:  securesourcemanagerprov.NewAPI(securesourcemanagerprov.New(o), chain, "securesourcemanager"),
-		NetworkConnectivity:  networkconnectivity.NewAPI(networkconnectivity.New(o), chain, "networkconnectivity"),
+		SecureSourceManager:  securesourcemanagerprov.NewAPI(securesourcemanagerprov.New(o, ops), chain, "securesourcemanager"),
+		NetworkConnectivity:  networkconnectivity.NewAPI(networkconnectivity.New(o, ops), chain, "networkconnectivity"),
 		Composer:             composer.NewAPI(composer.New(o, ops), chain, "composer"),
 		CloudDeploy:          clouddeploy.NewAPI(clouddeploy.New(o, ops), chain, "clouddeploy"),
-		Workflows:            workflows.NewAPI(workflows.New(o), chain, "workflows"),
+		Workflows:            workflows.NewAPI(workflows.New(o, ops), chain, "workflows"),
 		Scheduler:            scheduler.NewAPI(scheduler.New(o), chain, "scheduler"),
 		CloudTasks:           cloudtasks.NewAPI(cloudtasks.New(o), chain, "cloudtasks"),
 		BinaryAuthorization:  binaryauthorization.NewAPI(binaryauthorization.New(o), chain, "binaryauthorization"),
@@ -241,16 +245,16 @@ func New(opts ...config.Option) *Provider {
 		Dataform:             dataform.NewAPI(dataform.New(o), chain, "dataform"),
 		APIGateway:           apigatewayprov.NewAPI(apigatewayprov.New(o, ops), chain, "apigateway"),
 		DataCatalog:          datacatalog.NewAPI(datacatalog.New(o), chain, "datacatalog"),
-		GKEBackup:            gkebackupprov.NewAPI(gkebackupprov.New(o), chain, "gkebackup"),
-		GKEHub:               gkehubprov.NewAPI(gkehubprov.New(o), chain, "gkehub"),
+		GKEBackup:            gkebackupprov.NewAPI(gkebackupprov.New(o, ops), chain, "gkebackup"),
+		GKEHub:               gkehubprov.NewAPI(gkehubprov.New(o, ops), chain, "gkehub"),
 		DataFusion:           datafusionprov.NewAPI(datafusionprov.New(o, ops), chain, "datafusion"),
-		Filestore:            filestoreprov.New(o),
+		Filestore:            filestoreprov.NewAPI(filestoreprov.New(o), chain, "filestore"),
 		CloudBilling:         cloudbillingprov.NewAPI(cloudbillingprov.New(), chain, "cloudbilling"),
 		OAuth:                oauthprov.NewAPI(oauthprov.New(o), chain, "oauth"),
 		ServiceNetworking:    servicenetworkingprov.NewAPI(servicenetworkingprov.New(o), chain, "servicenetworking"),
 		CloudAsset:           cloudassetprov.NewAPI(cloudassetprov.New(o), chain, "cloudasset"),
 		ResourceIAM:          resourceiam.NewAPI(resourceiam.New(), chain, "resourceiam"),
-		ResourceManager:      resourcemanagerprov.NewAPI(resourcemanagerprov.New(o.Clock, ops), chain, "resourcemanager"),
+		ResourceManager:      resourcemanagerprov.NewAPI(projects, chain, "resourcemanager"),
 		Operations:           operations.NewAPI(ops, chain, "operations"),
 		ProjectID:            o.ProjectID,
 		Region:               o.Region,
@@ -258,10 +262,11 @@ func New(opts ...config.Option) *Provider {
 		EnforceAuth:          o.EnforceAuth,
 	}
 	p.NetworkConnectivity.SetProjectNumberResolver(p.ResourceManager.Mock.IDForNumber)
+	p.ResourceManager.SetDefaultNetworks(p.VPC.Mock)
 	p.GCE.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 	// Instances and internal forwarding rules lease their IPs in the VPC's
 	// subnetworks, the same store internal addresses lease from.
-	p.GCE.SetSubnetIPs(p.VPC.Mock)
+	p.GCE.SetNetworkLookup(p.VPC.Mock)
 	p.LB.SetSubnetIPs(p.VPC.Mock)
 	p.GCS.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 	p.Firestore.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
@@ -319,13 +324,7 @@ func New(opts ...config.Option) *Provider {
 		},
 	)
 	p.CloudAsset.SetInventory(p.ResourceDiscovery)
-	p.CloudAsset.SetProjectNumberResolver(func(number string) (string, bool) {
-		if number == resourcemanagerdriver.ImplicitProjectNumber { // the number every project reports that was not created
-			return o.ProjectID, true
-		}
-
-		return p.ResourceManager.IDForNumber(number)
-	})
+	p.CloudAsset.SetProjectNumberResolver(p.ResourceManager.Mock.IDForNumber)
 
 	return p
 }

@@ -5,12 +5,10 @@
 // against an in-memory loadbalancer driver.
 //
 // ELBv2 shares the AWS query wire shape with EC2 and RDS (POST + form-encoded
-// body, XML response). To keep dispatch unambiguous, this handler's Matches
+// body, XML response). To keep dispatch unambiguous, this handler's route
 // predicate parses the form body once and only claims requests whose Action is
-// one of the known ELBv2 operations. The EC2 handler is the catch-all for all
-// other query-protocol actions, so this handler MUST register before EC2. Its
-// action set is disjoint from RDS/IAM/Redshift, so ordering relative to those
-// is unconstrained.
+// one of the known ELBv2 operations. Its action set is disjoint from
+// RDS/IAM/Redshift, so ordering relative to those is unconstrained.
 package elbv2
 
 import (
@@ -27,11 +25,7 @@ import (
 // Namespace is the XML namespace for AWS ELBv2 responses.
 const Namespace = "http://elasticloadbalancing.amazonaws.com/doc/2015-12-01/"
 
-const (
-	maxFormBodyBytes = 1 << 20
-)
-
-// elbActions is the set of Action values this handler recognizes. Matches uses
+// elbActions is the set of Action values this handler recognizes. The route uses
 // it to decide whether to claim a request.
 var elbActions = map[string]struct{}{ //nolint:gochecknoglobals // static lookup table
 	"CreateLoadBalancer":             {},
@@ -109,61 +103,28 @@ var sharedQueryActions = map[string]struct{}{
 	opGetResourcePolicy:           {},
 }
 
-// Matches returns true if the request looks like an AWS ELBv2 query-protocol
-// call (POST + form-encoded body whose Action is one of the known ELBv2
-// operations). Calling ParseForm here caches the parsed form on the request so
-// ServeHTTP can use it without re-reading the body.
-func (*Handler) Matches(r *http.Request) bool {
-	if !awsquery.IsFormPost(r) {
-		return false
-	}
-
-	r.Body = http.MaxBytesReader(nil, r.Body, maxFormBodyBytes)
-	if err := r.ParseForm(); err != nil {
-		return false
-	}
-
-	return claimsQuery(r)
-}
-
 // signingName is the SigV4 signing name of the service.
 const signingName = "elasticloadbalancing"
 
-// Routes declares ELBv2's query calls. The action is in the form body,
-// which the query normalizer parses before routing, so the route is a
-// predicate the router tries in declared order.
+// Routes declares ELBv2's query calls.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: signingName, Owns: claimsQuery}}
+	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), server.QueryRoutes(server.QueryAPI{
+		SigningName: signingName, Version: "2015-12-01",
+		// Classic Load Balancing signs with the same name.
+		OtherVersions: []string{"2012-06-01"},
+	}, claimsAction))
 }
 
-// claimsQuery reports whether r, a request whose form is parsed, is an Elastic Load Balancing v2 query call.
-func claimsQuery(r *http.Request) bool {
-	if !awsquery.IsFormPost(r) {
-		return false
-	}
+// claimsAction reports whether a query call that names no service, only
+// action, is ELBv2's.
+func claimsAction(action string) bool {
+	_, served := elbActions[action]
+	_, shared := sharedQueryActions[action]
 
-	action := r.Form.Get("Action")
-
-	_, ok := elbActions[action]
-	if !ok {
-		return false
-	}
-
-	// DescribeTags and the capacity reservation verbs (shared with EC2),
-	// DescribeAccountLimits (CloudFormation) and GetResourcePolicy (Redshift) are
-	// query verbs other services use too. Claim them only when the SigV4 credential
-	// scope names elbv2, so the other service's handler gets its own calls. An
-	// unsigned call has no scope and falls through to the other service: real AWS
-	// tells the services apart by endpoint host and rejects unsigned ELBv2 calls
-	// anyway, so on the shared port only the scope can decide.
-	if _, shared := sharedQueryActions[action]; shared {
-		return awsquery.CredentialScopeService(r.Header.Get("Authorization")) == "elasticloadbalancing"
-	}
-
-	return true
+	return served && !shared
 }
 
-// ServeHTTP dispatches on Action. The form has already been parsed by Matches.
+// ServeHTTP dispatches on Action. The query normalizer has parsed the form.
 //
 //nolint:gocyclo // one case per action; the switch grows with the surface for one-shot dispatch; splitting into sub-routers would be more complex than the switch.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {

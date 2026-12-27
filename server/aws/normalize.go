@@ -25,9 +25,17 @@ type queryFormErrorKey struct{}
 // hash, read the body again. A body over the limit, or a form or query
 // string that does not parse, leaves the form unset and is recorded for
 // QueryFormError, so the request is answered with that error instead of
-// being routed as if it named no action.
+// being routed as if it named no action. A compressed form is left to the
+// service that decompresses it.
+//
+// A call with its Action in the URL (a presigned call, an SNS SubscribeURL)
+// gets the URL values as its Form; its body, if any, is not read.
 func NormalizeQueryForm(r *http.Request) *http.Request {
-	if r.PostForm != nil || !awsquery.IsFormPost(r) {
+	if !awsquery.IsFormPost(r) {
+		return normalizeQueryURL(r)
+	}
+
+	if r.PostForm != nil || r.Header.Get("Content-Encoding") != "" {
 		return r
 	}
 
@@ -47,6 +55,19 @@ func NormalizeQueryForm(r *http.Request) *http.Request {
 
 	out := r.WithContext(r.Context())
 	out.PostForm, out.Form = post, form
+
+	return out
+}
+
+// normalizeQueryURL fills Form from the URL of a query call that carries its
+// parameters there.
+func normalizeQueryURL(r *http.Request) *http.Request {
+	if r.Form != nil || r.Header.Get("X-Amz-Target") != "" || r.URL.Query().Get("Action") == "" {
+		return r
+	}
+
+	out := r.WithContext(r.Context())
+	out.Form = r.URL.Query()
 
 	return out
 }

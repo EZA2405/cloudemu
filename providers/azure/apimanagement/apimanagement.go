@@ -47,9 +47,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/apimanagement/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -67,26 +69,34 @@ const (
 
 // Mock is the in-memory backend for API Management services.
 type Mock struct {
+	containers.Reporter
+
 	mu       sync.RWMutex
 	clock    config.Clock
 	services *memstore.Store[*driver.Service]
 	children *memstore.Store[*driver.Children]
 	deleted  *memstore.Store[*driver.DeletedService]
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New creates an empty API Management mock. It falls back to the real clock
 // when opts (or its clock) is nil so the mock stays usable standalone.
 func New(opts *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	clock := config.Clock(config.RealClock{})
 	if opts != nil && opts.Clock != nil {
 		clock = opts.Clock
 	}
 
 	return &Mock{
+		writes:   writes,
 		clock:    clock,
-		services: memstore.New[*driver.Service](),
-		children: memstore.New[*driver.Children](),
-		deleted:  memstore.New[*driver.DeletedService](),
+		services: memstore.New[*driver.Service](counted),
+		children: memstore.New[*driver.Children](counted),
+		deleted:  memstore.New[*driver.DeletedService](counted),
 	}
 }
 
@@ -104,6 +114,8 @@ func serviceKey(sub, rg, name string) string {
 // names another location is ErrLocationMismatch. createdAtUtc is minted once;
 // the etag changes on every write. It returns the stored service and whether it
 // was newly created.
+//
+//cloudemu:operation arm
 func (m *Mock) CreateOrUpdateService(
 	_ context.Context, sub, rg, name, location string, in *driver.ServiceInput,
 ) (driver.Service, bool, error) {
@@ -226,6 +238,8 @@ func (m *Mock) nameTakenLocked(name string) error {
 // result is re-validated, so a PATCH cannot blank the publisher fields or leave
 // an invalid SKU/capacity/zones combination. A PATCH on a missing service is a
 // NotFound.
+//
+//cloudemu:operation arm
 func (m *Mock) UpdateService(_ context.Context, sub, rg, name string, in *driver.ServiceInput) (driver.Service, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -317,6 +331,8 @@ func (m *Mock) GetService(_ context.Context, sub, rg, name string) (driver.Servi
 
 // DeleteService soft-deletes the service, reporting whether it existed. It is
 // DeleteServiceIfMatch with no precondition.
+//
+//cloudemu:operation arm
 func (m *Mock) DeleteService(ctx context.Context, sub, rg, name string) (bool, error) {
 	return m.DeleteServiceIfMatch(ctx, sub, rg, name, "")
 }
@@ -328,7 +344,11 @@ func (m *Mock) DeleteService(ctx context.Context, sub, rg, name string) (bool, e
 // its 48-hour retention lapses. It reports whether the service existed; a
 // non-wildcard ifMatch that does not equal the stored etag is a
 // FailedPrecondition.
-func (m *Mock) DeleteServiceIfMatch(_ context.Context, sub, rg, name, ifMatch string) (bool, error) {
+//
+//cloudemu:operation arm
+func (m *Mock) DeleteServiceIfMatch(ctx context.Context, sub, rg, name, ifMatch string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.ApiManagement/service", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -371,15 +391,15 @@ func (m *Mock) DiscoverServices(_ context.Context) ([]driver.Service, error) {
 	return m.filterServices(func(*driver.Service) bool { return true }), nil
 }
 
-// PurgeResourceGroup soft-deletes every service under sub/rg, so a
+// Purge soft-deletes every service under sub/rg, so a
 // resource-group delete cascades into its API Management services exactly as a
 // service delete does.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for k, s := range m.services.All() {
-		if strings.EqualFold(s.Subscription, sub) && strings.EqualFold(s.ResourceGroup, rg) {
+		if strings.EqualFold(s.Subscription, in.Subscription) && strings.EqualFold(s.ResourceGroup, in.ResourceGroup) {
 			m.softDeleteLocked(k, s)
 		}
 	}

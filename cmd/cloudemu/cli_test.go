@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/md5"
@@ -37,15 +38,18 @@ func TestCLI(t *testing.T) {
 		{Name: "CL1/s3-head-missing", Leg: servetest.LegAWS, Run: cliS3HeadMissing},
 		{Name: "CL1/lambda-missing-function", Leg: servetest.LegAWS,
 			Run: cliAWSError("ResourceNotFoundException", "lambda", "get-function", "--function-name", "nope")},
+		{Name: "CL1/cloudtrail-lookup-failed", Leg: servetest.LegAWS, Run: cliCloudTrailFailed},
 		{Name: "CL2", Leg: servetest.LegOther, Opts: []servetest.Option{servetest.WithProviders(servetest.AWS, servetest.K8s)}, Run: cliKubectl},
 		{Name: "CL2/get-missing-configmap", Leg: servetest.LegOther, Opts: []servetest.Option{servetest.WithProviders(servetest.AWS, servetest.K8s)},
 			Run: cliKubectlMissingConfigMap},
 		{Name: "CL4", Leg: servetest.LegAzure, Run: cliAz},
 		{Name: "CL4/vnet-show-unavailable", Leg: servetest.LegAzure, Run: cliAzVNetUnavailable},
 		{Name: "CL4/keyvault-secret-missing", Leg: servetest.LegAzure, Run: cliAzKeyVaultSecretMissing},
+		{Name: "CL4/activity-log-failed", Leg: servetest.LegAzure, Run: cliAzActivityFailed},
 		{Name: "CL5", Leg: servetest.LegGCP, Run: cliGcloud},
 		{Name: "CL5/storage-ls-missing", Leg: servetest.LegGCP, Run: cliGcloudMissingBucket},
 		{Name: "CL5/disk-delete-attached", Leg: servetest.LegGCP, Run: cliGcloudDeleteAttachedDisk},
+		{Name: "CL5/topic-unknown-project", Leg: servetest.LegGCP, Run: cliGcloudTopicUnknownProject},
 	})
 }
 
@@ -173,6 +177,18 @@ func TestCLIRestart(t *testing.T) {
 			want: `(?m)^cli-items\s+/pk\s+3600$`,
 		},
 		{
+			name: "az-disk-wait", leg: servetest.LegAzure, tools: []string{"az"},
+			before: [][]string{
+				{"az", "group", "create", "-n", "cli-disk-rg", "-l", "eastus"},
+				{"az", "disk", "create", "-g", "cli-disk-rg", "-n", "cli-disk", "--size-gb", "8", "--no-wait"},
+			},
+			after: [][]string{
+				{"az", "disk", "wait", "-g", "cli-disk-rg", "-n", "cli-disk", "--created"},
+				{"az", "disk", "show", "-g", "cli-disk-rg", "-n", "cli-disk", "--query", "provisioningState", "-o", "tsv"},
+			},
+			want: `(?m)^Succeeded$`,
+		},
+		{
 			name: "aws-transact-token", leg: servetest.LegAWS, tools: []string{"aws"},
 			before: [][]string{
 				{
@@ -203,13 +219,28 @@ func TestCLIRestart(t *testing.T) {
 			after:    [][]string{{"aws", "sts", "get-caller-identity", "--query", "Arn", "--output", "text"}},
 			want:     `(?m)^arn:aws:sts::000000000000:assumed-role/rt-sts-role/cli$`,
 		},
+		{
+			name: "az-table-entity", leg: servetest.LegAzure, tools: []string{"az"},
+			before: [][]string{
+				{"az", "group", "create", "-n", "cli-table-rg", "-l", "eastus"},
+				{"az", "storage", "account", "create", "-n", "clitableacct", "-g", "cli-table-rg", "-l", "eastus", "--sku", "Standard_LRS"},
+				cliAzTable("table", "create", "-n", "clitable"),
+				cliAzTable("entity", "insert", "-t", "clitable", "-e", "PartitionKey=org", "RowKey=alice", "color=blue"),
+			},
+			after: [][]string{cliAzTable("entity", "show", "-t", "clitable", "--partition-key", "org", "--row-key", "alice",
+				"--query", "color", "-o", "tsv")},
+			want: `(?m)^blue$`,
+		},
 		cliLayerRow(t),
 		cliLayerDownloadRow(t),
 		{
 			// gcloud has no endpoint override for budgets, so the row uses a
 			// project link; TestServeStateRoundTrip covers the budget.
 			name: "gcloud-billing-project", leg: servetest.LegGCP, tools: []string{"gcloud"},
-			before: [][]string{{"gcloud", "billing", "projects", "link", "cli-billing", "--billing-account=012345-567890-ABCDEF"}},
+			before: [][]string{
+				{"gcloud", "projects", "create", "cli-billing", "--no-enable-cloud-apis"},
+				{"gcloud", "billing", "projects", "link", "cli-billing", "--billing-account=012345-567890-ABCDEF"},
+			},
 			after: [][]string{{
 				"gcloud", "billing", "projects", "describe", "cli-billing", "--format=value(billingAccountName,billingEnabled)",
 			}},
@@ -321,6 +352,18 @@ func TestCLIRestart(t *testing.T) {
 			}},
 			want: `(?m)^True\s+create\s+projects/` + defaultProject + `/locations/us-central1/instances/cli-redis$`,
 		},
+		{
+			name: "gcloud-filestore", leg: servetest.LegGCP, tools: []string{"gcloud"},
+			before: [][]string{{
+				"gcloud", "filestore", "instances", "create", "cli-nfs", "--async", "--zone", "us-central1-a", "--tier", "BASIC_HDD",
+				"--file-share", "name=share1,capacity=1TB", "--network", "name=default",
+			}},
+			after: [][]string{{
+				"gcloud", "filestore", "instances", "describe", "cli-nfs", "--zone", "us-central1-a", "--format", "value(name,tier,state)",
+			}},
+			want: `/locations/us-central1-a/instances/cli-nfs\s+BASIC_HDD\s+READY`,
+		},
+		cliWhatIfRow(t),
 	})
 }
 
@@ -345,6 +388,12 @@ func cliUseSession(out string, tools map[string]cli) error {
 		"AWS_SECRET_ACCESS_KEY="+creds.SecretAccessKey, "AWS_SESSION_TOKEN="+creds.SessionToken)
 
 	return nil
+}
+
+// cliAzTable is an az storage call on the table service of account
+// clitableacct. The key is not checked without --enforce-auth.
+func cliAzTable(args ...string) []string {
+	return slices.Concat([]string{"az", "storage"}, args, []string{"--account-name", "clitableacct", "--account-key", "a2V5"})
 }
 
 // cliLayerRow publishes a layer, restarts, then creates and invokes a function
@@ -478,6 +527,38 @@ func cliMultipartRow(t *testing.T) cliRestartRow {
 			s3api("head-object", "--query", "ContentLength", "--output", "text"),
 		},
 		want: `(?m)^` + strconv.Itoa(len(body)) + `$`,
+	}
+}
+
+// cliWhatIfRow previews a deployment before and after a restart. az polls the
+// operation itself, so a restart between the start and the poll is left to the
+// state row azure/deployments/what-if.
+func cliWhatIfRow(t *testing.T) cliRestartRow {
+	t.Helper()
+
+	template := filepath.Join(t.TempDir(), "template.json")
+
+	if err := os.WriteFile(template, []byte(`{
+		"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+		"contentVersion": "1.0.0.0",
+		"resources": [{
+			"type": "Microsoft.Network/virtualNetworks", "apiVersion": "2023-09-01", "name": "previewed", "location": "eastus",
+			"properties": {"addressSpace": {"addressPrefixes": ["10.70.0.0/16"]}}
+		}]
+	}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	whatIf := []string{
+		"az", "deployment", "group", "what-if", "-g", "cli-whatif-rg", "--template-file", template, "--no-pretty-print",
+		"--query", "changes[].changeType", "-o", "tsv",
+	}
+
+	return cliRestartRow{
+		name: "az-what-if", leg: servetest.LegAzure, tools: []string{"az"},
+		before: [][]string{{"az", "group", "create", "-n", "cli-whatif-rg", "-l", "eastus"}, whatIf},
+		after:  [][]string{whatIf},
+		want:   `(?m)^Create$`,
 	}
 }
 
@@ -805,6 +886,26 @@ func cliS3HeadMissing(t *testing.T, inst *servetest.Instance) error {
 	return nil
 }
 
+// cliCloudTrailFailed: cloudtrail lookup-events shows a failed call with its
+// error code.
+func cliCloudTrailFailed(t *testing.T, inst *servetest.Instance) error {
+	if err := cliAWSError("ResourceNotFoundException", "dynamodb", "delete-table", "--table-name", "nope")(t, inst); err != nil {
+		return err
+	}
+
+	out, err := awsCLI(t, inst).ok(t.Context(), "cloudtrail", "lookup-events",
+		"--lookup-attributes", "AttributeKey=EventName,AttributeValue=DeleteTable", "--query", "Events[0].CloudTrailEvent", "--output", "text")
+	if err != nil {
+		return err
+	}
+
+	if !strings.Contains(out, `"errorCode":"ResourceNotFoundException"`) {
+		return fmt.Errorf("%w: no errorCode on the failed DeleteTable: %s", errUnexpected, out)
+	}
+
+	return nil
+}
+
 // cliAWSError is an aws CLI call that fails with the service error code.
 func cliAWSError(code string, args ...string) func(t *testing.T, inst *servetest.Instance) error {
 	return func(t *testing.T, inst *servetest.Instance) error {
@@ -1027,6 +1128,8 @@ func cliKubectl(t *testing.T, inst *servetest.Instance) error {
 		{"apply-deploy-yaml", cliKubectlApply},
 		{"explain-deployment", cliKubectlExplain},
 		{"explain-crd", cliKubectlExplainCRD},
+		{"get-wide", cliKubectlGetWide},
+		{"get-watch", cliKubectlGetWatch},
 	} {
 		t.Run(sc.name, func(t *testing.T) {
 			servetest.Expect(t, nil, "CL2/"+sc.name, func() error { return sc.run(t.Context(), t, kubectl) })
@@ -1130,6 +1233,109 @@ func cliKubectlExplainCRD(ctx context.Context, t *testing.T, kubectl cli) error 
 
 	return wantExplain(ctx, kubectl, "widgets.example.com",
 		`(?m)^GROUP: +example\.com$`, `(?m)^KIND: +Widget$`, `(?m)^VERSION: +v1$`, `(?m)^  metadata\t<Object>$`)
+}
+
+// cliKubectlGetWide is CL2/get-wide: `kubectl get -o wide` prints the columns
+// kubectl shows for a pod only in the wide table, with the pod's node and IP.
+func cliKubectlGetWide(ctx context.Context, _ *testing.T, kubectl cli) error {
+	if err := runCL2Pod(ctx, kubectl, "cl2-wide"); err != nil {
+		return err
+	}
+
+	out, err := kubectl.ok(ctx, "get", "pod", "cl2-wide", "-o", "wide")
+	if err != nil {
+		return err
+	}
+
+	want := `^NAME +READY +STATUS +RESTARTS +AGE +IP +NODE +NOMINATED NODE +READINESS GATES\n` +
+		`cl2-wide +1/1 +Running +0 +\S+ +\d+\.\d+\.\d+\.\d+ +[^\s<]\S* +<none> +<none>\n$`
+	if !regexp.MustCompile(want).MatchString(out) {
+		return fmt.Errorf("%w: kubectl get -o wide printed %q, want %s", errUnexpected, out, want)
+	}
+
+	return nil
+}
+
+// cliKubectlGetWatch is CL2/get-watch: `kubectl get -w` prints the table of
+// the pods there are, then a row for a pod created and one for a pod deleted
+// while it watches.
+func cliKubectlGetWatch(ctx context.Context, _ *testing.T, kubectl cli) error {
+	if err := runCL2Pod(ctx, kubectl, "cl2-watch-a"); err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, cliTimeout)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, kubectl.path, "get", "pods", "-w", "--output-watch-events")
+	cmd.Env = kubectl.env
+
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+
+	defer func() {
+		cancel()
+
+		_ = cmd.Wait() // it ends with the kill
+	}()
+
+	lines := bufio.NewScanner(stdout)
+
+	if err := waitLine(lines, `^EVENT +NAME +READY +STATUS +RESTARTS +AGE$`); err != nil {
+		return err
+	}
+
+	if err := waitLine(lines, `^ADDED +cl2-watch-a +1/1 +Running `); err != nil {
+		return err
+	}
+
+	if err := runCL2Pod(ctx, kubectl, "cl2-watch-b"); err != nil {
+		return err
+	}
+
+	if err := waitLine(lines, `^(ADDED|MODIFIED) +cl2-watch-b +1/1 +Running `); err != nil {
+		return err
+	}
+
+	if _, err := kubectl.ok(ctx, "delete", "pod", "cl2-watch-a"); err != nil {
+		return err
+	}
+
+	return waitLine(lines, `^DELETED +cl2-watch-a `)
+}
+
+// runCL2Pod creates a pod and waits until it runs.
+func runCL2Pod(ctx context.Context, kubectl cli, name string) error {
+	if _, err := kubectl.ok(ctx, "run", name, "--image=nginx:1.27", "--restart=Never"); err != nil {
+		return err
+	}
+
+	_, err := kubectl.ok(ctx, "wait", "--for=condition=Ready", "pod/"+name, "--timeout=60s")
+
+	return err
+}
+
+// waitLine reads lines until one matches pattern.
+func waitLine(lines *bufio.Scanner, pattern string) error {
+	re := regexp.MustCompile(pattern)
+
+	var read []string
+
+	for lines.Scan() {
+		if re.MatchString(lines.Text()) {
+			return nil
+		}
+
+		read = append(read, lines.Text())
+	}
+
+	return fmt.Errorf("%w: kubectl get -w ended with no line %s after %q", errUnexpected, pattern, read)
 }
 
 // wantExplain runs `kubectl explain` and checks its output against patterns.
@@ -1296,6 +1502,43 @@ func cliAzKeyVaultSecretMissing(t *testing.T, inst *servetest.Instance) error {
 	return nil
 }
 
+// cliAzActivityFailed: monitor activity-log list shows a refused write as
+// Failed.
+func cliAzActivityFailed(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+	if err := ensureAzureSubscription(ctx, inst, azureSub); err != nil {
+		return err
+	}
+
+	az, err := azCLI(ctx, t, inst)
+	if err != nil {
+		return err
+	}
+
+	if _, err := az.ok(ctx, "group", "create", "-n", "cl4-failed-rg", "-l", "eastus"); err != nil {
+		return err
+	}
+
+	if _, err := az.fails(ctx, "rest", "--method", "put", "--url", "/subscriptions/"+azureSub+
+		"/resourceGroups/cl4-failed-rg/providers/Microsoft.Network/virtualNetworks/cl4-failed?api-version=2024-05-01",
+		"--body", `{"location":"eastus","properties":{"addressSpace":{"addressPrefixes":["not-a-prefix"]}}}`); err != nil {
+		return err
+	}
+
+	out, err := az.ok(ctx, "monitor", "activity-log", "list", "-g", "cl4-failed-rg", "--offset", "1h",
+		"--query", "[?ends_with(resourceId, 'cl4-failed')].status.value", "-o", "tsv")
+	if err != nil {
+		return err
+	}
+
+	// az lists the newest event first.
+	if got := strings.Fields(out); !slices.Equal(got, []string{"Failed", "Started"}) {
+		return fmt.Errorf("%w: the refused write has the statuses %v, want Failed and Started", errUnexpected, got)
+	}
+
+	return nil
+}
+
 // azCLI sets up az the way the kit's e2e.sh does: no instance discovery, the
 // emulator registered as the active cloud, a service principal login. Every
 // HTTPS tunnel goes through the loopback proxy to the Azure listener. It
@@ -1348,6 +1591,7 @@ func gcloudCLI(ctx context.Context, t *testing.T, inst *servetest.Instance) (cli
 	gcloud := cli{path: servetest.RequireTool(t, "gcloud"), env: append(servetest.CLIEnv(t, inst, servetest.GCP),
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_PUBSUB="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_REDIS="+gcp+"/",
+		"CLOUDSDK_API_ENDPOINT_OVERRIDES_FILE="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_STORAGE="+gcp+"/storage/v1/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_IAM="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_CLOUDBILLING="+gcp+"/",
@@ -1392,6 +1636,25 @@ func cliGcloudMissingBucket(t *testing.T, inst *servetest.Instance) error {
 	return nil
 }
 
+// cliGcloudTopicUnknownProject creates a topic in a project nobody created.
+func cliGcloudTopicUnknownProject(t *testing.T, inst *servetest.Instance) error {
+	gcloud, err := gcloudCLI(t.Context(), t, inst)
+	if err != nil {
+		return err
+	}
+
+	r, err := gcloud.fails(t.Context(), "pubsub", "topics", "create", "cl5-lost", "--project=nope-project")
+	if err != nil {
+		return fmt.Errorf("%w: %s", err, r.errOut)
+	}
+
+	if !strings.Contains(r.errOut, "Requested project not found or user does not have access to it (project=nope-project)") {
+		return fmt.Errorf("%w: gcloud pubsub topics create exited %d: %s", errUnexpected, r.code, r.errOut)
+	}
+
+	return nil
+}
+
 // cliGcloudDeleteAttachedDisk deletes a disk an instance still uses: gcloud
 // names the reason Compute documents for it.
 func cliGcloudDeleteAttachedDisk(t *testing.T, inst *servetest.Instance) error {
@@ -1420,7 +1683,8 @@ func cliGcloudDeleteAttachedDisk(t *testing.T, inst *servetest.Instance) error {
 }
 
 // cliGcloud is CL5: gcloud creates and lists Pub/Sub topics and Cloud Storage
-// buckets in the default project, and updates a custom IAM role.
+// buckets in the default project, changes a firewall rule, and updates a
+// custom IAM role.
 func cliGcloud(t *testing.T, inst *servetest.Instance) error {
 	ctx := t.Context()
 
@@ -1460,7 +1724,58 @@ func cliGcloud(t *testing.T, inst *servetest.Instance) error {
 		return err
 	}
 
+	if err := gcloudFirewallRules(ctx, gcloud); err != nil {
+		return err
+	}
+
 	return cliGcloudStorageCp(t, gcloud)
+}
+
+// gcloudFirewallRules creates, updates and deletes a firewall rule on the
+// default network and reads it back between the steps.
+func gcloudFirewallRules(ctx context.Context, gcloud cli) error {
+	rules := func(args ...string) (string, error) {
+		return gcloud.ok(ctx, append([]string{"compute", "firewall-rules"}, args...)...)
+	}
+	show := func(want string) error {
+		got, err := rules("describe", "cl5-rule", "--format=csv[no-heading](direction,priority,allowed[0].ports[0],sourceRanges[0])")
+		if err == nil && strings.TrimSpace(got) != want {
+			err = fmt.Errorf("%w: firewall-rules describe = %q, want %q", errUnexpected, got, want)
+		}
+
+		return err
+	}
+
+	if _, err := rules("create", "cl5-rule", "--allow=tcp:22"); err != nil {
+		return err
+	}
+
+	if err := show("INGRESS,1000,22,0.0.0.0/0"); err != nil {
+		return err
+	}
+
+	if _, err := rules("update", "cl5-rule", "--priority=900", "--allow=tcp:443", "--source-ranges=10.0.0.0/8"); err != nil {
+		return err
+	}
+
+	if err := show("INGRESS,900,443,10.0.0.0/8"); err != nil {
+		return err
+	}
+
+	if _, err := rules("delete", "cl5-rule"); err != nil {
+		return err
+	}
+
+	names, err := rules("list", "--format=value(name)")
+	if err != nil {
+		return err
+	}
+
+	if strings.Contains(names, "cl5-rule") || !strings.Contains(names, "default-allow-ssh") {
+		return fmt.Errorf("%w: firewall-rules list after the delete = %q", errUnexpected, names)
+	}
+
+	return nil
 }
 
 // gcloudUpdatesRole updates a custom role whose etag has + or /. gcloud reads

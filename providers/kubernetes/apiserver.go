@@ -19,6 +19,7 @@ import (
 	"sync"
 
 	"github.com/stackshy/cloudemu/v2/config"
+	"github.com/stackshy/cloudemu/v2/features/intercept"
 	"github.com/stackshy/cloudemu/v2/internal/outbound"
 )
 
@@ -61,6 +62,9 @@ type APIServer struct {
 	// clusters into the multi-node first-fit scheduler.
 	nodeCount int
 
+	// chain runs the interceptors around the engine calls (see intercept.go).
+	chain *intercept.Chain
+
 	// restoreHooks run after Restore has installed the snapshot (see OnRestore).
 	restoreHooks []func()
 }
@@ -73,9 +77,12 @@ func (s *APIServer) OnRestore(fn func()) {
 	s.mu.Unlock()
 }
 
-// NewAPIServer returns an empty APIServer with no registered clusters.
+// NewAPIServer returns an empty APIServer with no registered clusters. The
+// interceptors of opts run around every Do, Watch, Exec and Discovery.
 func NewAPIServer(opts ...config.Option) *APIServer {
-	return &APIServer{clusters: make(map[string]*ClusterState), clock: config.NewOptions(opts...).Clock}
+	o := config.NewOptions(opts...)
+
+	return &APIServer{clusters: make(map[string]*ClusterState), clock: o.Clock, chain: intercept.New(o, interceptName)}
 }
 
 // SetClock sets the clock handed to ClusterStates registered from now on. Wire
@@ -89,6 +96,14 @@ func (s *APIServer) SetClock(c config.Clock) {
 	s.mu.Lock()
 	s.clock = c
 	s.mu.Unlock()
+}
+
+// Clock returns the clock of the data plane.
+func (s *APIServer) Clock() config.Clock {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	return s.clock
 }
 
 // RegisterCluster allocates fresh state for a new cluster and returns its
@@ -108,6 +123,7 @@ func (s *APIServer) RegisterClusterWithFlavor(flavor Flavor) (string, *ClusterSt
 
 	s.mu.Lock()
 	state := newClusterState(s.clock, s.admissionEnabled, s.admissionClient, s.lifecycleProgression, s.nodeCount, flavor)
+	state.name = uid // until SetClusterOwner names it
 	s.clusters[uid] = state
 	s.mu.Unlock()
 
@@ -148,6 +164,8 @@ func (s *APIServer) SetNodeCount(n int) {
 // part does work. It returns true when any cluster actually changed this tick, so
 // the serve ticker can mark persistence state dirty only on a real change.
 // ctx carries the tick's write scope.
+//
+//cloudemu:nointercept the ticker's own work, not a caller's request
 func (s *APIServer) TickAll(ctx context.Context) bool {
 	s.mu.RLock()
 

@@ -8,6 +8,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
 	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
+	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
@@ -61,9 +62,12 @@ func (a *API) DeleteResourceGroup(ctx context.Context, sub string, name string) 
 		return a.Mock.DeleteResourceGroup(ctx, sub, name)
 	}
 
-	return intercept.Call1(ctx, a.chain, config.Op{Service: "resourcegroups", Native: a.native, Operation: "DeleteResourceGroup", CanFail: true},
+	return intercept.Call1Op(ctx, a.chain, config.Op{Service: "resourcegroups", Native: a.native, Operation: "DeleteResourceGroup", CanFail: true, OpKind: "arm"},
 		func() map[string]any { return map[string]any{"sub": sub, "name": name} },
-		func(ctx context.Context) (bool, error) { return a.Mock.DeleteResourceGroup(ctx, sub, name) })
+		func(ctx context.Context) (bool, error) { return a.Mock.DeleteResourceGroup(ctx, sub, name) },
+		func(ctx context.Context, out bool) (opdriver.Start, bool) {
+			return a.Mock.deleteResourceGroupOperation(ctx, sub, name, out)
+		})
 }
 
 func (a *API) GetResourceGroup(ctx context.Context, sub string, name string) (map[string]any, error) {
@@ -90,6 +94,24 @@ func (a *API) ListResourceGroups(ctx context.Context, sub string) ([]map[string]
 	return intercept.Call1(ctx, a.chain, config.Op{Service: "resourcegroups", Native: a.native, Operation: "ListResourceGroups", CanFail: true},
 		func() map[string]any { return map[string]any{"sub": sub} },
 		func(ctx context.Context) ([]map[string]any, error) { return a.Mock.ListResourceGroups(ctx, sub) })
+}
+
+func (a *API) Move(ctx context.Context, sub string, src string, dst string, ids []string, validateOnly bool) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.Move(ctx, sub, src, dst, ids, validateOnly)
+	}
+
+	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "resourcegroups", Native: a.native, Operation: "Move", CanFail: true, OpKind: "arm"},
+		func() map[string]any {
+			return map[string]any{"sub": sub, "src": src, "dst": dst, "ids": ids, "validateOnly": validateOnly}
+		},
+		func(ctx context.Context) error { return a.Mock.Move(ctx, sub, src, dst, ids, validateOnly) },
+		func(ctx context.Context) (opdriver.Start, bool) {
+			return a.Mock.moveOperation(ctx, sub, src, dst, ids, validateOnly)
+		})
 }
 
 func (a *API) UpdateResourceGroup(ctx context.Context, sub string, name string, changes map[string]any) (map[string]any, error) {

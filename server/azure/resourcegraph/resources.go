@@ -28,7 +28,7 @@ type ResourcesHandler struct {
 	// rgExists, when set, reports whether a resource group exists. It gates the
 	// resource-group-scoped listing so a nonexistent group yields the real
 	// 404 ResourceGroupNotFound rather than an empty 200. The central RG gate
-	// (server/azure/rggate.go) cannot cover this path: it has no /providers/
+	// (server/azure/containers.go) cannot cover this path: it has no /providers/
 	// segment, so ParsePath returns Provider == "" and the gate exempts it.
 	rgExists func(sub, rg string) bool
 	// groupTags lists the tag sets of a subscription's resource groups for the
@@ -81,11 +81,6 @@ func resourcesRoute(urlPath string) (sub, group string, ok bool) {
 	return "", "", false
 }
 
-// Matches reports whether the handler serves r.
-func (h *ResourcesHandler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
 // claims accepts a GET of the generic-resources listing at either scope, the
 // tag name listing and the predefined-tag writes.
 func (h *ResourcesHandler) claims(r *http.Request) bool {
@@ -110,7 +105,9 @@ func (h *ResourcesHandler) claims(r *http.Request) bool {
 // keywords compare case-insensitively, so the route is a shape the router
 // tries in declared order.
 func (h *ResourcesHandler) Routes() []server.Route {
-	return []server.Route{{Service: "Microsoft.Resources", Owns: h.claims}}
+	return server.WithCodec(azurearm.ARM, []server.Route{{
+		Service: "Microsoft.Resources", Owns: h.claims, APIVersion: server.APIVersionDated,
+	}})
 }
 
 func (h *ResourcesHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -157,7 +154,7 @@ func (h *ResourcesHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	value := make([]map[string]any, 0, len(all))
 
 	for i := range all {
-		if !h.countsIn(&all[i], sub) || group != "" && !strings.EqualFold(resourceGroupOrDefault(all[i].ARN), group) {
+		if !h.countsIn(&all[i], sub) || group != "" && !strings.EqualFold(resourcediscovery.AzureResourceGroupOf(all[i].ARN), group) {
 			continue
 		}
 
@@ -194,7 +191,7 @@ func (h *ResourcesHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // compile-time check that ResourcesHandler satisfies the dispatch contract.
 var _ interface {
-	Matches(*http.Request) bool
+	Routes() []server.Route
 	http.Handler
 } = (*ResourcesHandler)(nil)
 

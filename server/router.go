@@ -26,10 +26,11 @@ var (
 )
 
 // Tiers in the order Resolve consults them. A route sits in the tier of the
-// strongest key it sets. Mounts and gRPC services get their own tiers when
-// they are declared.
+// strongest key it sets. gRPC services get their own tier when they are
+// declared.
 const (
-	tierHosts    = iota // Match.Hosts
+	tierMount    = iota // Route.Mount, before the normalizers run
+	tierHosts           // Match.Hosts
 	tierSigning         // Match.SigningName, TargetPrefix or QueryVersion
 	tierARM             // Match.ARM
 	tierPath            // Match.Template or PathPrefix
@@ -42,6 +43,8 @@ const (
 // declare. Inside a tier the most specific route wins; routes with the same
 // specificity keep their declared order.
 type Router struct {
+	// declared holds every route, in declared order.
+	declared    []*entry
 	tiers       [tierCount][]*entry
 	normalizers []Normalizer
 	// pathIndex maps a first path segment to the path-tier routes whose
@@ -68,28 +71,29 @@ type entry struct {
 }
 
 // NewRouter builds a router from the routes of hs, in that order. Every
-// handler must be a RouteDeclarer. ns run once, in order, before each
+// handler must declare at least one route. ns run once, in order, before each
 // Resolve.
 func NewRouter(hs []Handler, ns ...Normalizer) (*Router, error) {
-	var tiers [tierCount][]*entry
+	var (
+		tiers    [tierCount][]*entry
+		declared []*entry
+	)
 
 	groups := map[string]*entry{}
-	order := 0
 
 	for _, h := range hs {
-		d, ok := h.(RouteDeclarer)
-		if !ok || len(d.Routes()) == 0 {
+		routes := h.Routes()
+		if len(routes) == 0 {
 			return nil, fmt.Errorf("%w: %T declares no routes", ErrBadRoute, h)
 		}
 
-		routes := d.Routes()
 		for i := range routes {
-			e, err := newEntry(&routes[i], h, order)
+			e, err := newEntry(&routes[i], h, len(declared))
 			if err != nil {
 				return nil, fmt.Errorf("%T: %w", h, err)
 			}
 
-			order++
+			declared = append(declared, e)
 
 			if err = place(&tiers, groups, e); err != nil {
 				return nil, fmt.Errorf("%T: %w", h, err)
@@ -107,26 +111,45 @@ func NewRouter(hs []Handler, ns ...Normalizer) (*Router, error) {
 
 	index, other := indexPaths(tiers[tierPath])
 
-	return &Router{tiers: tiers, normalizers: ns, pathIndex: index, pathOther: other}, nil
+	return &Router{tiers: tiers, normalizers: ns, pathIndex: index, pathOther: other, declared: declared}, nil
 }
 
 // Resolve runs the normalizers and returns the request they produced, the
 // route that claims it and that route's handler. Both are nil when no route
 // claims the request.
 func (rt *Router) Resolve(r *http.Request) (*http.Request, *Route, Handler) {
+	if m := rt.mountOf(r); m != nil {
+		return m.Resolve(r)
+	}
+
+	r = rt.normalize(r)
+	route, h, _ := rt.pick(r)
+
+	return r, route, h
+}
+
+// normalize runs the normalizers on r, in order.
+func (rt *Router) normalize(r *http.Request) *http.Request {
 	for _, n := range rt.normalizers {
 		r = n(r)
 	}
 
+	return r
+}
+
+// pick returns the route that claims a normalized request, and its handler.
+// probed reports that the choice read stored state: a member of a group was
+// asked, so the answer may differ once the scope is known.
+func (rt *Router) pick(r *http.Request) (route *Route, h Handler, probed bool) {
 	k := newRequestKeys(r)
 
-	for t := range rt.tiers {
+	for t := tierMount + 1; t < tierCount; t++ {
 		if e := rt.resolveTier(t, k); e != nil {
-			return r, &e.route, e.handler
+			return &e.route, e.handler, k.probed
 		}
 	}
 
-	return r, nil, nil
+	return nil, nil, k.probed
 }
 
 func (rt *Router) resolveTier(t int, k *requestKeys) *entry {
@@ -261,6 +284,10 @@ func tierOf(r *Route) (int, error) {
 		return 0, err
 	}
 
+	if r.Mount != nil {
+		return tierMount, nil
+	}
+
 	if r.Catchall {
 		return tierCatchall, nil
 	}
@@ -302,12 +329,24 @@ func validRoute(r *Route) error {
 		return fmt.Errorf("%w: route %s names no service", ErrBadRoute, m.describe())
 	case m.Template != "" && m.PathPrefix != "":
 		return fmt.Errorf("%w: %s sets both a template and a path prefix", ErrBadRoute, r.Service)
+	case r.Mount != nil && !r.mountsPrefix():
+		return fmt.Errorf("%w: %s mount %s takes a path prefix and nothing else", ErrBadRoute, r.Service, m.describe())
+	case m.ARM != nil:
+		if err := validARMType(r.Service, m.ARM); err != nil {
+			return err
+		}
+	}
+
+	return validOwner(r)
+}
+
+// validOwner rejects a catch-all or a probe that lacks the field it works with.
+func validOwner(r *Route) error {
+	switch {
 	case r.Catchall && r.Owns == nil:
 		return fmt.Errorf("%w: %s catch-all has no Owns", ErrBadRoute, r.Service)
 	case r.Probe != nil && r.Group == "":
 		return fmt.Errorf("%w: %s route has a probe but no group", ErrBadRoute, r.Service)
-	case m.ARM != nil:
-		return validARMType(r.Service, m.ARM)
 	default:
 		return nil
 	}
@@ -380,12 +419,23 @@ func (e *entry) claim(k *requestKeys) *entry {
 	}
 
 	for _, m := range e.members {
-		if (m.route.Owns == nil || m.route.Owns(k.r)) && (m.route.Probe == nil || m.route.Probe(k.r)) {
+		if (m.route.Owns == nil || m.route.Owns(k.r)) && m.probe(k) {
 			return m
 		}
 	}
 
 	return nil
+}
+
+// probe asks the route's Probe about the request.
+func (e *entry) probe(k *requestKeys) bool {
+	if e.route.Probe == nil {
+		return true
+	}
+
+	k.probed = true
+
+	return e.route.Probe(k.r)
 }
 
 // keysMatch reports whether every key of the route matches k.
@@ -432,7 +482,7 @@ func (e *entry) pathMatches(k *requestKeys) bool {
 		return false
 	}
 
-	return !e.hasTmpl || e.tmpl.match(k.segs)
+	return !e.hasTmpl || e.tmpl.match(k.segs) || (k.escSegs != nil && e.tmpl.match(k.escSegs))
 }
 
 // requestKeys holds what routing reads from one request, each part computed
@@ -441,14 +491,37 @@ type requestKeys struct {
 	r        *http.Request
 	host     string
 	segs     []string
+	escSegs  []string // segs with an escaped slash kept inside its segment; nil without one
 	signing  string
 	signed   bool
 	q        url.Values
 	queryErr bool
+	probed   bool // a Probe was asked
 }
 
 func newRequestKeys(r *http.Request) *requestKeys {
-	return &requestKeys{r: r, host: hostOf(r), segs: splitPath(r.URL.Path)}
+	return &requestKeys{r: r, host: hostOf(r), segs: splitPath(r.URL.Path), escSegs: escapedSegments(r.URL)}
+}
+
+// escapedSegments returns the unescaped segments of a path that holds an
+// escaped slash: an ARN or an S3 URI as one path parameter. It returns nil for
+// any other path.
+func escapedSegments(u *url.URL) []string {
+	if !strings.Contains(strings.ToLower(u.RawPath), "%2f") {
+		return nil
+	}
+
+	segs := splitPath(u.RawPath)
+	for i, s := range segs {
+		seg, err := url.PathUnescape(s)
+		if err != nil {
+			return nil
+		}
+
+		segs[i] = seg
+	}
+
+	return segs
 }
 
 func (k *requestKeys) signingName() string {

@@ -172,7 +172,7 @@ cloudemu snapshot delete baseline
 ```
 
 Each snapshot is one JSON file under `~/.cloudemu/snapshots/<name>.json` (change
-the directory with `--home`). You can read it, diff it and share it: copy the file
+the directory with `--home`). You can read it and share it: copy the file
 to a teammate and `snapshot load` gives them the same state.
 
 `save` and `load` talk to the running server's control plane, so they need the
@@ -488,10 +488,11 @@ generated cert's SANs with `--tls-host <name>` and trust that cert in your clien
 | `--oci-kms-endpoint-domain` | (empty) | OCI Vault: report each vault's KMS endpoints as `<label>-management.<domain>` / `<label>-crypto.<domain>` (e.g. `kms.localhost`; those hosts must resolve to the emulator) instead of the plain OCI address (env `CLOUDEMU_OCI_KMS_ENDPOINT_DOMAIN`) |
 | `--gcp-grpc-port` | (empty) | port for the GCP gRPC transport (health + reflection); empty disables it. Point `*_EMULATOR_HOST` clients here |
 | `--account-id` | `000000000000` | AWS account ID (also used for GCP/OCI) |
-| `--azure-subscription` | `00000000-0000-0000-0000-000000000000` | Azure subscription id (a GUID). Resource ids and Resource Graph scoping use it; discovery is subscription-transparent, so a query scoped to any subscription returns the estate rendered under it |
+| `--azure-subscription` | `00000000-0000-0000-0000-000000000000` | Azure subscription id that exists (a GUID), repeatable. A request in any other subscription answers 404 `SubscriptionNotFound`; the seed key `azureSubscriptions` adds more on a running server. The first is the emulator's own: resource ids and Resource Graph scoping use it; discovery is subscription-transparent, so a query scoped to any subscription returns the estate rendered under it |
 | `--oci-tenancy` | `ocid1.tenancy.oc1..aaaaaaaacloudemulocaltenancy` | OCI tenancy OCID. It is also the root compartment, and the Object Storage namespace is derived from it |
-| `--region` | `us-east-1` | default region |
-| `--project-id` | `cloudemu-local` | GCP project ID |
+| `--region` | `us-east-1` | default region; must be an AWS region when AWS is served |
+| `--project-id` | `cloudemu-local` | GCP project ID. The project exists from the start |
+| `--gcp-project` | (none) | another GCP project that exists from the start (repeatable). Any other project must be created first (`gcloud projects create`, `google_project`, the `gcpProjects` seed); until then the APIs refuse it as real GCP does |
 | `--latency` | `0` | delay added once to every request, HTTP and gRPC (e.g. `20ms`). `/_cloudemu` is not delayed. In Go, use `config.WithLatency` |
 | `--tls-cert` / `--tls-key` | (none) | supply your own Azure cert (else self-signed) |
 | `--tls-host` | (none) | extra SAN for the generated cert (repeatable) |
@@ -499,8 +500,8 @@ generated cert's SANs with `--tls-host <name>` and trust that cert in your clien
 | `--admin` | `true` | mount the `/_cloudemu` control plane (reset, seed, snapshot, health) |
 | `--init-dir` | (none) | apply every `*.json` seed fixture in this directory on startup |
 | `--persist` | `false` | save state in the background + on shutdown, restore on startup, including object bodies (requires `--state-file`) |
-| `--state-file` | (none) | path to the JSON state snapshot (`start` manages this for you) |
-| `--persist-metadata-only` | `false` | persist resource structure but omit object bodies (smaller snapshot) |
+| `--state-file` | (none) | path to the state file. The state itself goes to the directory `<state-file>.d` next to it ([layout](persistence.md#state-directory)); `start` manages this for you |
+| `--persist-metadata-only` | `false` | persist resource structure but write no new object bodies (smaller state) |
 | `--persist-strategy` | `scheduled` | when to save with `--persist`: `scheduled` / `on-request` / `on-shutdown` / `manual` (env `CLOUDEMU_PERSIST_STRATEGY`) |
 | `--persist-interval` | `15s` | save cadence for `--persist-strategy=scheduled` (env `CLOUDEMU_PERSIST_INTERVAL`) |
 | `--async-settle` | `false` | resources report a transient state (pending/creating/…) for a short window before their final state (env `CLOUDEMU_ASYNC_SETTLE`) |
@@ -577,6 +578,9 @@ depending on which port you POST it to:
 }
 ```
 
+`gcpProjects` creates GCP projects. Only the GCP port accepts it, so keep it in a
+fixture of its own.
+
 ### Making calls fail
 
 `/_cloudemu/inject` and `/_cloudemu/chaos` (or `cloudemu inject` and `cloudemu
@@ -604,6 +608,13 @@ unrestricted and can create the others over the IAM API:
 ```json
 { "iamUsers": [{ "name": "admin", "accessKeys": [
     { "accessKeyId": "AKIAADMIN00000000001", "secretAccessKey": "change-me" } ] }] }
+```
+
+Azure subscriptions must exist before anything is created in them. Seed the ids
+that `--azure-subscription` does not name, on the Azure port:
+
+```json
+{ "azureSubscriptions": ["11111111-2222-3333-4444-555555555555"] }
 ```
 
 In-process tests can load the same fixtures with the

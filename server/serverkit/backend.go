@@ -10,7 +10,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/features/topology"
 	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/persist"
-	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/seed"
 	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
@@ -46,7 +45,7 @@ type TickSource struct {
 type builtProvider struct {
 	backend Backend
 	snap    persist.Services     // nil for aws, whose targets are discovered per region
-	mux     *awsserver.RegionMux // non-nil only for aws
+	mux     *awsserver.RegionSet // non-nil only for aws
 }
 
 // backend returns the running Backend called name, or nil.
@@ -96,21 +95,21 @@ func (a *App) serviceTicks(list func() []config.Tickable) []TickSource {
 	return []TickSource{{Interval: a.cfg.TickInterval, List: list}}
 }
 
-// k8sBackendFor is the Backend of the Kubernetes data plane k8s behind h. It
+// k8sBackendFor is the Backend of the Kubernetes data plane k8s. It
 // ticks on its own interval, so --tick-interval 0 leaves it running: the
 // staged Pod lifecycle and CronJobs stay gated on --k8s-progression, but
 // NoExecute taint eviction is always on.
-func (a *App) k8sBackendFor(k8s *kubernetes.APIServer, h http.Handler) *Backend {
+func (a *App) k8sBackendFor(k8s kubeFront) *Backend {
 	interval := a.cfg.K8sProgressionInterval
 	if interval <= 0 {
 		interval = defaultK8sProgressionInterval
 	}
 
-	tick := tickFunc(func(ctx context.Context, _ time.Time) bool { return k8s.TickAll(ctx) })
+	tick := tickFunc(func(ctx context.Context, _ time.Time) bool { return k8s.api.TickAll(ctx) })
 
 	return &Backend{
 		Name:    backendK8s,
-		Handler: h,
+		Handler: k8s.server,
 		Ticks:   []TickSource{{Interval: interval, List: func() []config.Tickable { return []config.Tickable{tick} }}},
 	}
 }
@@ -122,7 +121,7 @@ func oneInventory(e *resourcediscovery.Engine) func() []*resourcediscovery.Engin
 
 // regionTickables returns the Tickables of every live AWS region, each once:
 // the regions share the global services.
-func regionTickables(mux *awsserver.RegionMux) []config.Tickable {
+func regionTickables(mux *awsserver.RegionSet) []config.Tickable {
 	live := mux.LiveProviders()
 	lists := make([][]config.Tickable, 0, len(live))
 

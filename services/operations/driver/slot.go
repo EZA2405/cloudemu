@@ -19,6 +19,21 @@ func WithSlot(ctx context.Context) context.Context {
 	return context.WithValue(ctx, slotKey{}, &Slot{})
 }
 
+// WithoutSlot returns ctx without its slot. A call that runs other long-running
+// calls on the way, such as the delete of a group that deletes what is in it,
+// passes it to them so the request gets the operation of the call itself.
+func WithoutSlot(ctx context.Context) context.Context {
+	return context.WithValue(ctx, slotKey{}, (*Slot)(nil))
+}
+
+// Nested reports whether ctx is one of WithoutSlot: its call runs on the way of
+// another one, and no client is told of an operation it starts.
+func Nested(ctx context.Context) bool {
+	s, ok := ctx.Value(slotKey{}).(*Slot)
+
+	return ok && s == nil
+}
+
 // SlotFrom returns the slot of ctx, or nil when it has none (a library call).
 func SlotFrom(ctx context.Context) *Slot {
 	s, _ := ctx.Value(slotKey{}).(*Slot)

@@ -23,13 +23,11 @@
 package iam
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
 	"github.com/stackshy/cloudemu/v2/server"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
-	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // Driver is what this handler needs from its IAM backend: Azure role
@@ -37,28 +35,6 @@ import (
 type Driver interface {
 	iamdriver.AzureRoleDefinitions
 	iamdriver.AzureRoleAssignments
-}
-
-// PurgeResourceGroup deletes every role assignment scoped at or under
-// subscription/resourceGroup, backing the resource-group cascade delete. Deny
-// assignments are read-only system state and are not touched.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.iam.PurgeResourceGroup(ctx, subscription, resourceGroup)
-}
-
-// orphanDeleter is the optional driver capability MoveTree uses.
-// *providers/azure/iam.Mock implements it.
-type orphanDeleter interface {
-	DeleteRoleAssignmentsUnder(id string)
-}
-
-// MoveTree deletes the role assignments scoped at a resource that moved to
-// another resource group, and under it (resourcegroups.IDRekeyer). Azure does
-// not move role assignments with a resource: they are orphaned and removed.
-func (h *Handler) MoveTree(mv scope.Move) {
-	if d, ok := h.iam.(orphanDeleter); ok {
-		d.DeleteRoleAssignmentsUnder(mv.ResourceID)
-	}
 }
 
 const (
@@ -89,11 +65,6 @@ type Handler struct {
 // assignments.
 func New(drv Driver) *Handler {
 	return &Handler{iam: drv}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims accepts any path containing /providers/Microsoft.Authorization/

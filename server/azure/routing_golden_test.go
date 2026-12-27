@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/server"
@@ -27,12 +28,12 @@ const goldenSub = "/subscriptions/00000000-0000-0000-0000-000000000000"
 func goldenAssemble(t *testing.T) (*server.Server, http.Handler, []server.Handler) {
 	t.Helper()
 
-	d := DriversFrom(cloudemu.NewAzure())
+	d := DriversFrom(cloudemu.NewAzure(config.WithAzureSubscriptions(strings.TrimPrefix(goldenSub, "/subscriptions/"))))
 	d.K8sAPI = kubernetes.NewAPIServer()
 	h := New(d)
 	hs, _ := handlers(d)
 
-	return dispatcherOf(t, h), h, hs
+	return serverOf(t, h), h, hs
 }
 
 // TestRoutingGolden pins which handler type the Azure dispatcher picks for each
@@ -50,9 +51,9 @@ func TestRoutingGolden(t *testing.T) {
 	rows := servetest.CheckRoutingGolden(t, "testdata/routing_golden.txt", *updateRoutingGolden, func(row servetest.RoutingRow) string {
 		switch row.Section {
 		case "empty":
-			return fmt.Sprintf("%T", empty.Match(row.Request()))
+			return winner(empty, row.Request())
 		case "storage":
-			return fmt.Sprintf("%T", storageSrv.Match(row.Request())) + ":" + storageAnswer(storage, row.Request())
+			return winner(storageSrv, row.Request()) + ":" + storageAnswer(storage, row.Request())
 		}
 
 		t.Fatalf("%s: unknown section %q", row.Name(), row.Section)
@@ -63,30 +64,31 @@ func TestRoutingGolden(t *testing.T) {
 	servetest.CheckRoutingCoverage(t, rows, hs)
 }
 
-// TestDeclaredRoutesMatchGolden resolves the golden rows with routers built
-// from the routes the Azure handlers declare, over the same two states. Each
-// row must reach the handler the dispatcher picks today; a [storage] row
-// compares the handler only, since who answers inside it changes with the
-// storage resolver, not the route, and so does an operation poll row, whose
-// route is declared in WS3-21. Two kinds of rows already route as they will:
-// the E1 rows reach no route, so the router answers them with Azure's
-// not-implemented error, and the host rule keeps the blob catch-all off a
-// Key Vault host.
-func TestDeclaredRoutesMatchGolden(t *testing.T) {
-	_, _, empty := goldenAssemble(t)
+// TestRoutesLeaveBodyIntact checks that no route predicate truncates a large
+// body.
+func TestRoutesLeaveBodyIntact(t *testing.T) {
+	_, _, hs := goldenAssemble(t)
+	servetest.CheckBodyIntact(t, hs)
+}
 
-	_, storage, seeded := goldenAssemble(t)
-	seedSameNameStorage(t, storage)
+// TestRouteCodecs checks that every route names the codec of its errors.
+func TestRouteCodecs(t *testing.T) {
+	_, _, hs := goldenAssemble(t)
+	servetest.CheckCodecs(t, hs)
+}
 
-	routers := map[string]*server.Router{}
+// TestGuardARMRoutesAskForVersion checks that every ARM route asks for an api-version:
+// each route with an ARM resource type, and the route of each golden row whose
+// path is under an ARM root.
+func TestGuardARMRoutesAskForVersion(t *testing.T) {
+	srv, _, hs := goldenAssemble(t)
 
-	for section, hs := range map[string][]server.Handler{"empty": empty, "storage": seeded} {
-		rt, err := server.NewRouter(hs)
-		if err != nil {
-			t.Fatal(err)
+	for _, h := range hs {
+		for _, route := range h.Routes() {
+			if route.Match.ARM != nil && route.APIVersion != server.APIVersionDated {
+				t.Errorf("%T: the route of %s has no APIVersion: server.APIVersionDated", h, route.Service)
+			}
 		}
-
-		routers[section] = rt
 	}
 
 	rows, err := servetest.ReadRoutingGolden("testdata/routing_golden.txt")
@@ -94,30 +96,13 @@ func TestDeclaredRoutesMatchGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for i := range rows {
-		row := &rows[i]
-
-		_, _, h := routers[row.Section].Resolve(row.Request())
-		got := fmt.Sprintf("%T", h)
-		today, _, _ := strings.Cut(row.Winner, ":")
-
-		switch {
-		case row.ExpectedAfter == "" || row.ExpectedAfter == operationsRoute || row.Section == "storage":
-			if got != today {
-				t.Errorf("%s: declared winner %s, want %s", row.Name(), got, today)
-			}
-		case row.ExpectedAfter == servetest.UnknownRoute:
-			if got != servetest.NoHandler {
-				t.Errorf("%s: declared winner %s, want no route", row.Name(), got)
-			}
-		case got == today:
-			t.Errorf("%s: declared winner is still %s", row.Name(), got)
+	for _, row := range rows {
+		r := row.Request()
+		if _, route, h := srv.Resolve(r); route != nil && isARMPath(r.URL.Path) && route.APIVersion != server.APIVersionDated {
+			t.Errorf("%s: %T serves an ARM path on a route without APIVersion: server.APIVersionDated", row.Name(), h)
 		}
 	}
 }
-
-// operationsRoute is the expected-after value of an operation poll row.
-const operationsRoute = "operations"
 
 // Marker bodies of the seeded same-name storage.
 const (
@@ -204,4 +189,14 @@ func storageAnswer(h http.Handler, r *http.Request) string {
 	}
 
 	return strconv.Itoa(rec.Code)
+}
+
+// winner is the type of the handler srv routes r to.
+func winner(srv *server.Server, r *http.Request) string {
+	_, _, h := srv.Resolve(r)
+	if oh, ok := h.(*overlayHandler); ok {
+		h = oh.Handler
+	}
+
+	return fmt.Sprintf("%T", h)
 }

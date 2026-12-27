@@ -54,7 +54,7 @@ func TestAzureFunctionsE2E(t *testing.T) {
 	eng := azurefunctions.New()
 	t.Cleanup(func() { _ = eng.Close() })
 
-	cloud := cloudemu.NewAzure(config.WithFunctionEngine(eng))
+	cloud := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-000000000000"), config.WithFunctionEngine(eng))
 	ts := httptest.NewTLSServer(azureserver.New(azureserver.DriversFrom(cloud)))
 	t.Cleanup(ts.Close)
 
@@ -86,7 +86,7 @@ func TestAzureFunctionsE2E(t *testing.T) {
 
 	// 2. Deploy the code (Kudu zipdeploy PUT of the real app zip). This drives the
 	//    engine's Deploy: extract the zip, start the host container, wait READY.
-	doAzureReq(t, client, ts.URL, http.MethodPut, siteURL+"/extensions/zipdeploy",
+	doAzureReq(t, client, ts.URL, http.MethodPut, siteURL+"/extensions/zipdeploy"+apiVer,
 		bytes.NewReader(functionAppZip(t)), http.StatusOK)
 
 	// 3. Invoke the function through the modeled invoke path with {"n":21}.

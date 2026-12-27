@@ -5,10 +5,8 @@
 //
 // SNS shares the AWS query wire shape with EC2, RDS, Redshift, IAM, and
 // ElastiCache (POST + form-encoded body, XML response). To keep dispatch
-// unambiguous, this handler's Matches predicate parses the form body once and
-// only claims requests whose Action is one of the known SNS operations. The
-// EC2 handler is the catch-all for all other query-protocol actions, so this
-// handler MUST register before EC2.
+// unambiguous, this handler's route parses the form body once and only claims
+// requests whose Action is one of the known SNS operations.
 //
 // Coverage (query protocol):
 //
@@ -49,10 +47,6 @@ import (
 // Namespace is the XML namespace for AWS SNS responses.
 const Namespace = "http://sns.amazonaws.com/doc/2010-03-31/"
 
-const (
-	maxFormBodyBytes = 1 << 20
-)
-
 // SNS attribute-value literals and the pending subscription state.
 const (
 	statusPending = "pending"
@@ -62,7 +56,7 @@ const (
 
 // snsActions maps every Action this handler serves to where the request
 // names the topic it is authorized on, as listed under "Actions defined by
-// Amazon SNS". Matches uses it to decide whether to claim a request. Disjoint
+// Amazon SNS". The route uses it to decide whether to claim a request. Disjoint
 // from RDS / Redshift / IAM / EC2 / ElastiCache action sets.
 //
 //nolint:gochecknoglobals,goconst // static lookup table of the operation names the dispatch switch lists
@@ -91,16 +85,15 @@ var snsActions = map[string]topicRef{
 }
 
 // actionListTagsForResource is the generic tag-read verb SNS shares with other
-// query-protocol services; it's scope-gated in Matches.
+// query-protocol services; it's scope-gated in the route.
 const actionListTagsForResource = "ListTagsForResource"
 
 // topicTagger is the AWS-specific topic-tagging surface. It's not part of the
 // portable Notification driver (Azure Notification Hubs and GCP FCM also
 // implement it), so the handler type-asserts for it.
 //
-// ListTagsForResource collides with RDS in the shared query protocol (RDS
-// registers first), so both handlers claim it only for their own SigV4
-// credential scope; see Matches.
+// ListTagsForResource collides with RDS in the shared query protocol, so both
+// handlers claim it only for their own SigV4 credential scope; see the route.
 type topicTagger interface {
 	TagTopic(ctx context.Context, topicName string, tags map[string]string) error
 	UntagTopic(ctx context.Context, topicName string, keys []string) error
@@ -131,46 +124,19 @@ func New(n notifdriver.Notification) *Handler {
 	return &Handler{notif: n}
 }
 
-// Matches returns true if the request looks like an AWS SNS query-protocol call
-// (POST + form-encoded body whose Action is one of the known SNS operations).
-// Calling ParseForm here caches the parsed form on the request so ServeHTTP can
-// use it without re-reading the body.
-func (*Handler) Matches(r *http.Request) bool {
-	if r.Header.Get("X-Amz-Target") != "" {
-		return false
-	}
-
-	if r.Method == http.MethodGet {
-		return matchesSubscriberLink(r)
-	}
-
-	if !awsquery.IsFormPost(r) {
-		return false
-	}
-
-	r.Body = http.MaxBytesReader(nil, r.Body, maxFormBodyBytes)
-	if err := r.ParseForm(); err != nil {
-		return false
-	}
-
-	return claimsQuery(r)
-}
-
-// Routes declares the two links SNS hands subscribers, which they open
-// unsigned: the SubscribeURL (GET /?Action=ConfirmSubscription) and the
-// SigningCertURL. The query calls name their action in the form body, which
-// the query normalizer parses before routing, so that route is a predicate
-// the router tries in declared order.
+// Routes declares SNS's query calls and the signing certificate, which a
+// subscriber fetches unsigned. The SubscribeURL and UnsubscribeURL of a
+// message are query calls that name only their action.
 func (*Handler) Routes() []server.Route {
-	get := []string{http.MethodGet}
-
-	return []server.Route{
-		{Service: serviceName, Match: server.Match{
-			Template: "/", Methods: get, Query: map[string]string{"Action": actionConfirmSubscription},
-		}},
-		{Service: serviceName, Match: server.Match{Template: "/{cert}", Methods: get}, Owns: isSigningCertRequest},
-		{Service: serviceName, Owns: claimsQuery},
+	routes := server.QueryRoutes(server.QueryAPI{SigningName: serviceName, Version: "2010-03-31"}, claimsAction)
+	for i := range routes {
+		routes[i].Public = isConfirmLink
 	}
+
+	return server.WithCodec(awsquery.Query(Namespace, errorTable()), append(routes, server.Route{
+		Service: serviceName, Match: server.Match{Template: "/{cert}", Methods: []string{http.MethodGet}}, Owns: isSigningCertRequest,
+		Public: server.Always,
+	}))
 }
 
 // serviceName is the SigV4 signing name of SNS.
@@ -181,31 +147,16 @@ func isSigningCertRequest(r *http.Request) bool {
 	return isSigningCertPath(r.URL.Path)
 }
 
-// claimsQuery reports whether r, a request whose form is parsed, is an SNS
-// query call.
-func claimsQuery(r *http.Request) bool {
-	if !awsquery.IsFormPost(r) {
-		return false
-	}
+// claimsAction reports whether a query call that names no service, only
+// action, is SNS's.
+func claimsAction(action string) bool {
+	_, served := snsActions[action]
 
-	action := r.Form.Get("Action")
-
-	_, ok := snsActions[action]
-	if !ok {
-		return false
-	}
-
-	// ListTagsForResource is a generic tag verb SNS shares with RDS on the same
-	// query wire (RDS registers first). Claim it only when the SigV4 credential
-	// scope names "sns"; otherwise let it fall through.
-	if action == actionListTagsForResource {
-		return awsquery.CredentialScopeService(r.Header.Get("Authorization")) == "sns"
-	}
-
-	return true
+	// RDS and ElastiCache have the tag verb too.
+	return served && action != actionListTagsForResource
 }
 
-// ServeHTTP dispatches on Action. The form has already been parsed by Matches.
+// ServeHTTP dispatches on Action. The query normalizer has parsed the form.
 //
 //nolint:gocyclo // flat dispatch switch over the SNS action set
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {

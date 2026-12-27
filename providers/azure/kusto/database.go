@@ -11,6 +11,8 @@ import (
 )
 
 // CreateOrUpdateDatabase creates or replaces a database.
+//
+//cloudemu:operation arm
 func (m *Mock) CreateOrUpdateDatabase(
 	_ context.Context, cluster driver.ClusterRef, name string, in driver.DatabaseInput,
 ) (db *driver.Database, created bool, err error) {
@@ -48,6 +50,8 @@ func (m *Mock) CreateOrUpdateDatabase(
 }
 
 // UpdateDatabase replaces the settings in given.
+//
+//cloudemu:operation arm
 func (m *Mock) UpdateDatabase(
 	_ context.Context, cluster driver.ClusterRef, name string, in driver.DatabaseInput,
 ) (*driver.Database, error) {
@@ -107,16 +111,31 @@ func (m *Mock) ListDatabases(_ context.Context, cluster driver.ClusterRef) ([]dr
 	return out, nil
 }
 
-// DeleteDatabase deletes a database.
-func (m *Mock) DeleteDatabase(_ context.Context, cluster driver.ClusterRef, name string) (existed bool, err error) {
+// DeleteDatabase deletes a database with its tables.
+//
+//cloudemu:operation arm
+func (m *Mock) DeleteDatabase(ctx context.Context, cluster driver.ClusterRef, name string) (existed bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, cluster.Subscription, cluster.ResourceGroup, "Microsoft.Kusto/clusters/databases",
+		cluster.Name, name)
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	var query string
+
 	err = m.mutateDatabases(cluster, func(d *clusterData) error {
 		_, existed = d.Databases[databaseKey(name)]
 		delete(d.Databases, databaseKey(name))
 
+		query = queryName(&d.Cluster)
+
 		return nil
 	})
+	if err != nil {
+		return false, err
+	}
 
-	return existed, err
+	return existed, m.purgeTables(databasePrefix(driver.QueryDatabase{Cluster: query, Name: name}))
 }
 
 // mutateDatabases changes the databases of a cluster with fn.

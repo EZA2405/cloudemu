@@ -15,7 +15,9 @@ import (
 	run "google.golang.org/api/run/v2"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/persist"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	gcpprov "github.com/stackshy/cloudemu/v2/providers/gcp"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
@@ -91,7 +93,7 @@ func TestSDKGen2LeavesOtherOwnersServiceAlone(t *testing.T) {
 
 func TestSDKGen2SurvivesRestartAndAdoptsService(t *testing.T) {
 	ctx := context.Background()
-	src := cloudemu.NewGCP()
+	src := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	fns, _, ts := serveFunctionsAndRun(t, src)
 	name := runParent + "/functions/kept"
 
@@ -209,7 +211,7 @@ func TestSDKV1ListFirstGenOnly(t *testing.T) {
 }
 
 func TestSDKGen2RunSideEffects(t *testing.T) {
-	cloud := cloudemu.NewGCP()
+	cloud := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	fns, runs, ts := serveFunctionsAndRun(t, cloud)
 	ctx := context.Background()
 	long := "f" + strings.Repeat("a", 62)
@@ -308,7 +310,7 @@ func TestSDKGen2ServiceNameTakenInAnotherRegion(t *testing.T) {
 func restored(t *testing.T, src *gcpprov.Provider) *gcpprov.Provider {
 	t.Helper()
 
-	dst := cloudemu.NewGCP()
+	dst := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 
 	from, err := src.SnapshotServices()
 	if err != nil {
@@ -320,12 +322,12 @@ func restored(t *testing.T, src *gcpprov.Provider) *gcpprov.Provider {
 		t.Fatal(err)
 	}
 
-	snap, err := persist.ExportAll(t.Context(), map[string]persist.Services{"gcp": from}, persist.Options{})
+	snap, err := persisttest.Export(t.Context(), map[string]persist.Services{"gcp": from}, persist.Options{})
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
 
-	if err := persist.RestoreAll(t.Context(), &snap, map[string]persist.Services{"gcp": to}); err != nil {
+	if err := persisttest.Restore(t.Context(), snap, map[string]persist.Services{"gcp": to}); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
 

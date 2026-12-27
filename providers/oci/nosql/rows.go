@@ -280,11 +280,11 @@ func columnValue(t *tableData, column string, v any) any {
 }
 
 // tableView is a table in primary key order.
-func tableView(s *Schema) itemindex.View { return itemindex.View{Fields: s.PrimaryKey} }
+func tableView(s *driver.OCISchema) itemindex.View { return itemindex.View{Fields: s.PrimaryKey} }
 
 // indexView is a secondary index in the order of its columns, then of the
 // primary key.
-func indexView(t *tableData, idx *Index) itemindex.View {
+func indexView(t *tableData, idx *driver.OCIIndex) itemindex.View {
 	v := itemindex.View{Name: idx.Name, Sparse: true}
 	for _, k := range idx.Keys {
 		v.Fields = append(v.Fields, k.ColumnName)
@@ -297,7 +297,7 @@ func indexView(t *tableData, idx *Index) itemindex.View {
 
 // newItems returns the empty row store of a table, with a view for the table
 // and each index.
-func newItems(t *tableData) *memstore.Store[map[string]any] {
+func newItems(t *tableData, opts ...memstore.Option) *memstore.Store[map[string]any] {
 	views := make([]itemindex.View, 0, 1+len(t.Indexes))
 	views = append(views, tableView(&t.Schema))
 
@@ -305,7 +305,7 @@ func newItems(t *tableData) *memstore.Store[map[string]any] {
 		views = append(views, indexView(t, idx))
 	}
 
-	return itemindex.NewItems[map[string]any](views)
+	return itemindex.NewItems[map[string]any](views, opts...)
 }
 
 func matchesKeyCondition(item map[string]any, pkField, skField string, cond *driver.KeyCondition) bool {

@@ -8,9 +8,8 @@
 // Azure Load Balancer shares the Microsoft.Network ARM provider with the VNet
 // handler (server/azure/network) and the DNS handler (server/azure/dns), but on
 // a disjoint resource type: this handler claims loadBalancers while the network
-// handler claims virtualNetworks / networkSecurityGroups / locations and the DNS
-// handler claims dnsZones, so registration order between them is unconstrained.
-// All must register before the permissive BlobStorage fallback.
+// handler claims virtualNetworks / networkSecurityGroups / locations and the
+// DNS handler claims dnsZones.
 //
 // Driver-abstraction mapping (Azure → loadbalancer driver):
 //
@@ -58,7 +57,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	lbdriver "github.com/stackshy/cloudemu/v2/services/loadbalancer/driver"
@@ -105,16 +103,9 @@ func isLBsType(resourceType string) bool {
 	return strings.EqualFold(resourceType, typeLBs)
 }
 
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
 // claims accepts ARM URLs targeting Microsoft.Network/loadBalancers. Disjoint
 // from the network handler (virtualNetworks / networkSecurityGroups /
-// locations) and the dns handler (dnsZones) on the same provider, so
-// registration order between them is unconstrained. Registered before the
-// BlobStorage fallback.
+// locations) and the dns handler (dnsZones) on the same provider.
 func (*Handler) claims(r *http.Request) bool {
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
@@ -138,12 +129,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Method == http.MethodPut && rp.ResourceName != "" {
-		azurearm.ServePut(w, r, rp,
-			azurearm.PutTarget{Provider: providerName, DefaultLocation: defaultLBLocation, OperationID: idgen.UUID},
-			func(pw http.ResponseWriter, pr *http.Request) {
-				prp, _ := azurearm.ParsePath(pr.URL.Path)
-				h.route(pw, pr, &prp)
-			})
+		azurearm.ServePut(w, r, func(pw http.ResponseWriter, pr *http.Request) {
+			prp, _ := azurearm.ParsePath(pr.URL.Path)
+			h.route(pw, pr, &prp)
+		})
 
 		return
 	}

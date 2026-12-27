@@ -11,6 +11,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
 	"github.com/stackshy/cloudemu/v2/providers/azure/iothub"
 	"github.com/stackshy/cloudemu/v2/services/iothub/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 func newMock() *iothub.Mock { return iothub.New(config.NewOptions()) }
@@ -328,7 +329,7 @@ func TestPurgeResourceGroup(t *testing.T) {
 		t.Fatalf("create sibling: %v", err)
 	}
 
-	if err := m.PurgeResourceGroup(context.Background(), "sub", "rg"); err != nil {
+	if err := m.Purge(context.Background(), scope.Scope{Subscription: "sub", ResourceGroup: "rg"}); err != nil {
 		t.Fatalf("purge: %v", err)
 	}
 
@@ -392,5 +393,33 @@ func TestSnapshotRestore(t *testing.T) {
 	groups, _ := restored.ListConsumerGroups(context.Background(), "sub", "rg", "hub1")
 	if len(groups) != 2 {
 		t.Errorf("restored consumer groups = %d, want 2", len(groups))
+	}
+}
+
+func TestCheckNameAvailability(t *testing.T) {
+	m := newMock()
+	ctx := context.Background()
+
+	check := func(want driver.NameAvailability) {
+		t.Helper()
+
+		got, err := m.CheckNameAvailability(ctx, "HUB1")
+		if err != nil || got.Available != want.Available || got.Reason != want.Reason {
+			t.Errorf("got %+v, %v; want %+v", got, err, want)
+		}
+	}
+
+	check(driver.NameAvailability{Available: true})
+	createHub(t, m)
+	check(driver.NameAvailability{Reason: "AlreadyExists"})
+
+	if _, err := m.DeleteHub(ctx, "sub", "rg", "hub1"); err != nil {
+		t.Fatal(err)
+	}
+
+	check(driver.NameAvailability{Available: true})
+
+	if _, err := m.CheckNameAvailability(ctx, ""); !cerrors.IsInvalidArgument(err) {
+		t.Errorf("no name: err = %v, want InvalidArgument", err)
 	}
 }

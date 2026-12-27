@@ -20,6 +20,8 @@ const (
 
 // CreateOrUpdateWorkspace creates or replaces a workspace and keeps its
 // children.
+//
+//cloudemu:operation arm
 func (m *Mock) CreateOrUpdateWorkspace(
 	_ context.Context, ref driver.WorkspaceRef, in *driver.WorkspaceInput,
 ) (*driver.Workspace, bool, error) {
@@ -105,6 +107,8 @@ func cloneStorage(in *driver.DataLakeStorage) *driver.DataLakeStorage {
 }
 
 // UpdateWorkspace changes only the fields the input sets.
+//
+//cloudemu:operation arm
 func (m *Mock) UpdateWorkspace(
 	_ context.Context, ref driver.WorkspaceRef, in *driver.WorkspaceInput,
 ) (*driver.Workspace, error) {
@@ -163,7 +167,11 @@ func (m *Mock) GetWorkspace(_ context.Context, ref driver.WorkspaceRef) (*driver
 }
 
 // DeleteWorkspace deletes a workspace with its pools and integration runtimes.
-func (m *Mock) DeleteWorkspace(_ context.Context, ref driver.WorkspaceRef) (bool, error) {
+//
+//cloudemu:operation arm
+func (m *Mock) DeleteWorkspace(ctx context.Context, ref driver.WorkspaceRef) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.Synapse/workspaces", ref.Name)
+
 	return m.workspaces.Delete(workspaceKey(ref)), nil
 }
 
@@ -185,11 +193,11 @@ func (m *Mock) ListWorkspaces(_ context.Context, subscription, resourceGroup str
 	return out, nil
 }
 
-// PurgeResourceGroup deletes every workspace of a resource group.
-func (m *Mock) PurgeResourceGroup(_ context.Context, subscription, resourceGroup string) error {
+// Purge deletes every workspace of a resource group.
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	for key, d := range m.workspaces.All() {
 		sc := scope.Scope{Subscription: d.Workspace.Subscription, ResourceGroup: d.Workspace.ResourceGroup}
-		if sc.InResourceGroup(subscription, resourceGroup) {
+		if sc.InResourceGroup(in.Subscription, in.ResourceGroup) {
 			m.workspaces.Delete(key)
 		}
 	}

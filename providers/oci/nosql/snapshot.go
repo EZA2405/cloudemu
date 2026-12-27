@@ -6,12 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/services/database/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
-var _ snapshot.Snapshottable = (*Mock)(nil)
+var _ snapshot.Versioned = (*Mock)(nil)
 
 // nosqlSnapshot is the full serialized state of the OCI NoSQL mock. tables is
 // dumped keyed by compartment and name, which is how it is addressed, and
@@ -23,6 +24,9 @@ type nosqlSnapshot struct {
 	Tables json.RawMessage `json:"tables,omitempty"`
 	Names  json.RawMessage `json:"names,omitempty"`
 }
+
+// Generation counts the writes of the whole state.
+func (m *Mock) Generation() uint64 { return m.writes.Load() }
 
 // Snapshot captures the mock's entire state as JSON. IncludeBodies is unused —
 // NoSQL holds no bulk object bodies.
@@ -65,6 +69,29 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 		}
 	}
 
+	return m.countRows()
+}
+
+// countRows moves the rows of every restored table to a store that counts its
+// writes. UnmarshalJSON makes the store, and does not know the mock.
+func (m *Mock) countRows() error {
+	for _, key := range m.tables.Keys() {
+		_, err := m.tables.Mutate(key, func(p **tableData) error {
+			t := *p
+			rows := t.items
+			t.items = newItems(t, memstore.WithCounter(m.writes))
+
+			for k, row := range rows.All() {
+				t.items.Set(k, row)
+			}
+
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
@@ -92,15 +119,15 @@ type tableDump struct {
 	ID                string                    `json:"id"`
 	Name              string                    `json:"name"`
 	DDLStatement      string                    `json:"ddlStatement,omitempty"`
-	Schema            Schema                    `json:"schema"`
-	Limits            TableLimits               `json:"limits"`
+	Schema            driver.OCISchema          `json:"schema"`
+	Limits            driver.OCITableLimits     `json:"limits"`
 	LifecycleState    string                    `json:"lifecycleState,omitempty"`
 	TimeCreated       string                    `json:"timeCreated,omitempty"`
 	TimeUpdated       string                    `json:"timeUpdated,omitempty"`
 	IsAutoReclaimable bool                      `json:"isAutoReclaimable,omitempty"`
 	Scope             scope.Scope               `json:"scope"`
 	Tags              map[string]string         `json:"tags,omitempty"`
-	Indexes           []*Index                  `json:"indexes,omitempty"`
+	Indexes           []*driver.OCIIndex        `json:"indexes,omitempty"`
 	TTL               driver.TTLConfig          `json:"ttl"`
 	Items             map[string]map[string]any `json:"items,omitempty"`
 }
@@ -167,7 +194,7 @@ func (t *tableData) UnmarshalJSON(data []byte) error {
 // decode as json.Number, so an INTEGER or LONG column is parsed as an integer
 // and keeps all 64 bits; a value that no longer fits its column is left as it
 // decoded rather than dropped, so a restore never loses a row silently.
-func retypeRow(s *Schema, item map[string]any) map[string]any {
+func retypeRow(s *driver.OCISchema, item map[string]any) map[string]any {
 	declared := make(map[string]bool, len(s.Columns))
 
 	for i := range s.Columns {

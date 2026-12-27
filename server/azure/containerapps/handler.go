@@ -17,7 +17,6 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/containerapps/driver"
@@ -27,10 +26,6 @@ const (
 	providerName      = "Microsoft.App"
 	typeEnvironments  = "managedEnvironments"
 	typeContainerApps = "containerApps"
-	typeLocations     = "locations"
-
-	subResOperationStatuses = "operationStatuses"
-	defaultLocation         = "eastus" // for the status URL of a resource without a location
 
 	// subResourceRevisions is the sub-resource segment for a container app's
 	// revisions (.../containerApps/{app}/revisions[/{rev}[/{action}]]).
@@ -89,8 +84,6 @@ type Store interface {
 	ListEnvStorages(ctx context.Context, sub, rg, env string) ([]driver.EnvStorage, error)
 
 	JobStore
-
-	PurgeResourceGroup(ctx context.Context, sub, rg string) error
 }
 
 // Handler serves Microsoft.App ARM requests.
@@ -101,11 +94,6 @@ type Handler struct {
 // New returns a Container Apps handler backed by store.
 func New(store Store) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets a Microsoft.App managedEnvironments,
@@ -119,8 +107,7 @@ func (*Handler) claims(r *http.Request) bool {
 
 	return strings.EqualFold(rp.ResourceType, typeEnvironments) ||
 		strings.EqualFold(rp.ResourceType, typeContainerApps) ||
-		strings.EqualFold(rp.ResourceType, typeJobs) ||
-		isOperationStatus(&rp)
+		strings.EqualFold(rp.ResourceType, typeJobs)
 }
 
 // Routes declares the ARM resource types the handler serves.
@@ -129,12 +116,7 @@ func (h *Handler) Routes() []server.Route {
 		typeEnvironments,
 		typeContainerApps,
 		typeJobs,
-		typeLocations+"/"+subResOperationStatuses,
 	)
-}
-
-func isOperationStatus(rp *azurearm.ResourcePath) bool {
-	return strings.EqualFold(rp.ResourceType, typeLocations) && strings.EqualFold(rp.SubResource, subResOperationStatuses)
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -145,8 +127,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch {
-	case isOperationStatus(&rp):
-		serveOperationStatus(w, r, &rp)
 	case strings.EqualFold(rp.ResourceType, typeEnvironments):
 		h.serveEnvironment(w, r, &rp)
 	case strings.EqualFold(rp.ResourceType, typeJobs):
@@ -154,12 +134,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		h.serveApp(w, r, &rp)
 	}
-}
-
-// PurgeResourceGroup deletes every Container Apps resource under sub/rg so a
-// resource-group delete cascades into them (resourcegroups.ResourceGroupPurger).
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 func (h *Handler) serveEnvironment(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
@@ -213,7 +187,7 @@ func (h *Handler) putEnvironment(w http.ResponseWriter, r *http.Request, rp *azu
 		return
 	}
 
-	writePut(w, r, rp, created, env.Location, toEnvResponse(&env))
+	writePut(w, r, created, toEnvResponse(&env))
 }
 
 // patchEnvironment serves ManagedEnvironments.Update, a JSON merge patch.
@@ -323,7 +297,7 @@ func (h *Handler) putApp(w http.ResponseWriter, r *http.Request, rp *azurearm.Re
 		return
 	}
 
-	writePut(w, r, rp, created, app.Location, toAppResponse(&app))
+	writePut(w, r, created, toAppResponse(&app))
 }
 
 // patchApp serves ContainerApps.Update, a JSON merge patch.
@@ -568,36 +542,14 @@ func writeList[T, R any](
 
 // writePut answers a createOrUpdate: 200 for a replace, and 201 with the URL of
 // the finished operation for a create.
-func writePut(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath, created bool, location string, body any) {
+func writePut(w http.ResponseWriter, r *http.Request, created bool, body any) {
 	if !created {
 		azurearm.WriteJSON(w, http.StatusOK, body)
 		return
 	}
 
-	location = strings.ToLower(strings.ReplaceAll(location, " ", ""))
-	if location == "" {
-		location = defaultLocation
-	}
-
-	w.Header().Set("Azure-AsyncOperation",
-		azurearm.OperationStatusURL(r, rp.Subscription, providerName, location, idgen.UUID()))
-	w.Header().Set("Retry-After", "0")
+	azurearm.AcceptAsync(w, r)
 	azurearm.WriteJSON(w, http.StatusCreated, body)
-}
-
-// serveOperationStatus answers the poll of a create. The work was done before
-// the create replied, so it always reports Succeeded.
-func serveOperationStatus(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
-
-	azurearm.WriteJSON(w, http.StatusOK, map[string]string{
-		"id":     r.URL.Path,
-		"name":   rp.SubResourceName,
-		"status": "Succeeded",
-	})
 }
 
 // writeDeleteStatus emits the ARM idempotent-delete status: 200 when a resource

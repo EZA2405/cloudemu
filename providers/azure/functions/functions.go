@@ -11,6 +11,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idempotency"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
@@ -63,6 +64,8 @@ type funcData struct {
 
 // Mock is an in-memory mock implementation of Azure Functions.
 type Mock struct {
+	containers.Reporter
+
 	funcs      *memstore.Store[funcData]
 	layers     *memstore.Store[*layerData]
 	mappings   *memstore.Store[*driver.EventSourceMappingInfo]
@@ -78,6 +81,8 @@ type Mock struct {
 	// engineOps holds a function while its code is deployed to or removed from a
 	// function engine, so no engine call runs under sitesMu.
 	engineOps idempotency.Keys
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // SetMonitoring sets the monitoring backend for auto-metric generation.
@@ -116,12 +121,16 @@ func (m *Mock) emitMetric(functionName string, metrics map[string]float64) {
 
 // New creates a new Azure Functions mock.
 func New(opts *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	return &Mock{
-		funcs:    memstore.New[funcData](),
-		layers:   memstore.New[*layerData](),
-		mappings: memstore.New[*driver.EventSourceMappingInfo](),
-		plans:    memstore.New[*driver.AppServicePlan](),
-		sites:    memstore.New[*driver.SiteMeta](),
+		writes:   writes,
+		funcs:    memstore.New[funcData](counted),
+		layers:   memstore.New[*layerData](counted),
+		mappings: memstore.New[*driver.EventSourceMappingInfo](counted),
+		plans:    memstore.New[*driver.AppServicePlan](counted),
+		sites:    memstore.New[*driver.SiteMeta](counted),
 		opts:     opts,
 		handlers: make(map[string]driver.HandlerFunc),
 	}
@@ -154,7 +163,7 @@ func (m *Mock) CreateFunction(ctx context.Context, cfg driver.FunctionConfig) (*
 	fd := funcData{
 		info: info, engineBacked: engineBacked,
 		nextVersion: initialVersion,
-		aliases:     memstore.New[*aliasData](),
+		aliases:     memstore.New[*aliasData](memstore.WithCounter(m.writes)),
 	}
 	if engineBacked {
 		fd.code = memstore.NewBody(cfg.Code)
@@ -170,7 +179,9 @@ func (m *Mock) CreateFunction(ctx context.Context, cfg driver.FunctionConfig) (*
 }
 
 // DeleteFunction deletes an Azure Function by name.
-func (m *Mock) DeleteFunction(ctx context.Context, name string) error {
+func (m *Mock) DeleteFunction(ctx context.Context, name string) (err error) {
+	defer m.Extensions().DeletedID(ctx, &err, m.siteID(name))
+
 	release := m.engineOps.HoldKeys(ctx, name)
 	defer release()
 

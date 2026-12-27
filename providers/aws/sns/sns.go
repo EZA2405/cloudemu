@@ -18,7 +18,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
-	"github.com/stackshy/cloudemu/v2/internal/regionctx"
 	qdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 	"github.com/stackshy/cloudemu/v2/services/notification/driver"
@@ -141,6 +140,8 @@ type Mock struct {
 	sqs        SQSDeliverer
 	lambda     LambdaInvoker
 	httpState
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // SetMonitoring sets the monitoring backend for auto-metric generation.
@@ -172,8 +173,12 @@ func (m *Mock) emitMetric(metricName string, value float64, unit string, dims ma
 
 // New creates a new SNS mock with the given configuration options.
 func New(opts *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	return &Mock{
-		topics:    memstore.New[*topicData](),
+		writes:    writes,
+		topics:    memstore.New[*topicData](counted),
 		opts:      opts,
 		httpState: newHTTPState(opts),
 	}
@@ -210,7 +215,8 @@ func validTopicName(name string, fifo bool) bool {
 	return topicNamePattern.MatchString(name)
 }
 
-func (m *Mock) CreateTopic(ctx context.Context, cfg driver.TopicConfig) (*driver.TopicInfo, error) {
+//nolint:gocritic // hugeParam: interface method signature cannot be changed.
+func (m *Mock) CreateTopic(_ context.Context, cfg driver.TopicConfig) (*driver.TopicInfo, error) {
 	if cfg.Name == "" {
 		return nil, errors.New(errors.InvalidArgument, "topic name is required")
 	}
@@ -228,7 +234,7 @@ func (m *Mock) CreateTopic(ctx context.Context, cfg driver.TopicConfig) (*driver
 		return nil, errors.Newf(errors.AlreadyExists, "topic %q already exists", cfg.Name)
 	}
 
-	arn := idgen.AWSARN("sns", regionctx.RegionOr(ctx, m.opts.Region), m.opts.AccountID, cfg.Name)
+	arn := idgen.AWSARN("sns", m.opts.Region, m.opts.AccountID, cfg.Name)
 
 	tags := make(map[string]string, len(cfg.Tags))
 	for k, v := range cfg.Tags {
@@ -254,7 +260,7 @@ func (m *Mock) CreateTopic(ctx context.Context, cfg driver.TopicConfig) (*driver
 
 	td := &topicData{
 		info:          info,
-		subscriptions: memstore.New[driver.SubscriptionInfo](),
+		subscriptions: memstore.New[driver.SubscriptionInfo](memstore.WithCounter(m.writes)),
 	}
 
 	m.topics.Set(cfg.Name, td)

@@ -20,8 +20,8 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
-	"github.com/stackshy/cloudemu/v2/internal/k8spki"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/services/aks/driver"
@@ -78,6 +78,8 @@ func defaultNetworkProfile() driver.NetworkProfile {
 
 // Mock is the in-memory AKS implementation.
 type Mock struct {
+	containers.Reporter
+
 	mu sync.RWMutex
 
 	// clusters key = "{rg}/{name}"
@@ -102,6 +104,8 @@ type Mock struct {
 
 // New creates a new AKS mock.
 func New(opts *config.Options) *Mock {
+	kubernetes.EnsureClusterCA(opts)
+
 	return &Mock{
 		clusters:    memstore.New[driver.ManagedCluster](),
 		pools:       memstore.New[driver.AgentPool](),
@@ -619,38 +623,34 @@ func (m *Mock) UpdateClusterTags(_ context.Context, rg, name string, tags map[st
 }
 
 // DeleteCluster removes a managed cluster and all its sub-resources.
-func (m *Mock) DeleteCluster(_ context.Context, rg, name string) error {
+func (m *Mock) DeleteCluster(ctx context.Context, rg, name string) (err error) {
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.ContainerService/managedClusters", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	return m.deleteClusterLocked(rg, name)
 }
 
-// PurgeResourceGroup deletes every managed cluster in the resource group, with
+// Purge deletes every managed cluster in the resource group, with
 // its agent pools, maintenance configurations and Kubernetes data-plane state.
 // It backs the ARM resource-group delete cascade, so it bypasses the
 // last-system-pool guard the same way a cluster delete does. A cluster
 // matches on its subscription and resource group, case-insensitively, so a
 // same-named group in another subscription keeps its clusters.
-func (m *Mock) PurgeResourceGroup(_ context.Context, subscription, resourceGroup string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	//nolint:gocritic // map values are large structs; the copy is read-only here.
 	for _, c := range m.clusters.All() {
-		if (scope.Scope{Subscription: c.Subscription, ResourceGroup: c.ResourceGroup}).InResourceGroup(subscription, resourceGroup) {
+		if (scope.Scope{Subscription: c.Subscription, ResourceGroup: c.ResourceGroup}).InResourceGroup(in.Subscription, in.ResourceGroup) {
 			_ = m.deleteClusterLocked(c.ResourceGroup, c.Name)
 		}
 	}
 
 	return nil
 }
-
-// Compile-time check for the resource-group purge the ARM wire handler reaches
-// by type assertion.
-var _ interface {
-	PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error
-} = (*Mock)(nil)
 
 // deleteClusterLocked removes a managed cluster and all its sub-resources. The
 // caller holds m.mu.
@@ -767,6 +767,8 @@ func (m *Mock) RotateClusterCertificates(_ context.Context, rg, name string) err
 // (Microsoft.ContainerService/.../start), restoring the control plane and
 // every agent pool's VMs to Running. Idempotent: starting an already-running
 // cluster succeeds and leaves it unchanged.
+//
+//cloudemu:operation arm
 func (m *Mock) StartCluster(_ context.Context, rg, name string) (*driver.ManagedCluster, error) {
 	return m.setClusterPower(rg, name, clusterPowerRunning, poolPowerRunning)
 }
@@ -776,6 +778,8 @@ func (m *Mock) StartCluster(_ context.Context, rg, name string) (*driver.Managed
 // cluster and workload state: real AKS does not bill a stopped cluster.
 // Idempotent: stopping an already-stopped cluster succeeds and leaves it
 // unchanged.
+//
+//cloudemu:operation arm
 func (m *Mock) StopCluster(_ context.Context, rg, name string) (*driver.ManagedCluster, error) {
 	return m.setClusterPower(rg, name, clusterPowerStopped, poolPowerStopped)
 }
@@ -895,7 +899,9 @@ func (m *Mock) GetAgentPool(_ context.Context, rg, cluster, pool string) (*drive
 // on a cluster is rejected: real AKS requires every cluster to retain at
 // least one System pool so the control plane always has somewhere to
 // schedule its own components.
-func (m *Mock) DeleteAgentPool(_ context.Context, rg, cluster, pool string) error {
+func (m *Mock) DeleteAgentPool(ctx context.Context, rg, cluster, pool string) (err error) {
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.ContainerService/managedClusters/agentPools", cluster, pool)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -1016,7 +1022,9 @@ func (m *Mock) GetMaintenanceConfig(_ context.Context, rg, cluster, name string)
 }
 
 // DeleteMaintenanceConfig removes a maintenance config.
-func (m *Mock) DeleteMaintenanceConfig(_ context.Context, rg, cluster, name string) error {
+func (m *Mock) DeleteMaintenanceConfig(ctx context.Context, rg, cluster, name string) (err error) {
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.ContainerService/managedClusters/maintenanceConfigurations", cluster, name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -1070,7 +1078,7 @@ func (m *Mock) Kubeconfig(rg, name string) []byte {
 		key := clusterKey(rg, name)
 		if uid, ok := m.k8sUIDs[key]; ok {
 			if base := m.k8sAPI.BaseURL(); base != "" {
-				return kubernetes.RenderKubeconfig(base, uid, name, m.k8sAPI.ClusterToken(uid))
+				return kubernetes.RenderKubeconfig(base, uid, name, m.k8sAPI.ClusterToken(uid), m.opts.ClusterCAData())
 			}
 		}
 	}
@@ -1096,7 +1104,7 @@ users:
 - name: clusterUser_%s_%s
   user:
     token: cloudemu-stub-token
-`, name, k8spki.CertificatePEM(), name, name, rg, name, name, rg, name)
+`, name, m.opts.ClusterCAData(), name, name, rg, name, name, rg, name)
 }
 
 func defaultIfEmpty(v, def string) string {

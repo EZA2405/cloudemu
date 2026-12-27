@@ -9,9 +9,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/idempotency"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/dns/driver"
+	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
@@ -34,28 +36,40 @@ type Mock struct {
 	recMu sync.RWMutex
 
 	// extMu serializes the check-then-write spans of the GCP-only extras
-	// (policies, response policies, rules, zone operations).
+	// (policies, response policies, rules, changes).
 	extMu            sync.Mutex
 	policies         *memstore.Store[driver.GCPPolicy]
 	responsePolicies *memstore.Store[driver.GCPResponsePolicy]
 	rules            *memstore.Store[driver.GCPResponsePolicyRule]
-	zoneOps          *memstore.Store[driver.ZoneOperation]
 	changes          *memstore.Store[[]driver.GCPChange]
+
+	// ops holds the managed zone operations.
+	ops opdriver.Store
+	// zoneLogs lets one caller at a time change a zone's operation log.
+	zoneLogs idempotency.Keys
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
-// New creates a new Cloud DNS mock with the given configuration options.
-func New(opts *config.Options) *Mock {
+// New creates a new Cloud DNS mock with the given configuration options. The
+// managed zone operations are recorded in ops and read back from it.
+func New(opts *config.Options, ops opdriver.Store) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	return &Mock{
-		zones:        memstore.New[driver.ZoneInfo](),
-		records:      memstore.New[driver.RecordInfo](),
-		healthChecks: memstore.New[driver.HealthCheckInfo](),
+		writes:       writes,
+		zones:        memstore.New[driver.ZoneInfo](counted),
+		records:      memstore.New[driver.RecordInfo](counted),
+		healthChecks: memstore.New[driver.HealthCheckInfo](counted),
 		opts:         opts,
 
-		policies:         memstore.New[driver.GCPPolicy](),
-		responsePolicies: memstore.New[driver.GCPResponsePolicy](),
-		rules:            memstore.New[driver.GCPResponsePolicyRule](),
-		zoneOps:          memstore.New[driver.ZoneOperation](),
-		changes:          memstore.New[[]driver.GCPChange](),
+		policies:         memstore.New[driver.GCPPolicy](counted),
+		responsePolicies: memstore.New[driver.GCPResponsePolicy](counted),
+		rules:            memstore.New[driver.GCPResponsePolicyRule](counted),
+		changes:          memstore.New[[]driver.GCPChange](counted),
+
+		ops: ops,
 	}
 }
 
@@ -206,7 +220,19 @@ func (m *Mock) CreateZone(_ context.Context, cfg driver.ZoneConfig) (*driver.Zon
 // DeleteZone deletes a Cloud DNS managed zone by ID. Like Cloud DNS it refuses
 // a zone that still holds a record set besides the apex SOA and NS ones
 // (containerNotEmpty), and deletes those with the zone.
-func (m *Mock) DeleteZone(_ context.Context, id string) error {
+func (m *Mock) DeleteZone(ctx context.Context, id string) error {
+	release := m.zoneLogs.HoldKeys(ctx, id)
+	defer release()
+
+	if err := m.removeZone(id); err != nil {
+		return err
+	}
+
+	return m.deleteZoneOperations(ctx, id)
+}
+
+// removeZone drops an empty zone with its apex record sets and changes.
+func (m *Mock) removeZone(id string) error {
 	m.recMu.Lock()
 	defer m.recMu.Unlock()
 
@@ -225,7 +251,6 @@ func (m *Mock) DeleteZone(_ context.Context, id string) error {
 	}
 
 	m.zones.Delete(id)
-	m.deleteZoneOperations(id)
 	m.changes.Delete(id)
 
 	for key := range records {

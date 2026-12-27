@@ -177,7 +177,7 @@ func TestRawTier(t *testing.T) {
 	}
 }
 
-// Beyond MaxValuesPerBucket distinct values a value counts as the nearest one:
+// Beyond MaxValuesPerBucket distinct values the closest two count as one:
 // the percentiles are close, and every other statistic is exact.
 func TestValueCap(t *testing.T) {
 	p := CloudWatchPolicy()
@@ -205,6 +205,29 @@ func TestValueCap(t *testing.T) {
 
 	if p50, ok := alarmeval.StatValue(got, "p50"); !ok || math.Abs(p50-n/2) > n/20 {
 		t.Errorf("p50 = %v %v, want about %d", p50, ok, n/2)
+	}
+}
+
+// The percentiles follow the values that come after a bucket is full, such as
+// slow requests at the end of a minute.
+func TestValueCapFollowsLaterValues(t *testing.T) {
+	s, fc := newTestStore(CloudWatchPolicy())
+
+	const n = 8_000
+
+	for i := range n {
+		s.Put(value(testStart(), 1+float64(i)/1_000), OriginAPI)
+	}
+
+	got := s.Query(testKey(), testStart(), fc.Now().Add(time.Second), time.Minute)
+	if len(got) != 1 || len(got[0].Values) != maxValuesPerBucket {
+		t.Fatalf("want one bucket of %d values, got %d buckets", maxValuesPerBucket, len(got))
+	}
+
+	for stat, want := range map[string]float64{"p50": 5, "p90": 8.2, "p99": 8.92} {
+		if p, ok := alarmeval.StatValue(got, stat); !ok || math.Abs(p-want) > want/100 {
+			t.Errorf("%s = %v %v, want %v within 1%%", stat, p, ok, want)
+		}
 	}
 }
 
@@ -378,6 +401,23 @@ func TestGenerationMovesOnPut(t *testing.T) {
 
 	if s.Generation() != last {
 		t.Fatal("a read moved the generation")
+	}
+}
+
+// Query rolls the last data of a series out, and the series goes away with the
+// next Match. Both change what a snapshot holds.
+func TestGenerationMovesWhenSeriesGoes(t *testing.T) {
+	s, fc := newTestStore(CloudWatchPolicy())
+	s.Put(value(testStart(), 1), OriginAPI)
+	fc.Advance(456 * day)
+
+	s.Query(testKey(), testStart(), fc.Now(), time.Minute)
+
+	gen := s.Generation()
+	s.Match("", "", nil)
+
+	if len(s.series) != 0 || s.Generation() == gen {
+		t.Errorf("%d series, and the generation moved from %d to %d", len(s.series), gen, s.Generation())
 	}
 }
 

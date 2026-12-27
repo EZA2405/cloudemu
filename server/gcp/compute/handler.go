@@ -24,10 +24,11 @@ import (
 	"strings"
 
 	gcecompute "github.com/stackshy/cloudemu/v2/providers/gcp/compute"
+	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
-	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
@@ -63,22 +64,18 @@ const (
 // disks, images, snapshots and instance groups.
 type Handler struct {
 	compute computedriver.Compute
-	// net resolves the networks and subnetworks an instance references. May be
-	// nil (no networking driver wired).
-	net netdriver.Networking
 	// iam keeps resource policies keyed by full resource name.
 	iam gcpiam.Store
 }
 
-// New returns a Compute handler backed by c. net (may be nil) resolves the
-// networks and subnetworks an instance references.
-func New(c computedriver.Compute, net netdriver.Networking) *Handler {
-	return &Handler{compute: c, net: net}
+// New returns a Compute handler backed by c.
+func New(c computedriver.Compute) *Handler {
+	return &Handler{compute: c}
 }
 
-// Matches returns true for /compute/v1/projects/... URLs targeting instances. Other resource types fall through so future
+// claims returns true for /compute/v1/projects/... URLs targeting instances. Other resource types fall through so future
 // handlers (disks, networks) can register independently.
-func (*Handler) Matches(r *http.Request) bool {
+func (*Handler) claims(r *http.Request) bool {
 	if _, _, ok := isScopeList(r.URL.Path); ok {
 		return true
 	}
@@ -106,6 +103,23 @@ func (*Handler) Matches(r *http.Request) bool {
 	}
 
 	return false
+}
+
+// projectTemplate is the path template of a project.
+const projectTemplate = gcprest.BasePrefix + segProjects + "/{project}"
+
+// Routes declares the project, its zones and regions, and the instance, disk,
+// image and template resources.
+func (h *Handler) Routes() []server.Route {
+	return server.WithCodec(gcprest.LegacyAPI, append(sharedpath.ComputeRoutes(h.claims,
+		resourceInstances, resourceDisks, resourceSnapshots, resourceImages,
+		resourceMachineTyp, resourceDiskTypes, resourceMIGs, resourceTemplates,
+	), sharedpath.Routes(sharedpath.Compute, h.claims,
+		projectTemplate,
+		projectTemplate+"/{method}",
+		projectTemplate+"/"+gcprest.ScopeZones+"/{zone?}",
+		projectTemplate+"/"+gcprest.ScopeRegions+"/{region?}",
+	)...))
 }
 
 // isScopeResource reports whether rp addresses a zone or region resource

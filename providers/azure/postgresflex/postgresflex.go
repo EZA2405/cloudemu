@@ -23,6 +23,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idempotency"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/settle"
@@ -56,6 +57,8 @@ var (
 
 // Mock is the in-memory Azure Postgres Flex implementation.
 type Mock struct {
+	containers.Reporter
+
 	mu sync.RWMutex
 
 	// engineOps holds a server while its real database is created,
@@ -82,17 +85,23 @@ type Mock struct {
 
 	opts       *config.Options
 	monitoring mondriver.Monitoring
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New creates a new Postgres Flex mock.
 func New(opts *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	return &Mock{
-		instances:      memstore.New[rdsdriver.Instance](),
-		snapshots:      memstore.New[rdsdriver.Snapshot](),
-		databases:      memstore.New[rdsdriver.Database](),
-		firewallRules:  memstore.New[rdsdriver.FirewallRule](),
-		configurations: memstore.New[rdsdriver.Configuration](),
-		adminPasswords: memstore.New[string](),
+		writes:         writes,
+		instances:      memstore.New[rdsdriver.Instance](counted),
+		snapshots:      memstore.New[rdsdriver.Snapshot](counted),
+		databases:      memstore.New[rdsdriver.Database](counted),
+		firewallRules:  memstore.New[rdsdriver.FirewallRule](counted),
+		configurations: memstore.New[rdsdriver.Configuration](counted),
+		adminPasswords: memstore.New[string](counted),
 		instSettle:     settle.NewSet(),
 		opts:           opts,
 	}
@@ -167,6 +176,7 @@ func copyTags(src map[string]string) map[string]string {
 // engine provisioning runs WITHOUT the lock so concurrent reads are never
 // blocked, and only the resulting reachable host:port is written back afterward.
 //
+//cloudemu:operation arm
 //nolint:gocritic // cfg matches the driver interface signature.
 func (m *Mock) CreateInstance(ctx context.Context, cfg rdsdriver.InstanceConfig) (*rdsdriver.Instance, error) {
 	if cfg.ID == "" {
@@ -362,6 +372,7 @@ func (m *Mock) DescribeInstances(_ context.Context, ids []string) ([]rdsdriver.I
 
 // ModifyInstance applies the supplied changes.
 //
+//cloudemu:operation arm
 //nolint:gocritic // input matches the driver interface signature.
 func (m *Mock) ModifyInstance(
 	ctx context.Context, id string, input rdsdriver.ModifyInstanceInput,
@@ -471,6 +482,8 @@ func applyModifyHA(inst *rdsdriver.Instance, input *rdsdriver.ModifyInstanceInpu
 }
 
 // DeleteInstance removes a flexible server.
+//
+//cloudemu:operation arm
 func (m *Mock) DeleteInstance(ctx context.Context, id string) error {
 	return m.deleteInstanceScoped(ctx, id, scope.Scope{})
 }
@@ -479,19 +492,21 @@ func (m *Mock) DeleteInstance(ctx context.Context, id string) error {
 // exists but was created under a different subscription/resource group.
 // Implements the optional rdsdriver.ScopedDelete capability so a cross-tenant
 // DELETE through the ARM handler can never remove another scope's server.
+//
+//cloudemu:operation arm
 func (m *Mock) DeleteInstanceInScope(ctx context.Context, id string, filter scope.Scope) error {
 	return m.deleteInstanceScoped(ctx, id, filter)
 }
 
-// PurgeResourceGroup deletes every server recorded under the resource group,
+// Purge deletes every server recorded under the resource group,
 // with its databases, firewall rules and configurations. It backs the ARM
 // resource-group delete cascade. An unscoped server is never selected.
-func (m *Mock) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
+func (m *Mock) Purge(ctx context.Context, in scope.Scope) error {
 	var errs []error
 
 	for _, id := range m.instances.Keys() {
 		inst, ok := m.instances.Get(id)
-		if !ok || !inst.Scope.InResourceGroup(subscription, resourceGroup) {
+		if !ok || !inst.Scope.InResourceGroup(in.Subscription, in.ResourceGroup) {
 			continue
 		}
 
@@ -508,7 +523,10 @@ func (m *Mock) PurgeResourceGroup(ctx context.Context, subscription, resourceGro
 // password change or another delete of the same server out meanwhile. A zero filter
 // matches any scope (see scope.Scope.Matches), so DeleteInstance's unscoped
 // callers are unaffected.
-func (m *Mock) deleteInstanceScoped(ctx context.Context, id string, filter scope.Scope) error {
+func (m *Mock) deleteInstanceScoped(ctx context.Context, id string, filter scope.Scope) (err error) {
+	at := m.serverScope(id)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.DBforPostgreSQL/flexibleServers", id)
+
 	release := m.engineOps.HoldKeys(ctx, id)
 	defer release()
 
@@ -556,16 +574,22 @@ func (m *Mock) deleteChildren(server string) {
 }
 
 // StartInstance moves a stopped server back to running.
+//
+//cloudemu:operation arm
 func (m *Mock) StartInstance(_ context.Context, id string) error {
 	return m.transitionInstance(id, rdsdriver.StateStopped, rdsdriver.StateAvailable, cpuMetricRunning, connRunning, "start")
 }
 
 // StopInstance moves a running server to stopped.
+//
+//cloudemu:operation arm
 func (m *Mock) StopInstance(_ context.Context, id string) error {
 	return m.transitionInstance(id, rdsdriver.StateAvailable, rdsdriver.StateStopped, cpuMetricStopped, 0, "stop")
 }
 
 // RebootInstance cycles a running server through restart.
+//
+//cloudemu:operation arm
 func (m *Mock) RebootInstance(_ context.Context, id string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -743,6 +767,7 @@ func (m *Mock) DeleteSnapshot(_ context.Context, id string) error {
 
 // RestoreInstanceFromSnapshot creates a new flexible server from a snapshot.
 //
+//cloudemu:operation arm
 //nolint:gocritic // input matches the driver interface signature.
 func (m *Mock) RestoreInstanceFromSnapshot(
 	_ context.Context, input rdsdriver.RestoreInstanceInput,

@@ -8,7 +8,9 @@ import (
 	"github.com/Azure/azure-kusto-go/kusto"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/persist"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
 )
@@ -26,7 +28,7 @@ func serverFor(t *testing.T, p *azureprovider.Provider) *httptest.Server {
 // client and lists it from a server over a restored provider.
 func TestSDKKustoTablesSurviveProviderRestore(t *testing.T) {
 	ctx := context.Background()
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions(subID))
 
 	it, err := newDataClient(t, serverFor(t, src)).Mgmt(ctx, dataDB, kusto.NewStmt(".create table Events (id:long, name:string)"))
 	collectRows(t, it, err)
@@ -36,19 +38,19 @@ func TestSDKKustoTablesSurviveProviderRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	snap, err := persist.Export(ctx, from, persist.Options{})
+	snap, err := persisttest.Save(ctx, from, persist.Options{})
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
 
-	dst := cloudemu.NewAzure()
+	dst := cloudemu.NewAzure(config.WithAzureSubscriptions(subID))
 
 	to, err := dst.SnapshotServices()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if err := persist.Restore(ctx, to, &snap); err != nil {
+	if err := persisttest.Load(ctx, to, snap); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
 

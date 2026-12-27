@@ -4,11 +4,14 @@ import (
 	"context"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/services/logging/driver"
 )
 
 // CreateGroup creates a log group. OCI-only: the portable driver has no
 // compartment or description.
-func (m *Mock) CreateGroup(_ context.Context, spec LogGroupSpec) (*LogGroup, error) {
+//
+//cloudemu:operation workrequest
+func (m *Mock) CreateGroup(_ context.Context, spec driver.OCILogGroupSpec) (*driver.OCILogGroup, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -16,7 +19,7 @@ func (m *Mock) CreateGroup(_ context.Context, spec LogGroupSpec) (*LogGroup, err
 }
 
 // createGroup is CreateGroup with mu already held.
-func (m *Mock) createGroup(spec LogGroupSpec) (*LogGroup, error) {
+func (m *Mock) createGroup(spec driver.OCILogGroupSpec) (*driver.OCILogGroup, error) {
 	if err := requireName(spec.DisplayName, "log group displayName"); err != nil {
 		return nil, err
 	}
@@ -33,7 +36,7 @@ func (m *Mock) createGroup(spec LogGroupSpec) (*LogGroup, error) {
 	}
 
 	now := m.now()
-	g := &LogGroup{
+	g := &driver.OCILogGroup{
 		ID:               m.newOCID(typeLogGroup),
 		CompartmentID:    compartment,
 		DisplayName:      spec.DisplayName,
@@ -51,7 +54,7 @@ func (m *Mock) createGroup(spec LogGroupSpec) (*LogGroup, error) {
 }
 
 // GetGroup returns a log group by OCID.
-func (m *Mock) GetGroup(_ context.Context, id string) (*LogGroup, error) {
+func (m *Mock) GetGroup(_ context.Context, id string) (*driver.OCILogGroup, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
@@ -66,7 +69,7 @@ func (m *Mock) GetGroup(_ context.Context, id string) (*LogGroup, error) {
 // ListGroups returns the log groups in a compartment, optionally narrowed to
 // one display name. Matching is exact: real OCI descends the compartment tree
 // only when the caller asks it to.
-func (m *Mock) ListGroups(_ context.Context, compartmentID, displayName string) ([]LogGroup, error) {
+func (m *Mock) ListGroups(_ context.Context, compartmentID, displayName string) ([]driver.OCILogGroup, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
@@ -74,7 +77,7 @@ func (m *Mock) ListGroups(_ context.Context, compartmentID, displayName string) 
 		return nil, err
 	}
 
-	out := make([]LogGroup, 0, m.groups.Len())
+	out := make([]driver.OCILogGroup, 0, m.groups.Len())
 
 	for _, g := range m.groups.SortedValues() {
 		if g.CompartmentID != compartmentID {
@@ -92,7 +95,9 @@ func (m *Mock) ListGroups(_ context.Context, compartmentID, displayName string) 
 }
 
 // UpdateGroup replaces the mutable fields of a log group.
-func (m *Mock) UpdateGroup(_ context.Context, id string, u LogGroupUpdate) (*LogGroup, error) {
+//
+//cloudemu:operation workrequest
+func (m *Mock) UpdateGroup(_ context.Context, id string, u driver.OCILogGroupUpdate) (*driver.OCILogGroup, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -108,7 +113,7 @@ func (m *Mock) UpdateGroup(_ context.Context, id string, u LogGroupUpdate) (*Log
 		}
 	}
 
-	return m.changeGroup(id, func(edit *LogGroup) {
+	return m.changeGroup(id, func(edit *driver.OCILogGroup) {
 		if u.DisplayName != nil {
 			edit.DisplayName = *u.DisplayName
 		}
@@ -125,10 +130,10 @@ func (m *Mock) UpdateGroup(_ context.Context, id string, u LogGroupUpdate) (*Log
 
 // changeGroup edits the log group stored under id, stamps it as modified and
 // returns it. Callers hold m.mu and have found the group.
-func (m *Mock) changeGroup(id string, fn func(*LogGroup)) *LogGroup {
-	var out *LogGroup
+func (m *Mock) changeGroup(id string, fn func(*driver.OCILogGroup)) *driver.OCILogGroup {
+	var out *driver.OCILogGroup
 
-	m.groups.Update(id, func(g *LogGroup) *LogGroup {
+	m.groups.Update(id, func(g *driver.OCILogGroup) *driver.OCILogGroup {
 		fn(g)
 		g.TimeLastModified = m.now()
 		out = g.Clone()
@@ -141,26 +146,33 @@ func (m *Mock) changeGroup(id string, fn func(*LogGroup)) *LogGroup {
 
 // DeleteGroup deletes an empty log group. Real OCI refuses to delete a group
 // that still holds logs, so this does too; the portable DeleteLogGroup is the
-// path that cascades.
-func (m *Mock) DeleteGroup(_ context.Context, id string) error {
+// path that cascades. It returns the group it deleted.
+//
+//cloudemu:operation workrequest
+func (m *Mock) DeleteGroup(_ context.Context, id string) (*driver.OCILogGroup, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	if !m.groups.Has(id) {
-		return cerrors.Newf(cerrors.NotFound, "log group %q not found", id)
+	g, ok := m.groups.Get(id)
+	if !ok {
+		return nil, cerrors.Newf(cerrors.NotFound, "log group %q not found", id)
 	}
 
 	if n := len(m.logsIn(id)); n > 0 {
-		return cerrors.Newf(cerrors.FailedPrecondition,
+		return nil, cerrors.Newf(cerrors.FailedPrecondition,
 			"log group %q still holds %d log(s); delete them before the group", id, n)
 	}
 
 	m.groups.Delete(id)
 
-	return nil
+	out := g.Clone()
+
+	return out, nil
 }
 
 // MoveGroup moves a log group and its logs to another compartment.
+//
+//cloudemu:operation workrequest
 func (m *Mock) MoveGroup(_ context.Context, id, compartmentID string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -179,7 +191,7 @@ func (m *Mock) MoveGroup(_ context.Context, id, compartmentID string) error {
 			"log group %q already exists in compartment %s", g.DisplayName, compartmentID)
 	}
 
-	m.changeGroup(id, func(edit *LogGroup) { edit.CompartmentID = compartmentID })
+	m.changeGroup(id, func(edit *driver.OCILogGroup) { edit.CompartmentID = compartmentID })
 	m.moveLogsOf(id, compartmentID)
 
 	return nil
@@ -190,15 +202,15 @@ func (m *Mock) MoveGroup(_ context.Context, id, compartmentID string) error {
 func (m *Mock) moveLogsOf(groupID, compartmentID string) {
 	for _, rec := range m.logsIn(groupID) {
 		m.logs.Update(rec.Log.ID, func(rec *logRecord) *logRecord {
-			rec.Log.moveTo(compartmentID)
+			moveLogTo(&rec.Log, compartmentID)
 
 			return rec
 		})
 	}
 }
 
-// moveTo places a log and its configuration in a compartment.
-func (l *Log) moveTo(compartmentID string) {
+// moveLogTo places a log and its configuration in a compartment.
+func moveLogTo(l *driver.OCILog, compartmentID string) {
 	l.CompartmentID = compartmentID
 
 	if l.Configuration != nil {

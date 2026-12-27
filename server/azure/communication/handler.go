@@ -32,7 +32,6 @@ type Store interface {
 	Delete(ctx context.Context, sub, rg, name string) (bool, error)
 	ListByResourceGroup(ctx context.Context, sub, rg string) ([]driver.Communication, error)
 	ListBySubscription(ctx context.Context, sub string) ([]driver.Communication, error)
-	PurgeResourceGroup(ctx context.Context, sub, rg string) error
 }
 
 // Handler serves Microsoft.Communication/communicationServices ARM requests.
@@ -43,11 +42,6 @@ type Handler struct {
 // New returns a communicationServices handler backed by store.
 func New(store Store) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets a communicationServices ARM URL. The
@@ -100,12 +94,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
-}
-
-// PurgeResourceGroup deletes every communicationServices resource under sub/rg
-// so a resource-group delete cascades into its communicationServices resources.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // serveAction routes the POST sub-resource actions on a named resource.

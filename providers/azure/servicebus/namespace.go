@@ -132,6 +132,8 @@ func (m *Mock) editNamespace(ref driver.AzureNamespaceRef, fn func(ns *namespace
 
 // PutNamespace creates or replaces a namespace. Names are global, so a name
 // another scope owns is rejected.
+//
+//cloudemu:operation arm
 func (m *Mock) PutNamespace(
 	_ context.Context, ref driver.AzureNamespaceRef, in *driver.AzureNamespaceInput,
 ) (ns *driver.AzureNamespace, created bool, err error) {
@@ -257,17 +259,19 @@ func (m *Mock) ListNamespaces(_ context.Context, subscription, resourceGroup str
 // DeleteNamespace deletes a namespace with its queues, topics, subscriptions,
 // rules, authorization rules and messages.
 func (m *Mock) DeleteNamespace(ctx context.Context, ref driver.AzureNamespaceRef) (existed bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.ServiceBus/namespaces", ref.Name)
+
 	return m.dropNamespace(ctx, namespaceKey(ref.Name), func(ns *namespaceState) bool { return ns.inScope(ref) }), nil
 }
 
-// PurgeResourceGroup deletes every namespace of a resource group, as deleting
+// Purge deletes every namespace of a resource group, as deleting
 // the group does.
-func (m *Mock) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
+func (m *Mock) Purge(ctx context.Context, in scope.Scope) error {
 	for _, key := range m.namespaces.Keys() {
 		m.dropNamespace(ctx, key, func(ns *namespaceState) bool {
 			sc := scope.Scope{Subscription: ns.Subscription, ResourceGroup: ns.ResourceGroup}
 
-			return sc.InResourceGroup(subscription, resourceGroup)
+			return sc.InResourceGroup(in.Subscription, in.ResourceGroup)
 		})
 	}
 

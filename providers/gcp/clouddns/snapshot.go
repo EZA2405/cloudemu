@@ -8,13 +8,14 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 )
 
-var _ snapshot.Snapshottable = (*Mock)(nil)
+var _ snapshot.Versioned = (*Mock)(nil)
 
 // dnsSnapshot is the full serialized state of the Cloud DNS mock: every store
 // keyed by its resource identity (managed zone ids, record keys, health check
 // ids). Zone values carry their nested state (DNSSEC config, visibility
 // networks), so they round-trip with the zone. The driver-typed stores dump
-// through the generic memstore helper, which preserves each key unchanged.
+// through the generic memstore helper, which preserves each key unchanged. The
+// managed zone operations are records of providers/operations.
 type dnsSnapshot struct {
 	Zones        json.RawMessage `json:"zones,omitempty"`
 	Records      json.RawMessage `json:"records,omitempty"`
@@ -23,9 +24,11 @@ type dnsSnapshot struct {
 	Policies         json.RawMessage `json:"policies,omitempty"`
 	ResponsePolicies json.RawMessage `json:"responsePolicies,omitempty"`
 	Rules            json.RawMessage `json:"responsePolicyRules,omitempty"`
-	ZoneOps          json.RawMessage `json:"zoneOperations,omitempty"`
 	Changes          json.RawMessage `json:"changes,omitempty"`
 }
+
+// Generation counts the writes of the whole state.
+func (m *Mock) Generation() uint64 { return m.writes.Load() }
 
 // Snapshot captures the mock's entire state as JSON. IncludeBodies is unused:
 // Cloud DNS holds no bulk object bodies.
@@ -45,7 +48,6 @@ func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen,
 		{&snap.Policies, m.policies.Snapshot},
 		{&snap.ResponsePolicies, m.responsePolicies.Snapshot},
 		{&snap.Rules, m.rules.Snapshot},
-		{&snap.ZoneOps, m.zoneOps.Snapshot},
 		{&snap.Changes, m.changes.Snapshot},
 	}
 
@@ -83,7 +85,6 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 		{snap.Policies, m.policies.LoadSnapshot},
 		{snap.ResponsePolicies, m.responsePolicies.LoadSnapshot},
 		{snap.Rules, m.rules.LoadSnapshot},
-		{snap.ZoneOps, m.zoneOps.LoadSnapshot},
 		{snap.Changes, m.changes.LoadSnapshot},
 	}
 

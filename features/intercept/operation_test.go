@@ -296,6 +296,12 @@ func TestOperationStageHelpers(t *testing.T) {
 
 			return []any{a}, err
 		}, `["a"]`},
+		{"Call1NOp", func(c *intercept.Chain, _ error) ([]any, error) {
+			a := intercept.Call1NOp(ctx, c, op, nil, func(context.Context) string { return "a" },
+				func(_ context.Context, a string) (opdriver.Start, bool) { return start(a) })
+
+			return []any{a}, nil
+		}, `["a"]`},
 		{"Call2Op", func(c *intercept.Chain, fail error) ([]any, error) {
 			a, b, err := intercept.Call2Op(ctx, c, op, nil, func(context.Context) (string, int, error) { return "a", 2, fail },
 				func(_ context.Context, a string, b int) (opdriver.Start, bool) { return start(a, b) })
@@ -311,7 +317,7 @@ func TestOperationStageHelpers(t *testing.T) {
 			plain, err := tc.call(nil, nil)
 			require.NoError(t, err)
 
-			if tc.name != "Call0Op" {
+			if tc.name != "Call0Op" && tc.name != "Call1NOp" {
 				_, err = tc.call(records, boom)
 				require.ErrorIs(t, err, boom)
 			}
@@ -363,4 +369,27 @@ func TestOperationStageConcurrent(t *testing.T) {
 
 	wg.Wait()
 	assert.Len(t, f.names(t), workers*calls)
+}
+
+// TestOperationStageNestedCall: a call run on the way of another one leaves a
+// record where the cloud lists its operations, and none on Azure, where only
+// the URL of the outer call reaches a client. A library call has no outer one.
+func TestOperationStageNestedCall(t *testing.T) {
+	for _, kind := range opdriver.Kinds() {
+		f := newFixture()
+
+		_, err := f.api.CreateWidget(t.Context(), opfixture.WidgetConfig{Name: "w1", Operation: "library", Kind: kind})
+		require.NoError(t, err)
+
+		_, err = f.api.CreateWidget(opdriver.WithoutSlot(opdriver.WithSlot(t.Context())),
+			opfixture.WidgetConfig{Name: "w2", Operation: "nested", Kind: kind})
+		require.NoError(t, err)
+
+		want := []string{"library", "nested"}
+		if kind == opdriver.KindARM || kind == opdriver.KindARMOpLocation {
+			want = want[:1]
+		}
+
+		assert.Equal(t, want, f.names(t), kind)
+	}
 }

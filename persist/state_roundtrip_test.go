@@ -14,6 +14,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -28,6 +30,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/persist"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	"github.com/stackshy/cloudemu/v2/providers/aws"
 	"github.com/stackshy/cloudemu/v2/providers/azure"
 	"github.com/stackshy/cloudemu/v2/providers/gcp"
@@ -42,9 +45,14 @@ import (
 	crdriver "github.com/stackshy/cloudemu/v2/services/containerregistry/driver"
 	dbdriver "github.com/stackshy/cloudemu/v2/services/database/driver"
 	dsdriver "github.com/stackshy/cloudemu/v2/services/datastream/driver"
+	ebdriver "github.com/stackshy/cloudemu/v2/services/eventbus/driver"
+	insightsdriver "github.com/stackshy/cloudemu/v2/services/insights/driver"
+	aidriver "github.com/stackshy/cloudemu/v2/services/insightscomponents/driver"
 	kmsdriver "github.com/stackshy/cloudemu/v2/services/kms/driver"
+	kustodriver "github.com/stackshy/cloudemu/v2/services/kusto/driver"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 	spdriver "github.com/stackshy/cloudemu/v2/services/spanner/driver"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 	tsdriver "github.com/stackshy/cloudemu/v2/services/tablestorage/driver"
@@ -72,7 +80,7 @@ func doWire(t *testing.T, h http.Handler, c wireCall) (int, string) {
 	return rec.Code, rec.Body.String()
 }
 
-// roundTrip exports services, JSON-encodes the snapshot, and restores it into
+// roundTrip writes services to a bundle and restores that into
 // dst, the way serve --persist does across a restart.
 func roundTrip(t *testing.T, cloud string, src, dst persist.Services) {
 	t.Helper()
@@ -86,23 +94,13 @@ func roundTripWith(t *testing.T, cloud string, src, dst persist.Services, opts p
 
 	ctx := context.Background()
 
-	snap, err := persist.ExportAll(ctx, map[string]persist.Services{cloud: src}, opts)
+	snap, err := persisttest.Export(ctx, map[string]persist.Services{cloud: src}, opts)
 	if err != nil {
-		t.Fatalf("ExportAll: %v", err)
+		t.Fatalf("export: %v", err)
 	}
 
-	raw, err := json.Marshal(snap)
-	if err != nil {
-		t.Fatalf("marshal snapshot: %v", err)
-	}
-
-	var got persist.Snapshot
-	if err := json.Unmarshal(raw, &got); err != nil {
-		t.Fatalf("unmarshal snapshot: %v", err)
-	}
-
-	if err := persist.RestoreAll(ctx, &got, map[string]persist.Services{cloud: dst}); err != nil {
-		t.Fatalf("RestoreAll: %v", err)
+	if err := persisttest.Restore(ctx, snap, map[string]persist.Services{cloud: dst}); err != nil {
+		t.Fatalf("restore: %v", err)
 	}
 }
 
@@ -135,14 +133,15 @@ func mustWire(t *testing.T, h http.Handler, calls []wireCall) {
 }
 
 // TestPubSubHandlerStateSurvivesRestore covers GPS-N1: a restart used to drop
-// the subscriptions, their config and the Pub/Sub snapshots, which the wire
-// handler holds, and Terraform recreated the subscriptions.
-// Both orders are covered: restore into a running server (serve --persist) and
-// a server attached after the restore.
+// the subscriptions, their config and the Pub/Sub snapshots, and Terraform
+// recreated the subscriptions. The provider holds them, so a restored one has
+// them without a server. Both orders of restore and server are covered too:
+// restore into a running server (serve --persist) and a server attached after
+// the restore.
 func TestPubSubHandlerStateSurvivesRestore(t *testing.T) {
 	const base = "/v1/projects/p1/"
 
-	src := cloudemu.NewGCP()
+	src := cloudemu.NewGCP(config.WithGCPProjects("p1"))
 	srcSrv := gcpserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
@@ -156,13 +155,28 @@ func TestPubSubHandlerStateSurvivesRestore(t *testing.T) {
 		{http.MethodPost, base + "topics/t1-id:publish", `{"messages":[{"data":"aGk=","attributes":{"k":"v"}}]}`},
 	})
 
+	t.Run("provider without a server", func(t *testing.T) {
+		dst := cloudemu.NewGCP()
+		roundTrip(t, "gcp", snapServices(t, src), snapServices(t, dst))
+
+		want, got := pubSubState(t, src), pubSubState(t, dst)
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("state after restore = %+v, want %+v", got, want)
+		}
+
+		msgs, err := dst.PubSub.Pull(scope.WithProject(context.Background(), "p1"), "s2-id", 5)
+		if err != nil || len(msgs) != 1 || msgs[0].Message.Data != "hi" {
+			t.Fatalf("pull after restore = %+v, %v, want the published message", msgs, err)
+		}
+	})
+
 	reads := []string{
 		base + "topics/t1-id", base + "subscriptions/s1-id", base + "subscriptions/s2-id",
 		base + "subscriptions", base + "snapshots/snap1",
 	}
 
 	t.Run("server before restore", func(t *testing.T) {
-		dst := cloudemu.NewGCP()
+		dst := cloudemu.NewGCP(config.WithGCPProjects("p1"))
 		dstSrv := gcpserver.NewFromProvider(dst)
 		roundTrip(t, "gcp", snapServices(t, src), snapServices(t, dst))
 		assertSameReads(t, srcSrv, dstSrv, reads)
@@ -175,20 +189,51 @@ func TestPubSubHandlerStateSurvivesRestore(t *testing.T) {
 	})
 
 	t.Run("server after restore", func(t *testing.T) {
-		dst := cloudemu.NewGCP()
+		dst := cloudemu.NewGCP(config.WithGCPProjects("p1"))
 		roundTrip(t, "gcp", snapServices(t, src), snapServices(t, dst))
 		assertSameReads(t, srcSrv, gcpserver.NewFromProvider(dst), reads)
 	})
 }
 
+// pubSubState reads the topics, subscriptions and snapshots of project p1 from
+// the provider.
+func pubSubState(t *testing.T, p *gcp.Provider) []any {
+	t.Helper()
+
+	ctx := scope.WithProject(context.Background(), "p1")
+
+	topics, err := p.PubSub.ListTopics(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	subs, err := p.PubSub.ListSubscriptions(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	snaps, err := p.PubSub.ListSnapshots(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(topics) != 1 || len(subs) != 2 || len(snaps) != 1 {
+		t.Fatalf("read %d topics, %d subscriptions and %d snapshots, want 1, 2 and 1", len(topics), len(subs), len(snaps))
+	}
+
+	return []any{topics, subs, snaps}
+}
+
 // TestAzureHandlerStateSurvivesRestore covers AZOBS-N5 and the tags/locks
 // handler maps: Application Insights components (with billing features),
 // management locks and tags-at-scope used to live only in the wire handlers.
+// The restored provider has them before any server is built on it.
 // Resource groups are not persisted yet, so the test recreates the group on the
 // restored server before reading.
 func TestAzureHandlerStateSurvivesRestore(t *testing.T) {
 	const (
-		sub    = "/subscriptions/00000000-0000-0000-0000-0000000000ab"
+		subID  = "00000000-0000-0000-0000-0000000000ab"
+		sub    = "/subscriptions/" + subID
 		rg     = sub + "/resourceGroups/rg1"
 		comp   = rg + "/providers/Microsoft.Insights/components/ai1"
 		lock   = rg + "/providers/Microsoft.Authorization/locks/lk1"
@@ -198,7 +243,7 @@ func TestAzureHandlerStateSurvivesRestore(t *testing.T) {
 
 	putRG := wireCall{http.MethodPut, rg + apiVer, `{"location":"eastus"}`}
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ab"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
@@ -212,8 +257,21 @@ func TestAzureHandlerStateSurvivesRestore(t *testing.T) {
 	})
 
 	dst := cloudemu.NewAzure()
-	dstSrv := azureserver.NewFromProvider(dst)
 	roundTrip(t, "azure", snapServices(t, src), snapServices(t, dst))
+
+	ref := aidriver.ComponentRef{Subscription: subID, ResourceGroup: "rg1", Name: "ai1"}
+
+	assertProviderReads(t, src, dst, map[string]providerRead{
+		"component": func(ctx context.Context, p *azure.Provider) (any, error) { return p.AppInsights.GetComponent(ctx, ref) },
+		"billing features": func(ctx context.Context, p *azure.Provider) (any, error) {
+			return p.AppInsights.GetBillingFeatures(ctx, ref)
+		},
+		"lock": func(ctx context.Context, p *azure.Provider) (any, error) {
+			return p.ManagementLocks.GetLock(ctx, rg, "lk1")
+		},
+	})
+
+	dstSrv := azureserver.NewFromProvider(dst)
 	mustWire(t, dstSrv, []wireCall{putRG})
 
 	assertSameReads(t, srcSrv, dstSrv, []string{
@@ -240,7 +298,7 @@ func TestAzureDeploymentSurvivesRestore(t *testing.T) {
 
 	putRG := wireCall{http.MethodPut, rg + apiVer, `{"location":"eastus"}`}
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ac"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{putRG, {http.MethodPut, dep + apiVer, body}})
@@ -273,7 +331,7 @@ func TestAzureDeploymentSnapshotHoldsNoSecureParameter(t *testing.T) {
 			`"template":{"$schema":"s","contentVersion":"1.0.0.0","parameters":{"pw":{"type":"securestring"}},"resources":[]}}}`
 	)
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ad"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
@@ -281,17 +339,12 @@ func TestAzureDeploymentSnapshotHoldsNoSecureParameter(t *testing.T) {
 		{http.MethodPut, dep + apiVer, body},
 	})
 
-	snap, err := persist.ExportAll(context.Background(), map[string]persist.Services{"azure": snapServices(t, src)}, persist.Options{})
+	snap, err := persisttest.Export(context.Background(), map[string]persist.Services{"azure": snapServices(t, src)}, persist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	raw, err := json.Marshal(snap)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if strings.Contains(string(raw), secret) {
+	if bytes.Contains(snap, []byte(secret)) {
 		t.Fatalf("snapshot contains the securestring parameter value")
 	}
 
@@ -300,14 +353,16 @@ func TestAzureDeploymentSnapshotHoldsNoSecureParameter(t *testing.T) {
 	}
 }
 
-// TestAzureDriverlessHandlerStateSurvivesRestore covers the handlers that keep
-// their state with no driver behind them, and Kusto clusters and databases,
-// which used to be one of them: diagnostic settings, Event Grid system topics, domains and scope-bound event
-// subscriptions, and Azure Monitor action groups. Both restore orders run: into
-// a server that already exists and into one built afterwards.
+// TestAzureDriverlessHandlerStateSurvivesRestore covers the state that wire
+// handlers used to keep with no driver behind them: Kusto clusters and
+// databases, diagnostic settings, Event Grid system topics, domains and
+// scope-bound event subscriptions, and Azure Monitor action groups. It is read
+// from the restored provider and over the wire, from a server that existed
+// before the restore and from one built afterwards.
 func TestAzureDriverlessHandlerStateSurvivesRestore(t *testing.T) {
 	const (
-		sub    = "/subscriptions/00000000-0000-0000-0000-0000000000ae"
+		subID  = "00000000-0000-0000-0000-0000000000ae"
+		sub    = "/subscriptions/" + subID
 		rg     = sub + "/resourceGroups/rg1"
 		apiVer = "?api-version=2023-05-01"
 		prov   = rg + "/providers/"
@@ -326,7 +381,7 @@ func TestAzureDriverlessHandlerStateSurvivesRestore(t *testing.T) {
 
 	putRG := wireCall{http.MethodPut, rg + apiVer, `{"location":"eastus"}`}
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ae"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
@@ -354,6 +409,12 @@ func TestAzureDriverlessHandlerStateSurvivesRestore(t *testing.T) {
 		}
 	}
 
+	t.Run("provider", func(t *testing.T) {
+		dst := cloudemu.NewAzure()
+		roundTrip(t, "azure", snapServices(t, src), snapServices(t, dst))
+		assertProviderReads(t, src, dst, driverlessReads(subID, "rg1"))
+	})
+
 	t.Run("server before restore", func(t *testing.T) {
 		dst := cloudemu.NewAzure()
 		dstSrv := azureserver.NewFromProvider(dst)
@@ -372,15 +433,83 @@ func TestAzureDriverlessHandlerStateSurvivesRestore(t *testing.T) {
 	})
 }
 
+// providerRead reads one resource straight from a provider.
+type providerRead func(ctx context.Context, p *azure.Provider) (any, error)
+
+// assertProviderReads checks that dst answers every read as src does, without a
+// server in between. The answers are compared as JSON: a number in an untyped
+// property map is an int before a restore and a float64 after it.
+func assertProviderReads(t *testing.T, src, dst *azure.Provider, reads map[string]providerRead) {
+	t.Helper()
+
+	for name, read := range reads {
+		want, err := read(t.Context(), src)
+		if err != nil {
+			t.Fatalf("%s before restore: %v", name, err)
+		}
+
+		got, err := read(t.Context(), dst)
+		if err != nil {
+			t.Errorf("%s after restore: %v", name, err)
+			continue
+		}
+
+		if g, w := asJSON(t, got), asJSON(t, want); g != w {
+			t.Errorf("%s after restore = %s, want %s", name, g, w)
+		}
+	}
+}
+
+func asJSON(t *testing.T, v any) string {
+	t.Helper()
+
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(raw)
+}
+
+// driverlessReads reads the resources TestAzureDriverlessHandlerStateSurvivesRestore
+// creates in the group rg of the subscription sub.
+func driverlessReads(sub, rg string) map[string]providerRead {
+	var (
+		cluster = kustodriver.ClusterRef{Subscription: sub, ResourceGroup: rg, Name: "kc1"}
+		account = "/subscriptions/" + sub + "/resourceGroups/" + rg + "/providers/Microsoft.Storage/storageAccounts/sa1"
+		group   = insightsdriver.ResourceRef{Subscription: sub, ResourceGroup: rg, Type: "actionGroups", Name: "ag1"}
+	)
+
+	return map[string]providerRead{
+		"cluster": func(ctx context.Context, p *azure.Provider) (any, error) { return p.Kusto.GetCluster(ctx, cluster) },
+		"database": func(ctx context.Context, p *azure.Provider) (any, error) {
+			return p.Kusto.GetDatabase(ctx, cluster, "db1")
+		},
+		"diagnostic setting": func(ctx context.Context, p *azure.Provider) (any, error) {
+			return p.Insights.GetDiagnosticSetting(ctx, account, "ds1")
+		},
+		"action group": func(ctx context.Context, p *azure.Provider) (any, error) { return p.Insights.GetResource(ctx, group) },
+		"system topic": func(ctx context.Context, p *azure.Provider) (any, error) {
+			return p.EventGrid.GetSystemTopic(ctx, ebdriver.EventGridRef{Subscription: sub, ResourceGroup: rg, Name: "st1"})
+		},
+		"domain": func(ctx context.Context, p *azure.Provider) (any, error) {
+			return p.EventGrid.GetDomain(ctx, ebdriver.EventGridRef{Subscription: sub, ResourceGroup: rg, Name: "dom1"})
+		},
+		"scoped subscription": func(ctx context.Context, p *azure.Provider) (any, error) {
+			return p.EventGrid.GetScopedSubscription(ctx, "/subscriptions/"+sub, "scoped1")
+		},
+	}
+}
+
 // TestAzureOperationPollSurvivesRestore: an operation issued before a snapshot
-// still polls after the restore instead of reading as unknown.
+// still polls after the restore, from its record in the provider.
 func TestAzureOperationPollSurvivesRestore(t *testing.T) {
 	const (
 		rg     = "/subscriptions/00000000-0000-0000-0000-0000000000af/resourceGroups/rg1"
 		apiVer = "?api-version=2021-04-01"
 	)
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000af"))
 	srcSrv := azureserver.NewFromProvider(src)
 	mustWire(t, srcSrv, []wireCall{{http.MethodPut, rg + apiVer, `{"location":"eastus"}`}})
 
@@ -393,7 +522,12 @@ func TestAzureOperationPollSurvivesRestore(t *testing.T) {
 		t.Fatalf("DELETE = %d, Location %q", rec.Code, loc)
 	}
 
-	path := strings.TrimPrefix(loc, "http://example.com")
+	poll, err := url.Parse(loc)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	path := poll.RequestURI()
 
 	for _, order := range []string{"server before restore", "server after restore"} {
 		dst := cloudemu.NewAzure()
@@ -407,6 +541,10 @@ func TestAzureOperationPollSurvivesRestore(t *testing.T) {
 
 		if dstSrv == nil {
 			dstSrv = azureserver.NewFromProvider(dst)
+		}
+
+		if op, err := dst.Operations.GetOperation(t.Context(), poll.Path); err != nil || op.Err != nil {
+			t.Errorf("%s: record %s = %+v, %v", order, poll.Path, op, err)
 		}
 
 		if code, body := doWire(t, dstSrv, wireCall{method: http.MethodGet, path: path}); code != http.StatusOK {
@@ -429,7 +567,7 @@ func TestServiceBusSurvivesRestore(t *testing.T) {
 		apiVer = "?api-version=2024-01-01"
 	)
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ab"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
@@ -470,7 +608,7 @@ func TestAzureEventHubSynapseSurviveRestore(t *testing.T) {
 
 	putRG := wireCall{http.MethodPut, rg + ehAPI, `{"location":"eastus"}`}
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-0000000000ae"))
 	srcSrv := azureserver.NewFromProvider(src)
 
 	mustWire(t, srcSrv, []wireCall{
@@ -540,13 +678,13 @@ func TestAzureDatabricksDataPlaneSurvivesRestore(t *testing.T) {
 	dstSrv := azureserver.NewFromProvider(dst)
 	// With file bytes, as serve --persist saves by default; a metadata-only save
 	// keeps the DBFS paths and drops their bytes.
-	roundTripWith(t, "azure", snapServices(t, src), snapServices(t, dst), persist.Options{IncludeAssets: true})
+	roundTripWith(t, "azure", snapServices(t, src), snapServices(t, dst), persist.Options{IncludeBodies: true})
 
 	assertSameReads(t, srcSrv, dstSrv, []string{
 		api + "secrets/list?scope=s", api + "secrets/get?scope=s&key=k", api + "token/list", api + "git-credentials/1",
 		api + "repos/1", api + "dbfs/get-status?path=/d/f", api + "dbfs/read?path=/d/f", api + "workspace/get-status?path=/Users/a",
-		api + "sql/warehouses/1", api + "pipelines/pipe-1", api + "serving-endpoints/ep", uc + "catalogs/c",
-		uc + "metastores/metastore-m", scim + "Users/1",
+		api + "sql/warehouses/1", api + "pipelines", api + "serving-endpoints/ep", uc + "catalogs/c",
+		uc + "metastores", scim + "Users/1",
 	})
 }
 
@@ -576,7 +714,6 @@ func libraryRows() []libraryRow {
 		{
 			name: "azure/tablestorage/table+entity",
 			run:  azureLeg(tableEntityWrite),
-			gap:  &servetest.Gap{Issues: []string{"A2"}, Symptom: "the table specified does not exist"},
 		},
 		{
 			name: "azure/monitor/activity-log",
@@ -640,7 +777,9 @@ func azureLeg(w libraryWrite[*azure.Provider]) func(*testing.T, libraryRow) {
 }
 
 func gcpLeg(w libraryWrite[*gcp.Provider]) func(*testing.T, libraryRow) {
-	return libraryLeg("gcp", cloudemu.NewGCP, w)
+	return libraryLeg("gcp", func(opts ...config.Option) *gcp.Provider {
+		return cloudemu.NewGCP(append(opts, config.WithGCPProjects(libProject))...)
+	}, w)
 }
 
 func ociLeg(w libraryWrite[*oci.Provider]) func(*testing.T, libraryRow) {
@@ -661,7 +800,7 @@ func libraryLeg[P libraryFactory](
 		}
 
 		dst := newFactory()
-		roundTripWith(t, cloud, snapServices(t, src), snapServices(t, dst), persist.Options{IncludeAssets: true})
+		roundTripWith(t, cloud, snapServices(t, src), snapServices(t, dst), persist.Options{IncludeBodies: true})
 
 		if err := read(t, src); err != nil {
 			t.Fatalf("read on the source: %v", err)
@@ -785,7 +924,7 @@ func ociInstance(ctx context.Context, p *oci.Provider) (string, error) {
 }
 
 // iscsiAttach creates a volume and attaches it to instanceID over iSCSI.
-func iscsiAttach(ctx context.Context, p *oci.Provider, instanceID string) (*ocicompute.VolumeAttachment, error) {
+func iscsiAttach(ctx context.Context, p *oci.Provider, instanceID string) (*computedriver.OCIVolumeAttachment, error) {
 	c := p.Compute
 
 	vol, err := c.CreateVolume(ctx, computedriver.VolumeConfig{Size: 50})
@@ -793,7 +932,7 @@ func iscsiAttach(ctx context.Context, p *oci.Provider, instanceID string) (*ocic
 		return nil, err
 	}
 
-	return c.AttachVolumeToInstance(ctx, ocicompute.VolumeAttachment{
+	return c.AttachVolumeToInstance(ctx, computedriver.OCIVolumeAttachment{
 		InstanceID: instanceID, VolumeID: vol.ID, AttachmentType: ocicompute.AttachmentISCSI,
 	})
 }

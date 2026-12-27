@@ -13,14 +13,15 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/services/synapse/driver"
 )
 
 var (
-	_ driver.Synapse         = (*Mock)(nil)
-	_ snapshot.Snapshottable = (*Mock)(nil)
+	_ driver.Synapse     = (*Mock)(nil)
+	_ snapshot.Versioned = (*Mock)(nil)
 )
 
 // provisioningSucceeded is the state every resource reports.
@@ -28,12 +29,19 @@ const provisioningSucceeded = "Succeeded"
 
 // Mock is an in-memory Synapse control plane.
 type Mock struct {
+	containers.Reporter
+
 	workspaces *memstore.Store[*workspaceData] // by lower-case subscription/group/name
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New returns an empty Synapse mock.
 func New() *Mock {
-	return &Mock{workspaces: memstore.New[*workspaceData]()}
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
+	return &Mock{writes: writes, workspaces: memstore.New[*workspaceData](counted)}
 }
 
 // workspaceData is a stored workspace with its children, each by its
@@ -180,6 +188,9 @@ func deleteChild[T memstore.Cloner[T]](m *Mock, k childKind[T], ws driver.Worksp
 
 	return existed, err
 }
+
+// Generation counts the writes of the whole state.
+func (m *Mock) Generation() uint64 { return m.writes.Load() }
 
 // Snapshot saves every workspace with its SQL pools, Spark pools and
 // integration runtimes.

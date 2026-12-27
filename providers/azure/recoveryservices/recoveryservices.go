@@ -35,9 +35,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/recoveryservices/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -58,27 +60,35 @@ const (
 // Mock is the in-memory backend for vaults, their backup policies and their
 // backup vault/storage configs.
 type Mock struct {
+	containers.Reporter
+
 	mu       sync.RWMutex
 	clock    config.Clock
 	vaults   *memstore.Store[*driver.Vault]
 	policies *memstore.Store[*driver.BackupPolicy]
 	configs  *memstore.Store[*driver.Config]
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New creates an empty Recovery Services mock. The clock is retained for parity
 // with the other Azure mocks; it falls back to the real clock when opts (or its
 // clock) is nil so the mock stays usable standalone (e.g. New(nil) in tests).
 func New(opts *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	clock := config.Clock(config.RealClock{})
 	if opts != nil && opts.Clock != nil {
 		clock = opts.Clock
 	}
 
 	return &Mock{
+		writes:   writes,
 		clock:    clock,
-		vaults:   memstore.New[*driver.Vault](),
-		policies: memstore.New[*driver.BackupPolicy](),
-		configs:  memstore.New[*driver.Config](),
+		vaults:   memstore.New[*driver.Vault](counted),
+		policies: memstore.New[*driver.BackupPolicy](counted),
+		configs:  memstore.New[*driver.Config](counted),
 	}
 }
 
@@ -183,7 +193,9 @@ func (m *Mock) GetVault(_ context.Context, sub, rg, name string) (driver.Vault, 
 
 // DeleteVault removes the vault and cascades to every backup policy and config
 // under it, reporting whether the vault existed.
-func (m *Mock) DeleteVault(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) DeleteVault(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.RecoveryServices/vaults", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -226,19 +238,19 @@ func (m *Mock) DiscoverVaults(_ context.Context) ([]driver.Vault, error) {
 	return m.filterVaults(func(*driver.Vault) bool { return true }), nil
 }
 
-// PurgeResourceGroup deletes every vault, policy and config under sub/rg, so a
+// Purge deletes every vault, policy and config under sub/rg, so a
 // resource-group delete cascades into its Recovery Services resources.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for k, v := range m.vaults.All() {
-		if strings.EqualFold(v.Subscription, sub) && strings.EqualFold(v.ResourceGroup, rg) {
+		if strings.EqualFold(v.Subscription, in.Subscription) && strings.EqualFold(v.ResourceGroup, in.ResourceGroup) {
 			m.vaults.Delete(k)
 		}
 	}
 
-	m.purgeChildStores(sub, rg)
+	m.purgeChildStores(in.Subscription, in.ResourceGroup)
 
 	return nil
 }

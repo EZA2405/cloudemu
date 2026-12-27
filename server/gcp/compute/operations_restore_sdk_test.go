@@ -12,6 +12,7 @@ import (
 	cloudemu "github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/persist"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	"github.com/stackshy/cloudemu/v2/providers/gcp"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 )
@@ -51,7 +52,7 @@ func TestComputeOperationsAfterRestore(t *testing.T) {
 	const project = "demo"
 
 	ctx := t.Context()
-	src, dst := cloudemu.NewGCP(), cloudemu.NewGCP()
+	src, dst := cloudemu.NewGCP(config.WithGCPProjects("demo")), cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	before := computeServiceOf(t, src)
 
 	var made []*compute.Operation
@@ -119,7 +120,7 @@ func path(link string) string {
 // clock's time.
 func TestComputeOperationTimesFollowClock(t *testing.T) {
 	at := time.Date(2031, 2, 3, 4, 5, 6, 0, time.UTC)
-	svc := computeServiceOf(t, cloudemu.NewGCP(config.WithClock(config.NewFakeClock(at))))
+	svc := computeServiceOf(t, cloudemu.NewGCP(config.WithGCPProjects("demo"), config.WithClock(config.NewFakeClock(at))))
 
 	op, err := svc.Networks.Insert("demo", &compute.Network{Name: "net", AutoCreateSubnetworks: true}).Context(t.Context()).Do()
 	if err != nil {
@@ -146,12 +147,12 @@ func restoreInto(t *testing.T, src, dst *gcp.Provider) {
 		t.Fatal(err)
 	}
 
-	snap, err := persist.ExportAll(t.Context(), map[string]persist.Services{"gcp": from}, persist.Options{})
+	snap, err := persisttest.Export(t.Context(), map[string]persist.Services{"gcp": from}, persist.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if err := persist.RestoreAll(t.Context(), &snap, map[string]persist.Services{"gcp": to}); err != nil {
+	if err := persisttest.Restore(t.Context(), snap, map[string]persist.Services{"gcp": to}); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -38,9 +38,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/iothub/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -71,17 +73,25 @@ const (
 
 // Mock is the in-memory backend for IoT hubs and their consumer groups.
 type Mock struct {
+	containers.Reporter
+
 	mu             sync.RWMutex
 	hubs           *memstore.Store[*driver.Hub]
 	consumerGroups *memstore.Store[*driver.ConsumerGroup]
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New creates an empty IoT Hub mock. opts is accepted for signature parity with
 // the other Azure services; the hub surface stamps no clock-derived fields.
 func New(_ *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	return &Mock{
-		hubs:           memstore.New[*driver.Hub](),
-		consumerGroups: memstore.New[*driver.ConsumerGroup](),
+		writes:         writes,
+		hubs:           memstore.New[*driver.Hub](counted),
+		consumerGroups: memstore.New[*driver.ConsumerGroup](counted),
 	}
 }
 
@@ -150,6 +160,26 @@ func (m *Mock) checkGlobalName(sub, rg, name string) error {
 	return nil
 }
 
+// CheckNameAvailability reports whether a new hub can take the name. Every
+// subscription counts, as in checkGlobalName.
+// https://learn.microsoft.com/rest/api/iothub/iot-hub-resource/check-name-availability
+func (m *Mock) CheckNameAvailability(_ context.Context, name string) (driver.NameAvailability, error) {
+	if name == "" {
+		return driver.NameAvailability{}, cerrors.New(cerrors.InvalidArgument, "hub name is required")
+	}
+
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	if m.hubs.Any(func(_ string, h *driver.Hub) bool { return strings.EqualFold(h.Name, name) }) {
+		return driver.NameAvailability{
+			Reason: "AlreadyExists", Message: "IotHub name '" + name + "' is not available",
+		}, nil
+	}
+
+	return driver.NameAvailability{Available: true}, nil
+}
+
 // newHub seeds a fresh hub with its immutable identity, ARM defaults and its
 // computed, stable fields: the default shared-access policies with minted keys
 // and the built-in event-hub endpoint.
@@ -215,7 +245,9 @@ func (m *Mock) GetHub(_ context.Context, sub, rg, name string) (driver.Hub, erro
 
 // DeleteHub removes the hub and cascades to every consumer group under it,
 // reporting whether the hub existed.
-func (m *Mock) DeleteHub(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) DeleteHub(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Devices/IotHubs", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -282,20 +314,20 @@ func (m *Mock) GetKeysForKeyName(_ context.Context, sub, rg, name, keyName strin
 	return driver.SharedAccessPolicy{}, cerrors.Newf(cerrors.NotFound, "shared access policy %q not found", keyName)
 }
 
-// PurgeResourceGroup deletes every hub and consumer group under sub/rg, so a
+// Purge deletes every hub and consumer group under sub/rg, so a
 // resource-group delete cascades into its IoT Hub resources.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for k, h := range m.hubs.All() {
-		if strings.EqualFold(h.Subscription, sub) && strings.EqualFold(h.ResourceGroup, rg) {
+		if strings.EqualFold(h.Subscription, in.Subscription) && strings.EqualFold(h.ResourceGroup, in.ResourceGroup) {
 			m.hubs.Delete(k)
 		}
 	}
 
 	for k, c := range m.consumerGroups.All() {
-		if strings.EqualFold(c.Subscription, sub) && strings.EqualFold(c.ResourceGroup, rg) {
+		if strings.EqualFold(c.Subscription, in.Subscription) && strings.EqualFold(c.ResourceGroup, in.ResourceGroup) {
 			m.consumerGroups.Delete(k)
 		}
 	}

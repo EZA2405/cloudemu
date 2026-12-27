@@ -3,13 +3,13 @@
 // handler and Cluster/ClusterSnapshot operations work against an in-memory
 // relationaldb driver.
 //
-// Redshift shares the AWS query wire shape with EC2 and RDS (POST + form-encoded
-// body, XML response). To keep dispatch unambiguous, this handler's Matches
-// predicate parses the form body once and only claims requests whose Action is
-// one of the known Redshift operations. Register order matters: RDS first
-// (DBInstance/DBCluster verbs), then Redshift (Cluster verbs), then EC2 as the
-// catch-all. Verbs shared with other services (tags, DescribeEvents) are
-// claimed only when the request is meant for Redshift.
+// Redshift shares the AWS query wire shape with EC2 and RDS (POST +
+// form-encoded body, XML response). To keep dispatch unambiguous, this
+// handler's route predicate parses the form body once and only claims requests
+// whose Action is one of the known Redshift operations. Register order matters:
+// RDS first (DBInstance/DBCluster verbs), then Redshift (Cluster verbs), then
+// EC2 as the catch-all. Verbs shared with other services (tags, DescribeEvents)
+// are claimed only when the request is meant for Redshift.
 package redshift
 
 import (
@@ -30,11 +30,7 @@ const Namespace = "http://redshift.amazonaws.com/doc/2012-12-01/"
 
 const actionModifyClusterIamRoles = "ModifyClusterIamRoles"
 
-const (
-	maxFormBodyBytes = 1 << 20
-)
-
-// redshiftActions is the set of Action values this handler recognizes. Matches
+// redshiftActions is the set of Action values this handler recognizes. The route
 // uses it to decide whether to claim a request.
 var redshiftActions = map[string]struct{}{ //nolint:gochecknoglobals // static lookup table
 	"CreateCluster":                  {},
@@ -131,68 +127,21 @@ func New(db rdbdriver.RelationalDB) *Handler {
 	return &Handler{db: db}
 }
 
-// Matches returns true if the request looks like an AWS Redshift query-protocol
-// call (POST + form-encoded body whose Action is one of the known Redshift
-// operations). Calling ParseForm here caches the parsed form on the request so
-// ServeHTTP can use it without re-reading the body.
-func (*Handler) Matches(r *http.Request) bool {
-	if !awsquery.IsFormPost(r) {
-		return false
-	}
-
-	r.Body = http.MaxBytesReader(nil, r.Body, maxFormBodyBytes)
-	if err := r.ParseForm(); err != nil {
-		return false
-	}
-
-	return claimsQuery(r)
-}
-
-// Routes declares Redshift's query calls. The action is in the form body,
-// which the query normalizer parses before routing, so the route is a
-// predicate the router tries in declared order.
+// Routes declares Redshift's query calls.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: scopeRedshift, Owns: claimsQuery}}
+	routes := server.QueryRoutes(server.QueryAPI{SigningName: scopeRedshift, Version: apiVersion}, claimsAction)
+
+	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), routes)
 }
 
-// claimsQuery reports whether r, a request whose form is parsed, is a Redshift query call.
-func claimsQuery(r *http.Request) bool {
-	if !awsquery.IsFormPost(r) {
-		return false
-	}
+// claimsAction reports whether a query call that names no service, only
+// action, is Redshift's.
+func claimsAction(action string) bool {
+	// EC2 and ELBv2 have the tag verbs too.
+	_, served := redshiftActions[action]
+	_, shared := ambiguousTagActions[action]
 
-	action := r.Form.Get("Action")
-	if _, ok := redshiftActions[action]; !ok {
-		return false
-	}
-
-	// CreateTags/DeleteTags/DescribeTags are generic tag verbs shared with EC2
-	// and ELBv2 on the same query protocol. Redshift registers before both, so
-	// claim these only when the SigV4 credential scope names "redshift";
-	// otherwise let them fall through to the owning handler.
-	if _, ambiguous := ambiguousTagActions[action]; ambiguous {
-		return awsquery.CredentialScopeService(r.Header.Get("Authorization")) == scopeRedshift
-	}
-
-	// The event verbs are also RDS verbs, and DescribeEvents is an ElastiCache
-	// verb too. Pass on a request signed for another service, or one naming
-	// another API version.
-	if _, shared := sharedEventActions[action]; shared {
-		return ownsSharedRequest(r)
-	}
-
-	return true
-}
-
-// sharedEventActions are the event verbs Redshift shares with RDS, and for
-// DescribeEvents also with ElastiCache.
-var sharedEventActions = map[string]struct{}{ //nolint:gochecknoglobals // static lookup table
-	actionDescribeEvents:         {},
-	"CreateEventSubscription":    {},
-	"DescribeEventSubscriptions": {},
-	"ModifyEventSubscription":    {},
-	"DeleteEventSubscription":    {},
-	"DescribeEventCategories":    {},
+	return served && !shared
 }
 
 // ambiguousTagActions are the tag verbs Redshift shares with other
@@ -203,7 +152,7 @@ var ambiguousTagActions = map[string]struct{}{ //nolint:gochecknoglobals // stat
 	"DescribeTags": {},
 }
 
-// ServeHTTP dispatches on Action. The form has already been parsed by Matches.
+// ServeHTTP dispatches on Action. The query normalizer has parsed the form.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	action := r.Form.Get("Action")
 

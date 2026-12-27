@@ -11,13 +11,15 @@ type Request struct {
 	Scope Scope
 	// Account is the account the call acts in.
 	Account string
-	// Region is the AWS region from the SigV4 credential scope, or the GCP
-	// location from the request path.
+	// Region is the AWS region that serves the call, the location of an ARM
+	// write, or the GCP location from the request path.
 	Region string
 	// Project is the GCP project from the request path.
 	Project string
 	// Cluster is the Kubernetes cluster a data-plane call targets.
 	Cluster string
+	// DataPlane is the parent resource of an Azure data-plane call.
+	DataPlane DataPlaneParent
 
 	allProjects bool
 }
@@ -52,6 +54,20 @@ func WithProject(ctx context.Context, project string) context.Context {
 	return WithRequest(ctx, req)
 }
 
+// WithSubscription returns a copy of ctx whose Request carries the Azure
+// subscription in its Scope and keeps every other field. An empty subscription
+// is not stored.
+func WithSubscription(ctx context.Context, subscription string) context.Context {
+	if subscription == "" {
+		return ctx
+	}
+
+	req, _ := FromContext(ctx)
+	req.Scope.Subscription = subscription
+
+	return WithRequest(ctx, req)
+}
+
 // WithAccount returns a copy of ctx whose Request carries account and keeps
 // every other field. An empty account is not stored.
 func WithAccount(ctx context.Context, account string) context.Context {
@@ -78,9 +94,21 @@ func WithCluster(ctx context.Context, cluster string) context.Context {
 	return WithRequest(ctx, req)
 }
 
+// WithCompartment returns a copy of ctx whose Request is scoped to an OCI
+// compartment and keeps every other field. An empty compartment is not stored.
+func WithCompartment(ctx context.Context, compartment string) context.Context {
+	if compartment == "" {
+		return ctx
+	}
+
+	req, _ := FromContext(ctx)
+	req.Scope.Compartment = compartment
+
+	return WithRequest(ctx, req)
+}
+
 // WithRegion returns a copy of ctx whose Request carries region and keeps every
-// other field. An empty region is not stored, so RegionOr falls back to the
-// caller's default.
+// other field. An empty region is not stored.
 func WithRegion(ctx context.Context, region string) context.Context {
 	if region == "" {
 		return ctx
@@ -103,12 +131,22 @@ func ProjectOr(ctx context.Context, fallback string) string {
 	return fallback
 }
 
-// RegionOr returns the region on ctx, or fallback when none was stamped. AWS
-// providers pass their configured default region, so an unsigned request and
-// the typed Go API act on it.
-func RegionOr(ctx context.Context, fallback string) string {
-	if req, ok := FromContext(ctx); ok && req.Region != "" {
-		return req.Region
+// CompartmentOr returns the compartment on ctx, or fallback when none was
+// stamped. OCI providers whose driver has no compartment parameter pass their
+// configured default compartment.
+func CompartmentOr(ctx context.Context, fallback string) string {
+	if req, ok := FromContext(ctx); ok && req.Scope.Compartment != "" {
+		return req.Scope.Compartment
+	}
+
+	return fallback
+}
+
+// SubscriptionOr returns the Azure subscription on ctx, or fallback when none
+// was stamped. Azure providers pass their configured subscription.
+func SubscriptionOr(ctx context.Context, fallback string) string {
+	if req, ok := FromContext(ctx); ok && req.Scope.Subscription != "" {
+		return req.Scope.Subscription
 	}
 
 	return fallback
@@ -118,7 +156,11 @@ func RegionOr(ctx context.Context, fallback string) string {
 // "projects/{p}/locations/{l}", with project and location for what was not
 // stamped. An operation is polled in that location.
 func LocationOr(ctx context.Context, project, location string) string {
-	return "projects/" + ProjectOr(ctx, project) + "/locations/" + RegionOr(ctx, location)
+	if req, ok := FromContext(ctx); ok && req.Region != "" {
+		location = req.Region
+	}
+
+	return "projects/" + ProjectOr(ctx, project) + "/locations/" + location
 }
 
 // AllProjects returns a copy of ctx that asks list and scan operations to cover

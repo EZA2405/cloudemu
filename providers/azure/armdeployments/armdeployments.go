@@ -1,8 +1,8 @@
 // Package armdeployments holds Azure Resource Manager deployment records
 // (Microsoft.Resources/deployments) in a persisted store, so serve --persist
 // keeps a deployment's history, outputs and operations across a restart. The
-// ARM wire handler in server/azure/deployments owns request semantics and
-// template evaluation.
+// ARM wire handler in server/azure/deployments owns request semantics, runs the
+// deployments and reads what a What-If preview compares; the comparison is here.
 package armdeployments
 
 import (
@@ -12,8 +12,10 @@ import (
 	"sync"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/armdeployments/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 var (
@@ -24,13 +26,20 @@ var (
 // Mock is the deployment store, keyed case-insensitively by (subscription,
 // resource group, name), as ARM resolves them.
 type Mock struct {
+	containers.Reporter
+
 	mu    sync.Mutex
 	store *memstore.Store[driver.Deployment]
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New returns an empty deployment store.
 func New() *Mock {
-	return &Mock{store: memstore.New[driver.Deployment]()}
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
+	return &Mock{writes: writes, store: memstore.New[driver.Deployment](counted)}
 }
 
 func key(sub, rg, name string) string {
@@ -38,6 +47,8 @@ func key(sub, rg, name string) string {
 }
 
 // CreateOrUpdateDeployment stores a deployment, reporting whether it replaced one.
+//
+//cloudemu:operation arm
 func (m *Mock) CreateOrUpdateDeployment(_ context.Context, d *driver.Deployment) (existed bool, err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -74,7 +85,11 @@ func (m *Mock) Recorded(sub, rg, name string) (*driver.Deployment, bool) {
 }
 
 // DeleteDeployment removes a deployment, reporting whether it existed.
-func (m *Mock) DeleteDeployment(_ context.Context, sub, rg, name string) (bool, error) {
+//
+//cloudemu:operation arm
+func (m *Mock) DeleteDeployment(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Resources/deployments", name)
+
 	return m.store.Delete(key(sub, rg, name)), nil
 }
 
@@ -103,9 +118,9 @@ func (m *Mock) ListDeployments(_ context.Context, sub, rg string) ([]driver.Depl
 	return out, nil
 }
 
-// PurgeResourceGroup removes every deployment of a resource group.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
-	prefix := key(sub, rg, "")
+// Purge removes every deployment of a resource group.
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
+	prefix := key(in.Subscription, in.ResourceGroup, "")
 
 	for k := range m.store.All() {
 		if strings.HasPrefix(k, prefix) {

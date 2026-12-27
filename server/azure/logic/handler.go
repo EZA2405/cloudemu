@@ -6,13 +6,12 @@
 // enable and disable complete in-line, so there is no long-running-operation
 // plumbing to wire. Of the trigger sub-resources only
 // POST .../triggers/{trigger}/listCallbackUrl is served; the other trigger,
-// run and version URLs are not claimed by Matches (see
+// run and version URLs are not claimed by the route (see
 // docs/coverage/nongoals/logic.md).
 package logic
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -49,11 +48,6 @@ type Handler struct {
 // New returns a Logic Apps workflows handler backed by store.
 func New(store driver.Workflows) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets a workflows ARM URL: the collection, a
@@ -129,12 +123,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
-}
-
-// PurgeResourceGroup deletes every workflow under sub/rg so a resource-group
-// delete cascades into its workflows (resourcegroups.ResourceGroupPurger).
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {

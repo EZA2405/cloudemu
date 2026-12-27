@@ -35,12 +35,12 @@ func (*Mock) deleteOperation(ctx context.Context, id string, force []bool) (opdr
 	return opdriver.Start{}, false
 }
 
-// Purge returns nothing.
+// Push returns nothing.
 //
 //cloudemu:operation arm
-func (*Mock) Purge(context.Context) {}
+func (*Mock) Push(context.Context) {}
 
-func (*Mock) purgeOperation(context.Context) (opdriver.Start, bool) { return opdriver.Start{}, false }
+func (*Mock) pushOperation(context.Context) (opdriver.Start, bool) { return opdriver.Start{}, false }
 
 // Swap returns two values and an error, and has a parameter named out.
 //
@@ -49,6 +49,15 @@ func (*Mock) Swap(ctx context.Context, out string) (a, b *Item, err error) { ret
 
 func (*Mock) swapOperation(ctx context.Context, out string, a, b *Item) (opdriver.Start, bool) {
 	return opdriver.Start{}, false
+}
+
+// Drop returns a value and no error.
+//
+//cloudemu:operation arm
+func (*Mock) Drop(ctx context.Context, id string) bool { return true }
+
+func (*Mock) dropOperation(ctx context.Context, id string, dropped bool) (opdriver.Start, bool) {
+	return opdriver.Start{}, dropped
 }
 
 // Get is not long-running.

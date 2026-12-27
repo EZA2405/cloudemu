@@ -33,13 +33,19 @@ type Mock struct {
 	opts *config.Options
 	// ops holds the operations the mutating calls return.
 	ops opdriver.Store
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New creates a new Data Fusion mock.
 // The operations it returns are recorded in ops and read back from it.
 func New(opts *config.Options, ops opdriver.Store) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	return &Mock{
-		instances: memstore.New[dfdriver.Resource](),
+		writes:    writes,
+		instances: memstore.New[dfdriver.Resource](counted),
 		opts:      opts,
 		ops:       ops,
 	}
@@ -245,7 +251,7 @@ func restartAllowed(state string) error {
 
 // Owns reports whether this store holds the named instance.
 //
-//cloudemu:nointercept a routing lookup on a path shared with other services; no Data Fusion operation
+//cloudemu:nointercept route probe
 func (m *Mock) Owns(project, location, id string) bool {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -255,7 +261,7 @@ func (m *Mock) Owns(project, location, id string) bool {
 
 // OwnsAnyIn reports whether this store holds any instance in the scope.
 //
-//cloudemu:nointercept a routing lookup on a path shared with other services; no Data Fusion operation
+//cloudemu:nointercept route probe
 func (m *Mock) OwnsAnyIn(project, location string) bool {
 	m.mu.RLock()
 	defer m.mu.RUnlock()

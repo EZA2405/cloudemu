@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -136,7 +137,7 @@ func azureOpts(inst *servetest.Instance) *arm.ClientOptions {
 }
 
 // azureEnsureSubscription makes sure the subscription the Azure rows use
-// exists; today every id answers 200, and after WS3-36 it seeds it.
+// exists.
 func azureEnsureSubscription(ctx context.Context, inst *servetest.Instance) error {
 	return sdkconfig.EnsureAzureSubscription(ctx, inst.URL[servetest.Azure], inst.HTTPClient(),
 		sdkconfig.AdminTarget{Endpoint: inst.URL[servetest.Azure], Token: inst.AdminToken}, azureSubscription)
@@ -193,18 +194,17 @@ func ociIdentity(inst *servetest.Instance) (identity.IdentityClient, error) {
 	return c, err
 }
 
-// k8sClient trusts the chain the Kubernetes listener presents. Build a new
-// one after every restart: the serving CA changes on each start until A12 is
-// fixed.
+// k8sClient trusts the CA the clusters of inst advertise, for requests that
+// name no cluster. It creates an EKS cluster to read the CA from.
 func k8sClient(t *testing.T, inst *servetest.Instance) *http.Client {
 	t.Helper()
 
-	ca, err := inst.K8sPresentedCA(t.Context())
+	cfg, err := eksCluster(t.Context(), inst, "ca-of-"+path.Base(t.Name()))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	hc, err := k8sHTTPClient(inst.URL[servetest.K8s], ca, "")
+	hc, err := k8sHTTPClient(inst.URL[servetest.K8s], cfg.CAData, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,6 +397,11 @@ func httpStatusOf(err error) int {
 		return ae.StatusCode
 	}
 
+	var de *apierr.APIError
+	if errors.As(err, &de) {
+		return de.StatusCode
+	}
+
 	return 0
 }
 
@@ -410,6 +415,11 @@ func apiCodeOf(err error) string {
 	var re *azcore.ResponseError
 	if errors.As(err, &re) {
 		return re.ErrorCode
+	}
+
+	var de *apierr.APIError
+	if errors.As(err, &de) {
+		return de.ErrorCode
 	}
 
 	return ""
@@ -543,7 +553,7 @@ func armURL(inst *servetest.Instance, path, v string) string {
 }
 
 // ensureAzureSubscription makes sure subscription id exists, seeding it
-// through the admin endpoint when subscriptions must exist.
+// through the admin endpoint when serve was not started with it.
 func ensureAzureSubscription(ctx context.Context, inst *servetest.Instance, id string) error {
 	return sdkconfig.EnsureAzureSubscription(ctx, inst.URL[servetest.Azure], armClient(inst),
 		sdkconfig.AdminTarget{Endpoint: inst.URL[servetest.Azure], Token: inst.AdminToken}, id)

@@ -22,6 +22,8 @@ func sqlPools() childKind[driver.SQLPool] {
 
 // CreateOrUpdateSQLPool creates or replaces a SQL pool. A replace keeps its
 // run state, encryption and geo backup setting.
+//
+//cloudemu:operation arm
 func (m *Mock) CreateOrUpdateSQLPool(
 	_ context.Context, ws driver.WorkspaceRef, name string, in *driver.SQLPoolInput,
 ) (*driver.SQLPool, error) {
@@ -66,7 +68,11 @@ func (m *Mock) GetSQLPool(_ context.Context, ws driver.WorkspaceRef, name string
 }
 
 // DeleteSQLPool deletes a SQL pool.
-func (m *Mock) DeleteSQLPool(_ context.Context, ws driver.WorkspaceRef, name string) (bool, error) {
+//
+//cloudemu:operation arm
+func (m *Mock) DeleteSQLPool(ctx context.Context, ws driver.WorkspaceRef, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, ws.Subscription, ws.ResourceGroup, "Microsoft.Synapse/workspaces/sqlPools", ws.Name, name)
+
 	return deleteChild(m, sqlPools(), ws, name)
 }
 
@@ -76,11 +82,15 @@ func (m *Mock) ListSQLPools(_ context.Context, ws driver.WorkspaceRef) ([]driver
 }
 
 // PauseSQLPool pauses a SQL pool.
+//
+//cloudemu:operation arm
 func (m *Mock) PauseSQLPool(_ context.Context, ws driver.WorkspaceRef, name string) (*driver.SQLPool, error) {
 	return editChild(m, sqlPools(), ws, name, func(p *driver.SQLPool) { p.Status = driver.SQLPoolPaused })
 }
 
 // ResumeSQLPool brings a paused SQL pool online.
+//
+//cloudemu:operation arm
 func (m *Mock) ResumeSQLPool(_ context.Context, ws driver.WorkspaceRef, name string) (*driver.SQLPool, error) {
 	return editChild(m, sqlPools(), ws, name, func(p *driver.SQLPool) { p.Status = driver.SQLPoolOnline })
 }

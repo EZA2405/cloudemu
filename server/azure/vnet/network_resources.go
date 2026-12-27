@@ -1,11 +1,9 @@
 package vnet
 
 import (
-	"context"
 	"net/http"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
@@ -142,7 +140,7 @@ func (h *Handler) routeNetResource(w http.ResponseWriter, r *http.Request, rp az
 func writeDeleteResult(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath, err error) {
 	switch {
 	case err == nil:
-		writeAcceptedAsync(w, r, rp.Subscription, idgen.UUID(), nil)
+		writeAcceptedAsync(w, r, nil)
 	case cerrors.IsNotFound(err):
 		w.WriteHeader(http.StatusNoContent)
 	default:
@@ -325,22 +323,4 @@ func stampPolicyDefinitions(policyID string, v any) []any {
 	}
 
 	return out
-}
-
-// purgeNetResources deletes every verbatim network resource of the resource
-// group, part of the PurgeResourceGroup cascade.
-func (h *Handler) purgeNetResources(ctx context.Context, resourceGroup string) {
-	svc, ok := h.netResourceCap()
-	if !ok {
-		return
-	}
-
-	for _, t := range []string{
-		netdriver.AzureTypeNetworkWatchers, netdriver.AzureTypeDdosProtectionPlans, netdriver.AzureTypeVirtualWans,
-		netdriver.AzureTypeIPGroups, netdriver.AzureTypeServiceEndpointPolicies,
-	} {
-		for _, res := range svc.ListAzureNetworkResources(ctx, t, resourceGroup) {
-			_ = svc.DeleteAzureNetworkResource(ctx, t, res.ResourceGroup, res.Name)
-		}
-	}
 }

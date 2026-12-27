@@ -10,6 +10,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/kusto/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 func newTestMock() (*Mock, *config.FakeClock) {
@@ -152,7 +153,7 @@ func TestClusterStartStopListDelete(t *testing.T) {
 		t.Fatalf("second delete = %v, %v", existed, err)
 	}
 
-	if err := m.PurgeResourceGroup(ctx, "sub", "RG1"); err != nil {
+	if err := m.Purge(ctx, scope.Scope{Subscription: "sub", ResourceGroup: "RG1"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -304,6 +305,7 @@ func TestConcurrentClusterNames(t *testing.T) {
 
 	r := <-won
 	db := driver.QueryDatabase{Cluster: "adx.eastus", Name: "db"}
+	mustDatabase(t, m, r, "db")
 
 	for i := range writers {
 		wg.Go(func() {
@@ -317,8 +319,8 @@ func TestConcurrentClusterNames(t *testing.T) {
 
 	wg.Wait()
 
-	if dbs, err := m.ListDatabases(ctx, r); err != nil || len(dbs) != writers {
-		t.Fatalf("databases = %d, %v, want %d", len(dbs), err, writers)
+	if dbs, err := m.ListDatabases(ctx, r); err != nil || len(dbs) != writers+1 {
+		t.Fatalf("databases = %d, %v, want %d", len(dbs), err, writers+1)
 	}
 
 	if tables, err := m.RunControlCommand(ctx, db, ".show tables"); err != nil || len(tables[0].Rows) != writers {

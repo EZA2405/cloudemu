@@ -37,12 +37,18 @@ type datasetEntry struct {
 type Mock struct {
 	datasets *memstore.Store[*datasetEntry]
 	opts     *config.Options
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New returns an empty BigQuery mock.
 func New(opts *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	return &Mock{
-		datasets: memstore.New[*datasetEntry](),
+		writes:   writes,
+		datasets: memstore.New[*datasetEntry](counted),
 		opts:     opts,
 	}
 }
@@ -59,6 +65,16 @@ func (m *Mock) now() time.Time {
 // newEtag returns a fresh opaque optimistic-concurrency tag.
 func newEtag() string {
 	return idgen.GenerateID("etag-")
+}
+
+// checkEtag refuses an edit based on an etag that is not the current one. No
+// etag, or "*", means the edit does not depend on one.
+func checkEtag(want, current string) error {
+	if want == "" || want == "*" || want == current {
+		return nil
+	}
+
+	return cerrors.NewReason(cerrors.FailedPrecondition, driver.ReasonConditionNotMet, "Precondition check failed.")
 }
 
 // dsKey scopes a dataset by project so two projects can share a dataset id.
@@ -80,7 +96,7 @@ func (m *Mock) InsertDataset(_ context.Context, project string, ds *driver.Datas
 	stored.CreationTime = now
 	stored.LastModifiedTime = now
 
-	entry := &datasetEntry{info: *stored.Clone(), tables: memstore.New[*driver.Table]()}
+	entry := &datasetEntry{info: *stored.Clone(), tables: memstore.New[*driver.Table](memstore.WithCounter(m.writes))}
 
 	if !m.datasets.SetIfAbsent(dsKey(project, ds.DatasetID), entry) {
 		return nil, cerrors.Newf(cerrors.AlreadyExists, "dataset %s:%s already exists", project, ds.DatasetID)
@@ -141,8 +157,8 @@ func (m *Mock) applyDataset(
 	found, err := m.datasets.Mutate(dsKey(project, datasetID), func(p **datasetEntry) error {
 		info := &(*p).info
 
-		if patch.Etag != "" && patch.Etag != info.Etag {
-			return cerrors.Newf(cerrors.Aborted, "etag mismatch for dataset %s:%s", project, datasetID)
+		if err := checkEtag(patch.Etag, info.Etag); err != nil {
+			return err
 		}
 
 		applyDatasetFields(info, patch, replace)

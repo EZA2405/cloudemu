@@ -1754,10 +1754,10 @@ a source cluster and detach on promote; clone-on-read on every path.
 
 ### OCI Vault
 
-**Optional capability:** `server/oci/vault.Extras` — OCI keeps secret storage
-and key management in one service, addresses everything by OCID, scopes it to a
-compartment and a vault, and only ever *schedules* a deletion. None of that fits
-the portable seven. Its value types live in `providers/oci/vault`.
+**Optional capabilities:** `OCIVaults`, `OCIKeys`, `OCICrypto` and `OCISecrets`
+in `services/secrets/driver`. OCI keeps secret storage and key management in one
+service, addresses everything by OCID, scopes it to a compartment and a vault,
+and only ever *schedules* a deletion. None of that fits the portable seven.
 **Provider:** `providers/oci/vault` | **Wire:** `server/oci/vault`
 
 OCI publishes Vault under two API versions and CloudEmu claims both, because one
@@ -2023,7 +2023,7 @@ portable model carries. Its value types live in `providers/oci/logging`.
 **Provider:** `providers/oci/logging` | **Wire:** `server/oci/logging`
 
 OCI publishes the service on three API surfaces, each at its own version
-prefix. They collapse onto one CloudEmu server, so `Matches` claims each
+prefix. They collapse onto one CloudEmu server, so the handler's routes claim each
 prefix's collections exactly. A top-level `/logs` collection belongs to the
 ingestion plane alone; the control plane nests logs under their log group.
 
@@ -2227,7 +2227,7 @@ ONS's 64 KB.
 
 `DeleteTopic` answers `204` and `ChangeTopicCompartment` answers `202`. Real
 ONS returns only an `opc-request-id` for both; CloudEmu additionally records a
-work request for each, resolvable through `server/oci/workrequest`, and returns
+work request for each, which the shared poller serves, and returns
 its `opc-work-request-id`, which SDK clients ignore. Every subscription
 mutation is synchronous.
 
@@ -2841,7 +2841,7 @@ AWS-only. Backs the real `aws-sdk-go-v2/service/bedrock` and `.../bedrockruntime
 **Driver interfaces:** `services/databricks/driver/driver.go` (control plane), `services/databricks/driver/dataplane.go` (data plane)
 **AWS:** none | **Azure:** `databricks` | **GCP:** none
 
-Azure-only. The control plane backs the real `armdatabricks` SDK; the data plane backs the real `databricks-sdk-go` WorkspaceClient. The SDK-compat-only workspace families (secrets, tokens, git credentials, repos, DBFS, workspace files, SQL warehouses, pipelines, serving endpoints, SCIM identity, Unity Catalog) have no portable Go API; see [sdk-server.md](sdk-server.md).
+Azure-only. The control plane backs the real `armdatabricks` SDK; the data plane backs the real `databricks-sdk-go` WorkspaceClient. The data plane also has optional interfaces, found by type assertion: `driver.Secrets`, `driver.Tokens`, `driver.GitCredentials`, `driver.WorkspaceFiles`, `driver.DBFS`, `driver.Repos` and `driver.SQLWarehouses`. See [sdk-server.md](sdk-server.md).
 
 ### Workspace Operations (control plane)
 
@@ -2880,86 +2880,99 @@ synthesized (workspace-scoped) catalog rather than a live probe, and a VNet
 peering does not actually peer networks. The provider operations list is a
 static catalog of the RBAC operations the namespace exposes.
 
+The data-plane operations below take the `WorkspaceID` of a workspace, or `""` for the default workspace, which needs no ARM resource. Their data goes when the workspace is deleted.
+
+Optional interfaces, which `cp.Databricks` implements and other code finds by type assertion on `DataPlane`:
+
+| Interface | File in `services/databricks/driver` | Data |
+|-----------|--------------------------------------|------|
+| `Metastores` | `metastore.go` | Unity Catalog metastores and their workspaces, one metastore per region |
+| `UnityCatalogs` | `unitycatalog.go` | catalogs, schemas and tables of a metastore |
+| `UCStorage` | `ucstorage.go` | storage credentials, external locations and volumes of a metastore |
+| `Identities` | `scim.go` | users, groups and service principals of a workspace |
+| `Pipelines` | `pipelines.go` | Delta Live Tables pipelines of a workspace |
+| `ServingEndpoints` | `serving.go` | model serving endpoints of a workspace |
+
 ### Instance Pool Operations
 
 | Operation | Signature |
 |-----------|-----------|
-| `CreateInstancePool` | `(ctx, InstancePoolConfig) (*InstancePool, error)` |
-| `GetInstancePool` | `(ctx, id) (*InstancePool, error)` |
-| `ListInstancePools` | `(ctx) ([]InstancePool, error)` |
-| `EditInstancePool` | `(ctx, id, InstancePoolConfig) error` |
-| `DeleteInstancePool` | `(ctx, id) error` |
+| `CreateInstancePool` | `(ctx, workspaceID, InstancePoolConfig) (*InstancePool, error)` |
+| `GetInstancePool` | `(ctx, workspaceID, id) (*InstancePool, error)` |
+| `ListInstancePools` | `(ctx, workspaceID) ([]InstancePool, error)` |
+| `EditInstancePool` | `(ctx, workspaceID, id, InstancePoolConfig) error` |
+| `DeleteInstancePool` | `(ctx, workspaceID, id) error` |
 
 ### Cluster Operations
 
 | Operation | Signature |
 |-----------|-----------|
-| `CreateCluster` | `(ctx, ClusterConfig) (*Cluster, error)` |
-| `GetCluster` | `(ctx, id) (*Cluster, error)` |
-| `ListClusters` | `(ctx) ([]Cluster, error)` |
-| `EditCluster` | `(ctx, id, ClusterConfig) error` |
-| `DeleteCluster` | `(ctx, id) error` |
-| `PermanentDeleteCluster` | `(ctx, id) error` |
-| `StartCluster` | `(ctx, id) error` |
-| `RestartCluster` | `(ctx, id) error` |
-| `ResizeCluster` | `(ctx, id, numWorkers, autoscaleMin, autoscaleMax) error` |
-| `PinCluster` | `(ctx, id) error` |
-| `UnpinCluster` | `(ctx, id) error` |
-| `ListNodeTypes` | `(ctx) ([]NodeType, error)` |
-| `ListSparkVersions` | `(ctx) ([]SparkVersion, error)` |
-| `ListZones` | `(ctx) (zones, defaultZone, error)` |
+| `CreateCluster` | `(ctx, workspaceID, ClusterConfig) (*Cluster, error)` |
+| `GetCluster` | `(ctx, workspaceID, id) (*Cluster, error)` |
+| `ListClusters` | `(ctx, workspaceID) ([]Cluster, error)` |
+| `EditCluster` | `(ctx, workspaceID, id, ClusterConfig) error` |
+| `DeleteCluster` | `(ctx, workspaceID, id) error` |
+| `PermanentDeleteCluster` | `(ctx, workspaceID, id) error` |
+| `StartCluster` | `(ctx, workspaceID, id) error` |
+| `RestartCluster` | `(ctx, workspaceID, id) error` |
+| `ResizeCluster` | `(ctx, workspaceID, id, numWorkers, autoscaleMin, autoscaleMax) error` |
+| `PinCluster` | `(ctx, workspaceID, id) error` |
+| `UnpinCluster` | `(ctx, workspaceID, id) error` |
+| `ListNodeTypes` | `(ctx, workspaceID) ([]NodeType, error)` |
+| `ListSparkVersions` | `(ctx, workspaceID) ([]SparkVersion, error)` |
+| `ListZones` | `(ctx, workspaceID) (zones, defaultZone, error)` |
 
 ### Job Operations
 
 | Operation | Signature |
 |-----------|-----------|
-| `CreateJob` | `(ctx, JobConfig) (int64, error)` |
-| `GetJob` | `(ctx, id) (*Job, error)` |
-| `ListJobs` | `(ctx) ([]Job, error)` |
-| `UpdateJob` | `(ctx, id, JobConfig) error` |
-| `ResetJob` | `(ctx, id, JobConfig) error` |
-| `DeleteJob` | `(ctx, id) error` |
-| `RunJobNow` | `(ctx, id) (int64, error)` |
+| `CreateJob` | `(ctx, workspaceID, JobConfig) (int64, error)` |
+| `GetJob` | `(ctx, workspaceID, id) (*Job, error)` |
+| `ListJobs` | `(ctx, workspaceID) ([]Job, error)` |
+| `UpdateJob` | `(ctx, workspaceID, id, JobConfig) error` |
+| `ResetJob` | `(ctx, workspaceID, id, JobConfig) error` |
+| `DeleteJob` | `(ctx, workspaceID, id) error` |
+| `RunJobNow` | `(ctx, workspaceID, id) (int64, error)` |
 
 ### Run Operations
 
 | Operation | Signature |
 |-----------|-----------|
-| `SubmitRun` | `(ctx, runName) (int64, error)` |
-| `GetRun` | `(ctx, runID) (*Run, error)` |
-| `ListRuns` | `(ctx, jobID) ([]Run, error)` |
-| `CancelRun` | `(ctx, runID) error` |
-| `CancelAllRuns` | `(ctx, jobID) error` |
-| `DeleteRun` | `(ctx, runID) error` |
-| `RepairRun` | `(ctx, runID) (int64, error)` |
-| `GetRunOutput` | `(ctx, runID) (*RunOutput, error)` |
+| `SubmitRun` | `(ctx, workspaceID, runName) (int64, error)` |
+| `GetRun` | `(ctx, workspaceID, runID) (*Run, error)` |
+| `ListRuns` | `(ctx, workspaceID, jobID) ([]Run, error)` |
+| `CancelRun` | `(ctx, workspaceID, runID) error` |
+| `CancelAllRuns` | `(ctx, workspaceID, jobID) error` |
+| `DeleteRun` | `(ctx, workspaceID, runID) error` |
+| `RepairRun` | `(ctx, workspaceID, runID) (int64, error)` |
+| `GetRunOutput` | `(ctx, workspaceID, runID) (*RunOutput, error)` |
 
 ### Cluster Policy Operations
 
 | Operation | Signature |
 |-----------|-----------|
-| `CreateClusterPolicy` | `(ctx, ClusterPolicyConfig) (*ClusterPolicy, error)` |
-| `GetClusterPolicy` | `(ctx, policyID) (*ClusterPolicy, error)` |
-| `EditClusterPolicy` | `(ctx, policyID, ClusterPolicyConfig) error` |
-| `DeleteClusterPolicy` | `(ctx, policyID) error` |
-| `ListClusterPolicies` | `(ctx) ([]ClusterPolicy, error)` |
+| `CreateClusterPolicy` | `(ctx, workspaceID, ClusterPolicyConfig) (*ClusterPolicy, error)` |
+| `GetClusterPolicy` | `(ctx, workspaceID, policyID) (*ClusterPolicy, error)` |
+| `EditClusterPolicy` | `(ctx, workspaceID, policyID, ClusterPolicyConfig) error` |
+| `DeleteClusterPolicy` | `(ctx, workspaceID, policyID) error` |
+| `ListClusterPolicies` | `(ctx, workspaceID) ([]ClusterPolicy, error)` |
 
 ### Library Operations
 
 | Operation | Signature |
 |-----------|-----------|
-| `InstallLibraries` | `(ctx, clusterID, []LibrarySpec) error` |
-| `UninstallLibraries` | `(ctx, clusterID, []LibrarySpec) error` |
-| `ClusterLibraryStatuses` | `(ctx, clusterID) ([]LibraryStatus, error)` |
-| `AllClusterLibraryStatuses` | `(ctx) ([]ClusterLibraryStatuses, error)` |
+| `InstallLibraries` | `(ctx, workspaceID, clusterID, []LibrarySpec) error` |
+| `UninstallLibraries` | `(ctx, workspaceID, clusterID, []LibrarySpec) error` |
+| `ClusterLibraryStatuses` | `(ctx, workspaceID, clusterID) ([]LibraryStatus, error)` |
+| `AllClusterLibraryStatuses` | `(ctx, workspaceID) ([]ClusterLibraryStatuses, error)` |
 
 ### Permission Operations
 
 | Operation | Signature |
 |-----------|-----------|
-| `GetPermissions` | `(ctx, objectType, objectID) (*ObjectPermissions, error)` |
-| `SetPermissions` | `(ctx, objectType, objectID, acl) (*ObjectPermissions, error)` |
-| `UpdatePermissions` | `(ctx, objectType, objectID, acl) (*ObjectPermissions, error)` |
+| `GetPermissions` | `(ctx, workspaceID, objectType, objectID) (*ObjectPermissions, error)` |
+| `SetPermissions` | `(ctx, workspaceID, objectType, objectID, acl) (*ObjectPermissions, error)` |
+| `UpdatePermissions` | `(ctx, workspaceID, objectType, objectID, acl) (*ObjectPermissions, error)` |
 
 **Total: 70 operations**
 
@@ -3815,8 +3828,8 @@ created `ENABLED` with an ARN; a malformed EDS ARN is
 `EventDataStoreNotFoundException`; `DeleteEventDataStore` is a soft delete
 (→ `PENDING_DELETION`) unless termination protection is on.
 
-**Management events are recorded; Lake analytics are synthesized.** A
-post-dispatch observer derives a CloudTrail management event from each served
+**Management events are recorded; Lake analytics are synthesized.** The
+audit stage derives a CloudTrail management event from each served
 request (the operation name from `X-Amz-Target`/`Action`, the source service and
 access-key id from the SigV4 credential scope, and a read-only classification by
 verb prefix), so `LookupEvents` returns the real API activity (newest first,

@@ -14,14 +14,15 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/services/eventhub/driver"
 )
 
 var (
-	_ driver.EventHub        = (*Mock)(nil)
-	_ snapshot.Snapshottable = (*Mock)(nil)
+	_ driver.EventHub    = (*Mock)(nil)
+	_ snapshot.Versioned = (*Mock)(nil)
 )
 
 const (
@@ -41,13 +42,20 @@ const (
 
 // Mock is an in-memory Event Hubs control plane.
 type Mock struct {
+	containers.Reporter
+
 	opts       *config.Options
 	namespaces *memstore.Store[*namespaceData] // by lower-case name, which is global
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New returns an empty Event Hubs mock.
 func New(opts *config.Options) *Mock {
-	return &Mock{opts: opts, namespaces: memstore.New[*namespaceData]()}
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
+	return &Mock{writes: writes, opts: opts, namespaces: memstore.New[*namespaceData](counted)}
 }
 
 // hubData is a stored event hub with its children.
@@ -115,10 +123,13 @@ func (m *Mock) GetEventHub(_ context.Context, ref driver.NamespaceRef, name stri
 }
 
 // DeleteEventHub deletes an event hub with its consumer groups and rules.
-func (m *Mock) DeleteEventHub(_ context.Context, ref driver.NamespaceRef, name string) (bool, error) {
+func (m *Mock) DeleteEventHub(ctx context.Context, ref driver.NamespaceRef, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.EventHub/namespaces/eventhubs",
+		ref.Name, name)
+
 	existed := false
 
-	err := m.mutateNamespace(ref, func(ns *namespaceData) error {
+	err = m.mutateNamespace(ref, func(ns *namespaceData) error {
 		_, existed = ns.Hubs[name]
 		delete(ns.Hubs, name)
 
@@ -247,6 +258,9 @@ func valueOr(v *int64, fallback int64) int64 {
 
 	return *v
 }
+
+// Generation counts the writes of the whole state.
+func (m *Mock) Generation() uint64 { return m.writes.Load() }
 
 // Snapshot saves every namespace with its event hubs, consumer groups, rules,
 // keys and network rule set.

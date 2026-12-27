@@ -24,6 +24,7 @@ func privateLinkKey(resourceGroup, name string) string {
 // duplicating. A new connection or subnet moves the records its DNS zone
 // groups wrote.
 //
+//cloudemu:operation arm
 //nolint:gocritic // hugeParam: pe mirrors the AzurePrivateLink driver signature.
 func (m *Mock) PutAzurePrivateEndpoint(ctx context.Context, pe driver.AzurePrivateEndpoint) driver.AzurePrivateEndpoint {
 	key := privateLinkKey(pe.ResourceGroup, pe.Name)
@@ -62,7 +63,11 @@ func (m *Mock) GetAzurePrivateEndpoint(
 
 // DeleteAzurePrivateEndpoint removes the endpoint and the records its DNS zone
 // groups wrote, reporting whether it existed.
+//
+//cloudemu:operation arm
 func (m *Mock) DeleteAzurePrivateEndpoint(ctx context.Context, resourceGroup, name string) bool {
+	defer m.Extensions().Deleted(ctx, nil, "", resourceGroup, "Microsoft.Network/privateEndpoints", name)
+
 	// Serialized with the endpoint's other writers so a concurrent DNS zone
 	// group put cannot write a deleted endpoint back.
 	key := privateLinkKey(resourceGroup, name)
@@ -101,6 +106,7 @@ func (m *Mock) ListAzurePrivateEndpoints(_ context.Context, resourceGroup string
 
 // PutAzurePrivateLinkService creates or replaces a private link service in place.
 //
+//cloudemu:operation arm
 //nolint:gocritic // hugeParam: pls mirrors the AzurePrivateLink driver signature.
 func (m *Mock) PutAzurePrivateLinkService(_ context.Context, pls driver.AzurePrivateLinkService) driver.AzurePrivateLinkService {
 	stored := clonePrivateLinkService(pls)
@@ -122,7 +128,11 @@ func (m *Mock) GetAzurePrivateLinkService(
 }
 
 // DeleteAzurePrivateLinkService removes the service, reporting whether it existed.
-func (m *Mock) DeleteAzurePrivateLinkService(_ context.Context, resourceGroup, name string) bool {
+//
+//cloudemu:operation arm
+func (m *Mock) DeleteAzurePrivateLinkService(ctx context.Context, resourceGroup, name string) bool {
+	defer m.Extensions().Deleted(ctx, nil, "", resourceGroup, "Microsoft.Network/privateLinkServices", name)
+
 	return m.azurePrivateLinkServices.Delete(privateLinkKey(resourceGroup, name))
 }
 

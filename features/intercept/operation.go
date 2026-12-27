@@ -65,6 +65,11 @@ func (s operationStep) Intercept(ctx context.Context, c *config.Call, next func(
 
 	start.Kind = cmp.Or(start.Kind, c.OpKind)
 
+	// Nobody could ask for the record, and it would push out one a client polls.
+	if opdriver.Nested(ctx) && !opdriver.Listed(start.Kind) {
+		return nil
+	}
+
 	op, err := s.rec.Record(start)
 	if err != nil {
 		// The provider's change is made: the caller gets its result.
@@ -120,6 +125,25 @@ func Call1Op[T any](ctx context.Context, c *Chain, op config.Op, args func() map
 			out, err = fn(ctx)
 
 			return out, err
+		})
+}
+
+// Call1NOp is Call1N for a method marked //cloudemu:operation. describe also
+// gets the value the provider returned.
+func Call1NOp[T any](ctx context.Context, c *Chain, op config.Op, args func() map[string]any,
+	fn func(context.Context) T, describe func(context.Context, T) (opdriver.Start, bool),
+) T {
+	if !c.Records() {
+		return Call1N(ctx, c, op, args, fn)
+	}
+
+	var out T
+
+	return Call1N(ctx, c.recording(func(ctx context.Context) (opdriver.Start, bool) { return describe(ctx, out) }), op, args,
+		func(ctx context.Context) T {
+			out = fn(ctx)
+
+			return out
 		})
 }
 

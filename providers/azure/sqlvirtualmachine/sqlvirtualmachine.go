@@ -24,7 +24,9 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 	"github.com/stackshy/cloudemu/v2/services/sqlvirtualmachine/driver"
 )
 
@@ -41,13 +43,20 @@ const (
 
 // Mock is the in-memory backend for SQL virtual machines.
 type Mock struct {
+	containers.Reporter
+
 	mu    sync.RWMutex
 	store *memstore.Store[driver.Record]
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // New creates an empty SQL-virtual-machine mock.
 func New(_ *config.Options) *Mock {
-	return &Mock{store: memstore.New[driver.Record]()}
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
+	return &Mock{writes: writes, store: memstore.New[driver.Record](counted)}
 }
 
 // key is the case-insensitive store key for a record.
@@ -64,6 +73,8 @@ func key(sub, rg, name string) string {
 // provisioning state settles to Succeeded immediately, and the two documented
 // defaults are filled in when the caller omits them. It returns the stored
 // record and whether it was newly created.
+//
+//cloudemu:operation arm
 func (m *Mock) CreateOrUpdate(_ context.Context, sub, rg, name string, in *driver.Input) (driver.Record, bool, error) {
 	if strings.TrimSpace(in.Properties.VirtualMachineResourceID) == "" {
 		return driver.Record{}, false, cerrors.New(cerrors.InvalidArgument,
@@ -117,6 +128,8 @@ func (m *Mock) Get(_ context.Context, sub, rg, name string) (driver.Record, erro
 // UpdateTags replaces the record's tag set wholesale (ARM PATCH UpdateTags is a
 // full replace, not a merge; a nil/empty map clears every tag) and leaves the
 // properties untouched. Updating a missing record is a NotFound error.
+//
+//cloudemu:operation arm
 func (m *Mock) UpdateTags(_ context.Context, sub, rg, name string, tags map[string]string) (driver.Record, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -136,7 +149,11 @@ func (m *Mock) UpdateTags(_ context.Context, sub, rg, name string, tags map[stri
 
 // Delete removes the SQL virtual machine, reporting whether it existed. The
 // paired compute VM is a separate resource and is left untouched.
-func (m *Mock) Delete(_ context.Context, sub, rg, name string) (bool, error) {
+//
+//cloudemu:operation arm
+func (m *Mock) Delete(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.SqlVirtualMachine/sqlVirtualMachines", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -164,16 +181,16 @@ func (m *Mock) DiscoverSQLVirtualMachines(_ context.Context) ([]driver.Record, e
 	return m.filter(func(driver.Record) bool { return true }), nil
 }
 
-// PurgeResourceGroup deletes every record under sub/rg, so a resource-group
+// Purge deletes every record under sub/rg, so a resource-group
 // delete cascades into its SQL virtual machines.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	all := m.store.All()
 	for k := range all {
 		rec := all[k]
-		if strings.EqualFold(rec.Subscription, sub) && strings.EqualFold(rec.ResourceGroup, rg) {
+		if strings.EqualFold(rec.Subscription, in.Subscription) && strings.EqualFold(rec.ResourceGroup, in.ResourceGroup) {
 			m.store.Delete(k)
 		}
 	}

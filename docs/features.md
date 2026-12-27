@@ -555,8 +555,8 @@ bundles the engines and turns them on with flags (`--db`, `--cache`, `--function
 
 State lives in `memstore`, so by default nothing survives: it is lost when the
 process exits, and `/_cloudemu/reset` empties it. If you want state to survive
-a restart, the `persist` package saves the whole emulator as one JSON document
-and restores it into a fresh instance. It is opt-in, and CloudEmu doesn't write
+a restart, the `persist` package saves the whole emulator and restores it into a
+fresh instance. It is opt-in, and CloudEmu doesn't write
 to disk unless you ask it to.
 
 Two properties matter:
@@ -572,9 +572,10 @@ Two properties matter:
 Services are found by their `snapshot:"<key>"` struct tags
 (`internal/snapshot.Discover`, exposed per provider as `SnapshotServices()`, which
 returns an error for an untagged service field), and each service backend saves
-and restores itself via the `internal/snapshot.Snapshottable` interface. The file on disk is a single
-readable JSON document covering every provider, which diffs cleanly in version
-control (format 6; a file from an older build fails start and is not changed).
+and restores itself via the `internal/snapshot.Snapshottable` interface. A snapshot is a single JSON document covering every provider, with an end marker that
+shows a cut or changed file. `--persist` keeps the same state in a directory with one
+file per service and object body, and a save writes only what changed. (Both have format
+6; a file from an older build fails start and is not changed.)
 
 ```go
 import (
@@ -588,8 +589,15 @@ if err != nil {
     return err
 }
 
-snap, _ := persist.ExportAll(ctx, map[string]persist.Services{"aws": services}, persist.Options{IncludeAssets: true})
-_ = snap.WriteFile("state.json")
+frozen, err := persist.Freeze(ctx, map[string]persist.Services{"aws": services}, persist.Options{IncludeBodies: true}, nil, 0)
+if err != nil {
+    return err
+}
+
+var bundle bytes.Buffer // or a file
+if err := frozen.WriteBundle(ctx, &bundle); err != nil {
+    return err
+}
 
 fresh := cloudemu.NewAWS()
 targets, err := fresh.SnapshotServices()
@@ -597,11 +605,11 @@ if err != nil {
     return err
 }
 
-loaded, _ := persist.ReadFile("state.json")
-_ = persist.RestoreAll(ctx, &loaded, map[string]persist.Services{"aws": targets})
+_, err = persist.RestoreBundle(ctx, &bundle, map[string]persist.Services{"aws": targets}, nil)
+return err
 ```
 
-`Options{IncludeAssets: false}` (the default) gives a metadata-only snapshot
+`Options{IncludeBodies: false}` (the default) gives a metadata-only snapshot
 without large object bodies. On the standalone server the same feature is
 available as `cloudemu serve --persist`, the `cloudemu snapshot save`/`load` commands, and the
 `GET`/`POST /_cloudemu/snapshot` endpoint. See [persistence.md](persistence.md).

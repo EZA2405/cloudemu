@@ -3,8 +3,6 @@ package serverkit
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -17,7 +15,9 @@ import (
 	computev1 "google.golang.org/api/compute/v1"
 	"google.golang.org/api/option"
 
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/persist"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 )
 
 // persistConfig is an AWS-only config that restores from and saves to path.
@@ -37,14 +37,7 @@ func persistConfig(path string) *Config {
 // the start with an error naming it, and the file keeps its bytes. Starting
 // empty instead would save over the user's state at the next save.
 func TestStartRefusesUnreadableStateFile(t *testing.T) {
-	snap := persist.Snapshot{Format: persist.Format, FormatVersion: persist.FormatVersion, Meta: &persist.Meta{Name: "truncated"}}
-
-	valid, err := json.Marshal(snap)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	noBodies, damagedBody := brokenBodyFiles(t)
+	valid := bundled(t, &persist.Capture{Meta: persist.Meta{Name: "truncated"}})
 
 	cases := []struct {
 		name    string
@@ -52,8 +45,6 @@ func TestStartRefusesUnreadableStateFile(t *testing.T) {
 		mode    os.FileMode
 		dir     bool
 	}{
-		{name: "missing body chunk", content: noBodies, mode: 0o600},
-		{name: "damaged body chunk", content: damagedBody, mode: 0o600},
 		{name: "invalid JSON", content: []byte("{ not json"), mode: 0o600},
 		{name: "truncated", content: valid[:len(valid)/2], mode: 0o600},
 		{name: "schema 4", content: []byte(`{"schemaVersion": 4, "providers": {}}`), mode: 0o600},
@@ -80,7 +71,7 @@ func TestStartRefusesUnreadableStateFile(t *testing.T) {
 
 			if _, err := New(persistConfig(path)); err == nil ||
 				!strings.Contains(err.Error(), path) ||
-				!strings.Contains(err.Error(), "the file was not changed: move or delete it to start empty") {
+				!strings.Contains(err.Error(), "nothing was changed: move or delete it and "+path+".d to start empty") {
 				t.Fatalf("New error = %v, want one naming %s and saying it was not changed", err, path)
 			}
 
@@ -103,46 +94,53 @@ func TestStartRefusesUnreadableStateFile(t *testing.T) {
 	}
 }
 
-// brokenBodyFiles returns two state files of a server with one S3 object: one
-// without the bytes of the object, and one where they are other bytes.
-func brokenBodyFiles(t *testing.T) (missing, damaged []byte) {
+// TestStartRefusesDamagedBody: a saved state whose object lost its bytes, or
+// has other bytes, stops the start and stays as it is.
+func TestStartRefusesDamagedBody(t *testing.T) {
+	for name, damage := range map[string]func(body string) error{
+		"missing": os.Remove,
+		"damaged": func(body string) error { return os.WriteFile(body, []byte("other"), 0o600) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "state.json")
+			body := saveOneObject(t, path)
+
+			if err := damage(body); err != nil {
+				t.Fatal(err)
+			}
+
+			before, _ := os.ReadFile(body)
+
+			if _, err := New(persistConfig(path)); !errors.Is(err, persist.ErrDamaged) || !strings.Contains(err.Error(), path) {
+				t.Fatalf("New = %v, want ErrDamaged naming %s", err, path)
+			}
+
+			if after, _ := os.ReadFile(body); !bytes.Equal(before, after) {
+				t.Fatalf("the refused start changed the body: %q", after)
+			}
+		})
+	}
+}
+
+// saveOneObject saves the state of a server with one S3 object to path and
+// returns the file with the object's bytes.
+func saveOneObject(t *testing.T, path string) (body string) {
 	t.Helper()
 
-	app := newTestApp(t, Config{Providers: []string{"aws"}, Host: "127.0.0.1", Ports: map[string]string{"aws": "0"}})
+	app, ctx := newTestApp(t, *persistConfig(path)), t.Context()
+	s3 := app.backend("aws").Seed.Storage
 
-	ctx := t.Context()
-	if err := app.backend("aws").Seed.Storage.CreateBucket(ctx, "b"); err != nil {
+	if err := errors.Join(s3.CreateBucket(ctx, "b"), s3.PutObject(ctx, "b", "k", []byte("bytes"), "text/plain", nil),
+		app.saveState(ctx, true), app.state.Close()); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := app.backend("aws").Seed.Storage.PutObject(ctx, "b", "k", []byte("bytes"), "text/plain", nil); err != nil {
-		t.Fatal(err)
+	files, err := filepath.Glob(filepath.Join(persist.StateDataDir(path), "bodies", "sha256", "*", "*"))
+	if err != nil || len(files) != 1 {
+		t.Fatalf("body files = %v (%v), want one", files, err)
 	}
 
-	export, err := app.snapshot()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	encoded := []byte(base64.StdEncoding.EncodeToString([]byte("bytes")))
-	if !bytes.Contains(export, encoded) {
-		t.Fatal("the export does not hold the object's bytes")
-	}
-
-	damaged = bytes.Replace(export, encoded, []byte(base64.StdEncoding.EncodeToString([]byte("other"))), 1)
-
-	var doc map[string]json.RawMessage
-	if err := json.Unmarshal(export, &doc); err != nil {
-		t.Fatal(err)
-	}
-
-	delete(doc, "bodies")
-
-	if missing, err = json.Marshal(doc); err != nil {
-		t.Fatal(err)
-	}
-
-	return missing, damaged
+	return files[0]
 }
 
 // writeMode writes content to path and sets mode, whatever the umask.
@@ -234,6 +232,7 @@ const schema5Network = `{"schemaVersion":5,"providers":{"gcp":{"services":{"vpc"
 func TestAdminRestoreRefusesSubnetsWithoutLeases(t *testing.T) {
 	app := newTestApp(t, Config{
 		Providers: []string{"gcp"}, Host: "127.0.0.1", Ports: map[string]string{"gcp": "0"}, Admin: true,
+		BaseOptions: []config.Option{config.WithGCPProjects("p")},
 	})
 
 	srv := httptest.NewServer(app.handlerFor(app.backends["gcp"], nil))
@@ -277,11 +276,73 @@ func TestAdminRestoreRefusesSubnetsWithoutLeases(t *testing.T) {
 	}
 
 	subs, err := svc.Subnetworks.List("p", "us-central1").Do()
-	if err != nil || len(subs.Items) != 1 || subs.Items[0].Name != "live" {
-		t.Fatalf("subnetworks after a refused restore = %v, err %v, want only the live one", subs, err)
+	if err != nil || len(subs.Items) != 2 || subs.Items[0].Name != "default" || subs.Items[1].Name != "live" {
+		t.Fatalf("subnetworks after a refused restore = %v, err %v, want only the default and the live one", subs, err)
 	}
 
 	if _, err := svc.Subnetworks.Delete("p", "us-central1", "live").Do(); err == nil {
 		t.Fatal("the live lease is gone after a refused restore")
+	}
+}
+
+// TestReadFileErrorNamesFile: whatever is wrong with a state file, the error
+// says which file, so serve's refusal to start points at it.
+func TestReadFileErrorNamesFile(t *testing.T) {
+	dir := t.TempDir()
+
+	cases := map[string]func(path string) error{
+		"directory":  func(path string) error { return os.Mkdir(path, 0o700) },
+		"not json":   func(path string) error { return os.WriteFile(path, []byte("{ not json"), 0o600) },
+		"truncated":  func(path string) error { return os.WriteFile(path, []byte(`{"schemaVersion": 5, "provi`), 0o600) },
+		"blank":      func(path string) error { return os.WriteFile(path, []byte("\n"), 0o600) },
+		"old schema": func(path string) error { return os.WriteFile(path, []byte(`{"schemaVersion": 4}`), 0o600) },
+		"new schema": func(path string) error { return os.WriteFile(path, []byte(`{"schemaVersion": 99}`), 0o600) },
+	}
+
+	for name, write := range cases {
+		path := filepath.Join(dir, strings.ReplaceAll(name, " ", "-")+".json")
+		if err := write(path); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := New(persistConfig(path)); err == nil || !strings.Contains(err.Error(), path) {
+			t.Errorf("%s: New error = %v, want one naming %s", name, err, path)
+		}
+	}
+}
+
+// TestSnapshotFileRoundTrip: a state file that was saved reads back, and one of
+// an unknown format version is rejected.
+func TestSnapshotFileRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sub", "snapshot.json")
+	app := newTestApp(t, *persistConfig(path))
+
+	if err := app.backend("aws").Seed.Storage.CreateBucket(t.Context(), "b"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := app.saveState(t.Context(), true); err != nil {
+		t.Fatalf("saveState: %v", err)
+	}
+
+	got, err := persisttest.ReadState(path)
+	if err != nil {
+		t.Fatalf("ReadState: %v", err)
+	}
+
+	if s3 := got.Providers["aws@us-east-1"]["s3"]; !bytes.Contains(s3, []byte(`"b"`)) {
+		t.Fatalf("saved S3 state = %s, want the bucket", s3)
+	}
+
+	if err := os.WriteFile(path, []byte(`{"format":"cloudemu-state","formatVersion":999}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := app.state.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := New(persistConfig(path)); !errors.Is(err, persist.ErrFormat) {
+		t.Fatalf("New on an unknown format version = %v, want ErrFormat", err)
 	}
 }

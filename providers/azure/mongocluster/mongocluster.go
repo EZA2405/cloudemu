@@ -38,9 +38,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/mongocluster/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -69,6 +71,8 @@ const (
 
 // Mock is the in-memory backend for mongo clusters.
 type Mock struct {
+	containers.Reporter
+
 	mu       sync.RWMutex
 	clusters *memstore.Store[*driver.Cluster]
 	// firewall holds every cluster's firewall rules, keyed by firewallKey.
@@ -150,7 +154,9 @@ func (m *Mock) GetCluster(_ context.Context, sub, rg, name string) (driver.Clust
 }
 
 // DeleteCluster removes the cluster, reporting whether it existed.
-func (m *Mock) DeleteCluster(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) DeleteCluster(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.DocumentDB/mongoClusters", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -199,14 +205,14 @@ func (m *Mock) DiscoverClusters(_ context.Context) ([]driver.Cluster, error) {
 	return m.filterClusters(func(*driver.Cluster) bool { return true }), nil
 }
 
-// PurgeResourceGroup deletes every cluster under sub/rg, so a resource-group
+// Purge deletes every cluster under sub/rg, so a resource-group
 // delete cascades into its mongo clusters.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for k, c := range m.clusters.All() {
-		if strings.EqualFold(c.Subscription, sub) && strings.EqualFold(c.ResourceGroup, rg) {
+		if strings.EqualFold(c.Subscription, in.Subscription) && strings.EqualFold(c.ResourceGroup, in.ResourceGroup) {
 			m.dropClusterRules(k)
 			m.clusters.Delete(k)
 		}

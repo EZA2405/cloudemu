@@ -13,6 +13,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/containerregistry/driver"
@@ -58,6 +59,8 @@ type repoData struct {
 
 // Mock is an in-memory mock implementation of the Azure Container Registry service.
 type Mock struct {
+	containers.Reporter
+
 	mu         sync.Mutex
 	repos      *memstore.Store[*repoData]
 	opts       *config.Options
@@ -68,6 +71,8 @@ type Mock struct {
 	registries   *memstore.Store[*registryData]
 	webhooks     *memstore.Store[*driver.AzureWebhook]
 	replications *memstore.Store[*driver.AzureReplication]
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // SetMonitoring sets the monitoring backend for auto-metric generation.
@@ -99,12 +104,16 @@ func (m *Mock) emitMetric(repoName string, metrics map[string]float64) {
 
 // New creates a new ACR mock with the given configuration options.
 func New(opts *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	return &Mock{
-		repos:        memstore.New[*repoData](),
+		writes:       writes,
+		repos:        memstore.New[*repoData](counted),
 		opts:         opts,
-		registries:   memstore.New[*registryData](),
-		webhooks:     memstore.New[*driver.AzureWebhook](),
-		replications: memstore.New[*driver.AzureReplication](),
+		registries:   memstore.New[*registryData](counted),
+		webhooks:     memstore.New[*driver.AzureWebhook](counted),
+		replications: memstore.New[*driver.AzureReplication](counted),
 	}
 }
 
@@ -133,8 +142,8 @@ func (m *Mock) CreateRepository(_ context.Context, cfg driver.RepositoryConfig) 
 
 	rd := &repoData{
 		info:          info,
-		images:        memstore.New[*imageData](),
-		scans:         memstore.New[*driver.ScanResult](),
+		images:        memstore.New[*imageData](memstore.WithCounter(m.writes)),
+		scans:         memstore.New[*driver.ScanResult](memstore.WithCounter(m.writes)),
 		scanOnPush:    cfg.ImageScanOnPush,
 		tagMutability: mutability,
 		attrs:         defaultChangeableAttrs(),

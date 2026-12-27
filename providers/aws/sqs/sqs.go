@@ -20,7 +20,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/recursionguard"
-	"github.com/stackshy/cloudemu/v2/internal/regionctx"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
@@ -112,8 +111,8 @@ type queueRuntime struct {
 }
 
 // newQueueRuntime returns the runtime state of a queue last used at now.
-func newQueueRuntime(now time.Time) *memstore.Cell[queueRuntime] {
-	return memstore.NewCell(queueRuntime{deduplicationIndex: map[string]time.Time{}, lastAccessed: now.UTC()})
+func newQueueRuntime(now time.Time, counted memstore.Option) *memstore.Cell[queueRuntime] {
+	return memstore.NewCell(queueRuntime{deduplicationIndex: map[string]time.Time{}, lastAccessed: now.UTC()}, counted)
 }
 
 // ownMessages gives r a private message slice, so the caller may reorder or
@@ -171,6 +170,8 @@ type Mock struct {
 	esmInvoker EventSourceInvoker
 	monitoring mondriver.Monitoring
 	policyEval atomic.Pointer[PolicyEvaluator]
+
+	writes *memstore.Counter // of the whole state, for Generation
 }
 
 // accountARNPart is the 1-based index of the account id in a colon-split ARN
@@ -210,10 +211,14 @@ func (m *Mock) emitMetric(metricName string, value float64, unit string, dims ma
 
 // New creates a new SQS mock with the given configuration options.
 func New(opts *config.Options) *Mock {
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
 	return &Mock{
-		queues:    memstore.New[*queueData](),
-		active:    memstore.New[struct{}](),
-		moveTasks: memstore.New[*moveTask](),
+		writes:    writes,
+		queues:    memstore.New[*queueData](counted),
+		active:    memstore.New[struct{}](), // not saved, so it does not count
+		moveTasks: memstore.New[*moveTask](counted),
 		opts:      opts,
 	}
 }
@@ -324,19 +329,19 @@ func (m *Mock) sendExternal(
 // CreateQueue creates a new SQS queue.
 //
 //nolint:gocritic // hugeParam: interface method signature cannot be changed.
-func (m *Mock) CreateQueue(ctx context.Context, cfg driver.QueueConfig) (*driver.QueueInfo, error) {
+func (m *Mock) CreateQueue(_ context.Context, cfg driver.QueueConfig) (*driver.QueueInfo, error) {
 	if err := validateQueueName(cfg.Name, cfg.FIFO); err != nil {
 		return nil, err
 	}
 
-	region := regionctx.RegionOr(ctx, m.opts.Region)
+	region := m.opts.Region
 	url := fmt.Sprintf("https://%s/%s/%s", queueHost(region), m.opts.AccountID, cfg.Name)
 	arn := idgen.AWSARN("sqs", region, m.opts.AccountID, cfg.Name)
 
 	// CreateQueue is idempotent: re-creating an existing queue with the exact
 	// same attributes returns the existing URL. QueueNameExists is returned only
 	// when the incoming attributes differ from the stored ones.
-	if existing, ok := m.accessQueue(ctx, url); ok {
+	if existing, ok := m.accessQueue(url); ok {
 		if sameQueueConfig(existing, &cfg) {
 			result := existing.info
 			return &result, nil
@@ -366,7 +371,7 @@ func (m *Mock) CreateQueue(ctx context.Context, cfg driver.QueueConfig) (*driver
 
 	qd := &queueData{
 		info:               info,
-		rt:                 newQueueRuntime(now),
+		rt:                 newQueueRuntime(now, memstore.WithCounter(m.writes)),
 		delaySeconds:       cfg.DelaySeconds,
 		visibilityTimeout:  visibilityTimeout,
 		maxMessageSize:     maxMessageSize,
@@ -568,8 +573,8 @@ func (m *Mock) urlForARN(arn string) string {
 }
 
 // DeleteQueue deletes an SQS queue by URL.
-func (m *Mock) DeleteQueue(ctx context.Context, url string) error {
-	stored := m.storedURL(ctx, url)
+func (m *Mock) DeleteQueue(_ context.Context, url string) error {
+	stored := m.storedURL(url)
 	if !m.queues.Delete(stored) {
 		return errors.Newf(errors.NotFound, "queue %q not found", url)
 	}
@@ -580,8 +585,8 @@ func (m *Mock) DeleteQueue(ctx context.Context, url string) error {
 }
 
 // GetQueueInfo retrieves information about an SQS queue by URL.
-func (m *Mock) GetQueueInfo(ctx context.Context, url string) (*driver.QueueInfo, error) {
-	qd, ok := m.accessQueue(ctx, url)
+func (m *Mock) GetQueueInfo(_ context.Context, url string) (*driver.QueueInfo, error) {
+	qd, ok := m.accessQueue(url)
 	if !ok {
 		return nil, errors.Newf(errors.NotFound, "queue %q not found", url)
 	}
@@ -602,17 +607,15 @@ func (m *Mock) GetQueueInfo(ctx context.Context, url string) (*driver.QueueInfo,
 	return &info, nil
 }
 
-// ListQueues returns the queues in the region of the request whose names match
-// the given prefix.
-// If prefix is empty, every queue in the region is returned.
-func (m *Mock) ListQueues(ctx context.Context, prefix string) ([]driver.QueueInfo, error) {
+// ListQueues returns the queues whose names match the given prefix.
+// If prefix is empty, every queue is returned.
+func (m *Mock) ListQueues(_ context.Context, prefix string) ([]driver.QueueInfo, error) {
 	all := m.queues.All()
-	arnPrefix := "arn:aws:sqs:" + regionctx.RegionOr(ctx, m.opts.Region) + ":"
 
 	results := make([]driver.QueueInfo, 0, len(all))
 
 	for _, qd := range all {
-		if strings.HasPrefix(qd.info.ARN, arnPrefix) && strings.HasPrefix(qd.info.Name, prefix) {
+		if strings.HasPrefix(qd.info.Name, prefix) {
 			results = append(results, qd.info)
 		}
 	}
@@ -624,7 +627,7 @@ func (m *Mock) ListQueues(ctx context.Context, prefix string) ([]driver.QueueInf
 //
 //nolint:gocritic // hugeParam: interface method signature cannot be changed.
 func (m *Mock) SendMessage(ctx context.Context, input driver.SendMessageInput) (*driver.SendMessageOutput, error) {
-	qd, ok := m.accessQueue(ctx, input.QueueURL)
+	qd, ok := m.accessQueue(input.QueueURL)
 	if !ok {
 		return nil, errors.Newf(errors.NotFound, "queue %q not found", input.QueueURL)
 	}
@@ -1043,7 +1046,7 @@ func findDuplicate(fifo bool, r *queueRuntime, input *driver.SendMessageInput, n
 // When WaitTimeSeconds (or the queue's ReceiveMessageWaitTimeSeconds default) is > 0, it long-polls:
 // it retries on a short interval until a message is available, the deadline elapses, or ctx is canceled.
 func (m *Mock) ReceiveMessages(ctx context.Context, input driver.ReceiveMessageInput) ([]driver.Message, error) {
-	qd, ok := m.accessQueue(ctx, input.QueueURL)
+	qd, ok := m.accessQueue(input.QueueURL)
 	if !ok {
 		return nil, errors.Newf(errors.NotFound, "queue %q not found", input.QueueURL)
 	}
@@ -1354,8 +1357,8 @@ func (m *Mock) moveToDLQ(dlqURL, sourceURL string, msg *sqsMessage) {
 }
 
 // DeleteMessage deletes a message from the specified queue using its receipt handle.
-func (m *Mock) DeleteMessage(ctx context.Context, queueURL, receiptHandle string) error {
-	qd, ok := m.accessQueue(ctx, queueURL)
+func (m *Mock) DeleteMessage(_ context.Context, queueURL, receiptHandle string) error {
+	qd, ok := m.accessQueue(queueURL)
 	if !ok {
 		return errors.Newf(errors.NotFound, "queue %q not found", queueURL)
 	}
@@ -1417,8 +1420,8 @@ func isWellFormedReceiptHandle(handle string) bool {
 }
 
 // ChangeVisibility changes the visibility timeout of a message in the specified queue.
-func (m *Mock) ChangeVisibility(ctx context.Context, queueURL, receiptHandle string, timeout int) error {
-	qd, ok := m.accessQueue(ctx, queueURL)
+func (m *Mock) ChangeVisibility(_ context.Context, queueURL, receiptHandle string, timeout int) error {
+	qd, ok := m.accessQueue(queueURL)
 	if !ok {
 		return errors.Newf(errors.NotFound, "queue %q not found", queueURL)
 	}
@@ -1500,7 +1503,7 @@ func (m *Mock) DeleteMessageBatch(
 		)
 	}
 
-	if _, ok := m.accessQueue(ctx, queue); !ok {
+	if _, ok := m.accessQueue(queue); !ok {
 		return nil, errors.Newf(errors.NotFound, "queue %q not found", queue)
 	}
 
@@ -1529,9 +1532,9 @@ func (m *Mock) DeleteMessageBatch(
 
 // ReceiveMessagesWithOptions receives messages with configurable options.
 func (m *Mock) ReceiveMessagesWithOptions(
-	ctx context.Context, queue string, opts driver.ReceiveOptions,
+	_ context.Context, queue string, opts driver.ReceiveOptions,
 ) ([]driver.Message, error) {
-	qd, ok := m.accessQueue(ctx, queue)
+	qd, ok := m.accessQueue(queue)
 	if !ok {
 		return nil, errors.Newf(errors.NotFound, "queue %q not found", queue)
 	}
@@ -1560,9 +1563,9 @@ func (m *Mock) ReceiveMessagesWithOptions(
 
 // GetQueueAttributes returns detailed attributes of the specified queue.
 func (m *Mock) GetQueueAttributes(
-	ctx context.Context, queue string,
+	_ context.Context, queue string,
 ) (*driver.QueueAttributes, error) {
-	qd, ok := m.accessQueue(ctx, queue)
+	qd, ok := m.accessQueue(queue)
 	if !ok {
 		return nil, errors.Newf(errors.NotFound, "queue %q not found", queue)
 	}
@@ -1599,9 +1602,9 @@ func (m *Mock) GetQueueAttributes(
 
 // SetQueueAttributes updates the attributes of the specified queue.
 func (m *Mock) SetQueueAttributes(
-	ctx context.Context, queue string, attrs map[string]int,
+	_ context.Context, queue string, attrs map[string]int,
 ) error {
-	return m.editQueue(ctx, queue, func(qd *queueData) error {
+	return m.editQueue(queue, func(qd *queueData) error {
 		applyQueueAttributes(qd, attrs)
 		qd.lastModifiedAt = m.opts.Clock.Now()
 
@@ -1635,7 +1638,7 @@ func applyQueueAttributes(qd *queueData, attrs map[string]int) {
 // attributes, including non-numeric ones (RedrivePolicy, ContentBasedDeduplication,
 // Policy, KmsMasterKeyId) that the numeric SetQueueAttributes path cannot express.
 // It is AWS-specific and used directly by the SQS wire handler.
-func (m *Mock) SetQueueAttributesRaw(ctx context.Context, queue string, attrs map[string]string) error {
+func (m *Mock) SetQueueAttributesRaw(_ context.Context, queue string, attrs map[string]string) error {
 	// The dead-letter target is resolved before the write, which holds the
 	// queue store that the lookup reads.
 	var dlq *driver.DeadLetterConfig
@@ -1643,7 +1646,7 @@ func (m *Mock) SetQueueAttributesRaw(ctx context.Context, queue string, attrs ma
 		dlq = m.parseRedrivePolicy(v)
 	}
 
-	return m.editQueue(ctx, queue, func(qd *queueData) error {
+	return m.editQueue(queue, func(qd *queueData) error {
 		m.applyRawAttributes(qd, attrs, dlq)
 
 		return nil
@@ -1737,8 +1740,8 @@ func parseNumericAttrs(attrs map[string]string) map[string]int {
 
 // ListDeadLetterSourceQueues returns the URLs of queues whose RedrivePolicy
 // targets the given DLQ URL.
-func (m *Mock) ListDeadLetterSourceQueues(ctx context.Context, dlqURL string) ([]string, error) {
-	dlq, ok := m.accessQueue(ctx, dlqURL)
+func (m *Mock) ListDeadLetterSourceQueues(_ context.Context, dlqURL string) ([]string, error) {
+	dlq, ok := m.accessQueue(dlqURL)
 	if !ok {
 		return nil, errors.Newf(errors.NotFound, "queue %q not found", dlqURL)
 	}
@@ -1755,8 +1758,8 @@ func (m *Mock) ListDeadLetterSourceQueues(ctx context.Context, dlqURL string) ([
 }
 
 // PurgeQueue removes all messages from the specified queue.
-func (m *Mock) PurgeQueue(ctx context.Context, queue string) error {
-	qd, ok := m.accessQueue(ctx, queue)
+func (m *Mock) PurgeQueue(_ context.Context, queue string) error {
+	qd, ok := m.accessQueue(queue)
 	if !ok {
 		return errors.Newf(errors.NotFound, "queue %q not found", queue)
 	}
@@ -1767,7 +1770,7 @@ func (m *Mock) PurgeQueue(ctx context.Context, queue string) error {
 		return nil
 	})
 
-	return m.editQueue(ctx, queue, func(qd *queueData) error {
+	return m.editQueue(queue, func(qd *queueData) error {
 		qd.lastModifiedAt = m.opts.Clock.Now()
 
 		return nil

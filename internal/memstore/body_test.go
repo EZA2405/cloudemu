@@ -135,6 +135,24 @@ func TestBodyBlankPagesShareOneChunk(t *testing.T) {
 	}
 }
 
+// TestBodyChunksAreBounded: a restore buffers one chunk at a time, so a large
+// object must not be a single one.
+func TestBodyChunksAreBounded(t *testing.T) {
+	data := bytes.Repeat([]byte("0123456"), PageChunkSize/3)
+
+	for name, b := range map[string]Body{"new": NewBody(data), "append": NewBody(data[:1]).Append(data[1:])} {
+		if !bytes.Equal(b.Bytes(), data) {
+			t.Errorf("%s: the content changed", name)
+		}
+
+		for _, c := range b.Chunks() {
+			if c.Len() > PageChunkSize {
+				t.Errorf("%s: a chunk of %d bytes, want at most %d", name, c.Len(), PageChunkSize)
+			}
+		}
+	}
+}
+
 // TestBodyDoesNotShareItsInput: the caller keeps its slices, and Bytes hands
 // out a copy.
 func TestBodyDoesNotShareItsInput(t *testing.T) {
@@ -159,6 +177,10 @@ func TestBodyDigestComputedOnce(t *testing.T) {
 	data := pattern(PageChunkSize, 7)
 	c := NewBody(data).Chunks()[0]
 
+	if _, ok := c.Digested(); ok {
+		t.Error("a chunk nobody hashed has a digest")
+	}
+
 	var wg sync.WaitGroup
 
 	for range 8 {
@@ -170,6 +192,10 @@ func TestBodyDigestComputedOnce(t *testing.T) {
 	}
 
 	wg.Wait()
+
+	if got, ok := c.Digested(); !ok || got != digestOf(data) {
+		t.Errorf("Digested = %s, %v after Digest", got, ok)
+	}
 
 	if n := testing.AllocsPerRun(1, func() { c.Digest() }); n != 0 {
 		t.Errorf("%v allocations for a digest that is known", n)

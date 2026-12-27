@@ -146,8 +146,7 @@ func (h *Handler) createPublicIPPrefix(w http.ResponseWriter, r *http.Request, r
 
 	stored := svc.PutAzurePublicIPPrefix(r.Context(), prefix)
 
-	writeAcceptedAsync(w, r, rp.Subscription, "pipprefix-create-"+rp.ResourceName,
-		h.publicIPPrefixResponse(r.Context(), stored, rp))
+	writeAcceptedAsync(w, r, h.publicIPPrefixResponse(r.Context(), stored, rp))
 }
 
 // patchPublicIPPrefix applies an ARM UpdateTags PATCH (PublicIPPrefixesClient.
@@ -194,7 +193,7 @@ func (*Handler) deletePublicIPPrefix(w http.ResponseWriter, r *http.Request, rp 
 	// A missing prefix deletes idempotently; either way the poller completes on
 	// the async operationStatuses Succeeded, matching armnetwork's BeginDelete.
 	svc.DeleteAzurePublicIPPrefix(r.Context(), rp.ResourceGroup, rp.ResourceName)
-	writeAcceptedAsync(w, r, rp.Subscription, "pipprefix-delete-"+rp.ResourceName, nil)
+	writeAcceptedAsync(w, r, nil)
 }
 
 //nolint:gocritic // rp is a request-scoped value
@@ -291,18 +290,4 @@ func prefixSubscription(armID string) string {
 	}
 
 	return rp.Subscription
-}
-
-// purgePublicIPPrefixes deletes every public IP prefix in the resource group,
-// part of the PurgeResourceGroup cascade so prefixes don't orphan on RG delete.
-func (h *Handler) purgePublicIPPrefixes(ctx context.Context, resourceGroup string) {
-	svc, ok := h.prefixCap()
-	if !ok {
-		return
-	}
-
-	prefixes := svc.ListAzurePublicIPPrefixes(ctx, resourceGroup)
-	for i := range prefixes {
-		svc.DeleteAzurePublicIPPrefix(ctx, prefixes[i].ResourceGroup, prefixes[i].Name)
-	}
 }

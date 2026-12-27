@@ -6,10 +6,8 @@
 //
 // CloudFormation shares the AWS query wire shape (POST + form-encoded body, XML
 // response) with EC2, RDS, IAM, SNS, and ElastiCache. To keep dispatch
-// unambiguous, Matches parses the form once and claims only requests whose
-// Action is one of the known CloudFormation operations. The EC2 handler is the
-// catch-all for other query-protocol actions, so this handler MUST register
-// before EC2.
+// unambiguous, the route parses the form once and claims only requests whose
+// Action is one of the known CloudFormation operations.
 //
 // Coverage (query protocol):
 //
@@ -51,15 +49,11 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsauthz"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsquery"
-	cfn "github.com/stackshy/cloudemu/v2/services/cloudformation"
+	cfn "github.com/stackshy/cloudemu/v2/services/cloudformation/driver"
 )
 
 // Namespace is the XML namespace for CloudFormation query responses.
 const Namespace = "http://cloudformation.amazonaws.com/doc/2010-05-15/"
-
-const (
-	maxFormBodyBytes = 8 << 20 // templates can be large
-)
 
 // cfnActions is the set of Action values this handler recognizes.
 var cfnActions = map[string]struct{}{ //nolint:gochecknoglobals // static lookup table
@@ -103,44 +97,25 @@ func New(api cfn.API) *Handler {
 	return &Handler{api: api}
 }
 
-// Matches reports whether the request is an AWS CloudFormation query-protocol
-// call (POST + form-encoded body whose Action is one of the known operations).
-// Parsing the form here caches it on the request for ServeHTTP.
-func (*Handler) Matches(r *http.Request) bool {
-	if !awsquery.IsFormPost(r) {
-		return false
-	}
-
-	r.Body = http.MaxBytesReader(nil, r.Body, maxFormBodyBytes)
-	if err := r.ParseForm(); err != nil {
-		return false
-	}
-
-	return claimsQuery(r)
-}
-
 // signingName is the SigV4 signing name of the service.
 const signingName = "cloudformation"
 
-// Routes declares CloudFormation's query calls. The action is in the form body,
-// which the query normalizer parses before routing, so the route is a
-// predicate the router tries in declared order.
+// Routes declares CloudFormation's query calls.
 func (*Handler) Routes() []server.Route {
-	return []server.Route{{Service: signingName, Owns: claimsQuery}}
+	routes := server.QueryRoutes(server.QueryAPI{SigningName: signingName, Version: "2010-05-15"}, claimsAction)
+
+	return server.WithCodec(awsquery.Query(Namespace, errorTable()), routes)
 }
 
-// claimsQuery reports whether r, a request whose form is parsed, is a CloudFormation query call.
-func claimsQuery(r *http.Request) bool {
-	if !awsquery.IsFormPost(r) {
-		return false
-	}
-
-	_, ok := cfnActions[r.Form.Get("Action")]
+// claimsAction reports whether a query call that names no service, only
+// action, is CloudFormation's.
+func claimsAction(action string) bool {
+	_, ok := cfnActions[action]
 
 	return ok
 }
 
-// ServeHTTP dispatches on Action. The form was parsed by Matches.
+// ServeHTTP dispatches on Action. The query normalizer has parsed the form.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.Form.Get("Action") {
 	case "CreateStack":

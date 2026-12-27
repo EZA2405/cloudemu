@@ -15,7 +15,9 @@ import (
 
 	"github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/config"
+	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/persist"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	gcpprovider "github.com/stackshy/cloudemu/v2/providers/gcp"
 	"github.com/stackshy/cloudemu/v2/server"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
@@ -32,7 +34,7 @@ func TestOperationPollReplaysOrIs404(t *testing.T) {
 		handler func(*gcpprovider.Provider) http.Handler
 	}{
 		{name: "standalone handler", handler: func(c *gcpprovider.Provider) http.Handler {
-			return server.MustNew(server.Gates{Cloud: "gcp"}, cloudrunsrv.New(c.CloudRun), cloudrunsrv.NewOperations(c.Operations))
+			return server.MustNew(servetest.OpenGates("gcp"), cloudrunsrv.New(c.CloudRun), cloudrunsrv.NewOperations(c.Operations))
 		}},
 		{name: "full server", handler: func(c *gcpprovider.Provider) http.Handler {
 			return gcpserver.NewFromProvider(c)
@@ -41,7 +43,7 @@ func TestOperationPollReplaysOrIs404(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ts := httptest.NewServer(tt.handler(cloudemu.NewGCP(config.WithContainerEngine(nil))))
+			ts := httptest.NewServer(tt.handler(cloudemu.NewGCP(config.WithGCPProjects("demo-project"), config.WithContainerEngine(nil))))
 			t.Cleanup(ts.Close)
 
 			svc, err := run.NewService(context.Background(), option.WithEndpoint(ts.URL), option.WithoutAuthentication())
@@ -84,7 +86,7 @@ func TestOperationPollReplaysOrIs404(t *testing.T) {
 // TestRunOperationsAfterRestore: operations are polled and listed, in creation
 // order, from a server on the restored state.
 func TestRunOperationsAfterRestore(t *testing.T) {
-	src := cloudemu.NewGCP(config.WithContainerEngine(nil))
+	src := cloudemu.NewGCP(config.WithGCPProjects("demo-project"), config.WithContainerEngine(nil))
 	services := runServices(t, src)
 
 	var names []string
@@ -129,7 +131,7 @@ func runServices(t *testing.T, p *gcpprovider.Provider) *run.ProjectsLocationsSe
 func restored(t *testing.T, src *gcpprovider.Provider) *gcpprovider.Provider {
 	t.Helper()
 
-	dst := cloudemu.NewGCP()
+	dst := cloudemu.NewGCP(config.WithGCPProjects("demo-project"))
 
 	from, err := src.SnapshotServices()
 	if err != nil {
@@ -141,12 +143,12 @@ func restored(t *testing.T, src *gcpprovider.Provider) *gcpprovider.Provider {
 		t.Fatal(err)
 	}
 
-	snap, err := persist.ExportAll(t.Context(), map[string]persist.Services{"gcp": from}, persist.Options{})
+	snap, err := persisttest.Export(t.Context(), map[string]persist.Services{"gcp": from}, persist.Options{})
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
 
-	if err := persist.RestoreAll(t.Context(), &snap, map[string]persist.Services{"gcp": to}); err != nil {
+	if err := persisttest.Restore(t.Context(), snap, map[string]persist.Services{"gcp": to}); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
 

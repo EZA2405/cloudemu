@@ -26,6 +26,7 @@ func azureLBKey(rg, name string) string {
 // replace: the payload becomes the complete state, so any child (pool, rule,
 // probe, frontend) omitted from it is dropped.
 //
+//cloudemu:operation arm
 //nolint:gocritic // hugeParam: value carries slices copied defensively below.
 func (m *Mock) CreateOrUpdateAzureLoadBalancer(ctx context.Context, rg, name string,
 	lb driver.AzureLoadBalancer,
@@ -78,7 +79,9 @@ func (m *Mock) DeleteAzureLoadBalancer(ctx context.Context, rg, name string) err
 
 // PurgeAzureLoadBalancer removes the stored ARM load balancer whether or not a
 // network interface references it.
-func (m *Mock) PurgeAzureLoadBalancer(_ context.Context, rg, name string) error {
+func (m *Mock) PurgeAzureLoadBalancer(ctx context.Context, rg, name string) (err error) {
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.Network/loadBalancers", name)
+
 	if !m.azureLBs.Delete(azureLBKey(rg, name)) {
 		return cerrors.Newf(cerrors.NotFound, "load balancer %q not found", name)
 	}
@@ -137,6 +140,8 @@ func cloneAzureLB(lb driver.AzureLoadBalancer) driver.AzureLoadBalancer {
 
 // UpsertAzureLBBackendPool adds poolName to the load balancer's backend pools
 // if absent, leaving every other child untouched.
+//
+//cloudemu:operation arm
 func (m *Mock) UpsertAzureLBBackendPool(ctx context.Context, rg, name, poolName string) (*driver.AzureLoadBalancer, error) {
 	if poolName == "" {
 		return nil, cerrors.New(cerrors.InvalidArgument, "backend address pool name is required")
@@ -167,7 +172,9 @@ func (m *Mock) UpsertAzureLBBackendPool(ctx context.Context, rg, name, poolName 
 // standalone child DELETE bypasses the whole-LB reference validation a
 // full-replace PUT goes through (validateAzureLB), so this is the only guard
 // stopping a rule from being left pointing at a pool that no longer exists.
-func (m *Mock) DeleteAzureLBBackendPool(_ context.Context, rg, name, poolName string) error {
+func (m *Mock) DeleteAzureLBBackendPool(ctx context.Context, rg, name, poolName string) (err error) {
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.Network/loadBalancers/backendAddressPools", name, poolName)
+
 	var (
 		poolMissing bool
 		inUse       error
@@ -228,6 +235,7 @@ func poolReferencedBy(lb *driver.AzureLoadBalancer, poolName string) string {
 // UpsertAzureLBNatRule creates or replaces a single inbound NAT rule by name,
 // leaving every other child untouched.
 //
+//cloudemu:operation arm
 //nolint:gocritic // hugeParam: interface method signature cannot be changed.
 func (m *Mock) UpsertAzureLBNatRule(
 	ctx context.Context, rg, name, natRuleName string, rule driver.AzureLBNatRule,
@@ -287,7 +295,9 @@ func (m *Mock) UpsertAzureLBNatRule(
 
 // DeleteAzureLBNatRule removes a single inbound NAT rule by name, leaving
 // every other child untouched.
-func (m *Mock) DeleteAzureLBNatRule(_ context.Context, rg, name, natRuleName string) error {
+func (m *Mock) DeleteAzureLBNatRule(ctx context.Context, rg, name, natRuleName string) (err error) {
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.Network/loadBalancers/inboundNatRules", name, natRuleName)
+
 	ruleMissing := false
 
 	ok := m.azureLBs.Update(azureLBKey(rg, name), func(lb driver.AzureLoadBalancer) driver.AzureLoadBalancer {

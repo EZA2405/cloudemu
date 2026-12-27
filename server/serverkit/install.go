@@ -12,8 +12,10 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/persist"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
-	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
 )
+
+// clusterCAService is the snapshot name of kubernetes.Targets.PKI.
+const clusterCAService = "pki"
 
 // installDrain is how long an install waits for running requests, calls and
 // ticks to end or park before it gives up and changes nothing.
@@ -31,12 +33,7 @@ func (a *App) install(fill func(context.Context, *providerSet) error) (warnings 
 
 	ctx := context.Background()
 
-	var k8s *kubernetes.APIServer
-	if a.k8sBackend != nil {
-		k8s = a.newDataPlane()
-	}
-
-	fresh, err := a.buildSet(a.sel, k8s, &a.engines)
+	fresh, err := a.buildSet(a.sel, a.newDataPlane(a.k8sBackend != nil), &a.engines)
 	if err == nil && fill != nil {
 		err = fill(ctx, fresh)
 	}
@@ -88,21 +85,22 @@ func (a *App) installSet(ctx context.Context, fresh *providerSet, filled bool) (
 	return warnings, nil
 }
 
-// buildSet builds the providers sel around the data plane k8s, with their own
-// view of engines. On an error it returns the set too, for discardSet.
-func (a *App) buildSet(sel []string, k8s *kubernetes.APIServer, engines *Engines) (*providerSet, error) {
+// buildSet builds the providers sel around the data plane and CA of kube, with
+// their own view of engines. On an error it returns the set too, for discardSet.
+func (a *App) buildSet(sel []string, kube kubernetes.Targets, engines *Engines) (*providerSet, error) {
 	set := &providerSet{
-		k8s:         k8s,
+		k8s:         kube.DataPlane,
+		pki:         kube.PKI,
 		snapTargets: make(map[string]persist.Services, len(sel)),
 		engineSet:   newEngineSet(engines),
 	}
 
 	opts := append(slices.Clone(a.baseOpts), set.engineSet.options()...)
-	// Each cloud registers how it verifies the Kubernetes tokens it issues.
-	k8sVerifiers := &kubeserver.Verifiers{}
+	opts = append(opts, config.WithClusterCA(set.pki))
+	k8s := a.newKubeFront(set.k8s)
 
 	for _, p := range sel {
-		b, err := a.buildProvider(p, set, k8sVerifiers, opts)
+		b, err := a.buildProvider(p, set, k8s, opts)
 		// Kept on an error too, so the caller closes what was built.
 		b.backend.Name = p
 		set.running = append(set.running, &b.backend)
@@ -122,8 +120,8 @@ func (a *App) buildSet(sel []string, k8s *kubernetes.APIServer, engines *Engines
 		}
 	}
 
-	if k8s != nil {
-		set.running = append(set.running, a.k8sBackendFor(k8s, a.k8sHandler(k8s, k8sVerifiers)))
+	if k8s.api != nil {
+		set.running = append(set.running, a.k8sBackendFor(k8s))
 	}
 
 	return set, nil
@@ -267,16 +265,16 @@ func startStep(name string, fn func() error) installStep {
 	}
 }
 
-// restoreInto loads snap into set, a freshly built one, and reports every
-// failure in one *persist.RestoreError. AWS regions of snap that set does not
+// restoreInto loads state into set, a freshly built one, and reports every
+// failure in one *persist.RestoreError. AWS regions of state that set does not
 // have yet are created.
-func (s *providerSet) restoreInto(ctx context.Context, snap *persist.Snapshot) error {
+func (s *providerSet) restoreInto(ctx context.Context, state *persist.Capture) error {
 	targets, err := s.persistTargets()
 	if err != nil {
 		return err
 	}
 
-	return persist.Apply(ctx, snap, targets, s.awsRegionEnsure())
+	return persist.Apply(ctx, state, targets, s.awsRegionEnsure())
 }
 
 // sectionOf returns the provider a snapshot key belongs to: "aws" for "aws"
@@ -287,29 +285,33 @@ func sectionOf(key string) string {
 	return p
 }
 
-// dropStopped removes the sections of snap that belong to providers serve
-// knows but does not run, the Kubernetes data plane included, and returns the
-// removed ones by key. A key of no known provider stays, so the restore fails
-// on it.
-func (a *App) dropStopped(snap *persist.Snapshot) (dropped map[string]persist.ProviderState) {
-	dropped = map[string]persist.ProviderState{}
+// dropStopped splits off what state holds for providers that are not in
+// running. state is not changed: time travel may restore it again.
+func dropStopped(running []*Backend, state *persist.Capture) (kept *persist.Capture, dropped map[string]persist.Segments) {
+	rest := *state
+	rest.Providers = make(map[string]persist.Segments, len(state.Providers))
+	dropped = map[string]persist.Segments{}
 
-	known := []string{providerAWS, providerAzure, providerGCP, providerOCI, backendK8s}
+	for key, services := range state.Providers {
+		if len(services) == 0 && !stopped(running, key, "") {
+			rest.Providers[key] = services
+		}
 
-	running := slices.Clone(a.sel)
-	if a.k8sBackend != nil {
-		running = append(running, backendK8s)
-	}
+		for name, segment := range services {
+			into := rest.Providers
+			if stopped(running, key, name) {
+				into = dropped
+			}
 
-	for key, ps := range maps.Clone(snap.Providers) {
-		if p := sectionOf(key); slices.Contains(known, p) && !slices.Contains(running, p) {
-			dropped[key] = ps
+			if into[key] == nil {
+				into[key] = persist.Segments{}
+			}
 
-			delete(snap.Providers, key)
+			into[key][name] = segment
 		}
 	}
 
-	return dropped
+	return &rest, dropped
 }
 
 // restoreFailures returns what persist.Apply reported, one error per part.

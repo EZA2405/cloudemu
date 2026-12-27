@@ -28,6 +28,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/streaming"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	"github.com/Azure/azure-sdk-for-go/sdk/data/azcosmos"
+	"github.com/Azure/azure-sdk-for-go/sdk/data/aztables"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/compute/armcompute/v5"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/cosmos/armcosmos/v3"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/eventgrid/armeventgrid/v2"
@@ -84,6 +85,7 @@ func azureRows() []servetest.Case {
 		},
 		{Name: "azure/kusto/cluster+database", Create: azKustoCreate, Read: azKustoRead, Want: azKustoWant()},
 		{Name: "azure/kusto/table", Create: azKustoTableCreate, Read: azKustoTableRead, Want: azKustoTableWant()},
+		{Name: "azure/virtualmachines/network", Create: azVMNetCreate, Read: azVMNetRead, Want: azVMNetWant()},
 		{Name: "azure/vnet/network+subnet", Create: azVNetCreate, Read: azVNetRead, Want: azVNetWant()},
 		{Name: "azure/sql/server+database", Create: azSQLCreate, Read: azSQLRead, Want: azSQLWant()},
 		{Name: "azure/keyvault/vault+secret", Create: azKeyVaultCreate, Read: azKeyVaultRead, Want: azKeyVaultWant()},
@@ -93,6 +95,7 @@ func azureRows() []servetest.Case {
 		{
 			Name: "azure/monitor/activity-log", Create: azActivityCreate, Read: azActivityRead, Want: azActivityWant(),
 		},
+		{Name: "azure/activitylog/failed-event", Create: azFailedEventCreate, Read: azFailedEventRead, Want: azFailedEventWant()},
 		{Name: "azure/monitor/notification-ids", Create: azNotifyCreate, Read: azNotifyRead, Check: azNotifyCheck, Want: azNotifyWant()},
 		{
 			Name:   "azure/eventhub/namespace+hub+consumer-group+rules",
@@ -105,6 +108,14 @@ func azureRows() []servetest.Case {
 			Want: azSynapseWant(),
 		},
 		{Name: "azure/synapse/msi-sql-control", Create: azSQLControlCreate, Read: azSQLControlRead, Want: azSQLControlWant()},
+		{Name: "azure/deployments/what-if", Create: azWhatIfCreate, Read: azOperationRead, Want: azWhatIfWant()},
+		{Name: "azure/managedcassandra/invoke-command", Create: azInvokeCreate, Read: azOperationRead, Want: azInvokeWant()},
+		{
+			Name:   "azure/tablestorage/table+entity",
+			Create: azTableCreate, Read: azTableRead, Check: azTableCheck,
+			Want: azTableWant(),
+		},
+		{Name: "azure/subscriptions/seeded", Create: azSubscriptionCreate, Read: azSubscriptionRead, Want: azSubscriptionWant()},
 		{Name: "azure/iam/role-definition", Create: azRoleCreate, Read: azRoleRead, Check: azRoleCheck, Want: azRoleWant()},
 	}
 }
@@ -202,6 +213,51 @@ func azGroupIdentityRead(ctx context.Context, e *servetest.Env, r servetest.Ref)
 	}
 
 	return obs, observe(obs, "identity", id.Identity)
+}
+
+const (
+	seededSub   = "eeeeeeee-0000-0000-0000-000000000005"
+	seededGroup = "rt-rg-seeded"
+)
+
+// azSubscriptionCreate seeds a subscription that serve was not started with and
+// makes a resource group in it.
+func azSubscriptionCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := ensureAzureSubscription(ctx, e.Inst, seededSub); err != nil {
+		return nil, err
+	}
+
+	c, err := armresources.NewResourceGroupsClient(seededSub, sdkCred(), azureOpts(e.Inst))
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = c.CreateOrUpdate(ctx, seededGroup, armresources.ResourceGroup{Location: to.Ptr(azLocation)}, nil)
+
+	return servetest.Ref{"group": seededGroup}, err
+}
+
+func azSubscriptionWant() servetest.Observed {
+	return servetest.Observed{
+		"group.id":   `"/subscriptions/` + seededSub + `/resourceGroups/` + seededGroup + `"`,
+		"group.name": `"` + seededGroup + `"`,
+	}
+}
+
+func azSubscriptionRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	c, err := armresources.NewResourceGroupsClient(seededSub, sdkCred(), azureOpts(e.Inst))
+	if err != nil {
+		return nil, err
+	}
+
+	g, err := c.Get(ctx, r["group"], nil)
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "group", g.ResourceGroup)
 }
 
 const (
@@ -1294,7 +1350,7 @@ func azKustoTableCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, e
 		".create table Events (id:long, name:string, ts:datetime)",
 		".ingest inline into table Events <| 1,first,2026-03-01T10:00:00Z\n9007199254740993,second,2026-03-01T11:00:00Z",
 	} {
-		if _, err := azKustoMgmt(ctx, e.Inst, command); err != nil {
+		if _, err := azKustoMgmt(ctx, e.Inst, s46Host, s46Database, command); err != nil {
 			return nil, err
 		}
 	}
@@ -1312,8 +1368,12 @@ func azKustoTableWant() servetest.Observed {
 }
 
 func azKustoTableRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (servetest.Observed, error) {
-	tables, err := azKustoMgmt(ctx, e.Inst, ".show tables")
+	tables, err := azKustoMgmt(ctx, e.Inst, s46Host, s46Database, ".show tables")
 	if err != nil {
+		if wantKustoError("show tables", err, http.StatusNotFound, "EntityNotFound") == nil {
+			return nil, fmt.Errorf("%w: the cluster is gone: %w", servetest.ErrNotFound, err)
+		}
+
 		return nil, err
 	}
 
@@ -1321,7 +1381,7 @@ func azKustoTableRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (s
 		return nil, fmt.Errorf("%w: table missing: .show tables = %v", servetest.ErrNotFound, tables)
 	}
 
-	schema, err := azKustoMgmt(ctx, e.Inst, ".show table Events cslschema")
+	schema, err := azKustoMgmt(ctx, e.Inst, s46Host, s46Database, ".show table Events cslschema")
 	if err != nil {
 		return nil, err
 	}
@@ -1330,7 +1390,7 @@ func azKustoTableRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (s
 		return nil, fmt.Errorf("%w: .show table = %v", errUnexpected, schema)
 	}
 
-	events, err := azKustoRun(e.Inst, func(c *kusto.Client) (*kusto.RowIterator, error) {
+	events, err := azKustoRun(e.Inst, s46Host, func(c *kusto.Client) (*kusto.RowIterator, error) {
 		return c.Query(ctx, s46Database, kql.New("Events"))
 	})
 	if err != nil {
@@ -1345,17 +1405,20 @@ func azKustoTableRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (s
 	return servetest.Observed{"schema": schema[0]["Schema"], "rows": strings.Join(rows, "; ")}, nil
 }
 
-// azKustoMgmt runs a control command and returns its rows by column name.
-func azKustoMgmt(ctx context.Context, inst *servetest.Instance, command string) ([]map[string]string, error) {
-	return azKustoRun(inst, func(c *kusto.Client) (*kusto.RowIterator, error) {
-		return c.Mgmt(ctx, s46Database, kql.New("").AddUnsafe(command))
+// azKustoMgmt runs a control command on a database of the cluster at host and
+// returns its rows by column name.
+func azKustoMgmt(ctx context.Context, inst *servetest.Instance, host, database, command string) ([]map[string]string, error) {
+	return azKustoRun(inst, host, func(c *kusto.Client) (*kusto.RowIterator, error) {
+		return c.Mgmt(ctx, database, kql.New("").AddUnsafe(command))
 	})
 }
 
-// azKustoRun makes one call on the query endpoint and returns its rows by
-// column name.
-func azKustoRun(inst *servetest.Instance, call func(*kusto.Client) (*kusto.RowIterator, error)) ([]map[string]string, error) {
-	c, err := kustoClient(inst, s46Host)
+// azKustoRun makes one call on the query endpoint of the cluster at host and
+// returns its rows by column name.
+func azKustoRun(
+	inst *servetest.Instance, host string, call func(*kusto.Client) (*kusto.RowIterator, error),
+) ([]map[string]string, error) {
+	c, err := kustoClient(inst, host)
 	if err != nil {
 		return nil, err
 	}
@@ -2575,7 +2638,7 @@ func azActivityCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, err
 // azActivityWant is the event of azActivityCreate, as azActivityRead reports it.
 func azActivityWant() servetest.Observed {
 	return servetest.Observed{
-		"events":    "1",
+		"events":    "4", // the group and the identity, each Started and Succeeded
 		"operation": "Microsoft.ManagedIdentity/userAssignedIdentities/write",
 		"resource": "/subscriptions/" + azureSubscription + "/resourceGroups/" + s53Group +
 			"/providers/Microsoft.ManagedIdentity/userAssignedIdentities/" + s53Identity,
@@ -2612,6 +2675,165 @@ func azActivityRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (ser
 		"status": deref(ev.Status.Value), "id": deref(ev.EventDataID), "caller": deref(ev.Caller),
 		"time": ev.EventTimestamp.UTC().Format(time.RFC3339Nano),
 	}, nil
+}
+
+const failedEventGroup = "rt-rg-failed-event"
+
+// azFailedEventCreate leaves a refused write in the Activity Log.
+func azFailedEventCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := azGroup(ctx, e.Inst, failedEventGroup, nil); err != nil {
+		return nil, err
+	}
+
+	c, err := armnetwork.NewVirtualNetworksClient(azureSubscription, sdkCred(), azureOpts(e.Inst))
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = c.BeginCreateOrUpdate(ctx, failedEventGroup, "rt-refused", armnetwork.VirtualNetwork{
+		Location: to.Ptr(azLocation),
+		Properties: &armnetwork.VirtualNetworkPropertiesFormat{
+			AddressSpace: &armnetwork.AddressSpace{AddressPrefixes: []*string{to.Ptr("not-a-prefix")}},
+		},
+	}, nil)
+	if httpStatusOf(err) != http.StatusBadRequest {
+		return nil, fmt.Errorf("%w: a vnet with a bad prefix: %v, want 400", errUnexpected, err)
+	}
+
+	return servetest.Ref{}, nil
+}
+
+// azFailedEventWant is what azFailedEventCreate left, as azFailedEventRead
+// reports it.
+func azFailedEventWant() servetest.Observed {
+	return servetest.Observed{"operation": vnetWrite, "status": "Failed", "level": "Error"}
+}
+
+func azFailedEventRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (servetest.Observed, error) {
+	events, err := activityEvents(ctx, e.Inst, sdkCred(), failedEventGroup)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(events) == 0 {
+		return nil, fmt.Errorf("activity log of %s: %w", failedEventGroup, servetest.ErrNotFound)
+	}
+
+	ev := events[len(events)-1]
+
+	return servetest.Observed{
+		"operation": operationOf(ev), "status": deref(ev.Status.Value), "level": deref((*string)(ev.Level)),
+		"correlation": deref(ev.CorrelationID), "id": deref(ev.EventDataID),
+	}, nil
+}
+
+const (
+	whatIfGroup    = "rt-rg-whatif"
+	invokeGroup    = "rt-rg-invoke"
+	invokeCluster  = "rt-cassandra"
+	invokePassword = "Kept-Passw0rd!"
+)
+
+// azWhatIfCreate is S43: it starts a what-if preview and keeps the URL its
+// result is read from.
+func azWhatIfCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := azGroup(ctx, e.Inst, whatIfGroup, nil); err != nil {
+		return nil, err
+	}
+
+	c, err := armresources.NewDeploymentsClient(azureSubscription, sdkCred(), azureOpts(e.Inst))
+	if err != nil {
+		return nil, err
+	}
+
+	var first *http.Response
+
+	_, err = c.BeginWhatIf(runtime.WithCaptureResponse(ctx, &first), whatIfGroup, "preview", armresources.DeploymentWhatIf{
+		Properties: &armresources.DeploymentWhatIfProperties{
+			Mode: to.Ptr(armresources.DeploymentModeIncremental),
+			Template: json.RawMessage(`{
+				"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+				"contentVersion": "1.0.0.0",
+				"resources": [{
+					"type": "Microsoft.Network/virtualNetworks", "apiVersion": "2023-09-01", "name": "previewed", "location": "eastus",
+					"properties": {"addressSpace": {"addressPrefixes": ["10.70.0.0/16"]}}
+				}]
+			}`),
+		},
+	}, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return azOperationRef(first)
+}
+
+func azWhatIfWant() servetest.Observed {
+	return servetest.Observed{
+		"result.status":                          `"Succeeded"`,
+		"result.properties.changes.0.changeType": `"Create"`,
+		"result.properties.changes.0.after.name": `"previewed"`,
+	}
+}
+
+// azInvokeCreate is S47: it runs a nodetool command on a Managed Cassandra
+// cluster and keeps the URL its output is read from.
+func azInvokeCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := azGroup(ctx, e.Inst, invokeGroup, nil); err != nil {
+		return nil, err
+	}
+
+	c, err := armcosmos.NewCassandraClustersClient(azureSubscription, sdkCred(), azureOpts(e.Inst))
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := c.BeginCreateUpdate(ctx, invokeGroup, invokeCluster, armcosmos.ClusterResource{
+		Location: to.Ptr(azLocation),
+		Properties: &armcosmos.ClusterResourceProperties{
+			CassandraVersion:              to.Ptr("4.0"),
+			InitialCassandraAdminPassword: to.Ptr(invokePassword),
+			DelegatedManagementSubnetID: to.Ptr(azGroupID(invokeGroup) +
+				"/providers/Microsoft.Network/virtualNetworks/v/subnets/s"),
+		},
+	}, nil)
+	if err := azWait(ctx, p, err); err != nil {
+		return nil, err
+	}
+
+	var first *http.Response
+
+	if _, err := c.BeginInvokeCommand(runtime.WithCaptureResponse(ctx, &first), invokeGroup, invokeCluster,
+		armcosmos.CommandPostBody{Command: to.Ptr("nodetool status"), Host: to.Ptr("10.0.0.4")}, nil); err != nil {
+		return nil, err
+	}
+
+	return azOperationRef(first)
+}
+
+func azInvokeWant() servetest.Observed {
+	return servetest.Observed{"result.commandOutput": `"executed \"nodetool status\" on 10.0.0.4"`}
+}
+
+func azOperationRef(first *http.Response) (servetest.Ref, error) {
+	loc := first.Header.Get("Location")
+	if first.StatusCode != http.StatusAccepted || loc == "" {
+		return nil, fmt.Errorf("%w: answered %d, Location %q; want 202 and a Location", errMismatch, first.StatusCode, loc)
+	}
+
+	return servetest.Ref{"location": loc}, nil
+}
+
+// azOperationRead reads the result of an operation from its Location.
+func azOperationRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	b, err := restCall(ctx, e.Inst.HTTPClient(), http.MethodGet, r["location"], "", http.StatusOK)
+	if err != nil {
+		return nil, err
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "result", json.RawMessage(b))
 }
 
 const (
@@ -2707,4 +2929,232 @@ func azStagedCheck(ctx context.Context, e *servetest.Env, _ servetest.Ref) error
 	}
 
 	return nil
+}
+
+const (
+	tableName      = "rttable"
+	tablePartition = "org"
+	tableRow       = "alice"
+	tableVisits    = 9007199254740993 // no float64 holds it
+)
+
+func azTableClient(inst *servetest.Instance) (*aztables.ServiceClient, error) {
+	return aztables.NewServiceClientWithNoCredential(inst.URL[servetest.Azure]+"/",
+		&aztables.ClientOptions{ClientOptions: azureOpts(inst).ClientOptions})
+}
+
+// azTableEntity is the entity of the Table Storage row, in the given color.
+func azTableEntity(color string) ([]byte, error) {
+	return json.Marshal(aztables.EDMEntity{
+		Entity:     aztables.Entity{PartitionKey: tablePartition, RowKey: tableRow},
+		Properties: map[string]any{"Color": color, "Visits": aztables.EDMInt64(tableVisits), "Active": true},
+	})
+}
+
+func azTableCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := azureEnsureSubscription(ctx, e.Inst); err != nil {
+		return nil, err
+	}
+
+	c, err := azTableClient(e.Inst)
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := c.CreateTable(ctx, tableName, nil); err != nil {
+		return nil, err
+	}
+
+	entity, err := azTableEntity("blue")
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := c.NewClient(tableName).AddEntity(ctx, entity, nil); err != nil {
+		return nil, err
+	}
+
+	_, stamp, err := azTableGet(ctx, e)
+
+	return servetest.Ref{"timestamp": stamp.Format(time.RFC3339Nano)}, err
+}
+
+// azTableGet reads the entity with its ETag and its Timestamp.
+func azTableGet(ctx context.Context, e *servetest.Env) (map[string]any, time.Time, error) {
+	c, err := azTableClient(e.Inst)
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+
+	got, err := c.NewClient(tableName).GetEntity(ctx, tablePartition, tableRow, nil)
+	if err != nil {
+		return nil, time.Time{}, notFound(err)
+	}
+
+	var props map[string]any
+	if err := json.Unmarshal(got.Value, &props); err != nil {
+		return nil, time.Time{}, err
+	}
+
+	delete(props, "odata.metadata") // names the listener's port
+
+	props["header.etag"] = string(got.ETag)
+	stamp, _ := props["Timestamp"].(string)
+	at, err := time.Parse(time.RFC3339Nano, stamp)
+
+	return props, at, err
+}
+
+func azTableRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (servetest.Observed, error) {
+	props, _, err := azTableGet(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "entity", props)
+}
+
+// azTableWant is what azTableCreate wrote, as azTableRead reports it.
+func azTableWant() servetest.Observed {
+	return servetest.Observed{
+		"entity.PartitionKey": strconv.Quote(tablePartition), "entity.RowKey": strconv.Quote(tableRow),
+		"entity.Color": `"blue"`, "entity.Active": "true", "entity.Visits": strconv.Quote(strconv.Itoa(tableVisits)),
+	}
+}
+
+// azTableCheck upserts the entity after the round trip: its Timestamp is later
+// than the one before, so its ETag is new.
+func azTableCheck(ctx context.Context, e *servetest.Env, r servetest.Ref) error {
+	c, err := azTableClient(e.Inst)
+	if err != nil {
+		return err
+	}
+
+	entity, err := azTableEntity("red")
+	if err != nil {
+		return err
+	}
+
+	if _, err := c.NewClient(tableName).UpsertEntity(ctx, entity, nil); err != nil {
+		return err
+	}
+
+	_, at, err := azTableGet(ctx, e)
+	if err != nil {
+		return err
+	}
+
+	if before, err := time.Parse(time.RFC3339Nano, r["timestamp"]); err != nil || !at.After(before) {
+		return fmt.Errorf("%w: Timestamp %s after an upsert, want later than %s", errMismatch, at, r["timestamp"])
+	}
+
+	return nil
+}
+
+const (
+	azVMNetGroup = "rt-vm-network"
+	azVMNetVM    = "rt-net-vm"
+	azVMNetNIC   = "rt-net-nic"
+)
+
+func azVMNetID(kind, name string) string {
+	return "/subscriptions/" + azureSubscription + "/resourceGroups/" + azVMNetGroup + "/providers/" + kind + "/" + name
+}
+
+// azVMNetCreate makes a subnet, a network interface in it and a VM that uses
+// the interface.
+func azVMNetCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := azGroup(ctx, e.Inst, azVMNetGroup, nil); err != nil {
+		return nil, err
+	}
+
+	hc := e.Inst.HTTPClient()
+
+	for _, res := range []struct{ id, version, body string }{
+		{
+			azVMNetID("Microsoft.Network/virtualNetworks", "rt-net"), "2023-09-01",
+			`{"location":"eastus","properties":{"addressSpace":{"addressPrefixes":["10.71.0.0/16"]},` +
+				`"subnets":[{"name":"rt-sub","properties":{"addressPrefix":"10.71.1.0/24"}}]}}`,
+		},
+		{
+			azVMNetID("Microsoft.Network/networkInterfaces", azVMNetNIC), "2023-09-01",
+			`{"location":"eastus","properties":{"ipConfigurations":[{"name":"ipconfig1","properties":{"subnet":{"id":"` +
+				azVMNetID("Microsoft.Network/virtualNetworks", "rt-net") + `/subnets/rt-sub"}}}]}}`,
+		},
+		{
+			azVMNetID("Microsoft.Compute/virtualMachines", azVMNetVM), "2023-09-01",
+			`{"location":"eastus","properties":{"hardwareProfile":{"vmSize":"Standard_B1s"},` +
+				`"osProfile":{"computerName":"rt","adminUsername":"azureuser"},"storageProfile":{"imageReference":` +
+				`{"publisher":"Canonical","offer":"0001-com-ubuntu-server-jammy","sku":"22_04-lts","version":"latest"}},` +
+				`"networkProfile":{"networkInterfaces":[{"id":"` + azVMNetID("Microsoft.Network/networkInterfaces", azVMNetNIC) + `"}]}}}`,
+		},
+	} {
+		url := e.Inst.Listeners()[servetest.Azure] + res.id + "?api-version=" + res.version
+		if _, err := restCall(ctx, hc, http.MethodPut, url, res.body, http.StatusOK, http.StatusCreated); err != nil {
+			return nil, err
+		}
+	}
+
+	return servetest.Ref{}, nil
+}
+
+func azVMNetWant() servetest.Observed {
+	return servetest.Observed{
+		"vm.nic":     azVMNetID("Microsoft.Network/networkInterfaces", azVMNetNIC),
+		"nic.vm":     azVMNetID("Microsoft.Compute/virtualMachines", azVMNetVM),
+		"nic.subnet": azVMNetID("Microsoft.Network/virtualNetworks", "rt-net") + "/subnets/rt-sub",
+	}
+}
+
+func azVMNetRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (servetest.Observed, error) {
+	type ref struct {
+		ID string `json:"id"`
+	}
+
+	var vm struct {
+		Properties struct {
+			NetworkProfile struct {
+				NetworkInterfaces []ref `json:"networkInterfaces"`
+			} `json:"networkProfile"`
+		} `json:"properties"`
+	}
+
+	var nic struct {
+		Properties struct {
+			VirtualMachine   ref `json:"virtualMachine"`
+			IPConfigurations []struct {
+				Properties struct {
+					Subnet           ref    `json:"subnet"`
+					PrivateIPAddress string `json:"privateIPAddress"`
+				} `json:"properties"`
+			} `json:"ipConfigurations"`
+		} `json:"properties"`
+	}
+
+	for id, out := range map[string]any{
+		azVMNetID("Microsoft.Compute/virtualMachines", azVMNetVM):    &vm,
+		azVMNetID("Microsoft.Network/networkInterfaces", azVMNetNIC): &nic,
+	} {
+		b, err := restCall(ctx, e.Inst.HTTPClient(), http.MethodGet, e.Inst.Listeners()[servetest.Azure]+id+"?api-version=2023-09-01", "", http.StatusOK)
+		if err != nil {
+			return nil, notFound(err)
+		}
+
+		if err := json.Unmarshal(b, out); err != nil {
+			return nil, err
+		}
+	}
+
+	if len(vm.Properties.NetworkProfile.NetworkInterfaces) != 1 || len(nic.Properties.IPConfigurations) != 1 {
+		return nil, fmt.Errorf("%w: the VM or its network interface lost its network: %+v %+v", errMismatch, vm, nic)
+	}
+
+	conf := nic.Properties.IPConfigurations[0].Properties
+
+	return servetest.Observed{
+		"vm.nic": vm.Properties.NetworkProfile.NetworkInterfaces[0].ID, "nic.vm": nic.Properties.VirtualMachine.ID,
+		"nic.subnet": conf.Subnet.ID, "nic.ip": conf.PrivateIPAddress,
+	}, nil
 }

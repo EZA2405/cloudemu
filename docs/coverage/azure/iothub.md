@@ -7,6 +7,7 @@ Azure's `iothub` service · portable interface `driver.IoTHubs` · [Azure index]
 
 | Operation | Description |
 | --- | --- |
+| `CheckNameAvailability` | CheckNameAvailability reports whether a new hub can take the name, over all subscriptions. |
 | `CreateOrUpdateConsumerGroup` | CreateOrUpdateConsumerGroup creates a consumer group under a hub. |
 | `CreateOrUpdateHub` | CreateOrUpdateHub creates a new hub or updates an existing one. |
 | `DeleteConsumerGroup` | DeleteConsumerGroup removes the named consumer group, reporting whether it existed. |
@@ -18,7 +19,6 @@ Azure's `iothub` service · portable interface `driver.IoTHubs` · [Azure index]
 | `ListHubsByResourceGroup` | ListHubsByResourceGroup returns every hub in the group, sorted by name. |
 | `ListHubsBySubscription` | ListHubsBySubscription returns every hub in the subscription, sorted by name. |
 | `ListKeys` | ListKeys returns every shared-access policy of a hub with its stable keys. |
-| `PurgeResourceGroup` | PurgeResourceGroup deletes every hub and consumer group under sub/rg, so a resource-group delete cascades into its IoT Hub resources. |
 
 ## Not in scope
 

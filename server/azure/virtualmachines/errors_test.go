@@ -50,7 +50,7 @@ func TestErrorsGolden(t *testing.T) {
 		baseDiskEncryptionSet(w, "method", azurearm.ResourcePath{}, new(desRequest), new(driver.AzureDiskEncryptionSet), err)
 	})
 	codes("writeAsyncDelete", func(w http.ResponseWriter, r *http.Request, err error) {
-		writeAsyncDelete(w, r, "subscription", err, "conflictCode")
+		writeAsyncDelete(w, r, err, "conflictCode")
 	})
 	codes("writeDeleteResult", func(w http.ResponseWriter, r *http.Request, err error) { writeDeleteResult(w, err, "conflictCode") })
 	codes("writeDeleteResult(OperationNotAllowed)", func(w http.ResponseWriter, r *http.Request, err error) {
@@ -61,9 +61,9 @@ func TestErrorsGolden(t *testing.T) {
 	reason("writeVMPutErr AzureNICInUseError{}", func(w http.ResponseWriter, r *http.Request) {
 		writeVMPutErr(w, "subscription", driverpkg.AzureNICInUse(driverpkg.AzureNICHolder{}))
 	})
-	reason("writeVMPutErr "+driver.AzureCodeNetworkInterfaceNotFound, func(w http.ResponseWriter, r *http.Request) {
+	reason("writeVMPutErr "+driverpkg.AzureReasonNICNotFound, func(w http.ResponseWriter, r *http.Request) {
 		writeVMPutErr(w, "subscription",
-			cerrors.NewReason(cerrors.InvalidArgument, driver.AzureCodeNetworkInterfaceNotFound, servetest.ErrorGoldenMessage))
+			cerrors.NewReason(cerrors.InvalidArgument, driverpkg.AzureReasonNICNotFound, servetest.ErrorGoldenMessage))
 	})
 	pair("azurearm.WriteChildNotImplemented", func(w http.ResponseWriter, r *http.Request) {
 		azurearm.WriteChildNotImplemented(w, new(azurearm.ResourcePath))

@@ -7,12 +7,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stackshy/cloudemu/v2/config"
+	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	aadprov "github.com/stackshy/cloudemu/v2/providers/azure/aad"
+	"github.com/stackshy/cloudemu/v2/server"
 )
 
 const testTenant = "11111111-1111-1111-1111-111111111111"
@@ -37,20 +40,20 @@ var tlsState = tls.ConnectionState{}
 func TestMetadataMatches(t *testing.T) {
 	h := NewMetadata()
 
-	if !h.Matches(httptest.NewRequest(http.MethodGet, "/metadata/endpoints", nil)) {
+	if !servetest.Claims(h, httptest.NewRequest(http.MethodGet, "/metadata/endpoints", nil)) {
 		t.Fatal("expected GET /metadata/endpoints to match")
 	}
 
 	// go-azure-sdk sometimes emits a doubled leading slash; it must still match.
-	if !h.Matches(httptest.NewRequest(http.MethodGet, "//metadata/endpoints", nil)) {
+	if !servetest.Claims(h, httptest.NewRequest(http.MethodGet, "//metadata/endpoints", nil)) {
 		t.Fatal("expected GET //metadata/endpoints (doubled slash) to match")
 	}
 
-	if h.Matches(httptest.NewRequest(http.MethodPost, "/metadata/endpoints", nil)) {
+	if servetest.Claims(h, httptest.NewRequest(http.MethodPost, "/metadata/endpoints", nil)) {
 		t.Fatal("POST /metadata/endpoints must not match")
 	}
 
-	if h.Matches(httptest.NewRequest(http.MethodGet, "/subscriptions/x", nil)) {
+	if servetest.Claims(h, httptest.NewRequest(http.MethodGet, "/subscriptions/x", nil)) {
 		t.Fatal("an ARM path must not match the metadata handler")
 	}
 }
@@ -149,9 +152,9 @@ func TestTokenMatches(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got := h.Matches(httptest.NewRequest(c.method, c.path, nil))
+		got := servetest.Claims(h, httptest.NewRequest(c.method, c.path, nil))
 		if got != c.want {
-			t.Errorf("Matches(%s %s) = %v, want %v", c.method, c.path, got, c.want)
+			t.Errorf("claims(%s %s) = %v, want %v", c.method, c.path, got, c.want)
 		}
 	}
 }
@@ -267,8 +270,8 @@ func TestTenantForRequest(t *testing.T) {
 	}
 }
 
-// TestIsBootstrapRequest: a request is exempt from the auth gate only when an
-// AAD handler will serve it (same method and path as its Matches). Any other
+// TestIsBootstrapRequest: a request is exempt from the auth gate only when
+// an AAD handler will serve it (same method and path as its routes). Any other
 // method on these paths can reach the blob fallback, so it must not be exempt.
 func TestIsBootstrapRequest(t *testing.T) {
 	cases := []struct {
@@ -303,9 +306,14 @@ func TestIsBootstrapRequest(t *testing.T) {
 		{http.MethodPost, "/mycontainer/oauth2/v2.0/devicecode", false},
 	}
 
+	hs := []server.Handler{&MetadataHandler{}, &TokenHandler{}, &OpenIDHandler{}, &UnsupportedFlowHandler{}}
+
 	for _, c := range cases {
-		if got := IsBootstrapRequest(httptest.NewRequest(c.method, c.path, nil)); got != c.want {
-			t.Errorf("IsBootstrapRequest(%s %s) = %v, want %v", c.method, c.path, got, c.want)
+		got := slices.ContainsFunc(hs, func(h server.Handler) bool {
+			return servetest.Public(h, httptest.NewRequest(c.method, c.path, nil))
+		})
+		if got != c.want {
+			t.Errorf("%s %s public = %v, want %v", c.method, c.path, got, c.want)
 		}
 	}
 }
@@ -319,7 +327,7 @@ func oidcGet(t *testing.T, h *OpenIDHandler, path string) *httptest.ResponseReco
 	req.Host = "127.0.0.1:16000"
 	req.TLS = &tlsState
 
-	if !h.Matches(req) {
+	if !servetest.Claims(h, req) {
 		t.Fatalf("GET %s does not match the OpenID handler", path)
 	}
 
@@ -350,7 +358,7 @@ func TestOpenIDMatches(t *testing.T) {
 		"/contoso.onmicrosoft.com/discovery/keys",
 	}
 	for _, p := range yes {
-		if !h.Matches(httptest.NewRequest(http.MethodGet, p, nil)) {
+		if !servetest.Claims(h, httptest.NewRequest(http.MethodGet, p, nil)) {
 			t.Errorf("GET %s should match", p)
 		}
 	}
@@ -365,7 +373,7 @@ func TestOpenIDMatches(t *testing.T) {
 		{http.MethodGet, "/subscriptions/x"},
 	}
 	for _, c := range no {
-		if h.Matches(httptest.NewRequest(c.method, c.path, nil)) {
+		if servetest.Claims(h, httptest.NewRequest(c.method, c.path, nil)) {
 			t.Errorf("%s %s must not match", c.method, c.path)
 		}
 	}
@@ -378,7 +386,7 @@ func TestOpenIDMatches(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, p, nil)
 		req.Host = "acct1.blob.core.windows.net"
 
-		if h.Matches(req) {
+		if servetest.Claims(h, req) {
 			t.Errorf("GET %s on a storage host must not match", p)
 		}
 	}
@@ -404,8 +412,8 @@ func TestUnsupportedFlow(t *testing.T) {
 			req.Host = c.host
 		}
 
-		if got := h.Matches(req); got != c.want {
-			t.Errorf("Matches(%s %s host %q) = %v, want %v", c.method, c.path, c.host, got, c.want)
+		if got := servetest.Claims(h, req); got != c.want {
+			t.Errorf("claims(%s %s host %q) = %v, want %v", c.method, c.path, c.host, got, c.want)
 		}
 	}
 
@@ -480,11 +488,11 @@ func TestOpenIDConfigurationV2(t *testing.T) {
 
 	tok, _ := doc["token_endpoint"].(string)
 	u, _ := url.Parse(tok)
-	if !newTestToken(testTenant, config.NewFakeClock(time.Now())).Matches(httptest.NewRequest(http.MethodPost, u.Path, nil)) {
+	if !servetest.Claims(newTestToken(testTenant, config.NewFakeClock(time.Now())), httptest.NewRequest(http.MethodPost, u.Path, nil)) {
 		t.Fatalf("token_endpoint %s is not served by the TokenHandler", tok)
 	}
 
-	if !h.Matches(httptest.NewRequest(http.MethodGet, strings.TrimPrefix(want["jwks_uri"], "https://127.0.0.1:16000"), nil)) {
+	if !servetest.Claims(h, httptest.NewRequest(http.MethodGet, strings.TrimPrefix(want["jwks_uri"], "https://127.0.0.1:16000"), nil)) {
 		t.Fatalf("jwks_uri %s is not served by the OpenID handler", want["jwks_uri"])
 	}
 }

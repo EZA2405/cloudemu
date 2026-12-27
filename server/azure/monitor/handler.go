@@ -8,7 +8,6 @@
 package monitor
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -86,11 +85,6 @@ func lookupType(provider, resourceType string) (servedType, bool) {
 	return servedType{}, false
 }
 
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
 // claims returns true for ARM URLs targeting a resource type this handler
 // serves. The provider name is matched case-insensitively because real
 // armmonitor clients emit "Microsoft.Insights" while other tooling emits the
@@ -114,10 +108,11 @@ func (h *Handler) Routes() []server.Route {
 	for _, st := range types {
 		routes = append(routes, server.Route{
 			Service: st.armNS, Match: server.Match{ARM: &server.ARMType{Namespace: st.armNS, Type: st.typ}}, Owns: h.claims,
+			APIVersion: server.APIVersionDated,
 		})
 	}
 
-	return routes
+	return server.WithCodec(azurearm.ARM, routes)
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -329,12 +324,6 @@ func (h *Handler) exists(w http.ResponseWriter, r *http.Request, rp *azurearm.Re
 	}
 
 	return true
-}
-
-// PurgeResourceGroup deletes every resource and diagnostic setting in
-// subscription/resourceGroup, so a resource-group delete cascades into them.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.insights.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // errorTable holds the ARM codes Azure Monitor answers its validation errors with.

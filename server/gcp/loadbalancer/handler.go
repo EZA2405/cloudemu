@@ -4,14 +4,13 @@
 // GlobalForwardingRules clients configured with a custom endpoint hit this
 // handler the same way they hit compute.googleapis.com.
 //
-// Registration / shadowing: this handler shares the /compute/v1/projects/…
-// URL space with the existing compute (server/gcp/compute) and networks
+// Registration / shadowing: this handler shares the /compute/v1/projects/… URL
+// space with the existing compute (server/gcp/compute) and networks
 // (server/gcp/networks) handlers, but claims a disjoint set of resource types
 // (backendServices / forwardingRules), whereas compute claims instances /
 // operations / disks / snapshots / images and networks claims networks /
 // subnetworks / firewalls. Because gcprest.ParsePath keys dispatch on the
-// resource-type segment, first-match-wins routing is unambiguous and the three
-// handlers can register in any order. Folding into the existing handlers was
+// resource-type segment, routing between the three handlers is unambiguous. Folding into the existing handlers was
 // unnecessary since there is no route overlap. NOTE: mutating operations return
 // compute#operation envelopes the SDK polls at
 // /compute/v1/projects/{p}/global/operations/{name}, which the compute handler
@@ -33,10 +32,14 @@
 package loadbalancer
 
 import (
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	providerlb "github.com/stackshy/cloudemu/v2/providers/gcp/loadbalancer"
+	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	lbdriver "github.com/stackshy/cloudemu/v2/services/loadbalancer/driver"
@@ -77,14 +80,13 @@ func New(lb lbdriver.LoadBalancer) *Handler {
 	return &Handler{lb: lb}
 }
 
-// Matches returns true for the load-balancing resource types: backendServices,
-// backendBuckets (Cloud CDN),
-// forwardingRules, healthChecks, targetPools, urlMaps, the L7 front-end chain
-// (targetHttpProxies, targetHttpsProxies, sslCertificates) and instanceGroups /
-// regionInstanceGroups. Disjoint from the compute (instances/operations/disks/…)
-// and networks (networks/subnetworks/firewalls) handlers, so registration order
-// is unconstrained.
-func (*Handler) Matches(r *http.Request) bool {
+// claims returns true for the load-balancing resource types: backendServices,
+// backendBuckets (Cloud CDN), forwardingRules, healthChecks, targetPools,
+// urlMaps, the L7 front-end chain (targetHttpProxies, targetHttpsProxies,
+// sslCertificates) and instanceGroups / regionInstanceGroups. Disjoint from the
+// compute (instances/operations/disks/…) and networks
+// (networks/subnetworks/firewalls) handlers.
+func (*Handler) claims(r *http.Request) bool {
 	rp, ok := parseLBPath(r.URL.Path)
 	if !ok {
 		return false
@@ -103,6 +105,13 @@ func (*Handler) Matches(r *http.Request) bool {
 	_, ok = resourceKind[rp.ResourceType]
 
 	return ok
+}
+
+// Routes declares the load balancing resource types.
+func (h *Handler) Routes() []server.Route {
+	types := append(slices.Sorted(maps.Keys(resourceKind)), resourceBackendServices, resourceForwardingRules)
+
+	return server.WithCodec(gcprest.LegacyAPI, sharedpath.ComputeRoutes(h.claims, types...))
 }
 
 // ServeHTTP routes the request based on resource type and method.

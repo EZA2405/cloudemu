@@ -34,6 +34,7 @@ import (
 	"google.golang.org/api/compute/v1"
 	"google.golang.org/api/container/v1"
 	datastream "google.golang.org/api/datastream/v1"
+	"google.golang.org/api/dns/v1"
 	file "google.golang.org/api/file/v1"
 	"google.golang.org/api/googleapi"
 	gcpiam "google.golang.org/api/iam/v1"
@@ -63,6 +64,7 @@ import (
 func gcpRows() []servetest.Case {
 	return []servetest.Case{
 		{Name: "gcp/gcs/bucket+object", Create: gcsCreate, Read: gcsRead, Check: gcsCheck, Want: gcsWant()},
+		{Name: "gcp/project/delete-requested", Create: projectDeletedCreate, Read: projectDeletedRead, Want: projectDeletedWant()},
 		{Name: "gcp/pubsub/topic+subscription", Create: pubsubCreate, Read: pubsubRead, Want: pubsubWant()},
 		{Name: "gcp/pubsub/schema", Create: schemaCreate, Read: schemaRead, Check: schemaCheck, Want: schemaWant()},
 		{
@@ -75,10 +77,16 @@ func gcpRows() []servetest.Case {
 			Want: timeSeriesWant(),
 		},
 		{Name: "gcp/pubsub/seek", Create: seekCreate, Read: seekRead, Check: seekCheck, Want: seekWant()},
+		{
+			Name: "gcp/pubsub/dead-letter", Create: deadLetterCreate, Read: deadLetterRead, Check: deadLetterCheck, Want: deadLetterWant(),
+		},
 		{Name: "gcp/firestore/database+document", Create: firestoreCreate, Read: firestoreRead, Want: firestoreWant()},
 		{Name: "gcp/sql/instance", Create: sqlCreate, Read: sqlRead, Want: sqlWant()},
 		{Name: "gcp/compute/network", Create: networkCreate, Read: networkRead, Want: networkWant()},
+		{Name: "gcp/vpc/default-network", Create: defaultNetCreate, Read: defaultNetRead, Want: defaultNetWant()},
+		{Name: "gcp/vpc/firewall", Create: firewallCreate, Read: firewallRead, Want: firewallWant()},
 		{Name: "gcp/vpc/peering+range", Create: vpcPeeringCreate, Read: vpcPeeringRead, Want: vpcPeeringWant()},
+		{Name: "gcp/clouddns/change", Create: dnsChangeCreate, Read: dnsChangeRead, Check: dnsChangeCheck, Want: dnsChangeWant()},
 		{Name: "gcp/operation/gke", Create: gkeOpCreate, Read: gkeOpRead, Want: gkeOpWant()},
 		{Name: "gcp/operation/resourcemanager", Create: crmOpCreate, Read: crmOpRead, Want: crmOpWant()},
 		{Name: "gcp/operation/cloudasset-export", Create: exportOpCreate, Read: exportOpRead, Want: exportOpWant()},
@@ -133,6 +141,7 @@ func gcpRows() []servetest.Case {
 			Want: ipRestoreWant(),
 		},
 		{Name: "gcp/filestore/instance", Create: filestoreCreate, Read: filestoreRead, Want: filestoreWant()},
+		{Name: "gcp/operation/filestore", Create: filestoreOpCreate, Read: filestoreOpRead, Want: filestoreOpWant()},
 		{Name: "gcp/cloudbilling/account+budget+project", Create: billingCreate, Read: billingRead, Want: billingWant()},
 		{Name: "gcp/servicenetworking/connection", Create: snConnectionCreate, Read: snConnectionRead, Want: snConnectionWant()},
 		{Name: "gcp/cloudasset/feed", Create: assetFeedCreate, Read: assetFeedRead, Want: assetFeedWant()},
@@ -695,6 +704,166 @@ func seekCheck(ctx context.Context, e *servetest.Env, r servetest.Ref) error {
 }
 
 const (
+	rtDLTopic    = "projects/" + gcpProject + "/topics/rt-dl-topic"
+	rtDLDead     = "projects/" + gcpProject + "/topics/rt-dl-dead"
+	rtDLSub      = "projects/" + gcpProject + "/subscriptions/rt-dl-subscription"
+	rtDLDeadSub  = "projects/" + gcpProject + "/subscriptions/rt-dl-dead-subscription"
+	rtDLAttempts = 5
+)
+
+// deadLetterCreate publishes one message that matches the subscription's filter
+// and one that does not, and returns the first one until a single delivery
+// attempt is left.
+func deadLetterCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := pubsubClient(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, name := range []string{rtDLTopic, rtDLDead} {
+		if _, err := svc.Projects.Topics.Create(name, &pubsub.Topic{}).Context(ctx).Do(); err != nil {
+			return nil, err
+		}
+	}
+
+	for name, sub := range map[string]*pubsub.Subscription{
+		rtDLDeadSub: {Topic: rtDLDead},
+		rtDLSub: {
+			Topic: rtDLTopic, Filter: `attributes.kind = "order"`, MessageRetentionDuration: "1200s",
+			DeadLetterPolicy: &pubsub.DeadLetterPolicy{DeadLetterTopic: rtDLDead, MaxDeliveryAttempts: rtDLAttempts},
+		},
+	} {
+		if _, err := svc.Projects.Subscriptions.Create(name, sub).Context(ctx).Do(); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := deadLetterPublish(ctx, svc, "poison"); err != nil {
+		return nil, err
+	}
+
+	for attempt := int64(1); attempt < rtDLAttempts; attempt++ {
+		if err := deadLetterNack(ctx, svc, "poison", attempt); err != nil {
+			return nil, err
+		}
+	}
+
+	return servetest.Ref{"subscription": rtDLSub}, nil
+}
+
+// deadLetterPublish publishes body as an order, and a refund that the filter
+// leaves out.
+func deadLetterPublish(ctx context.Context, svc *pubsub.Service, body string) error {
+	_, err := svc.Projects.Topics.Publish(rtDLTopic, &pubsub.PublishRequest{Messages: []*pubsub.PubsubMessage{
+		{Data: base64.StdEncoding.EncodeToString([]byte("refund")), Attributes: map[string]string{"kind": "refund"}},
+		{Data: base64.StdEncoding.EncodeToString([]byte(body)), Attributes: map[string]string{"kind": "order"}},
+	}}).Context(ctx).Do()
+
+	return err
+}
+
+// deadLetterNack pulls the one message the filtered subscription has ready and
+// returns it for redelivery.
+func deadLetterNack(ctx context.Context, svc *pubsub.Service, body string, attempt int64) error {
+	msg, err := deadLetterPull(ctx, svc, rtDLSub, body)
+	if err != nil {
+		return err
+	}
+
+	if msg.DeliveryAttempt != attempt {
+		return fmt.Errorf("%w: delivery attempt %d, want %d", errMismatch, msg.DeliveryAttempt, attempt)
+	}
+
+	_, err = svc.Projects.Subscriptions.ModifyAckDeadline(rtDLSub, &pubsub.ModifyAckDeadlineRequest{
+		AckIds: []string{msg.AckId}, ForceSendFields: []string{"AckDeadlineSeconds"},
+	}).Context(ctx).Do()
+
+	return err
+}
+
+// deadLetterPull pulls the one message sub should have ready.
+func deadLetterPull(ctx context.Context, svc *pubsub.Service, sub, body string) (*pubsub.ReceivedMessage, error) {
+	resp, err := svc.Projects.Subscriptions.Pull(sub, &pubsub.PullRequest{MaxMessages: 10}).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	if len(resp.ReceivedMessages) != 1 {
+		return nil, fmt.Errorf("%w: pulled %d messages from %s, want 1", errMismatch, len(resp.ReceivedMessages), sub)
+	}
+
+	if got := resp.ReceivedMessages[0].Message.Data; got != base64.StdEncoding.EncodeToString([]byte(body)) {
+		return nil, fmt.Errorf("%w: pulled %s from %s, want %q in base64", errMismatch, got, sub, body)
+	}
+
+	return resp.ReceivedMessages[0], nil
+}
+
+// deadLetterWant is what deadLetterCreate wrote, as deadLetterRead reports it.
+func deadLetterWant() servetest.Observed {
+	return servetest.Observed{
+		"subscription.name":                                 strconv.Quote(rtDLSub),
+		"subscription.topic":                                strconv.Quote(rtDLTopic),
+		"subscription.filter":                               strconv.Quote(`attributes.kind = "order"`),
+		"subscription.messageRetentionDuration":             `"1200s"`,
+		"subscription.deadLetterPolicy.deadLetterTopic":     strconv.Quote(rtDLDead),
+		"subscription.deadLetterPolicy.maxDeliveryAttempts": strconv.Itoa(rtDLAttempts),
+	}
+}
+
+func deadLetterRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := pubsubClient(ctx, e)
+	if err != nil {
+		return nil, err
+	}
+
+	s, err := svc.Projects.Subscriptions.Get(r["subscription"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "subscription", s)
+}
+
+// deadLetterCheck runs after the round trip: the attempts made before it count,
+// so the next failed one moves the message to the dead letter topic, and the
+// filter still leaves a refund out.
+func deadLetterCheck(ctx context.Context, e *servetest.Env, _ servetest.Ref) error {
+	svc, err := pubsubClient(ctx, e)
+	if err != nil {
+		return err
+	}
+
+	if err := deadLetterNack(ctx, svc, "poison", rtDLAttempts); err != nil {
+		return err
+	}
+
+	dead, err := deadLetterPull(ctx, svc, rtDLDeadSub, "poison")
+	if err != nil {
+		return err
+	}
+
+	const count = "CloudPubSubDeadLetterSourceDeliveryCount"
+	if got := dead.Message.Attributes[count]; got != strconv.Itoa(rtDLAttempts) {
+		return fmt.Errorf("%w: %s = %q, want %d", errMismatch, count, got, rtDLAttempts)
+	}
+
+	if err := deadLetterPublish(ctx, svc, "next"); err != nil {
+		return err
+	}
+
+	_, err = deadLetterPull(ctx, svc, rtDLSub, "next")
+
+	return err
+}
+
+const (
 	s62Database   = "projects/" + gcpProject + "/databases/rt-firestore"
 	s62Collection = "rt-cities"
 	s62Doc        = "sf"
@@ -969,6 +1138,8 @@ func sqlRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.
 
 const (
 	s64Network = "rt-network"
+	s64VM      = "rt-net-vm"
+	s64Account = "rt-net@cloudemu-local.iam.gserviceaccount.com"
 	s64Subnet  = "rt-subnet"
 )
 
@@ -995,7 +1166,22 @@ func networkCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error)
 		return nil, err
 	}
 
-	return servetest.Ref{"network": s64Network, "subnet": s64Subnet}, nil
+	if _, err := svc.Instances.Insert(gcpProject, gcpZone, &compute.Instance{
+		Name: s64VM, MachineType: "zones/" + gcpZone + "/machineTypes/e2-micro",
+		Tags:            &compute.Tags{Items: []string{"rt-web", "rt-db"}},
+		ServiceAccounts: []*compute.ServiceAccount{{Email: s64Account, Scopes: []string{"https://www.googleapis.com/auth/cloud-platform"}}},
+		NetworkInterfaces: []*compute.NetworkInterface{{
+			Subnetwork: "projects/" + gcpProject + "/regions/" + gcpRegion + "/subnetworks/" + s64Subnet,
+		}},
+		Disks: []*compute.AttachedDisk{{
+			Boot: true, AutoDelete: true,
+			InitializeParams: &compute.AttachedDiskInitializeParams{SourceImage: "projects/debian-cloud/global/images/family/debian-12"},
+		}},
+	}).Context(ctx).Do(); err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"network": s64Network, "subnet": s64Subnet, "vm": s64VM}, nil
 }
 
 // networkWant is what networkCreate wrote, as networkRead reports it.
@@ -1005,6 +1191,11 @@ func networkWant() servetest.Observed {
 		"network.routingConfig.routingMode": `"REGIONAL"`,
 		"subnet.ipCidrRange":                `"10.64.0.0/24"`,
 		"subnet.name":                       `"rt-subnet"`,
+		"vm.network":                        s64Network,
+		"vm.subnetwork":                     s64Subnet,
+		"vm.networkIP":                      "10.64.0.2",
+		"vm.tags":                           "[rt-web rt-db]",
+		"vm.serviceAccounts":                s64Account + " [https://www.googleapis.com/auth/cloud-platform]",
 	}
 }
 
@@ -1029,7 +1220,171 @@ func networkRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servet
 		return nil, err
 	}
 
-	return obs, observe(obs, "subnet", s)
+	if err := observe(obs, "subnet", s); err != nil {
+		return nil, err
+	}
+
+	vm, err := svc.Instances.Get(gcpProject, gcpZone, r["vm"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	if len(vm.NetworkInterfaces) != 1 || len(vm.ServiceAccounts) != 1 || vm.Tags == nil {
+		return nil, fmt.Errorf("%w: instance %s has %d interfaces, %d service accounts and tags %v",
+			errMismatch, vm.Name, len(vm.NetworkInterfaces), len(vm.ServiceAccounts), vm.Tags)
+	}
+
+	nic, account := vm.NetworkInterfaces[0], vm.ServiceAccounts[0]
+	obs["vm.network"], obs["vm.subnetwork"], obs["vm.networkIP"] = path.Base(nic.Network), path.Base(nic.Subnetwork), nic.NetworkIP
+	obs["vm.tags"], obs["vm.serviceAccounts"] = fmt.Sprint(vm.Tags.Items), fmt.Sprint(account.Email, " ", account.Scopes)
+
+	return obs, nil
+}
+
+const defaultNetProject = "rt-default-net"
+
+// defaultNetCreate creates a project, which gets its default network, and
+// deletes one of the network's firewall rules: a restore brings back three.
+func defaultNetCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, defaultNetProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := compute.NewService(ctx, gcpOpts(e.Inst, "/compute/v1/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = svc.Firewalls.Delete(defaultNetProject, "default-allow-rdp").Context(ctx).Do()
+
+	return servetest.Ref{}, err
+}
+
+func defaultNetWant() servetest.Observed {
+	return servetest.Observed{
+		"networks":                 "[default]",
+		"subnet.name":              `"default"`,
+		"subnet.ipCidrRange":       `"10.128.0.0/20"`,
+		"firewalls":                "[default-allow-icmp default-allow-internal default-allow-ssh]",
+		"default-allow-ssh":        "65534 [0.0.0.0/0] tcp [22]",
+		"default-allow-internal":   "65534 [10.128.0.0/9] tcp [0-65535]",
+		"network.autoSubnetworks":  "true",
+		"network.creationTimeZero": "false",
+	}
+}
+
+func defaultNetRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (servetest.Observed, error) {
+	svc, err := compute.NewService(ctx, gcpOpts(e.Inst, "/compute/v1/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	nets, err := svc.Networks.List(defaultNetProject).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	names := []string{}
+	obs := servetest.Observed{}
+
+	for _, n := range nets.Items {
+		names = append(names, n.Name)
+		obs["network.autoSubnetworks"] = fmt.Sprint(n.AutoCreateSubnetworks)
+		obs["network.creationTimeZero"] = fmt.Sprint(n.CreationTimestamp == "")
+		obs["network.id"] = fmt.Sprint(n.Id)
+	}
+
+	obs["networks"] = fmt.Sprint(names)
+
+	subnet, err := svc.Subnetworks.Get(defaultNetProject, "us-central1", "default").Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	if err := observe(obs, "subnet", subnet); err != nil {
+		return nil, err
+	}
+
+	rules, err := svc.Firewalls.List(defaultNetProject).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	names = names[:0]
+
+	for _, f := range rules.Items {
+		names = append(names, f.Name)
+
+		if len(f.Allowed) > 0 {
+			obs[f.Name] = fmt.Sprint(f.Priority, " ", f.SourceRanges, " ", f.Allowed[0].IPProtocol, " ", f.Allowed[0].Ports)
+		}
+	}
+
+	slices.Sort(names)
+	obs["firewalls"] = fmt.Sprint(names)
+
+	return obs, nil
+}
+
+const firewallRow = "rt-firewall"
+
+// firewallCreate inserts a rule with every kind of field on the default network
+// and patches it.
+func firewallCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, firewallRow); err != nil {
+		return nil, err
+	}
+
+	svc, err := compute.NewService(ctx, gcpOpts(e.Inst, "/compute/v1/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = svc.Firewalls.Insert(firewallRow, &compute.Firewall{
+		Name: firewallRow, Description: "round trip", Priority: 700, SourceTags: []string{"web"}, TargetTags: []string{"db"},
+		Allowed:   []*compute.FirewallAllowed{{IPProtocol: "tcp", Ports: []string{"5432", "8000-8080"}}},
+		LogConfig: &compute.FirewallLogConfig{Enable: true, Metadata: "INCLUDE_ALL_METADATA"},
+	}).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = svc.Firewalls.Patch(firewallRow, firewallRow, &compute.Firewall{Disabled: true}).Context(ctx).Do()
+
+	return servetest.Ref{}, err
+}
+
+func firewallWant() servetest.Observed {
+	return servetest.Observed{
+		"firewall.name":                 `"rt-firewall"`,
+		"firewall.description":          `"round trip"`,
+		"firewall.priority":             "700",
+		"firewall.direction":            `"INGRESS"`,
+		"firewall.disabled":             "true",
+		"firewall.sourceTags.0":         `"web"`,
+		"firewall.targetTags.0":         `"db"`,
+		"firewall.allowed.0.IPProtocol": `"tcp"`,
+		"firewall.allowed.0.ports.0":    `"5432"`,
+		"firewall.allowed.0.ports.1":    `"8000-8080"`,
+		"firewall.logConfig.enable":     "true",
+		"firewall.logConfig.metadata":   `"INCLUDE_ALL_METADATA"`,
+	}
+}
+
+func firewallRead(ctx context.Context, e *servetest.Env, _ servetest.Ref) (servetest.Observed, error) {
+	svc, err := compute.NewService(ctx, gcpOpts(e.Inst, "/compute/v1/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	rule, err := svc.Firewalls.Get(firewallRow, firewallRow).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "firewall", rule)
 }
 
 const (
@@ -1430,6 +1785,107 @@ func namesNotReused(before, names []string) error {
 	return nil
 }
 
+const s80Zone = "rt-dns-change"
+
+// dnsChange adds the A record name to the row's zone.
+func dnsChange(ctx context.Context, svc *dns.Service, name string) (*dns.Change, error) {
+	return svc.Changes.Create(gcpProject, s80Zone, &dns.Change{Additions: []*dns.ResourceRecordSet{
+		{Name: name + ".rt-dns-change.test.", Type: "A", Ttl: 300, Rrdatas: []string{"192.0.2.10"}},
+	}}).Context(ctx).Do()
+}
+
+func dnsChangeCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := dns.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := svc.ManagedZones.Create(gcpProject, &dns.ManagedZone{
+		Name: s80Zone, DnsName: "rt-dns-change.test.", Description: "kept", Labels: map[string]string{"env": "rt"},
+	}).Context(ctx).Do(); err != nil {
+		return nil, err
+	}
+
+	change, err := dnsChange(ctx, svc, "first")
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"change": change.Id}, nil
+}
+
+// dnsChangeWant is what dnsChangeCreate wrote, as dnsChangeRead reports it.
+func dnsChangeWant() servetest.Observed {
+	return servetest.Observed{
+		"change.additions.0.name":      `"first.rt-dns-change.test."`,
+		"change.additions.0.rrdatas.0": `"192.0.2.10"`,
+		"change.additions.0.ttl":       "300",
+		"change.additions.0.type":      `"A"`,
+		"change.status":                `"done"`,
+		"zone.description":             `"kept"`,
+		"zone.dnsName":                 `"rt-dns-change.test."`,
+		"zone.labels.env":              `"rt"`,
+	}
+}
+
+func dnsChangeRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := dns.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	zone, err := svc.ManagedZones.Get(gcpProject, s80Zone).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	change, err := svc.Changes.Get(gcpProject, s80Zone, r["change"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	obs := servetest.Observed{}
+	if err := observe(obs, "zone", zone); err != nil {
+		return nil, err
+	}
+
+	return obs, observe(obs, "change", change)
+}
+
+// dnsChangeCheck makes another change after the round trip: its id must
+// differ from the id of every change the zone already has.
+func dnsChangeCheck(ctx context.Context, e *servetest.Env, r servetest.Ref) error {
+	svc, err := dns.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return err
+	}
+
+	before, err := svc.Changes.List(gcpProject, s80Zone).Context(ctx).Do()
+	if err != nil {
+		return err
+	}
+
+	ids := map[string]bool{r["change"]: true}
+	for _, c := range before.Changes {
+		ids[c.Id] = true
+	}
+
+	next, err := dnsChange(ctx, svc, "next")
+	if err != nil {
+		return err
+	}
+
+	if ids[next.Id] {
+		return fmt.Errorf("%w: same change id %s after the round trip", errMismatch, next.Id)
+	}
+
+	return nil
+}
+
 const s79Project = "rt-crm-project"
 
 func crmOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
@@ -1472,6 +1928,50 @@ func crmOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetes
 	obs := servetest.Observed{}
 
 	return obs, observe(obs, "operation", op)
+}
+
+// projectDeletedCreate leaves a project pending deletion.
+func projectDeletedCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	const project = "rt-deleted-project"
+
+	svc, err := crm.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := gcpEnsureProject(ctx, e.Inst, project); err != nil {
+		return nil, err
+	}
+
+	if _, err := svc.Projects.Delete("projects/" + project).Context(ctx).Do(); err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"project": "projects/" + project}, nil
+}
+
+func projectDeletedWant() servetest.Observed {
+	return servetest.Observed{"project.projectId": `"rt-deleted-project"`, "project.state": `"DELETE_REQUESTED"`}
+}
+
+func projectDeletedRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := crm.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := svc.Projects.Get(r["project"]).Context(ctx).Do()
+	if httpStatusOf(err) == http.StatusForbidden { // the answer for a project that does not exist
+		return nil, fmt.Errorf("%w: %w", servetest.ErrNotFound, err)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "project", p)
 }
 
 // snOpCreate connects a network and keeps the name of the connect operation.
@@ -2401,18 +2901,21 @@ func filestoreCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, erro
 		return nil, err
 	}
 
-	parent := "projects/" + gcpProject + "/locations/" + gcpRegion
-	inst := &file.Instance{
-		Tier: "BASIC_HDD", Description: "kept", Labels: map[string]string{"env": "rt"},
-		FileShares: []*file.FileShareConfig{{Name: "share1", CapacityGb: 1024}},
-		Networks:   []*file.NetworkConfig{{Network: "default", Modes: []string{"MODE_IPV4"}}},
-	}
-
-	if _, err := svc.Projects.Locations.Instances.Create(parent, inst).InstanceId("rt-nfs").Context(ctx).Do(); err != nil {
+	if _, err := filestoreInsert(ctx, svc, "rt-nfs"); err != nil {
 		return nil, err
 	}
 
-	return servetest.Ref{"name": parent + "/instances/rt-nfs"}, nil
+	return servetest.Ref{"name": filestoreParent + "/instances/rt-nfs"}, nil
+}
+
+const filestoreParent = "projects/" + gcpProject + "/locations/" + gcpRegion
+
+func filestoreInsert(ctx context.Context, svc *file.Service, id string) (*file.Operation, error) {
+	return svc.Projects.Locations.Instances.Create(filestoreParent, &file.Instance{
+		Tier: "BASIC_HDD", Description: "kept", Labels: map[string]string{"env": "rt"},
+		FileShares: []*file.FileShareConfig{{Name: "share1", CapacityGb: 1024}},
+		Networks:   []*file.NetworkConfig{{Network: "default", Modes: []string{"MODE_IPV4"}}},
+	}).InstanceId(id).Context(ctx).Do()
 }
 
 // filestoreWant is what filestoreCreate wrote, as filestoreRead reports it.
@@ -2442,6 +2945,53 @@ func filestoreRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (serv
 	obs := servetest.Observed{}
 
 	return obs, observe(obs, "instance", got)
+}
+
+func filestoreOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	if err := gcpEnsureProject(ctx, e.Inst, gcpProject); err != nil {
+		return nil, err
+	}
+
+	svc, err := file.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := filestoreInsert(ctx, svc, "rt-nfs-op")
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": op.Name}, nil
+}
+
+// filestoreOpWant is what filestoreOpCreate wrote, as filestoreOpRead reports it.
+func filestoreOpWant() servetest.Observed {
+	name := strconv.Quote(filestoreParent + "/instances/rt-nfs-op")
+
+	return servetest.Observed{
+		"operation.done":            `true`,
+		"operation.metadata.target": name,
+		"operation.metadata.verb":   `"create"`,
+		"operation.response.name":   name,
+		"operation.response.tier":   `"BASIC_HDD"`,
+	}
+}
+
+func filestoreOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := file.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Projects.Locations.Operations.Get(r["operation"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(fmt.Errorf("operation %w", err))
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "operation", op)
 }
 
 func billingCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {

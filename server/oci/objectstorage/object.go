@@ -10,8 +10,6 @@ import (
 	"time"
 
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
-	osprovider "github.com/stackshy/cloudemu/v2/providers/oci/objectstorage"
-	"github.com/stackshy/cloudemu/v2/server/oci/workrequest"
 	"github.com/stackshy/cloudemu/v2/server/wire/ocirest"
 	"github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
@@ -65,7 +63,7 @@ func (h *Handler) putObject(w http.ResponseWriter, r *http.Request, bucket, obje
 		return
 	}
 
-	details, err := h.extras.PutObjectWith(r.Context(), bucket, object, data, osprovider.PutOptions{
+	details, err := h.extras.PutObjectWith(r.Context(), bucket, object, data, driver.OCIPutOptions{
 		ContentType: r.Header.Get("Content-Type"),
 		StorageTier: r.Header.Get(headerStorageTier),
 		Metadata:    metadataFrom(r.Header),
@@ -384,11 +382,6 @@ func (h *Handler) renameObject(w http.ResponseWriter, r *http.Request, bucket st
 // copyObject serves the copy action. OCI runs a copy asynchronously, so the
 // response is a 202 carrying the work request the caller polls.
 func (h *Handler) copyObject(w http.ResponseWriter, r *http.Request, bucket string) {
-	if h.work == nil {
-		ocirest.WriteError(w, r, http.StatusNotImplemented, codeNotImplemented, "work requests are not configured")
-		return
-	}
-
 	var req copyObjectBody
 
 	if !ocirest.DecodeJSON(w, r, &req) {
@@ -400,7 +393,7 @@ func (h *Handler) copyObject(w http.ResponseWriter, r *http.Request, bucket stri
 		return
 	}
 
-	err := h.extras.CopyObjectWith(r.Context(), osprovider.CopySpec{
+	err := h.extras.CopyObjectWith(r.Context(), driver.OCICopySpec{
 		SourceBucket:           bucket,
 		SourceObject:           req.SourceObjectName,
 		SourceVersionID:        req.SourceVersionID,
@@ -417,13 +410,7 @@ func (h *Handler) copyObject(w http.ResponseWriter, r *http.Request, bucket stri
 		return
 	}
 
-	id := h.work.AcceptAs(workrequest.StatusCompleted, operationCopy, h.extras.Scope(req.DestinationBucket).Compartment, workrequest.Resource{
-		EntityType: "object",
-		ActionType: workrequest.ActionCreated,
-		Identifier: req.DestinationBucket + "/" + req.DestinationObjectName,
-	})
-
-	ocirest.SetWorkRequestID(w, id)
+	ocirest.AcceptWorkRequest(w, r)
 	ocirest.WriteJSON(w, r, http.StatusAccepted, nil)
 }
 
@@ -486,7 +473,7 @@ func metadataFrom(header http.Header) map[string]string {
 	return out
 }
 
-func stampObjectHeaders(w http.ResponseWriter, d *osprovider.ObjectDetails) {
+func stampObjectHeaders(w http.ResponseWriter, d *driver.OCIObjectDetails) {
 	w.Header().Set("ETag", d.ETag)
 	w.Header().Set("Last-Modified", httpDate(d.TimeModified))
 	w.Header().Set(headerStorageTier, d.StorageTier)
@@ -502,7 +489,7 @@ func stampObjectHeaders(w http.ResponseWriter, d *osprovider.ObjectDetails) {
 
 // stampObjectMD5 sets the digest GetObject and HeadObject report:
 // opc-multipart-md5 for a multipart object, Content-MD5 otherwise.
-func stampObjectMD5(w http.ResponseWriter, d *osprovider.ObjectDetails) {
+func stampObjectMD5(w http.ResponseWriter, d *driver.OCIObjectDetails) {
 	switch {
 	case d.MultipartMD5 != "":
 		w.Header().Set(headerMultipartMD5, d.MultipartMD5)

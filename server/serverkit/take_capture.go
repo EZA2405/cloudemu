@@ -2,7 +2,8 @@ package serverkit
 
 import (
 	"context"
-	"encoding/json"
+	"fmt"
+	"io"
 	"time"
 
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
@@ -25,7 +26,7 @@ const (
 // caller encodes it. When they do not come to rest, or a service does not
 // answer, the error is a *snapshot.BusyError or a *persist.StuckError and there
 // is no capture: one of a half-done write is never made.
-func (a *App) takeCapture(ctx context.Context, includeBodies bool) (*persist.Frozen, error) {
+func (a *App) takeCapture(ctx context.Context, o persist.Options) (*persist.Frozen, error) {
 	a.exportMu.RLock()
 	defer a.exportMu.RUnlock()
 
@@ -63,7 +64,7 @@ func (a *App) takeCapture(ctx context.Context, includeBodies bool) (*persist.Fro
 		return nil, err
 	}
 
-	frozen, err := persist.Freeze(ctx, targets, persist.Options{IncludeAssets: includeBodies}, a.clock, freezeLimit)
+	frozen, err := persist.Freeze(ctx, targets, o, a.clock, freezeLimit)
 
 	if stuck := persist.Stuck(err); stuck != nil {
 		a.stuck.Store(stuck)
@@ -77,32 +78,35 @@ func skipped(err error) bool {
 	return snapshot.IsBusy(err) || persist.Stuck(err) != nil
 }
 
-// saveState writes the state of every target to the state file.
-func (a *App) saveState(ctx context.Context, includeBodies bool) error {
-	snap, err := a.capture(ctx, includeBodies)
-	if err != nil {
-		return err
-	}
-
-	return snap.WriteFile(a.cfg.StateFile)
-}
-
-// snapshot captures current state as JSON. It acts on the whole emulator, like
-// reset, so a call to any provider port covers every provider.
-func (a *App) snapshot() ([]byte, error) {
-	snap, err := a.capture(context.Background(), true)
+// snapshot takes a snapshot of current state for GET /_cloudemu/snapshot. It
+// acts on the whole emulator, like reset, so a call to any provider port covers
+// every provider. A name puts a meta section in the bundle.
+func (a *App) snapshot(ctx context.Context, name string) (write func(io.Writer) error, err error) {
+	frozen, err := a.takeCapture(ctx, persist.Options{IncludeBodies: true})
 	if err != nil {
 		return nil, err
 	}
 
-	return json.MarshalIndent(snap, "", "  ")
-}
-
-func (a *App) capture(ctx context.Context, includeBodies bool) (persist.Snapshot, error) {
-	frozen, err := a.takeCapture(ctx, includeBodies)
-	if err != nil {
-		return persist.Snapshot{}, err
+	if name != "" {
+		frozen.Meta = a.captureMeta(name)
 	}
 
-	return frozen.Encode(ctx)
+	return func(w io.Writer) error {
+		err := frozen.WriteBundle(ctx, w)
+		if err != nil && ctx.Err() == nil {
+			fmt.Fprintf(a.out, "warning: snapshot export: %v\n", err)
+		}
+
+		return err
+	}, nil
+}
+
+// checkpoint takes a time-travel snapshot.
+func (a *App) checkpoint() (*persist.Capture, error) {
+	frozen, err := a.takeCapture(context.Background(), persist.Options{IncludeBodies: true})
+	if err != nil {
+		return nil, err
+	}
+
+	return frozen.Capture(context.Background())
 }

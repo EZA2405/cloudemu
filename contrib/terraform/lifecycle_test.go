@@ -32,12 +32,14 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-exec/tfexec"
 	"github.com/stretchr/testify/require"
 
 	cloudemu "github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 )
 
@@ -89,14 +91,17 @@ const (
 // directory, or <fixture>-<flag> for a serve-flag row over an existing
 // fixture (then Fixture names the directory). A row runs every step its
 // backend can run unless Steps limits it; Gaps marks steps that fail today.
+// EnforceAuth starts serve with --enforce-auth and has an aws row sign with a
+// key seeded before init.
 type lifecycleRow struct {
-	Name     string
-	Fixture  string
-	Flags    []string
-	Leg      string
-	Backends []backend
-	Steps    []step
-	Gaps     map[step]*servetest.Gap
+	Name        string
+	Fixture     string
+	Flags       []string
+	EnforceAuth bool
+	Leg         string
+	Backends    []backend
+	Steps       []step
+	Gaps        map[step]*servetest.Gap
 }
 
 func (r lifecycleRow) fixture() string {
@@ -135,22 +140,36 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "azure-containers-events", Leg: legAzure, Backends: serve},
 		{Name: "azure-core", Leg: legAzure, Backends: serve},
 		{Name: "azure-cosmosdb", Leg: legAzure, Backends: serve},
+		{Name: "azure-deployment", Leg: legAzure, Backends: serve},
+		{Name: "azure-disk", Leg: legAzure, Backends: serve, Steps: stepsWithoutImport()},
+		{Name: "azure-eventgrid", Leg: legAzure, Backends: serve},
 		{Name: "azure-eventhub", Leg: legAzure, Backends: serve},
+		{Name: "azure-vm-network", Leg: legAzure, Backends: serve},
 		{Name: "azure-synapse", Leg: legAzure, Backends: serve},
 		{Name: "azure-kusto", Leg: legAzure, Backends: serve},
+		{Name: "azure-tablestorage", Leg: legAzure, Backends: serve},
 		{Name: "basic", Leg: legAWS, Backends: both},
+		{Name: "basic-enforce-auth", Fixture: "basic", EnforceAuth: true, Leg: legAWS, Backends: serve},
 		{Name: "cloudwatch-alarms", Leg: legAWS, Backends: both},
 		{Name: "cloudwatch-logs", Leg: legAWS, Backends: both},
 		{Name: "codeartifact", Leg: legAWS, Backends: both},
 		{Name: "core-services", Leg: legAWS, Backends: both},
 		{Name: "databricks-core", Leg: legAzure, Backends: serve},
+		{Name: "databricks-files", Leg: legAzure, Backends: serve, Steps: stepsWithoutImport()},
+		{Name: "databricks-pipelines", Leg: legAzure, Backends: serve},
+		{Name: "databricks-scim", Leg: legAzure, Backends: serve},
+		{Name: "databricks-secrets", Leg: legAzure, Backends: serve, Steps: stepsWithoutImport()},
+		{Name: "databricks-sql", Leg: legAzure, Backends: serve},
+		{Name: "databricks-uc", Leg: legAzure, Backends: serve},
 		{Name: "ecr", Leg: legAWS, Backends: both},
 		{Name: "gcp-cloudbilling", Leg: legGCP, Backends: serve},
 		{Name: "gcp-cloudasset", Leg: legGCP, Backends: serve, Steps: stepsWithoutImport()},
 		{Name: "gcp-compute", Leg: legGCP, Backends: serve},
+		{Name: "gcp-compute-network", Leg: legGCP, Backends: serve},
 		{Name: "gcp-conflicts", Leg: legGCP, Backends: serve},
 		{Name: "gcp-core", Leg: legGCP, Backends: serve},
 		{Name: "gcp-filestore", Leg: legGCP, Backends: serve},
+		{Name: "gcp-lro-provider-only", Leg: legGCP, Backends: serve},
 		{Name: "gcp-firestore", Leg: legGCP, Backends: serve},
 		{Name: "gcp-lro-providers", Leg: legGCP, Backends: serve},
 		{Name: "gcp-lro-services", Leg: legGCP, Backends: serve},
@@ -158,16 +177,19 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "gcp-services", Leg: legGCP, Backends: serve},
 		{Name: "gcp-pubsub", Leg: legGCP, Backends: serve},
 		{Name: "gcp-servicenetworking", Leg: legGCP, Backends: serve},
-		{Name: "k8s-core", Leg: legK8s, Backends: serve, Gaps: caChangesOnRestart()},
+		{Name: "k8s-core", Leg: legK8s, Backends: serve},
 		{Name: "networking", Leg: legAWS, Backends: both},
 		{Name: "oci-core", Leg: legOCI, Backends: serve},
+		{Name: "s3-bucket-metric", Leg: legAWS, Backends: serve},
 	}
 }
 
 // stepsWithoutImport are the steps of a row whose resource has an argument
 // that an import cannot read back and that forces a new resource, so the plan
 // after an import is never empty, on the real cloud too: the filename of a
-// Lambda layer version, the feed_id and billing_project of an asset feed.
+// Lambda layer version, the feed_id and billing_project of an asset feed, the
+// source of an Azure snapshot, the lifetime_seconds of a Databricks token, the
+// content_base64 of a DBFS file.
 func stepsWithoutImport() []step {
 	return slices.DeleteFunc(allSteps(), func(s step) bool { return s == stepImport })
 }
@@ -186,15 +208,6 @@ func externalKeySteps() []step {
 // an import after it finds the quota. All three are the same on real AWS.
 func quotaSteps() []step {
 	return []step{stepInit, stepApply, stepPlan, stepSnapshotRestore, stepPersistRestart, stepDestroy}
-}
-
-// caChangesOnRestart is A12: serve makes a new Kubernetes serving CA on every
-// start, so after a --persist restart the CA in the provider block no longer
-// verifies the cluster, and every later step fails the same way.
-func caChangesOnRestart() map[step]*servetest.Gap {
-	gap := &servetest.Gap{Issues: []string{"A12"}, Symptom: `x509: certificate signed by unknown authority`}
-
-	return map[step]*servetest.Gap{stepPersistRestart: gap, stepDestroy: gap, stepImportMissing: gap}
 }
 
 // specialFixtures are fixture directories another test runs, by test name.
@@ -273,6 +286,10 @@ func startTarget(t *testing.T, row lifecycleRow, b backend) *target {
 		servetest.WithPersist("on-shutdown"),
 	}, servetest.WithFlags(row.Flags...))
 
+	if row.EnforceAuth {
+		opts = append(opts, servetest.WithEnforceAuth(""))
+	}
+
 	inst := servetest.Start(t, opts...)
 
 	return &target{url: inst.URL, inst: inst}
@@ -332,6 +349,25 @@ func legVars(t *testing.T, leg string, tg *target) map[string]string {
 	default:
 		return map[string]string{"endpoint": tg.url[servetest.AWS]}
 	}
+}
+
+// seedAWSKey registers an IAM access key through /_cloudemu/seed, the only way
+// to get the first key under --enforce-auth, and returns the variables that
+// make the provider sign with it.
+func seedAWSKey(t *testing.T, tg *target) map[string]string {
+	t.Helper()
+
+	const (
+		id     = "AKIATERRAFORMSEED001"
+		secret = "terraform-seeded-secret"
+	)
+
+	require.NoError(t, tg.inst.Admin().Seed(t.Context(), map[string]any{"iamUsers": []map[string]any{{
+		"name":       "terraform",
+		"accessKeys": []map[string]string{{"accessKeyId": id, "secretAccessKey": secret}},
+	}}}))
+
+	return map[string]string{"access_key": id, "secret_key": secret}
 }
 
 // legEnv is the environment a leg's providers need after init. azurerm
@@ -594,6 +630,11 @@ func newWorkdir(t *testing.T, bin string, row lifecycleRow, tg *target, initMu *
 	t.Helper()
 
 	w := &workdir{initMu: initMu, bin: bin, row: row, tg: tg, vars: legVars(t, row.Leg, tg), env: legEnv(t, row.Leg, tg), tag: tagBefore}
+
+	if row.EnforceAuth && row.Leg == legAWS {
+		maps.Copy(w.vars, seedAWSKey(t, tg))
+	}
+
 	w.tf = w.newTerraform(t, copyFixture(t, row.fixture()))
 
 	return w
@@ -627,6 +668,10 @@ func (w *workdir) run(t *testing.T, s step) error {
 	case stepPersistRestart:
 		w.tg.inst.Restart(servetest.StopGraceful)
 
+		if err := checkSavedState(w.tg.inst.StateFile); err != nil {
+			return err
+		}
+
 		return w.planNoChanges(ctx)
 	case stepDestroy:
 		return w.destroy(ctx)
@@ -635,6 +680,24 @@ func (w *workdir) run(t *testing.T, s step) error {
 	}
 
 	return fmt.Errorf("unknown step %q", s)
+}
+
+// savedStateTries is how often checkSavedState reads: a save that runs
+// meanwhile removes files the manifest it read first still names.
+const savedStateTries = 5
+
+// checkSavedState checks that the state directory of serve is whole and holds
+// no file the state does not use.
+func checkSavedState(file string) (err error) {
+	for range savedStateTries {
+		if _, err = persisttest.ReadState(file); err == nil {
+			return nil
+		}
+
+		time.Sleep(200 * time.Millisecond)
+	}
+
+	return fmt.Errorf("saved state: %w", err)
 }
 
 // init runs tofu init with internet access, to download the providers the
@@ -849,8 +912,12 @@ func importID(typ string, values map[string]any) (string, error) {
 	return id, nil
 }
 
-// reimport forgets every managed resource and imports it again; the plan
-// after it must be empty.
+// notImportable lists the resource types whose provider has no importer:
+// "tofu import" refuses them on the real cloud too.
+func notImportable() []string { return []string{"google_workflows_workflow"} }
+
+// reimport forgets every managed resource its provider can import and imports
+// it again; the plan after it must be empty.
 func (w *workdir) reimport(ctx context.Context) error {
 	rs, err := w.managed(ctx)
 	if err != nil {
@@ -862,6 +929,10 @@ func (w *workdir) reimport(ctx context.Context) error {
 	}
 
 	for _, r := range rs {
+		if slices.Contains(notImportable(), r.Type) {
+			continue
+		}
+
 		if err := w.tf.StateRm(ctx, r.Address); err != nil {
 			return fmt.Errorf("state rm %s: %w", r.Address, err)
 		}
@@ -1120,12 +1191,20 @@ func importMissingErrors() map[string]string {
 		// The databricks provider drops a missing object on a refresh only; an
 		// import reports the API's error, "job 1 not found".
 		"databricks_job": "not found",
+		// Its importer reads the token list and clears the id of a token that
+		// is not in it, which tofu reports as a provider error.
+		"databricks_token": "missing an identifier during ImportResourceState",
 		// The importer reads the cluster's SKU first and reports the API's
 		// error. The resource group is destroyed too, and ARM checks it first.
 		"azurerm_kubernetes_cluster": "unexpected status 404 (404 Not Found) with error: ResourceGroupNotFound",
+		// The importer reads the VM first to check its operating system, with
+		// the same API error.
+		"azurerm_linux_virtual_machine": "unexpected status 404 (404 Not Found) with error: ResourceGroupNotFound",
 		// The importer waits for the cluster to be at rest before the read and
 		// reports the API's error.
 		"google_container_cluster": "googleapi: Error 404: cluster",
+		// The provider has no importer for it (see notImportable).
+		"google_workflows_workflow": "doesn't support import",
 	}
 }
 
@@ -1352,7 +1431,7 @@ func checkRow(r lifecycleRow, dirs []string) []string {
 	}
 
 	for _, b := range r.Backends {
-		if b != backendServe && (b != backendInProcess || r.Leg != legAWS || len(r.Flags) > 0) {
+		if b != backendServe && (b != backendInProcess || r.Leg != legAWS || len(r.Flags) > 0 || r.EnforceAuth) {
 			out = append(out, fmt.Sprintf("row %s: backend %q (in-process runs only AWS rows without serve flags)", r.Name, b))
 		}
 	}

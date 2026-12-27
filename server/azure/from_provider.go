@@ -53,7 +53,6 @@ func DriversFrom(p *azureprovider.Provider) Drivers {
 		ScopeTags:          p.ScopeTags,
 		PredefinedTags:     p.PredefinedTags,
 		RPRegistration:     p.RPRegistration,
-		HandlerState:       p.HandlerState,
 		DevCenter:          p.DevCenter,
 		Purview:            p.Purview,
 		ChaosStudio:        p.ChaosStudio,
@@ -114,9 +113,12 @@ func DriversFrom(p *azureprovider.Provider) Drivers {
 		// server has no shared cluster by default.
 		K8sAPI: nil, // injected by the caller when a shared cluster is desired
 
+		Subscriptions:     p.Subscriptions,
 		ResourceGroups:    p.ResourceGroups,
+		Operations:        p.Operations,
 		PropertyOverlay:   p.PropertyOverlay,
 		ResourceDiscovery: p.ResourceDiscovery,
+		CostManagement:    p.CostManagement,
 		SubscriptionID:    p.SubscriptionID,
 		EnforceAuth:       p.EnforceAuth,
 		Clock:             p.Clock,
