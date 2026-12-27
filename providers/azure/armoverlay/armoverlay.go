@@ -7,6 +7,7 @@
 package armoverlay
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"sync"
@@ -15,6 +16,8 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
+
+var _ scope.ExtensionMember = (*Mock)(nil)
 
 // Mock maps a resource id to its unmodeled properties.
 //
@@ -56,13 +59,15 @@ func (m *Mock) Lookup(id string) map[string]any {
 	return clone(props)
 }
 
-// EvictTree drops the entry for id and every entry nested under it, compared
-// case-insensitively and bounded by a slash, so evicting rg1 never touches
+// PurgeTree drops the entry for id and every entry nested under it, compared
+// case-insensitively and bounded by a slash, so purging rg1 never touches
 // rg10.
-func (m *Mock) EvictTree(id string) {
+//
+//cloudemu:nointercept part of the delete of a resource
+func (m *Mock) PurgeTree(_ context.Context, id string) error {
 	target := strings.ToLower(strings.TrimRight(id, "/"))
 	if target == "" {
-		return
+		return nil
 	}
 
 	prefix := target + "/"
@@ -76,6 +81,8 @@ func (m *Mock) EvictTree(id string) {
 			m.store.Delete(key)
 		}
 	}
+
+	return nil
 }
 
 // clone deep-copies a JSON-shaped property set so callers never share the
@@ -96,8 +103,14 @@ func clone(props map[string]any) map[string]any {
 
 // MoveTree re-keys the entry of a resource that moved to another resource
 // group, and every entry nested under it, into the new group. Only the group
-// root of each key changes (see scope.Move.Apply).
-func (m *Mock) MoveTree(mv scope.Move) {
+// root of each key changes (see scope.Move.Apply): the server looks an entry up
+// with the group name in lower case.
+//
+//cloudemu:nointercept part of a resource move
+func (m *Mock) MoveTree(_ context.Context, mv scope.Move) error {
+	i := strings.LastIndexByte(mv.NewRoot, '/') + 1
+	mv.NewRoot = mv.NewRoot[:i] + strings.ToLower(mv.NewRoot[i:])
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -111,4 +124,6 @@ func (m *Mock) MoveTree(mv scope.Move) {
 		m.store.Delete(key)
 		m.store.Set(moved, props)
 	}
+
+	return nil
 }

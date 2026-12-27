@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"sync"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -28,13 +27,15 @@ const (
 	SoftDelete
 )
 
-// Registry holds the services that keep resources in one kind of container.
+// Registry holds the services that keep resources in one kind of container. It
+// is filled while the provider is built and only read after that.
 type Registry struct {
-	policy Policy
-
-	mu         sync.RWMutex
+	policy     Policy
 	members    []scope.Member
 	validators []scope.Validator
+	extensions []scope.ExtensionMember
+	movers     []scope.Mover
+	treeMovers []scope.TreeMover
 	owner      scope.Containers
 }
 
@@ -42,17 +43,27 @@ type Registry struct {
 func NewRegistry(p Policy) *Registry { return &Registry{policy: p} }
 
 // Register adds m in every role it implements: the owner of the containers
-// (scope.Containers), a scope.Member or a scope.Validator.
+// (scope.Containers), a scope.Member, a scope.Mover, a scope.ExtensionMember, a
+// scope.TreeMover or a scope.Validator.
 func (r *Registry) Register(m any) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
 	if o, ok := m.(scope.Containers); ok {
 		r.owner = o
 	}
 
 	if v, ok := m.(scope.Validator); ok {
 		r.validators = append(r.validators, v)
+	}
+
+	if e, ok := m.(scope.ExtensionMember); ok {
+		r.extensions = append(r.extensions, e)
+	}
+
+	if mv, ok := m.(scope.Mover); ok {
+		r.movers = append(r.movers, mv)
+	}
+
+	if t, ok := m.(scope.TreeMover); ok {
+		r.treeMovers = append(r.treeMovers, t)
 	}
 
 	if mb, ok := m.(scope.Member); ok {
@@ -68,13 +79,6 @@ func phase(m scope.Member) int {
 	}
 
 	return scope.PurgePhaseDefault
-}
-
-func (r *Registry) list() []scope.Member {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	return slices.Clone(r.members)
 }
 
 // Delete deletes the container s by the policy. mark stores a state of the
@@ -102,21 +106,30 @@ func (r *Registry) Delete(ctx context.Context, s scope.Scope, mark func(scope.St
 	return mark(scope.StateDeleted)
 }
 
-// purge runs every member, also after one fails: what can be deleted is.
+// purge runs every member, also after one fails: what can be deleted is. What
+// other services keep on the deleted resources and on the group goes too.
 func (r *Registry) purge(ctx context.Context, s scope.Scope) error {
+	collecting, purgeExtensions := r.collectDeleted(ctx)
+
 	var errs []error
 
-	for _, m := range r.list() {
-		if err := m.Purge(ctx, s); err != nil {
+	for _, m := range r.members {
+		if err := m.Purge(collecting, s); err != nil {
 			errs = append(errs, err)
 		}
 	}
 
-	return errors.Join(errs...)
+	errs = append(errs, purgeExtensions())
+
+	if err := errors.Join(errs...); err != nil || s.ResourceGroup == "" {
+		return err
+	}
+
+	return r.PurgeExtensions(ctx, "/subscriptions/"+s.Subscription+"/resourceGroups/"+s.ResourceGroup)
 }
 
 func (r *Registry) empty(ctx context.Context, s scope.Scope) error {
-	for _, m := range r.list() {
+	for _, m := range r.members {
 		id, err := m.Holds(ctx, s)
 		if err != nil {
 			return fmt.Errorf("read the resources of the container: %w", err)
@@ -133,17 +146,13 @@ func (r *Registry) empty(ctx context.Context, s scope.Scope) error {
 // Validate returns an error that names every resource in a container that does
 // not exist.
 func (r *Registry) Validate(ctx context.Context) error {
-	r.mu.RLock()
-	owner, validators := r.owner, slices.Clone(r.validators)
-	r.mu.RUnlock()
-
-	if owner == nil {
+	if r.owner == nil {
 		return nil
 	}
 
 	var orphans []string
-	for _, v := range validators {
-		orphans = append(orphans, v.Orphans(ctx, owner)...)
+	for _, v := range r.validators {
+		orphans = append(orphans, v.Orphans(ctx, r.owner)...)
 	}
 
 	if len(orphans) == 0 {

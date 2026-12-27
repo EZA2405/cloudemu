@@ -30,7 +30,6 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
-	"github.com/stackshy/cloudemu/v2/services/scope"
 	"github.com/stackshy/cloudemu/v2/services/tagsatscope/driver"
 )
 
@@ -51,15 +50,12 @@ type Handler struct {
 	router http.Handler
 }
 
-// Backend is the tags-at-scope store: the handler's reads and writes, plus the
-// move and delete cascades of the server. The provider's *tagsatscope.API
-// satisfies it.
+// Backend is the tags-at-scope store: the handler's reads and writes. The
+// provider's *tagsatscope.API satisfies it.
 type Backend interface {
 	driver.TagsAtScope
 	Get(scope string) map[string]string
 	Delete(scope string)
-	MoveTree(mv scope.Move)
-	EvictTree(id string)
 }
 
 // New returns a tags-at-scope handler over store.
@@ -71,16 +67,6 @@ func New(store Backend) *Handler {
 // resource-group tags through. Without one, every scope uses the store.
 func (h *Handler) SetRouter(router http.Handler) {
 	h.router = router
-}
-
-// EvictTree drops the tag sets at and under a deleted ARM id.
-func (h *Handler) EvictTree(id string) {
-	h.store.EvictTree(id)
-}
-
-// MoveTree re-keys the tag sets of a resource that moved to another group.
-func (h *Handler) MoveTree(mv scope.Move) {
-	h.store.MoveTree(mv)
 }
 
 // Matches reports whether the handler serves r.

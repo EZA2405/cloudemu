@@ -9,6 +9,8 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
+var _ scope.TreeMover = (*Mock)(nil)
+
 // RoleAssignmentConfig is the input to PutRoleAssignment: an Azure RBAC
 // (principal, roleDefinition, scope) binding. It has no AWS-shaped equivalent,
 // so it lives on the concrete Mock rather than the driver.IAM interface: the
@@ -243,7 +245,9 @@ func (m *Mock) GetRoleAssignment(_ context.Context, id string) (*RoleAssignmentI
 
 // DeleteRoleAssignment removes a role assignment and returns the deleted
 // state, so the caller can echo it back per Azure's DELETE semantics.
-func (m *Mock) DeleteRoleAssignment(_ context.Context, id string) (*RoleAssignmentInfo, error) {
+func (m *Mock) DeleteRoleAssignment(ctx context.Context, id string) (_ *RoleAssignmentInfo, err error) {
+	defer m.Extensions().DeletedID(ctx, &err, id)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -272,6 +276,16 @@ func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 			delete(m.roleAssignments, id)
 		}
 	}
+
+	return nil
+}
+
+// MoveTree drops the role assignments on a resource that moved. Azure does not
+// move them with it.
+//
+//cloudemu:nointercept part of a resource move, not a role assignment operation
+func (m *Mock) MoveTree(_ context.Context, mv scope.Move) error {
+	m.DeleteRoleAssignmentsUnder(mv.ResourceID)
 
 	return nil
 }
