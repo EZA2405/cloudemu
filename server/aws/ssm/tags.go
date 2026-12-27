@@ -92,8 +92,9 @@ func (h *Handler) taggerFor(w http.ResponseWriter, resourceType string) (resourc
 		"Automation", "Association":
 		return noResources{}, true
 	default:
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "InvalidResourceType", "The resource type isn't valid. For example, if you are attempting to tag an EC2 instance, "+
-			"the instance must be a registered managed node."))
+		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument,
+			"InvalidResourceType", "The resource type isn't valid. For example, if you are attempting to tag an EC2 instance, "+
+				"the instance must be a registered managed node."))
 
 		return nil, false
 	}

@@ -55,7 +55,8 @@ func (h *Handler) createExportTask(w http.ResponseWriter, r *http.Request) {
 		v    *int64
 	}{{"from", req.From}, {"to", req.To}} {
 		if f.v == nil {
-			writeErr(w, cerrors.New(cerrors.InvalidArgument, "1 validation error detected: Value null at '"+f.name+"' failed to satisfy constraint: Member must not be null"))
+			writeErr(w, cerrors.New(cerrors.InvalidArgument,
+				"1 validation error detected: Value null at '"+f.name+"' failed to satisfy constraint: Member must not be null"))
 
 			return
 		}

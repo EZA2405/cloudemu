@@ -100,7 +100,8 @@ func (h *Handler) uploadLayerPart(w http.ResponseWriter, r *http.Request) {
 	data, err := base64.StdEncoding.DecodeString(req.LayerPartBlob)
 	if err != nil || int64(len(data)) > maxLayerPartBytes ||
 		req.PartFirstByte < 0 || req.PartLastByte < req.PartFirstByte {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "layerPartBlob must be base64 of at most 20 MiB and partFirstByte/partLastByte a valid range"))
+		writeErr(w, cerrors.New(cerrors.InvalidArgument,
+			"layerPartBlob must be base64 of at most 20 MiB and partFirstByte/partLastByte a valid range"))
 
 		return
 	}
@@ -169,14 +170,16 @@ func (h *Handler) completeLayerUpload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if size == 0 {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "EmptyUploadException", "The layer upload is empty: no layer parts were uploaded for upload "+req.UploadID))
+		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument,
+			"EmptyUploadException", "The layer upload is empty: no layer parts were uploaded for upload "+req.UploadID))
 
 		return
 	}
 
 	digest := req.LayerDigests[0]
 	if _, serr := be.StatBlob(r.Context(), req.RepositoryName, digest); serr == nil {
-		writeErr(w, cerrors.NewReason(cerrors.AlreadyExists, "LayerAlreadyExistsException", "The image layer already exists in the repository "+req.RepositoryName))
+		writeErr(w, cerrors.NewReason(cerrors.AlreadyExists,
+			"LayerAlreadyExistsException", "The image layer already exists in the repository "+req.RepositoryName))
 
 		return
 	}

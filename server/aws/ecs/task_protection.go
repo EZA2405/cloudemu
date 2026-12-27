@@ -11,7 +11,8 @@ import (
 // unsupportedFeature answers an operation the backing driver does not provide
 // with the ECS UnsupportedFeatureException.
 func unsupportedFeature(w http.ResponseWriter, op string) {
-	writeErr(w, cerrors.NewReason(cerrors.Unimplemented, "UnsupportedFeatureException", "The operation "+op+" is not supported by this ECS backend."))
+	writeErr(w, cerrors.NewReason(cerrors.Unimplemented,
+		"UnsupportedFeatureException", "The operation "+op+" is not supported by this ECS backend."))
 }
 
 // capabilityOf returns the optional capability T of the backing driver, or

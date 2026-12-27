@@ -66,8 +66,9 @@ func (h *Handler) putMetricFilter(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(req.MetricTransformations) != 1 {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "1 validation error detected: Value at 'metricTransformations' failed to satisfy constraint: "+
-			"Member must have length less than or equal to 1 and greater than or equal to 1"))
+		writeErr(w, cerrors.New(cerrors.InvalidArgument,
+			"1 validation error detected: Value at 'metricTransformations' failed to satisfy constraint: "+
+				"Member must have length less than or equal to 1 and greater than or equal to 1"))
 
 		return
 	}

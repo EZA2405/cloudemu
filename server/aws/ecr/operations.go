@@ -215,7 +215,8 @@ func (h *Handler) describeImages(w http.ResponseWriter, r *http.Request) {
 	// Real ECR throws ImageNotFoundException when a requested imageId does not
 	// resolve to any image in the repository.
 	if missing := firstUnmatchedID(images, req.ImageIDs); missing != nil {
-		writeErr(w, cerrors.NewReason(cerrors.NotFound, "ImageNotFoundException", "The image with imageId "+imageReference(*missing)+" does not exist within the repository"))
+		writeErr(w, cerrors.NewReason(cerrors.NotFound,
+			"ImageNotFoundException", "The image with imageId "+imageReference(*missing)+" does not exist within the repository"))
 		return
 	}
 

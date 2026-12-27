@@ -24,7 +24,8 @@ func (h *Handler) createSecret(w http.ResponseWriter, r *http.Request) {
 	// Apply the public API rule here: internal services such as EventBridge
 	// create their own secrets with names containing "!" through the driver.
 	if len(req.Name) > maxSecretNameLen || !secretNamePattern.MatchString(req.Name) {
-		writeErr(w, cerrors.NewReasonf(cerrors.InvalidArgument, "ValidationException", "Invalid name. Use 1-%d characters: letters, digits, and /_+=.@-.", maxSecretNameLen))
+		writeErr(w, cerrors.NewReasonf(cerrors.InvalidArgument,
+			"ValidationException", "Invalid name. Use 1-%d characters: letters, digits, and /_+=.@-.", maxSecretNameLen))
 
 		return
 	}

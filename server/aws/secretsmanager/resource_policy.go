@@ -68,7 +68,8 @@ func (h *Handler) putResourcePolicy(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.BlockPublicPolicy && policyGrantsPublicAccess(req.ResourcePolicy) {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "PublicPolicyException", "the resource policy grants broad access and BlockPublicPolicy is set"))
+		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument,
+			"PublicPolicyException", "the resource policy grants broad access and BlockPublicPolicy is set"))
 
 		return
 	}
