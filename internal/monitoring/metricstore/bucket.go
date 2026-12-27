@@ -176,7 +176,8 @@ func (b *bucket) joinClosest() {
 	}
 
 	lo.count += hi.count
-	b.values = slices.Replace(b.values, closest, closest+2, lo)
+	b.values[closest+1] = lo
+	b.values = slices.Delete(b.values, closest, closest+1)
 }
 
 // datum is the bucket as one datum: a plain value for a single sample, else
