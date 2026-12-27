@@ -1,0 +1,1 @@
+golangci-lint run --timeout=20m --new-from-rev=origin/development ./providers/azure/insightscomponents ./providers/azure/databricks ./providers/azure/cosmosdb ./providers/aws/s3 ./server/azure/cosmosaccount ./server/azure/cosmosdb ./server/serverkit ./internal/archguard
