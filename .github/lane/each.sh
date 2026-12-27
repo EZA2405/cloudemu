@@ -1,1 +1,0 @@
-for c in $(git rev-list --reverse 6a1b91617..c121b2002d6f781091c69c82282922a87cb44f6a); do git checkout -q $c; go build ./server/azure/... ./services/scope; go vet ./server/azure ./services/scope; go test -count=1 -run 'TestGuardDataPlaneHostResolution|TestDataPlaneHost' ./internal/archguard; go test -count=1 -run 'DataPlane' ./server/azure ./services/scope; echo "OK $c"; done
