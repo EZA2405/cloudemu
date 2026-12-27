@@ -1,6 +1,15 @@
-set -x
 go build -o /tmp/cloudemu ./cmd/cloudemu
 docker build -q -t cloudemu:local .
-R='TestServeStateRoundTrip/.*/azure/(servicebus|eventgrid|kusto|eventhub|synapse|databricks|rg-delete-location|resources|deployments/what-if|managedcassandra/invoke-command)'
-CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -v -run "$R" ./cmd/cloudemu 2>&1 | grep -E '^ *--- (FAIL|SKIP)|^(ok|FAIL|PASS|panic)|_test.go' | cut -c1-300 | tail -40; test ${PIPESTATUS[0]} = 0
-CLOUDEMU_IMAGE=cloudemu:local CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -v -run "$R" ./cmd/cloudemu 2>&1 | grep -E '^ *--- (FAIL|SKIP)|^(ok|FAIL|PASS|panic)|_test.go' | cut -c1-300 | tail -40; test ${PIPESTATUS[0]} = 0
+export CLOUDEMU_BIN=/tmp/cloudemu
+run() {
+  go test -count=1 -v -run "$1" ./cmd/cloudemu > /tmp/out.txt 2>&1 || { tail -40 /tmp/out.txt; exit 1; }
+  echo "ROWS $2: pass=$(grep -cE '^ +--- PASS' /tmp/out.txt || true) skip=$(grep -cE '^ +--- SKIP' /tmp/out.txt || true)"
+  grep -E '^ +--- (PASS|SKIP): .*/azure/' /tmp/out.txt | awk '{print $2,$3}' | sort -u | cut -c1-200
+}
+for img in "" cloudemu:local; do
+  export CLOUDEMU_IMAGE=$img
+  [ -n "$img" ] || unset CLOUDEMU_IMAGE
+  run 'TestServeStateRoundTrip/.*/azure/deployments/what-if' "deployments image=$img"
+  run 'TestServeStateRoundTrip/.*/azure/managedcassandra/invoke-command' "cassandra image=$img"
+  run 'TestServeStateRoundTrip/.*/azure/(servicebus|eventgrid|kusto|eventhub|synapse|databricks|rg-delete-location|resources)' "others image=$img"
+done
