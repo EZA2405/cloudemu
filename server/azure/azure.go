@@ -1347,11 +1347,7 @@ func databricksDataPlane(d *Drivers) []server.Handler {
 	callers, _ := d.DatabricksDataPlane.(dbxdriver.CurrentUsers)
 
 	hs := []server.Handler{
-		databricks.NewDataPlane(d.DatabricksDataPlane), hostmeta.New(callers),
-	}
-
-	if q, ok := d.DatabricksDataPlane.(dbxdriver.QueryHistory); ok {
-		hs = append(hs, queryhistory.New(q))
+		databricks.NewDataPlane(d.DatabricksDataPlane), hostmeta.New(callers), queryhistory.New(),
 	}
 
 	if p, ok := d.DatabricksDataPlane.(dbxdriver.Pipelines); ok {
