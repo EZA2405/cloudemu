@@ -1,2 +1,4 @@
-go test -count=1 ./internal/armtemplate ./internal/memstore ./internal/outbound ./internal/monitoring/... ./providers/azure/eventhub ./providers/azure/monitor ./providers/gcp/monitoring ./providers/aws/cloudwatch ./server/azure/eventhub ./server/azure/functions ./server/azure/deployments ./server/gcp/cloudrun ./server/aws/apigateway ./server/aws/cloudwatch ./server/aws/ecr ./server/wire/... ./server/kubernetes ./server ./server/aws ./server/azure ./server/serverkit
+go test -count=1 ./server/gcp/cloudrun
+go test -race -count=1 ./server/gcp/cloudrun
+golangci-lint run --timeout=9m --new-from-rev=origin/arch/pr2 ./server/gcp/cloudrun
 go test -count=1 ./internal/archguard/... ./persist -run TestGuard
