@@ -200,7 +200,7 @@ func handlers(d Drivers) []server.Handler {
 
 // compartmentChecker looks a compartment up in the wired Identity service, or
 // is nil when there is none to ask, which handlers take as "skip the check".
-func compartmentChecker(id iamdriver.IAM) ocirest.CompartmentChecker {
+func compartmentChecker(id iamdriver.IAM) ocirest.CompartmentLookup {
 	comps, ok := id.(identity.Compartments)
 	if !ok {
 		return nil

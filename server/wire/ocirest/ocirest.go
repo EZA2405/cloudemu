@@ -137,15 +137,15 @@ func RequireCompartmentID(w http.ResponseWriter, r *http.Request) (string, bool)
 	return id, true
 }
 
-// CompartmentChecker returns an error when a compartment does not exist, or
+// CompartmentLookup returns an error when a compartment does not exist, or
 // when the lookup itself fails.
-type CompartmentChecker func(ctx context.Context, id string) error
+type CompartmentLookup func(ctx context.Context, id string) error
 
 // RequireCompartment reports whether the compartment id exists. A missing one
 // is answered with OCI's 404 NotAuthorizedOrNotFound, and a lookup that failed
 // for another reason with its own error. A nil check, or an empty id, allows
 // the request.
-func RequireCompartment(w http.ResponseWriter, r *http.Request, check CompartmentChecker, id string) bool {
+func RequireCompartment(w http.ResponseWriter, r *http.Request, check CompartmentLookup, id string) bool {
 	if check == nil || id == "" {
 		return true
 	}
