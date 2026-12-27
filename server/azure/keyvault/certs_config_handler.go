@@ -5,6 +5,7 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire"
+	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 )
 

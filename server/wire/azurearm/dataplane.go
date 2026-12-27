@@ -111,7 +111,7 @@ func DatabricksErrors() wire.Table[JSONDataPlaneEntry] {
 		"MetastoreDoesNotExist": {Status: http.StatusNotFound, Code: "METASTORE_DOES_NOT_EXIST", Field: fieldErrorCode},
 		codeDirectoryNotEmpty:   {Status: http.StatusBadRequest, Code: codeDirectoryNotEmpty, Field: fieldErrorCode},
 		// An unknown DBFS stream handle.
-		codeResourceDoesNotExist: {Status: http.StatusBadRequest, Code: codeResourceDoesNotExist, Field: fieldErrorCode},
+		codeResourceDoesNotExist:         {Status: http.StatusBadRequest, Code: codeResourceDoesNotExist, Field: fieldErrorCode},
 		ReasonDatabricksEndpointNotFound: {Status: http.StatusNotFound, Code: "ENDPOINT_NOT_FOUND", Field: fieldErrorCode},
 		ReasonDatabricksMalformedRequest: {Status: http.StatusBadRequest, Code: "MALFORMED_REQUEST", Field: fieldErrorCode},
 		ReasonMethodNotAllowed:           {Status: http.StatusMethodNotAllowed, Code: codeInvalidParameterValue, Field: fieldErrorCode},

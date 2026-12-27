@@ -35,8 +35,8 @@ func errorTable() wire.Table[awsjson.Entry] {
 		cerrors.ResourceExhausted: {Status: http.StatusBadRequest, Type: "LimitExceededException"},
 	}, Reasons: map[string]awsjson.Entry{
 		sesdriver.ExMessageRejected:    {Status: http.StatusBadRequest, Type: sesdriver.ExMessageRejected},
-		awsjson.ReasonMethodNotAllowed: {Status: http.StatusMethodNotAllowed, Type: driver.ExBadRequest},
-		awsjson.ReasonUnknownPath:      {Status: http.StatusNotFound, Type: driver.ExBadRequest},
+		awsjson.ReasonMethodNotAllowed: {Status: http.StatusMethodNotAllowed, Type: "BadRequestException"},
+		awsjson.ReasonUnknownPath:      {Status: http.StatusNotFound, Type: "BadRequestException"},
 	}}))
 }
 

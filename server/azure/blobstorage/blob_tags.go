@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/server/wire/azurestorage"
 )
 
 // setBlobTags handles PUT /{container}/{blob}?comp=tags (Set Blob Tags). It
