@@ -52,6 +52,19 @@ func (a *API) BatchPutItems(ctx context.Context, table string, items []map[strin
 		func(ctx context.Context) error { return a.Mock.BatchPutItems(ctx, table, items) })
 }
 
+func (a *API) CheckAccountName(ctx context.Context, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.CheckAccountName(ctx, name)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "database", Native: a.native, Operation: "CheckAccountName", CanFail: true},
+		func() map[string]any { return map[string]any{"name": name} },
+		func(ctx context.Context) error { return a.Mock.CheckAccountName(ctx, name) })
+}
+
 func (a *API) CreateIndex(ctx context.Context, table string, cfg driver.GSIConfig) (*driver.IndexInfo, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
