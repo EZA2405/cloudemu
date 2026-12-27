@@ -232,6 +232,10 @@ func (p *Pipeline) codec(c *Call) Codec {
 
 // serve is the HTTP transport of the pipeline.
 func (p *Pipeline) serve(w http.ResponseWriter, r *http.Request) {
+	if p.serveMounted(w, r) {
+		return
+	}
+
 	r, c, finish, err := p.Run(r)
 	rw := &resultWriter{ResponseWriter: w}
 

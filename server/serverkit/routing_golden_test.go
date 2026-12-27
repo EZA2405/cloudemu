@@ -33,7 +33,7 @@ func TestRoutingGolden(t *testing.T) {
 	k8s := kubernetes.NewAPIServer()
 	uid, _ := k8s.RegisterCluster()
 
-	b := newAWSBuild(k8s, nil, func() *awsserver.RegionMux { return nil })
+	b := newAWSBuild(kubeFront{api: k8s, server: k8sserver.NewServer(k8s, k8sserver.Access{})}, nil, func() *awsserver.RegionMux { return nil })
 
 	awsPort, ok := b.server(b.base).(*server.Server)
 	if !ok {
@@ -117,7 +117,7 @@ func TestKubernetesRoutesMatchGolden(t *testing.T) {
 	k8s := kubernetes.NewAPIServer()
 	uid, _ := k8s.RegisterCluster()
 
-	listener := k8sserver.NewListener(k8s)
+	listener := k8sserver.New(k8s)
 
 	k8sRouter, err := server.NewRouter([]server.Handler{listener})
 	if err != nil {

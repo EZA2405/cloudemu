@@ -51,6 +51,10 @@ type Route struct {
 	// Auth is the scheme the callers of the route authenticate with. Empty
 	// uses Gates.DefaultAuth.
 	Auth AuthScheme
+	// Mount hands the requests under Match.PathPrefix to another server. They
+	// go through that server's stages, and through none of this one: neither
+	// its normalizers nor its gates see them. See Mounted.
+	Mount *Server
 }
 
 // LockRule says whether a management lock can block a request.

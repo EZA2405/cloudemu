@@ -35705,6 +35705,7 @@
         "flavor": 1,
         "token": "cloudemu-k8s-aa64a03732438b381895fd6e37a9db25deb1abdaf23679f137a49ccb6dadb3ff",
         "distribution": "upstream",
+        "name": "30197d6a788afafd71f7df838b672b4a",
         "namespaces": {
           "default": {
             "kind": "Namespace",
@@ -43325,6 +43326,7 @@
         },
         "token": "cloudemu-k8s-e41534ba7af18f3f72ab307239adc2ef5fe3771e441be128f1a36e0c9cec0f28",
         "distribution": "upstream",
+        "name": "ba5a92ab9ed30f2efcfb66f9b6b6ada8",
         "namespaces": {
           "default": {
             "kind": "Namespace",
@@ -44873,6 +44875,7 @@
         },
         "token": "cloudemu-k8s-f1d6b82cd259fd8d98cd7b9012d47dbcb52f1a5e585d013def2497b76fe2d327",
         "distribution": "upstream",
+        "name": "dbdfef7a592c883fbd2af54cc0580749",
         "namespaces": {
           "default": {
             "kind": "Namespace",
@@ -46418,6 +46421,7 @@
         "flavor": 1,
         "token": "cloudemu-k8s-98268026b627267e732dbc6e4348dace649a4ffcfbc0c3e0067ffb2f5917bf4f",
         "distribution": "upstream",
+        "name": "fa23ab696811b9912103b947777d393c",
         "namespaces": {
           "default": {
             "kind": "Namespace",

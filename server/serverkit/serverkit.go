@@ -48,6 +48,7 @@ import (
 	eksprov "github.com/stackshy/cloudemu/v2/providers/aws/eks"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/seed"
+	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/admin"
 	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 	stssrv "github.com/stackshy/cloudemu/v2/server/aws/sts"
@@ -641,6 +642,29 @@ func (a *App) newDataPlane() *kubernetes.APIServer {
 	return k8s
 }
 
+// kubeFront is the data plane of a rebuild behind its one server. The Kubernetes
+// listener serves it and every cloud port mounts it, so a cluster takes the same
+// credentials on all of them. api and server are nil when the data plane is off.
+type kubeFront struct {
+	api    *kubernetes.APIServer
+	server *server.Server
+	// verifiers is what server checks the tokens of the clouds with. Each cloud
+	// that issues Kubernetes tokens registers its own while it is built.
+	verifiers *kubeserver.Verifiers
+}
+
+func (a *App) newKubeFront(api *kubernetes.APIServer) kubeFront {
+	k := kubeFront{api: api, verifiers: &kubeserver.Verifiers{}}
+
+	if api != nil {
+		k.server = kubeserver.NewServer(api, kubeserver.Access{
+			EnforceAuth: a.cfg.EnforceAuth, AdminToken: a.adminToken, Verifiers: k.verifiers,
+		})
+	}
+
+	return k
+}
+
 // swapFresh builds a fresh provider set and its handlers, swaps them in under
 // the rebuild lock, and returns the set it displaced (for the caller to close
 // outside the lock). Building first means a construction panic or error leaves
@@ -661,11 +685,10 @@ func (a *App) swapFresh() (*providerSet, error) {
 
 	opts := append(slices.Clone(a.baseOpts), fresh.engineSet.options()...)
 	handlers := make(map[string]http.Handler, len(a.sel))
-	// Each cloud registers how it verifies the Kubernetes tokens it issues.
-	k8sVerifiers := &kubeserver.Verifiers{}
+	k8s := a.newKubeFront(fresh.k8s)
 
 	for _, p := range a.sel {
-		b, err := a.buildProvider(p, fresh.k8s, k8sVerifiers, opts)
+		b, err := a.buildProvider(p, k8s, opts)
 		fresh.providers = append(fresh.providers, b.closers()...)
 
 		if err != nil {
@@ -709,7 +732,7 @@ func (a *App) swapFresh() (*providerSet, error) {
 		// Wrapping here (not in buildServers) keeps admin/health probes (which
 		// Control answers before reaching this backend) from dirtying an idle
 		// emulator.
-		a.k8sBackend.Swap(a.wrapListener(a.k8sHandler(fresh.k8s, k8sVerifiers), "kubernetes"))
+		a.k8sBackend.Swap(a.wrapListener(k8s.server, "kubernetes"))
 	}
 
 	for p, h := range handlers {
@@ -737,40 +760,6 @@ type builtProvider struct {
 	tickables []config.Tickable         // azure, gcp and oci; aws regions are ticked through the mux
 }
 
-// k8sHandler is the Kubernetes listener's handler: the data plane, behind the
-// Kubernetes authenticate stage under EnforceAuth.
-func (a *App) k8sHandler(k8s *kubernetes.APIServer, verifiers *kubeserver.Verifiers) http.Handler {
-	if !a.cfg.EnforceAuth {
-		return kubeserver.NewListener(k8s)
-	}
-
-	return kubeserver.NewGate(k8s, a.adminToken, verifiers).Server()
-}
-
-// k8sOnCloudPort sends the /k8s/ requests a cloud port receives to the
-// Kubernetes authenticate stage under EnforceAuth, so a cluster takes the same
-// credentials on every port. Left to the cloud's own gate, any credential of
-// that cloud would reach every cluster. k8s is nil when the data plane is off.
-func (a *App) k8sOnCloudPort(cloud http.Handler, k8s *kubernetes.APIServer, verifiers *kubeserver.Verifiers) http.Handler {
-	if !a.cfg.EnforceAuth || k8s == nil {
-		return cloud
-	}
-
-	gated := kubeserver.NewGate(k8s, a.adminToken, verifiers).Server()
-
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, k8sPathPrefix) {
-			gated.ServeHTTP(w, r)
-			return
-		}
-
-		cloud.ServeHTTP(w, r)
-	})
-}
-
-// k8sPathPrefix roots the Kubernetes data plane on every port: /k8s/<uid>/...
-const k8sPathPrefix = "/k8s/"
-
 // closers returns what b must close when it is swapped out or its build fails.
 // The mux is the AWS closer: closing it cascades to every live region provider,
 // so a reset stops the background work of every region, not just the default.
@@ -791,14 +780,12 @@ func (b *builtProvider) closers() []closer {
 // buildProvider constructs one provider and its hooks from opts, the base
 // options plus the set's engine view. It shares the single new Kubernetes
 // data-plane k8s across every provider in a rebuild, and the clouds that
-// issue Kubernetes tokens register their verifier in k8sVerifiers. It fails
+// issue Kubernetes tokens register their verifier in it. It fails
 // when snapshot.Discover refuses the provider struct.
-func (a *App) buildProvider(
-	p string, k8s *kubernetes.APIServer, k8sVerifiers *kubeserver.Verifiers, opts []config.Option,
-) (builtProvider, error) {
+func (a *App) buildProvider(p string, k8s kubeFront, opts []config.Option) (builtProvider, error) {
 	switch p {
 	case providerAWS:
-		mux := a.buildAWSMux(k8s, k8sVerifiers, opts)
+		mux := a.buildAWSMux(k8s, opts)
 		base := mux.GetOrCreate("") // the default-region provider seeds seed/topology targets
 
 		// AWS targets are discovered per live region at save time; check the
@@ -808,7 +795,7 @@ func (a *App) buildProvider(
 		}
 
 		return builtProvider{
-			handler: a.wrapListener(a.k8sOnCloudPort(mux, k8s, k8sVerifiers), providerAWS),
+			handler: a.wrapListener(mux, providerAWS),
 			target: seed.Target{
 				Storage: base.S3.Mock, Database: base.DynamoDB.Mock, Secrets: base.SecretsManager.Mock, Compute: base.EC2.Mock,
 				IAM: base.IAM.Mock,
@@ -820,9 +807,9 @@ func (a *App) buildProvider(
 		cloud := cloudemu.NewGCP(opts...)
 		d := gcpserver.DriversFrom(cloud)
 		d.AdminToken = a.adminToken
-		d.K8sAPI = k8s
-		d.K8sVerifiers = k8sVerifiers
-		cloud.GKE.SetK8sAPI(k8s)
+		d.K8sServer = k8s.server
+		d.K8sVerifiers = k8s.verifiers
+		cloud.GKE.SetK8sAPI(k8s.api)
 
 		snap, err := cloud.SnapshotServices()
 		if err != nil {
@@ -830,7 +817,7 @@ func (a *App) buildProvider(
 		}
 
 		return builtProvider{
-			handler: a.wrapListener(a.k8sOnCloudPort(gcpserver.New(d), k8s, k8sVerifiers), providerGCP),
+			handler: a.wrapListener(gcpserver.New(d), providerGCP),
 			target: seed.Target{
 				Storage: cloud.GCS.Mock, Database: cloud.Firestore.Mock, Secrets: cloud.SecretManager.Mock, Compute: cloud.GCE.Mock,
 			},
@@ -849,9 +836,9 @@ func (a *App) buildProvider(
 		azureOpts := append(slices.Clone(opts), config.WithAccountID(a.cfg.AzureSubscription))
 		cloud := cloudemu.NewAzure(azureOpts...)
 		d := azureserver.DriversFrom(cloud)
-		d.K8sAPI = k8s
-		cloud.AKS.SetK8sAPI(k8s)
-		cloud.ARO.SetK8sAPI(k8s)
+		d.K8sServer = k8s.server
+		cloud.AKS.SetK8sAPI(k8s.api)
+		cloud.ARO.SetK8sAPI(k8s.api)
 
 		snap, err := cloud.SnapshotServices()
 		if err != nil {
@@ -859,7 +846,7 @@ func (a *App) buildProvider(
 		}
 
 		return builtProvider{
-			handler: a.wrapListener(a.k8sOnCloudPort(azureserver.New(d), k8s, k8sVerifiers), providerAzure),
+			handler: a.wrapListener(azureserver.New(d), providerAzure),
 			target: seed.Target{
 				Storage: cloud.BlobStorage.Mock, Database: cloud.CosmosDB.Mock, Secrets: cloud.KeyVault.Mock,
 				Compute: cloud.VirtualMachines.Mock,
@@ -872,7 +859,7 @@ func (a *App) buildProvider(
 	case providerOCI:
 		cloud := cloudemu.NewOCI(opts...)
 		d := ociserver.DriversFrom(cloud)
-		d.K8sAPI = k8s
+		d.K8sServer = k8s.server
 		d.KMSEndpointDomain = a.cfg.OCIKMSEndpointDomain
 		d.AdminToken = a.adminToken
 		// OCI has no managed-Kubernetes service, so no SetK8sAPI here. Its
@@ -883,7 +870,7 @@ func (a *App) buildProvider(
 		}
 
 		return builtProvider{
-			handler: a.wrapListener(a.k8sOnCloudPort(ociserver.New(d), k8s, k8sVerifiers), providerOCI),
+			handler: a.wrapListener(ociserver.New(d), providerOCI),
 			target: seed.Target{
 				Storage: cloud.ObjectStorage.Mock, Database: cloud.NoSQL.Mock,
 				Secrets: cloud.Vault.Mock, Compute: cloud.Compute.Mock,
@@ -903,7 +890,7 @@ func (a *App) buildProvider(
 // touch. Every region's wire server is wired to the SAME shared Kubernetes data
 // plane, STS session store, and cross-region cost/Resource-Explorer aggregator,
 // so global state and account-wide inventory are consistent across regions.
-func (a *App) buildAWSMux(k8s *kubernetes.APIServer, k8sVerifiers *kubeserver.Verifiers, opts []config.Option) *awsserver.RegionMux {
+func (a *App) buildAWSMux(k8s kubeFront, opts []config.Option) *awsserver.RegionMux {
 	var mux *awsserver.RegionMux
 
 	b := newAWSBuild(k8s, opts, func() *awsserver.RegionMux { return mux })
@@ -913,7 +900,7 @@ func (a *App) buildAWSMux(k8s *kubernetes.APIServer, k8sVerifiers *kubeserver.Ve
 	// session. Registered here, not when a region is first built, so a restored
 	// cluster takes them before any AWS call.
 	if a.cfg.EnforceAuth {
-		k8sVerifiers.Register(kubernetes.DistributionEKS,
+		k8s.verifiers.Register(kubernetes.DistributionEKS,
 			awsserver.EKSTokenVerifier(b.base.IAM, b.sts, b.base.AccountID, b.base.Clock))
 	}
 
@@ -921,12 +908,12 @@ func (a *App) buildAWSMux(k8s *kubernetes.APIServer, k8sVerifiers *kubeserver.Ve
 		prov := awsprovider.NewRegional(globals, append(slices.Clone(opts), config.WithRegion(region))...)
 		// The control-plane EKS mock needs the data-plane reference separately from
 		// the server's path routing, or it advertises the sentinel endpoint.
-		prov.EKS.SetK8sAPI(k8s)
+		prov.EKS.SetK8sAPI(k8s.api)
 
 		return awsserver.RegionEntry{Server: b.server(prov), Provider: prov}
 	}
 
-	b.base.EKS.SetK8sAPI(k8s)
+	b.base.EKS.SetK8sAPI(k8s.api)
 	mux = awsserver.NewRegionMux(b.base.Region, awsserver.RegionEntry{Server: b.server(b.base), Provider: b.base}, newRegional)
 
 	return mux
@@ -944,7 +931,7 @@ type awsBuild struct {
 // newAWSBuild builds the default-region provider from opts and the shared
 // pieces every region's wire server uses. mux returns the region mux once it exists; until
 // then the cost and Resource Explorer aggregator reads the base engine only.
-func newAWSBuild(k8s *kubernetes.APIServer, opts []config.Option, mux func() *awsserver.RegionMux) awsBuild {
+func newAWSBuild(k8s kubeFront, opts []config.Option, mux func() *awsserver.RegionMux) awsBuild {
 	base := cloudemu.NewAWS(opts...)
 
 	// One STS session store across every region: an ASIA credential minted in one
@@ -973,7 +960,7 @@ func newAWSBuild(k8s *kubernetes.APIServer, opts []config.Option, mux func() *aw
 	// endpoint (rosa is AWS-only). OCM is one of the AWS global services, so
 	// one handler serves every region, and it shares the data plane so
 	// rosa-created clusters yield a working oc kubeconfig.
-	base.OCM.SetK8sAPI(k8s)
+	base.OCM.SetK8sAPI(k8s.api)
 	ocmHandler := ocmserver.New(base.OCM)
 
 	return awsBuild{
@@ -981,7 +968,7 @@ func newAWSBuild(k8s *kubernetes.APIServer, opts []config.Option, mux func() *aw
 		sts:  sharedSTS,
 		server: func(prov *awsprovider.Provider) http.Handler {
 			d := awsserver.DriversFrom(prov)
-			d.K8sAPI = k8s
+			d.K8sServer = k8s.server
 			d.OCM = ocmHandler
 			d.STSSessions = sharedSTS
 			d.Identities = sharedIdentities
