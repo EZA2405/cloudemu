@@ -10,6 +10,7 @@ cmd/cloudemu:TestCLIRestart/gcloud-access-token
 cmd/cloudemu:TestCLIRestart/gcloud-asset-feed
 cmd/cloudemu:TestCLIRestart/gcloud-billing-project
 cmd/cloudemu:TestCLIRestart/gcloud-compute-operation
+cmd/cloudemu:TestCLIRestart/gcloud-filestore
 cmd/cloudemu:TestCLIRestart/gcloud-pubsub-pull
 cmd/cloudemu:TestCLIRestart/gcloud-pubsub-seek
 cmd/cloudemu:TestCLIRestart/gcloud-redis-operation
@@ -78,6 +79,7 @@ cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/certificatemanager/certif
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/cloudasset/feed
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/cloudbilling/account+budget+project
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/clouddeploy/pipeline+target
+cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/clouddns/change
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/cloudfunctions/gen2-function
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/cloudfunctions/upload-url
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/cloudids/endpoint
@@ -115,6 +117,7 @@ cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/cloudasset-expo
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/compute
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/compute-zone
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/datastream
+cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/filestore
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/firestore-admin
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/memorystore
@@ -127,6 +130,7 @@ cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/sql
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/privateca/pool+authority+certificate
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/ack-id-after-restore
+cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/dead-letter
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/schema
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/seek
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/topic+subscription
@@ -154,6 +158,7 @@ cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/certificatemanager/certificate+ma
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/cloudasset/feed
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/cloudbilling/account+budget+project
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/clouddeploy/pipeline+target
+cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/clouddns/change
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/cloudfunctions/gen2-function
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/cloudfunctions/upload-url
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/cloudids/endpoint
@@ -191,6 +196,7 @@ cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/cloudasset-export
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/compute
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/compute-zone
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/datastream
+cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/filestore
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/firestore-admin
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/memorystore
@@ -203,6 +209,7 @@ cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/sql
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/privateca/pool+authority+certificate
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/ack-id-after-restore
+cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/dead-letter
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/schema
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/seek
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/topic+subscription
@@ -230,6 +237,7 @@ cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/certificatemanage
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/cloudasset/feed
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/cloudbilling/account+budget+project
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/clouddeploy/pipeline+target
+cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/clouddns/change
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/cloudfunctions/gen2-function
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/cloudfunctions/upload-url
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/cloudids/endpoint
@@ -267,6 +275,7 @@ cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/cloudas
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/compute
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/compute-zone
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/datastream
+cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/filestore
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/firestore-admin
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/memorystore
@@ -279,6 +288,7 @@ cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/sql
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/privateca/pool+authority+certificate
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/pubsub/ack-id-after-restore
+cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/pubsub/dead-letter
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/pubsub/schema
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/pubsub/seek
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/pubsub/topic+subscription
@@ -306,6 +316,7 @@ cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/certificatemanager/certificate
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/cloudasset/feed
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/cloudbilling/account+budget+project
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/clouddeploy/pipeline+target
+cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/clouddns/change
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/cloudfunctions/gen2-function
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/cloudfunctions/upload-url
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/cloudids/endpoint
@@ -343,6 +354,7 @@ cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/cloudasset-export
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/compute
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/compute-zone
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/datastream
+cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/filestore
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/firestore-admin
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/memorystore
@@ -355,6 +367,7 @@ cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/sql
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/privateca/pool+authority+certificate
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/pubsub/ack-id-after-restore
+cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/pubsub/dead-letter
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/pubsub/schema
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/pubsub/seek
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/pubsub/topic+subscription
@@ -382,6 +395,7 @@ cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/certificatemanager/certificate+m
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/cloudasset/feed
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/cloudbilling/account+budget+project
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/clouddeploy/pipeline+target
+cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/clouddns/change
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/cloudfunctions/gen2-function
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/cloudfunctions/upload-url
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/cloudids/endpoint
@@ -419,6 +433,7 @@ cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/cloudasset-export
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/compute
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/compute-zone
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/datastream
+cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/filestore
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/firestore-admin
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/gke
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/memorystore
@@ -431,6 +446,7 @@ cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/sql
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/privateca/pool+authority+certificate
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/project/delete-requested
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/pubsub/ack-id-after-restore
+cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/pubsub/dead-letter
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/pubsub/schema
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/pubsub/seek
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/pubsub/topic+subscription
@@ -462,6 +478,7 @@ cmd/cloudemu:TestServeWireErrors/x16/gcp-oneplatform/reached
 cmd/cloudemu:TestServeWireErrors/x16/gcp-oneplatform/shape
 cmd/cloudemu:TestServeWireErrors/x17/gcp-oneplatform/reached
 cmd/cloudemu:TestServeWireErrors/x17/gcp-oneplatform/shape
+cmd/cloudemu:TestServeWorkers/gcp/pubsub/push-after-reset
 cmd/cloudemu:TestSnapshotSaveDaemonDown
 cmd/cloudemu:TestSnapshotSaveListLoadDelete
 cmd/cloudemu:TestSplitHomeFlag
