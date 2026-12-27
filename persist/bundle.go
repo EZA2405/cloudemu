@@ -288,6 +288,7 @@ type bundleReader struct {
 	digests   map[string]bool // of the bodies the segments name; true once read
 	marked    bool            // the end marker was read and is right
 	state     json.RawMessage // of the service being read
+	scratch   []byte          // of the last value; it saves a new buffer for each
 
 	headerOnly bool // stop after meta, or where meta would be
 	onProvider func(provider string)
@@ -428,9 +429,9 @@ func (b *bundleReader) provider(provider string) error {
 // segment reads one member of a service. The end marker covers the state
 // without white space, so a bundle someone formatted for reading still loads.
 func (b *bundleReader) segment(name string) error {
-	raw, err := b.json.Raw()
+	raw, err := b.raw()
 	if err != nil {
-		return parseError(err)
+		return err
 	}
 
 	switch name {
@@ -500,6 +501,7 @@ func (b *bundleReader) object(member func(name string) error) error {
 
 		return failed
 	})
+
 	if failed != nil {
 		return failed
 	}
@@ -507,7 +509,26 @@ func (b *bundleReader) object(member func(name string) error) error {
 	return parseError(err)
 }
 
-func (b *bundleReader) value(v any) error { return parseError(b.json.Value(v)) }
+func (b *bundleReader) value(v any) error {
+	raw, err := b.raw()
+	if err != nil {
+		return err
+	}
+
+	return parseError(json.Unmarshal(raw, v))
+}
+
+// raw returns the next value until the next call.
+func (b *bundleReader) raw() ([]byte, error) {
+	raw, err := b.json.Raw(b.scratch[:0])
+	if err != nil {
+		return nil, parseError(err)
+	}
+
+	b.scratch = raw
+
+	return raw, nil
+}
 
 // parseError is err of the JSONReader: a bundle that stops in the middle is
 // ErrIncomplete.

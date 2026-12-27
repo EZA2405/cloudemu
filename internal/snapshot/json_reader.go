@@ -19,10 +19,7 @@ const readBuffer = 64 << 10
 // but it goes through every byte several times, which is most of the time a
 // large snapshot takes to load. A document that stops too early gives
 // io.ErrUnexpectedEOF.
-type JSONReader struct {
-	r   *bufio.Reader
-	raw []byte // the last value of Raw
-}
+type JSONReader struct{ r *bufio.Reader }
 
 // NewJSONReader returns a JSONReader of the document in r.
 func NewJSONReader(r io.Reader) *JSONReader {
@@ -83,7 +80,7 @@ func (j *JSONReader) list(open, end byte, item func() error) error {
 
 // Value decodes the next value into v.
 func (j *JSONReader) Value(v any) error {
-	raw, err := j.Raw()
+	raw, err := j.Raw(nil)
 	if err != nil {
 		return err
 	}
@@ -91,27 +88,25 @@ func (j *JSONReader) Value(v any) error {
 	return json.Unmarshal(raw, v)
 }
 
-// Raw returns the next value without the white space between its tokens, until
-// the next call of a method. It only finds the end of the value, so what it
-// returns is JSON if the document is.
-func (j *JSONReader) Raw() ([]byte, error) {
+// Raw appends the next value to dst, without the white space between its tokens.
+// It only finds the end of the value, so what it appends is JSON if the
+// document is.
+func (j *JSONReader) Raw(dst []byte) ([]byte, error) {
 	if _, err := j.peek(); err != nil {
 		return nil, err
 	}
 
-	j.raw = j.raw[:0]
-
-	for s := (valueScan{}); ; {
+	for s := (valueScan{raw: dst}); ; {
 		if _, err := j.r.Peek(1); err != nil {
 			return nil, early(err)
 		}
 
 		b, _ := j.r.Peek(j.r.Buffered()) // never more than there is
-		n, done := j.take(&s, b)
+		n, done := s.take(b)
 		_, _ = j.r.Discard(n) // read already
 
 		if done {
-			return j.raw, nil
+			return s.raw, nil
 		}
 	}
 }
@@ -130,18 +125,26 @@ func (j *JSONReader) End() error {
 	}
 }
 
+// valueScan is where in a value the last scan stopped.
+type valueScan struct {
+	raw     []byte
+	depth   int  // of open objects and arrays
+	quoted  bool // in a string
+	escaped bool // after a backslash
+}
+
 // take adds the part of the value that is in b to raw and returns its length.
-func (j *JSONReader) take(s *valueScan, b []byte) (n int, done bool) {
+func (s *valueScan) take(b []byte) (n int, done bool) {
 	for n < len(b) && !done {
 		start := n
 		n, done = s.next(b, n)
 
-		if free := cap(j.raw) - len(j.raw); free < n-start {
+		if cap(s.raw)-len(s.raw) < n-start {
 			// Twice the size each time, so a large value is not copied often.
-			j.raw = slices.Grow(j.raw, max(len(j.raw), n-start))
+			s.raw = slices.Grow(s.raw, max(len(s.raw), n-start))
 		}
 
-		j.raw = append(j.raw, b[start:n]...)
+		s.raw = append(s.raw, b[start:n]...)
 
 		for !done && !s.quoted && n < len(b) && isSpace(b[n]) {
 			n++
@@ -153,25 +156,12 @@ func (j *JSONReader) take(s *valueScan, b []byte) (n int, done bool) {
 	return n, done
 }
 
-// valueScan is where in a value the last scan stopped.
-type valueScan struct {
-	depth   int  // of open objects and arrays
-	quoted  bool // in a string
-	escaped bool // after a backslash
-}
-
 // next returns the end of the part of the value that starts at b[i] and has no
 // white space to drop, and whether the value ends there.
 func (s *valueScan) next(b []byte, i int) (end int, done bool) {
-	for ; i < len(b); i++ {
+	for ; i < len(b) && !done; i++ {
 		if s.quoted {
-			if i = s.text(b, i); i == len(b) {
-				break
-			}
-
-			if s.quoted = false; s.depth == 0 {
-				return i + 1, true
-			}
+			i, done = s.text(b, i)
 
 			continue
 		}
@@ -188,18 +178,16 @@ func (s *valueScan) next(b []byte, i int) (end int, done bool) {
 				return i, true
 			}
 
-			if s.close(b[i]) {
-				return i + 1, true
-			}
+			done = s.closes(b[i])
 		}
 	}
 
-	return i, false
+	return min(i, len(b)), done
 }
 
-// close goes on after a token that ends or separates values, and reports
-// whether it ends the value.
-func (s *valueScan) close(token byte) bool {
+// closes reports whether a token that ends or separates values ends the whole
+// value.
+func (s *valueScan) closes(token byte) bool {
 	if token == '}' || token == ']' {
 		s.depth--
 	}
@@ -208,8 +196,8 @@ func (s *valueScan) close(token byte) bool {
 }
 
 // text returns the place of the quote that ends the string b[i] is in, or
-// len(b).
-func (s *valueScan) text(b []byte, i int) int {
+// len(b), and whether the value ends there.
+func (s *valueScan) text(b []byte, i int) (end int, done bool) {
 	for ; i < len(b); i++ {
 		switch {
 		case s.escaped:
@@ -217,11 +205,13 @@ func (s *valueScan) text(b []byte, i int) int {
 		case b[i] == '\\':
 			s.escaped = true
 		case b[i] == '"':
-			return i
+			s.quoted = false
+
+			return i, s.depth == 0
 		}
 	}
 
-	return i
+	return i, false
 }
 
 // want reads the token c.

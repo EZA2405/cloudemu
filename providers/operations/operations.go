@@ -43,27 +43,27 @@ type Mock struct {
 	overTotal  func(records int) bool
 
 	mu      sync.RWMutex
-	records *memstore.Store[*record] // by name
-	parents map[string][]string      // parent -> its record names in creation order
+	records *memstore.Store[*entry] // by name
+	parents map[string][]string     // parent -> its record names in creation order
 	seq     uint64
 }
 
-// record is one operation of the registry. Nothing changes it: a cancel puts
+// entry is one operation of the registry. Nothing changes it: a cancel puts
 // another one in its place.
-type record struct {
+type entry struct {
 	op opdriver.Operation
 	// saved is the JSON of op. A registry is saved far more often than a record
 	// is made, so each record is encoded once and not once per snapshot.
 	saved json.RawMessage
 }
 
-func newRecord(op *opdriver.Operation) (*record, error) {
+func newEntry(op *opdriver.Operation) (*entry, error) {
 	saved, err := json.Marshal(op)
 	if err != nil {
 		return nil, cerrors.Newf(cerrors.Internal, "operation %s: %v", op.Name, err)
 	}
 
-	return &record{op: *op, saved: saved}, nil
+	return &entry{op: *op, saved: saved}, nil
 }
 
 // New returns an empty registry that stamps records with clock.
@@ -72,7 +72,7 @@ func New(clock config.Clock, l Limits) *Mock {
 		clock:      clock,
 		overParent: above(l.PerParent),
 		overTotal:  above(l.Total),
-		records:    memstore.New[*record](),
+		records:    memstore.New[*entry](),
 		parents:    map[string][]string{},
 	}
 }
@@ -121,7 +121,7 @@ func (m *Mock) Record(s opdriver.Start) (opdriver.Operation, error) {
 
 	op.Seq = m.seq + 1
 
-	r, err := newRecord(&op)
+	r, err := newEntry(&op)
 	if err != nil {
 		return opdriver.Operation{}, err
 	}
@@ -134,7 +134,7 @@ func (m *Mock) Record(s opdriver.Start) (opdriver.Operation, error) {
 
 // add stores r as the newest record, in place of one of the same name, and
 // drops the oldest ones past the caps. The caller holds m.mu.
-func (m *Mock) add(r *record) {
+func (m *Mock) add(r *entry) {
 	name, parent := r.op.Name, r.op.Parent
 
 	m.remove(name)
@@ -175,7 +175,7 @@ func (m *Mock) remove(name string) bool {
 // oldest returns the name of the record created first. The caller holds m.mu
 // and has checked that there is a record.
 func (m *Mock) oldest() string {
-	var first *record
+	var first *entry
 
 	for _, names := range m.parents {
 		if r, _ := m.records.Get(names[0]); first == nil || r.op.Seq < first.op.Seq {
@@ -223,8 +223,8 @@ func (m *Mock) ListOperations(_ context.Context, parent string, f opdriver.Filte
 
 // under returns the records whose parent keep accepts, in creation order.
 // The caller holds m.mu.
-func (m *Mock) under(keep func(parent string) bool) []*record {
-	var out []*record
+func (m *Mock) under(keep func(parent string) bool) []*entry {
+	var out []*entry
 
 	for parent, names := range m.parents {
 		if !keep(parent) {
@@ -237,7 +237,7 @@ func (m *Mock) under(keep func(parent string) bool) []*record {
 		}
 	}
 
-	slices.SortFunc(out, func(a, b *record) int { return cmp.Compare(a.op.Seq, b.op.Seq) })
+	slices.SortFunc(out, func(a, b *entry) int { return cmp.Compare(a.op.Seq, b.op.Seq) })
 
 	return out
 }
@@ -267,7 +267,7 @@ func (m *Mock) CancelOperation(_ context.Context, name string) (*opdriver.Operat
 	op := r.op.Clone()
 	op.Canceled = true
 
-	canceled, err := newRecord(&op)
+	canceled, err := newEntry(&op)
 	if err != nil {
 		return nil, err
 	}

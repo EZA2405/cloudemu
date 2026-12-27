@@ -38,7 +38,7 @@ func TestJSONReaderRaw(t *testing.T) {
 			check := func() error {
 				seen++
 
-				raw, err := in.Raw()
+				raw, err := in.Raw(nil)
 				if err == nil && !bytes.Equal(raw, want.Bytes()) {
 					t.Errorf("%s: Raw of %.40q = %.40q, want %.40q", name, v, raw, want.Bytes())
 				}
@@ -68,7 +68,7 @@ func TestJSONReaderCutShort(t *testing.T) {
 	read := func(doc string) error {
 		in := NewJSONReader(strings.NewReader(doc))
 
-		return in.Object(func(string) error { _, err := in.Raw(); return err })
+		return in.Object(func(string) error { _, err := in.Raw(nil); return err })
 	}
 
 	if err := read(doc); err != nil {
@@ -81,7 +81,7 @@ func TestJSONReaderCutShort(t *testing.T) {
 		}
 	}
 
-	for _, bad := range []string{`[]`, `x`, `{"a" 1}`, `{"a":1 "b":2}`, `{"a":1;}`} {
+	for _, bad := range []string{`[]`, `x`, `{"a" 1}`, `{"a":1 "b":2}`, `{"a":1]}`} {
 		if err := read(bad); !errors.Is(err, ErrJSON) {
 			t.Errorf("%s = %v, want ErrJSON", bad, err)
 		}

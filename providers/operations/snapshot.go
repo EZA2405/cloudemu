@@ -8,7 +8,6 @@ import (
 	"fmt"
 
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
-	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 var _ snapshot.Snapshottable = (*Mock)(nil)
@@ -20,6 +19,9 @@ type registrySnapshot struct {
 	Seq        uint64            `json:"seq,omitempty"`
 }
 
+// keyOperations is the name of registrySnapshot.Operations.
+const keyOperations = "operations"
+
 // Snapshot captures every record.
 func (m *Mock) Snapshot(context.Context, snapshot.Options) (snapshot.Frozen, error) {
 	m.mu.RLock()
@@ -30,7 +32,7 @@ func (m *Mock) Snapshot(context.Context, snapshot.Options) (snapshot.Frozen, err
 
 // frozen is the registry at the moment of a Snapshot.
 type frozen struct {
-	records []*record
+	records []*entry
 	seq     uint64
 }
 
@@ -42,7 +44,7 @@ func (f frozen) Encode(_ context.Context, e *snapshot.Encoder) error {
 		return errors.Join(err, e.Compact(rest))
 	}
 
-	const head = `{"operations":[`
+	const head = `{"` + keyOperations + `":[`
 
 	size := len(head) + len(f.records) + len(rest) + 1
 	for _, r := range f.records {
@@ -92,16 +94,17 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 
 // savedRecords reads a registrySnapshot. A record keeps its JSON, so the next
 // snapshot does not encode it again.
-func savedRecords(state json.RawMessage) (records []*record, seq uint64, err error) {
+func savedRecords(state json.RawMessage) (records []*entry, seq uint64, err error) {
 	in := snapshot.NewJSONReader(bytes.NewReader(state))
 
-	next := func() error {
-		raw, err := in.Raw()
-		if err != nil {
-			return err
+	var scratch []byte
+
+	next := func() (failed error) {
+		if scratch, failed = in.Raw(scratch[:0]); failed != nil {
+			return failed
 		}
 
-		r := &record{saved: bytes.Clone(raw)}
+		r := &entry{saved: bytes.Clone(scratch)}
 		records = append(records, r)
 
 		return json.Unmarshal(r.saved, &r.op)
@@ -109,14 +112,12 @@ func savedRecords(state json.RawMessage) (records []*record, seq uint64, err err
 
 	err = in.Object(func(name string) error {
 		switch name {
-		case "operations":
+		case keyOperations:
 			return in.Array(next)
 		case "seq":
 			return in.Value(&seq)
 		default:
-			_, err := in.Raw()
-
-			return err
+			return in.Value(new(json.RawMessage))
 		}
 	})
 
