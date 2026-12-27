@@ -1,6 +1,9 @@
 package driver
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // Instance pool state values.
 const (
@@ -55,6 +58,9 @@ type ClusterConfig struct {
 	PolicyID          string
 	InstancePoolID    string
 	AzureAvailability string
+	// AutoterminationMinutes is the idle time after which the cluster stops;
+	// 0 means never.
+	AutoterminationMinutes int32
 }
 
 // Cluster describes a compute cluster.
@@ -77,6 +83,17 @@ type Cluster struct {
 	// backend always creates via the API surface, so it reports "API".
 	ClusterSource string
 	Pinned        bool
+	// AutoterminationMinutes is as in ClusterConfig.
+	AutoterminationMinutes int32
+	// Events is the cluster's event log, oldest first.
+	Events []ClusterEvent
+}
+
+// ClusterEvent is one entry of a cluster's event log. Type is a Databricks
+// event type such as CREATING or PINNED.
+type ClusterEvent struct {
+	Time time.Time
+	Type string
 }
 
 // NodeType describes an available compute node type.
