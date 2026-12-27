@@ -97,7 +97,18 @@ func DatabricksErrors() wire.Table[JSONDataPlaneEntry] {
 		cerrors.Aborted:            {Status: http.StatusConflict, Code: "ABORTED", Field: fieldErrorCode},
 	}, Reasons: map[string]JSONDataPlaneEntry{
 		"MetastoreDoesNotExist": {Status: http.StatusNotFound, Code: "METASTORE_DOES_NOT_EXIST", Field: fieldErrorCode},
+		"DIRECTORY_NOT_EMPTY":   {Status: http.StatusBadRequest, Code: "DIRECTORY_NOT_EMPTY", Field: fieldErrorCode},
+		// An unknown DBFS stream handle.
+		"RESOURCE_DOES_NOT_EXIST": {Status: http.StatusBadRequest, Code: "RESOURCE_DOES_NOT_EXIST", Field: fieldErrorCode},
 	}}
+}
+
+// DatabricksFileErrors is DatabricksErrors for the Workspace and DBFS APIs,
+// which answer 400 for an object that already exists.
+func DatabricksFileErrors() wire.Table[JSONDataPlaneEntry] {
+	return DatabricksErrors().With(wire.Table[JSONDataPlaneEntry]{Codes: map[cerrors.Code]JSONDataPlaneEntry{
+		cerrors.AlreadyExists: {Status: http.StatusBadRequest, Code: "RESOURCE_ALREADY_EXISTS", Field: fieldErrorCode},
+	}})
 }
 
 type dataPlaneEnvelope struct {
