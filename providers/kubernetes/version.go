@@ -62,11 +62,11 @@ func serverVersionFor(d k8sdriver.Distribution, v string) (version.Info, bool) {
 	var gitVersion string
 
 	switch d {
-	case DistributionEKS:
+	case k8sdriver.DistributionEKS:
 		// EKS: {"minor":"31+","gitVersion":"v1.31.4-eks-2d5f260"}.
 		minorField += "+"
 		gitVersion = base + "-eks-" + commit[:eksHashLen]
-	case DistributionGKE:
+	case k8sdriver.DistributionGKE:
 		// GKE: {"minor":"31+","gitVersion":"v1.31.4-gke.1256000"}.
 		if gkeBuild == "" {
 			gkeBuild = gkeDefaultBuild
@@ -74,7 +74,7 @@ func serverVersionFor(d k8sdriver.Distribution, v string) (version.Info, bool) {
 
 		minorField += "+"
 		gitVersion = base + gkeBuild
-	case k8sdriver.DistributionAKS, DistributionUpstream:
+	case k8sdriver.DistributionAKS, k8sdriver.DistributionUpstream:
 		// AKS runs upstream builds: {"minor":"31","gitVersion":"v1.31.2"}.
 		gitVersion = base
 	}
