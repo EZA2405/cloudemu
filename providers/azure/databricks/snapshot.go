@@ -114,18 +114,28 @@ func (m *Mock) snapshotStores(snap *databricksSnapshot) error {
 }
 
 // Restore rebuilds the mock's state under the original identities: every
-// workspace/cluster/job id is preserved so cross-references still resolve.
+// workspace/cluster/job id is preserved so cross-references still resolve. A
+// snapshot that does not load leaves the state as it was: a scratch mock takes
+// it first.
 func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 	var snap databricksSnapshot
 	if err := json.Unmarshal(seg.State, &snap); err != nil {
 		return fmt.Errorf("databricks: parse snapshot: %w", err)
 	}
 
-	if err := m.restoreStores(&snap); err != nil {
+	if err := New(m.opts).load(&snap, seg); err != nil {
 		return err
 	}
 
-	if err := m.restoreFiles(&snap, seg); err != nil {
+	return m.load(&snap, seg)
+}
+
+func (m *Mock) load(snap *databricksSnapshot, seg snapshot.Segment) error {
+	if err := m.restoreStores(snap); err != nil {
+		return err
+	}
+
+	if err := m.restoreFiles(snap, seg); err != nil {
 		return fmt.Errorf("databricks: restore files: %w", err)
 	}
 

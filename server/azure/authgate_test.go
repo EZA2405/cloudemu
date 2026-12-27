@@ -23,6 +23,7 @@ import (
 	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	aadprov "github.com/stackshy/cloudemu/v2/providers/azure/aad"
 	azuredatabricks "github.com/stackshy/cloudemu/v2/providers/azure/databricks"
+	"github.com/stackshy/cloudemu/v2/providers/operations"
 	"github.com/stackshy/cloudemu/v2/server/authctx"
 )
 
@@ -574,7 +575,7 @@ func TestAuthGateFollowsProviderClock(t *testing.T) {
 // operation nobody issued gets the gate's 401 with a token the emulator does
 // not accept, and ARM's 404 with one it does.
 func TestUnknownOperationNeedsToken(t *testing.T) {
-	srv := New(Drivers{EnforceAuth: true, Tokens: realTokens()})
+	srv := New(Drivers{EnforceAuth: true, Tokens: realTokens(), Operations: operations.New(config.RealClock{}, operations.Limits{})})
 	ts := httptest.NewTLSServer(srv)
 	t.Cleanup(ts.Close)
 

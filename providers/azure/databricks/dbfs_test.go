@@ -85,6 +85,32 @@ func TestDBFSStreamSurvivesRestore(t *testing.T) {
 	}
 }
 
+// TestDBFSMetadataOnlySnapshot restores a snapshot without bytes: the files and
+// directories are there, the files empty.
+func TestDBFSMetadataOnlySnapshot(t *testing.T) {
+	ctx := context.Background()
+	m := newTestMock()
+	requireNoError(t, m.PutDBFSFile(ctx, "", "/d/f", []byte("body"), false))
+
+	seg, err := snapshottest.Take(ctx, m, snapshot.Options{})
+	requireNoError(t, err)
+
+	restored := newTestMock()
+	requireNoError(t, restored.Restore(ctx, seg))
+
+	dir, err := restored.GetDBFSStatus(ctx, "", "/d")
+	requireNoError(t, err)
+	assertEqual(t, driver.DBFSEntry{Path: "/d", IsDir: true}, *dir)
+
+	file, err := restored.GetDBFSStatus(ctx, "", "/d/f")
+	requireNoError(t, err)
+	assertEqual(t, driver.DBFSEntry{Path: "/d/f"}, *file)
+
+	data, err := restored.ReadDBFSFile(ctx, "", "/d/f", 0, 0)
+	requireNoError(t, err)
+	assertEqual(t, "", string(data))
+}
+
 func TestDBFSRead(t *testing.T) {
 	ctx := context.Background()
 	m := newTestMock()

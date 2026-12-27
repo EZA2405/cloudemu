@@ -34,7 +34,7 @@ func advertisedPKI(t *testing.T) (*kubernetes.PKI, *x509.CertPool) {
 		t.Fatal(err)
 	}
 
-	raw, err := base64.StdEncoding.DecodeString(cl.CertificateAuthority.Data)
+	raw, err := base64.StdEncoding.DecodeString(cl.CertificateAuthority)
 	if err != nil || len(raw) == 0 {
 		t.Fatalf("advertised CA is not valid base64: %q, %v", raw, err)
 	}

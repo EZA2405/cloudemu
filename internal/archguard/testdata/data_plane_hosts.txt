@@ -11,7 +11,6 @@ server/azure/kusto/handler.go:nextPageLink	allow	-	writes the host into a URL of
 server/azure/logic/handler.go:nextPageLink	allow	-	writes the host into a URL of the response
 server/azure/monitor/test_notifications.go:Handler.createNotifications	allow	-	writes the host into a URL of the response	2
 server/azure/queue/list_queues.go:serviceEndpoint	allow	-	writes the host into a URL of the response
-server/azure/resourcegroups/handler.go:absoluteURL	allow	-	writes the host into a URL of the response
 server/azure/servicebus/dataplane.go:requestBaseURL	allow	-	writes the host into a URL of the response
 server/azure/servicebus/namespace.go:nextPageLink	allow	-	writes the host into a URL of the response
 server/azure/tablestorage/handler.go:Handler.createTable	allow	-	writes the host into a URL of the response

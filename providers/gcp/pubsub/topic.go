@@ -273,10 +273,10 @@ func (m *Mock) TopicLog(project, topic string) driver.PubSubTopicLog {
 //
 //cloudemu:nointercept retention drops delivered messages with it; no Pub/Sub operation
 func (m *Mock) TrimTopicLog(project, topic string, before int) {
-	key := m.logKey(project, topic)
+	m.subs.mu.Lock()
+	defer m.subs.mu.Unlock()
 
-	m.logs.trim(key, before)
-	m.subs.forgetBelow(key, before)
+	m.trimLog(m.logKey(project, topic), before)
 }
 
 func (l *topicLogs) trim(key string, before int) {
@@ -362,7 +362,7 @@ func updateTopic(settings *driver.PubSubTopicSettings, fields []string) func(*to
 func nextPolicy(old, policy *driver.PubSubIAMPolicy) (*driver.PubSubIAMPolicy, error) {
 	current := currentPolicy(old).Etag
 	if policy.Etag != "" && policy.Etag != current {
-		return nil, cerrors.NewReason(cerrors.FailedPrecondition, driver.PubSubEtagMismatch,
+		return nil, cerrors.NewReason(cerrors.Aborted, driver.PubSubEtagMismatch,
 			"there were concurrent policy changes; please retry the whole read-modify-write with the new etag")
 	}
 

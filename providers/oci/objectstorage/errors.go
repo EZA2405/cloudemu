@@ -8,14 +8,14 @@ import (
 // bucketNotFound is OCI's answer for a bucket that does not exist or that the
 // caller may not read: the two are not told apart.
 func bucketNotFound(namespace, bucket string) error {
-	return cerrors.NewReasonf(cerrors.NotFound, driver.OCIReasonBucketNotFound,
+	return cerrors.NewReasonf(cerrors.NotFound, driver.OCIReasonBucketMissing,
 		"Either the bucket named '%s' does not exist in the namespace '%s' or you are not authorized to access it",
 		bucket, namespace)
 }
 
 // objectNotFound is OCI's answer for a missing object in a bucket.
 func objectNotFound(bucket, object string) error {
-	return cerrors.NewReasonf(cerrors.NotFound, driver.OCIReasonObjectNotFound,
+	return cerrors.NewReasonf(cerrors.NotFound, driver.OCIReasonObjectMissing,
 		"The object '%s' was not found in the bucket '%s'", object, bucket)
 }
 
@@ -24,7 +24,7 @@ func objectNotFound(bucket, object string) error {
 // writes do.
 func checkETag(current, ifMatch, ifNoneMatch string) error {
 	if ifMatch != "" && (current == "" || (ifMatch != "*" && ifMatch != current)) {
-		return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.OCIReasonIfMatchFailed,
+		return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.OCIReasonETagMismatch,
 			"the if-match ETag %q does not match the current ETag", ifMatch)
 	}
 
@@ -32,7 +32,7 @@ func checkETag(current, ifMatch, ifNoneMatch string) error {
 	case "":
 	case "*":
 		if current != "" {
-			return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.OCIReasonIfNoneMatchFailed,
+			return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.OCIReasonAlreadyPresent,
 				"if-none-match is * but the resource already exists")
 		}
 	default:

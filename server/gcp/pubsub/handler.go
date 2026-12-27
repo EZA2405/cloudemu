@@ -11,9 +11,9 @@
 //	             modifyPushConfig/seek, getIamPolicy/setIamPolicy/testIamPermissions
 //	snapshots    create/get/list/delete
 //
-// The provider holds the topics with their message logs, the schemas and the
-// subscriptions with their cursors. The snapshots and the delivery to push
-// endpoints and triggers are still in this handler.
+// The provider holds the topics with their message logs, the schemas, the
+// subscriptions with their cursors and the snapshots. The delivery to push
+// endpoints and triggers is still in this handler.
 package pubsub
 
 import (
@@ -104,7 +104,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		h.serveCollection(w, r, project, bareType)
+		h.serveCollection(w, r, bareType)
 
 		return
 	}
@@ -114,7 +114,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// 4-segment nested collections: topics/{t}/subscriptions|snapshots.
 	if len(parts) >= partsNested {
 		sub, _ := splitColon(parts[3])
-		h.serveNested(w, r, project, bareType, name, sub)
+		h.serveNested(w, r, bareType, name, sub)
 
 		return
 	}
@@ -125,13 +125,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case resSubscriptions:
 		h.serveSubscription(w, r, name, action)
 	case resSnapshots:
-		h.serveSnapshot(w, r, project, name, action)
+		h.serveSnapshot(w, r, name, action)
 	default:
 		writeError(w, http.StatusNotFound, reasonNotFound, "unknown resource type: "+bareType)
 	}
 }
 
-func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, project, resType string) {
+func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, resType string) {
 	if r.Method != http.MethodGet {
 		writeError(w, http.StatusMethodNotAllowed, reasonMethodNotAllowed, "method not allowed")
 		return
@@ -143,14 +143,14 @@ func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, projec
 	case resSubscriptions:
 		h.listSubscriptions(w, r)
 	case resSnapshots:
-		h.listSnapshots(w, r, project)
+		h.listSnapshots(w, r)
 	default:
 		writeError(w, http.StatusNotFound, reasonNotFound, "unknown collection type")
 	}
 }
 
 // serveNested handles topics/{t}/subscriptions and topics/{t}/snapshots list.
-func (h *Handler) serveNested(w http.ResponseWriter, r *http.Request, project, bareType, name, sub string) {
+func (h *Handler) serveNested(w http.ResponseWriter, r *http.Request, bareType, name, sub string) {
 	if bareType != resTopics || r.Method != http.MethodGet {
 		writeError(w, http.StatusNotFound, reasonNotFound, "unsupported nested path")
 		return
@@ -160,7 +160,7 @@ func (h *Handler) serveNested(w http.ResponseWriter, r *http.Request, project, b
 	case resSubscriptions:
 		h.listTopicSubscriptions(w, r, name)
 	case resSnapshots:
-		h.listTopicSnapshots(w, project, name)
+		h.listTopicSnapshots(w, r, name)
 	default:
 		writeError(w, http.StatusNotFound, reasonNotFound, "unsupported nested collection: "+sub)
 	}
@@ -297,6 +297,6 @@ func writeError(w http.ResponseWriter, status int, reason, msg string, details .
 // which never leak the internal error-taxonomy name into the message an SDK
 // surfaces to the caller.
 func writeErr(w http.ResponseWriter, err error) {
-	e := gcprest.RPCErrors().Resolve(err)
+	e := gcprest.Errors().Resolve(err)
 	writeError(w, e.HTTP, e.Status, cerrors.Message(err))
 }

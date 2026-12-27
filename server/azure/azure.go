@@ -189,7 +189,7 @@ type Drivers struct {
 	// TableStorage serves the Azure Table Storage data-plane REST API against
 	// the tablestorage driver.
 	TableStorage tabledriver.TableStorage
-	// CosmosDB must also carry the Cosmos resource state (cosmosdb.Store), as
+	// CosmosDB must also carry the Cosmos resource state (cosmosdb.Backend), as
 	// the provider's CosmosDB does; a driver without it is not served.
 	CosmosDB dbdriver.Database
 	// ManagedCassandra serves Microsoft.DocumentDB/cassandraClusters (Azure
@@ -957,10 +957,9 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// the purgers (complete once every handler is listed) cascade a group
 	// delete into its resources.
 	rgHandler := resourcegroups.NewWithStore(d.ResourceGroups, d.ResourceDiscovery)
-	persistHandlerState(d.HandlerState, "azure/resourcegroup-operations", rgHandler)
 	hs = append(hs, rgHandler)
 
-	// The poll URLs of every service's operations but the group deletes.
+	// The poll URLs of every service's operations.
 	hs = append(hs, operationssrv.New(d.Operations, map[string]azurearm.ResultRenderer{
 		"Microsoft.Compute":    virtualmachines.OperationResults{},
 		"Microsoft.DocumentDB": managedcassandra.OperationResults{},
@@ -1025,7 +1024,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		hs = append(hs, sshpublickeys.New(d.SSHPublicKeys))
 	}
 
-	if cosmosDB, ok := d.CosmosDB.(cosmosdb.Store); ok {
+	if cosmosDB, ok := d.CosmosDB.(cosmosdb.Backend); ok {
 		cosmosDataPlane := cosmosdb.New(cosmosDB)
 		hs = append(hs, cosmosDataPlane)
 		// Cosmos SQL-API ARM control plane (sqlDatabases / containers /

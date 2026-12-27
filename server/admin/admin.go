@@ -18,7 +18,6 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/json"
-	"errors"
 	"io"
 	"maps"
 	"net/http"
@@ -98,9 +97,9 @@ type Control struct {
 	restore  func(snapshot []byte) (warnings []string, err error)
 	extra    http.Handler
 
-	// healthCheck says why serve is unhealthy; nil (or a nil result) means
-	// healthy. Set through SetHealthCheck.
-	healthCheck func() map[string]string
+	// healthCheck adds fields to the health answer and says whether serve is
+	// healthy; nil means it is. Set through SetHealthCheck.
+	healthCheck func() (fields map[string]any, ok bool)
 
 	// tokenSum is the SHA-256 of the admin bearer token, or nil when the
 	// control plane is open. Set through RequireToken.
@@ -131,10 +130,10 @@ func NewControl(
 	return &Control{backend: backend, reset: reset, seed: seed, snapshot: snapshot, restore: restore, extra: extra}
 }
 
-// SetHealthCheck makes health answer 503 with {"status":"unhealthy"} and the
-// fields check returns whenever they are non-nil, such as the state file and
-// the error of a failed save. Call it before serving.
-func (c *Control) SetHealthCheck(check func() map[string]string) {
+// SetHealthCheck puts the fields check returns in the health answer, such as
+// the state file and the error of a failed save, and makes it a 503 with
+// {"status":"unhealthy"} while check is not ok. Call it before serving.
+func (c *Control) SetHealthCheck(check func() (fields map[string]any, ok bool)) {
 	c.healthCheck = check
 }
 
@@ -207,7 +206,7 @@ func (c *Control) serveControl(w http.ResponseWriter, r *http.Request) {
 
 		warnings, err := c.reset()
 		if err != nil {
-			WriteInstallError(w, http.StatusInternalServerError, err)
+			WriteStateError(w, http.StatusInternalServerError, err)
 			return
 		}
 
@@ -271,23 +270,21 @@ func (c *Control) serveFaults(w http.ResponseWriter, r *http.Request, endpoint s
 	return true
 }
 
-// serveHealth answers 200 {"status":"ok"}, or 503 with the health check's
-// fields while it reports a problem.
+// serveHealth answers 200 {"status":"ok"}, or 503 while the health check is
+// not ok, both with its fields.
 func (c *Control) serveHealth(w http.ResponseWriter) {
-	var problem map[string]string
+	body, code := map[string]any{statusKey: "ok"}, http.StatusOK
+
 	if c.healthCheck != nil {
-		problem = c.healthCheck()
+		fields, ok := c.healthCheck()
+		if !ok {
+			body[statusKey], code = "unhealthy", http.StatusServiceUnavailable
+		}
+
+		maps.Copy(body, fields)
 	}
 
-	if problem == nil {
-		writeJSON(w, http.StatusOK, map[string]string{statusKey: "ok"})
-
-		return
-	}
-
-	body := map[string]string{statusKey: "unhealthy"}
-	maps.Copy(body, problem)
-	writeJSON(w, http.StatusServiceUnavailable, body)
+	writeJSON(w, code, body)
 }
 
 // serveSnapshot handles GET /_cloudemu/snapshot (export the whole-emulator state
@@ -304,7 +301,7 @@ func (c *Control) serveSnapshot(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		data, err := c.snapshot()
 		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{errorKey: err.Error()})
+			WriteStateError(w, http.StatusInternalServerError, err)
 			return
 		}
 
@@ -325,7 +322,7 @@ func (c *Control) serveSnapshot(w http.ResponseWriter, r *http.Request) {
 
 		warnings, err := c.restore(body)
 		if err != nil {
-			WriteInstallError(w, http.StatusBadRequest, err)
+			WriteStateError(w, http.StatusBadRequest, err)
 			return
 		}
 
@@ -346,24 +343,20 @@ func WriteInstalled(w http.ResponseWriter, status string, warnings []string) {
 	writeJSON(w, http.StatusOK, body)
 }
 
-// WriteInstallError answers a reset, restore or rewind that changed nothing:
-// 503 with Retry-After when writers were busy, 400 with every failure of a
-// snapshot that does not load, and otherwise status.
-func WriteInstallError(w http.ResponseWriter, status int, err error) {
-	var (
-		busy   *snapshot.BusyError
-		failed *persist.RestoreError
-		body   = map[string]any{errorKey: err.Error()}
-	)
+// WriteStateError answers a snapshot that was not taken and a reset, restore or
+// rewind that changed nothing: 503 with Retry-After when the writers or a
+// service did not come to rest, 400 with every failure of a snapshot that does
+// not load, and otherwise status.
+func WriteStateError(w http.ResponseWriter, status int, err error) {
+	body := map[string]any{errorKey: err.Error()}
 
-	switch {
-	case errors.As(err, &busy):
+	if snapshot.IsBusy(err) || persist.Stuck(err) != nil {
 		w.Header().Set("Retry-After", "1")
 
 		status = http.StatusServiceUnavailable
-	case errors.As(err, &failed):
-		failures := make([]string, len(failed.Failures))
-		for i, f := range failed.Failures {
+	} else if failed := persist.Failures(err); failed != nil {
+		failures := make([]string, len(failed))
+		for i, f := range failed {
 			failures[i] = f.Error()
 		}
 

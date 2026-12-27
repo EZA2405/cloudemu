@@ -76,7 +76,7 @@ func recordName(urlPath string) string {
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
+		azurearm.WriteCErrFrom(w, errorTable(), cerrors.NewReason(cerrors.InvalidArgument, reasonMethodNotAllowed, "method not allowed"))
 		return
 	}
 
@@ -89,7 +89,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	op, result, err := h.lookup(r, name)
 	if cerrors.IsNotFound(err) {
-		azurearm.WriteError(w, http.StatusNotFound, "NotFound", "The async operation '"+r.URL.Path+"' could not be found.")
+		azurearm.WriteCErrFrom(w, errorTable(), cerrors.Newf(cerrors.NotFound, "The async operation '%s' could not be found.", r.URL.Path))
 		return
 	}
 
