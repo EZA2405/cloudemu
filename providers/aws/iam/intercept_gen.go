@@ -531,19 +531,6 @@ func (a *API) EvaluateAssumeRoleTrust(ctx context.Context, roleName string, call
 		})
 }
 
-func (a *API) EvaluatePermission(ctx context.Context, req driver.EvalRequest) driver.Decision {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.EvaluatePermission(ctx, req)
-	}
-
-	return intercept.Call1N(ctx, a.chain, config.Op{Service: "iam", Native: a.native, Operation: "EvaluatePermission"},
-		func() map[string]any { return map[string]any{"req": req} },
-		func(ctx context.Context) driver.Decision { return a.Mock.EvaluatePermission(ctx, req) })
-}
-
 func (a *API) EvaluateRoleBoundary(ctx context.Context, req driver.EvalRequest) driver.Decision {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
@@ -571,23 +558,6 @@ func (a *API) EvaluateServicePolicy(ctx context.Context, policy string, service 
 		},
 		func(ctx context.Context) (bool, bool) {
 			return a.Mock.EvaluateServicePolicy(ctx, policy, service, action, resource, cctx)
-		})
-}
-
-func (a *API) EvaluateServiceWide(ctx context.Context, principal string, service string, condCtx map[string]string) driver.Decision {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.EvaluateServiceWide(ctx, principal, service, condCtx)
-	}
-
-	return intercept.Call1N(ctx, a.chain, config.Op{Service: "iam", Native: a.native, Operation: "EvaluateServiceWide"},
-		func() map[string]any {
-			return map[string]any{"principal": principal, "service": service, "condCtx": condCtx}
-		},
-		func(ctx context.Context) driver.Decision {
-			return a.Mock.EvaluateServiceWide(ctx, principal, service, condCtx)
 		})
 }
 

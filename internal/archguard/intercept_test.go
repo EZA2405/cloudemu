@@ -392,7 +392,7 @@ func wire(p *Provider, d discovery) {
 // TestGuardServerWiringPassesAPI keeps the server on the providers' APIs, so
 // every driver call it makes runs the interceptors. No non-test file in
 // server/** or cmd/** selects .Mock from a value, except the serverkit sites
-// that seed state and resolve identities, which must never be recorded or
+// that seed state, which must never be recorded or
 // injected (allow lines). No non-test file in server/** calls a constructor
 // of a provider package: a handler that builds its own store bypasses the
 // provider's chain and its snapshot. Ratchet testdata/server_wiring.txt,

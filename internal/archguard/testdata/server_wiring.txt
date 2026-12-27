@@ -1,4 +1,3 @@
-server/aws/aws.go:DriversFrom:.Mock	allow	-	the identity resolver and the auth gate read the raw IAM mock, so their lookups are never recorded, injected or throttled
 server/aws/elasticache/events.go:parseEventFilter:providers/aws/elasticache.NewFault	allow	-	builds a provider error value for request validation; it holds no state
 server/aws/elasticache/paging.go:paramValueError:providers/aws/elasticache.NewFault	allow	-	builds a provider error value for request validation; it holds no state
 server/aws/emr/handler.go:New:providers/aws/emr.New	debt	G1	G1-def-server-rules
