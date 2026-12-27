@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/stackshy/cloudemu/v2/errors"
-	ssmdriver "github.com/stackshy/cloudemu/v2/providers/aws/ssm/driver"
+	ssmdriver "github.com/stackshy/cloudemu/v2/services/ssm/driver"
 )
 
 // Command filter keys and limits.

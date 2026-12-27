@@ -5,9 +5,9 @@ import (
 	"time"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	ssmnative "github.com/stackshy/cloudemu/v2/providers/aws/ssm/driver"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
+	ssmnative "github.com/stackshy/cloudemu/v2/services/ssm/driver"
 )
 
 // MaxResults ceilings for the paginated document operations.

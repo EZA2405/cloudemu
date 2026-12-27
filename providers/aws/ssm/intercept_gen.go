@@ -8,8 +8,8 @@ import (
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
 	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
-	ssmdriver "github.com/stackshy/cloudemu/v2/providers/aws/ssm/driver"
 	"github.com/stackshy/cloudemu/v2/services/parameterstore/driver"
+	ssmdriver "github.com/stackshy/cloudemu/v2/services/ssm/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
