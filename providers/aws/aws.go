@@ -3,8 +3,11 @@ package aws
 
 import (
 	"context"
+	"io"
 	"maps"
+	"slices"
 	"strings"
+	"sync"
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -264,6 +267,11 @@ type Provider struct {
 	// STS temporary-credential expiry when EnforceAuth is on. Threaded to the
 	// wire server so a FakeClock stays deterministic there too.
 	Clock config.Clock
+
+	opts config.Options
+
+	closeMu  sync.Mutex
+	attached []io.Closer
 }
 
 // GlobalServices is the bundle of AWS services whose state is global: a single
@@ -274,7 +282,7 @@ type Provider struct {
 // Plans are the same in every region, and the S3 bucket-name namespace
 // (S3Names) is globally unique. OCM (ROSA clusters) is account-wide too.
 //
-// The multi-region region mux builds a fresh regional Provider per region but
+// The RegionSet of the AWS server builds a fresh regional Provider per region but
 // injects one shared GlobalServices into all of them (see NewRegional), so a
 // cross-service wire from a regional service to a global one (e.g.
 // EC2.SetInstanceProfileResolver(IAM)) resolves to the shared instance.
@@ -293,7 +301,7 @@ type GlobalServices struct {
 }
 
 // newGlobalServices constructs a fresh set of shared global services. Called
-// once for a standalone provider, and once per multi-region mux to seed the
+// once for a standalone provider, and once per RegionSet to seed the
 // bundle every region provider then shares. Each global API is built here,
 // once, on one chain (OCM on its own, as cloud "openshift"), so every region
 // holds the same pointer and a global service is closed and ticked once.
@@ -311,7 +319,7 @@ func newGlobalServices(o *config.Options) *GlobalServices {
 	}
 }
 
-// Globals extracts the provider's shared global services so a region mux can
+// Globals extracts the provider's shared global services so a RegionSet can
 // inject the same bundle into freshly-built region providers via NewRegional.
 func (p *Provider) Globals() *GlobalServices {
 	return &GlobalServices{
@@ -323,6 +331,15 @@ func (p *Provider) Globals() *GlobalServices {
 		OCM:               p.OCM,
 		S3Names:           p.S3.NameReservation(),
 	}
+}
+
+// Sibling creates the provider of another region of the same emulator: it has
+// the options of p and shares its global services.
+func (p *Provider) Sibling(region string) *Provider {
+	o := p.opts
+	o.Region = region
+
+	return newProvider(&o, p.Globals())
 }
 
 // New creates a new AWS provider with all mock services, owning its own set of
@@ -466,6 +483,7 @@ func newProvider(o *config.Options, shared *GlobalServices) *Provider {
 
 	chain := intercept.New(o, cloudName)
 	p := newProviderMocks(o, chain, g)
+	p.opts = *o
 	// S3 is regional but shares the global bucket-name namespace, so a name taken
 	// in any region blocks a create in another (BucketAlreadyExists).
 	p.S3.SetNameReservation(g.S3Names)
@@ -730,12 +748,25 @@ func (p *Provider) Tickables() []config.Tickable {
 // belong to whoever passed them in (serve closes its own after the final
 // save). It is safe to call more than once.
 func (p *Provider) Close() error {
-	return lifecycle.CloseAll(lifecycle.Discover(p).Closers)
+	p.closeMu.Lock()
+	attached := slices.Clone(p.attached)
+	p.closeMu.Unlock()
+
+	return lifecycle.CloseAll(lifecycle.Discover(p).Closers, attached)
+}
+
+// CloseWith makes Close close c too. A server built from p alone passes the
+// regions it adds to p.
+func (p *Provider) CloseWith(c io.Closer) {
+	p.closeMu.Lock()
+	defer p.closeMu.Unlock()
+
+	p.attached = append(p.attached, c)
 }
 
 // SnapshotServices returns every service the provider snapshots, keyed by the
 // snapshot tag on its field. The global services are included; the serve
-// region mux splits them out with snapshot.Discover.
+// layer splits them out with snapshot.Discover.
 func (p *Provider) SnapshotServices() (snapshot.Services, error) {
 	global, regional, err := snapshot.Discover(p)
 	if err != nil {
