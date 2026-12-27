@@ -42,6 +42,9 @@ type Segment struct {
 	Bodies BodySource
 }
 
+// Decode reads State into the value v points to, as memstore.Decode does.
+func (s Segment) Decode(v any) error { return memstore.Decode(s.State, v) }
+
 // Body returns the bytes ref names. omitted is true, and the body empty, when
 // the snapshot was taken without bodies: the service then restores an empty
 // object, with the ETag and checksums of one.
