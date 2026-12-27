@@ -1,1 +1,1 @@
-go test -count=1 ./providers/azure/databricks ./server/azure/databricks ./internal/archguard ./persist
+go test -count=1 ./internal/archguard -run Shards

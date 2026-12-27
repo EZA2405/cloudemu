@@ -575,6 +575,10 @@ func DriversFrom(p *awsprovider.Provider) Drivers {
 		Region:              p.Region,
 		EnforceAuth:         p.EnforceAuth,
 		Clock:               p.Clock,
+
+		// The gates and identity lookups read the raw mock: they are no caller
+		// requests, so interceptors never record, fail or throttle them.
+		Authorizer: p.IAM.Mock,
 	}
 }
 

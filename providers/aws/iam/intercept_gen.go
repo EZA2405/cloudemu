@@ -26,19 +26,6 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 	return &API{Mock: m, chain: chain, native: native}
 }
 
-func (a *API) AccessKeyByID(ctx context.Context, id string) (driver.AccessKeyAuth, bool) {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.AccessKeyByID(ctx, id)
-	}
-
-	return intercept.Call2N(ctx, a.chain, config.Op{Service: "iam", Native: a.native, Operation: "AccessKeyByID"},
-		func() map[string]any { return map[string]any{"id": id} },
-		func(ctx context.Context) (driver.AccessKeyAuth, bool) { return a.Mock.AccessKeyByID(ctx, id) })
-}
-
 func (a *API) AccountSummary(ctx context.Context) (map[string]int, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
