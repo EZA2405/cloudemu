@@ -1822,8 +1822,8 @@
         "doc": "PurgeResourceGroup deletes every deployment of a resource group."
       },
       {
-        "name": "RecordWhatIf",
-        "doc": "RecordWhatIf takes the finished preview of the deployment at scope, its"
+        "name": "WhatIf",
+        "doc": "WhatIf predicts what a deployment would change, without changing"
       }
     ],
     "optionalCapabilities": [
@@ -19886,7 +19886,7 @@
       },
       {
         "name": "DeleteResourceGroup",
-        "doc": "DeleteResourceGroup deletes the group and runs purge to delete what is in it."
+        "doc": "DeleteResourceGroup deletes the group record, not the resources in it, and"
       },
       {
         "name": "GetResourceGroup"

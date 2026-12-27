@@ -648,6 +648,9 @@ func TestResourceManagerOperations(t *testing.T) {
 			{"move", func(ctx context.Context) error {
 				return m.RecordMove(ctx, opSub, opRG)
 			}, resourcegroups.OperationMove, "", locationOnly, "/resourceGroups/" + opRG},
+			{"delete", func(ctx context.Context) error {
+				return m.RecordDelete(ctx, opSub, opRG, nil)
+			}, resourcegroups.OperationDelete, "", locationOnly, "/resourceGroups/" + opRG},
 		}
 	})
 }

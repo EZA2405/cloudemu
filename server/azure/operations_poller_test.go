@@ -197,7 +197,8 @@ func TestAsyncOpsRejectsUnknownAndServesIssued(t *testing.T) {
 	started := do(http.MethodPut, sub+"/resourceGroups/rg/providers/Microsoft.Compute/disks/d?api-version=2023-04-02",
 		`{"location":"eastus","properties":{"creationData":{"createOption":"Empty"},"diskSizeGB":4}}`)
 
-	issued, err := url.Parse(started.Header().Get("Azure-AsyncOperation"))
+	// ARM's spelling of the header is not the canonical one Get looks up.
+	issued, err := url.Parse(strings.Join(started.Header()["Azure-AsyncOperation"], ""))
 	if err != nil || issued.Path == "" {
 		t.Fatalf("PUT disk = %d %s, async header %v (%v)", started.Code, started.Body, started.Header(), err)
 	}
