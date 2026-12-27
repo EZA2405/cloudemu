@@ -8,7 +8,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
 )
 
-func TestPurgeTree(t *testing.T) {
+func TestOverlayCaptureLookupEvict(t *testing.T) {
 	m := New(nil)
 
 	const (
