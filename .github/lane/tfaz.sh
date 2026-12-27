@@ -47,6 +47,6 @@ G
 touch /tmp/501.log
 go build -o /tmp/cloudemu ./cmd/cloudemu
 rc=0
-for leg in gcp oci; do (cd contrib/terraform && CLOUDEMU_BIN=/tmp/cloudemu CLOUDEMU_REQUIRE_TOOLS=tofu CLOUDEMU_TF_LEG=$leg go test -count=1 -v -parallel 4 -timeout 50m . > /tmp/tf-$leg.txt 2>&1) || rc=1; grep -E "^ *--- |^ok|^FAIL" /tmp/tf-$leg.txt | head -300; grep -B2 -A12 "Error:" /tmp/tf-$leg.txt | head -60; done
+for leg in azure; do (cd contrib/terraform && CLOUDEMU_BIN=/tmp/cloudemu CLOUDEMU_REQUIRE_TOOLS=tofu CLOUDEMU_TF_LEG=$leg go test -count=1 -v -parallel 4 -timeout 50m . > /tmp/tf-$leg.txt 2>&1) || rc=1; grep -E "^ *--- |^ok|^FAIL" /tmp/tf-$leg.txt | head -300; grep -B2 -A12 "Error:" /tmp/tf-$leg.txt | head -60; done
 echo "== 501 log"; sort /tmp/501.log | uniq -c | cut -c1-330 | head -400
 exit $rc

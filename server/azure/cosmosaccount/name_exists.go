@@ -24,7 +24,12 @@ func (h *Handler) checkNameExists(w http.ResponseWriter, r *http.Request, name s
 		return
 	}
 
-	exists, err := h.db.AccountNameExists(r.Context(), name)
+	if h.attrs == nil {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+
+	exists, err := h.attrs.AccountNameExists(r.Context(), name)
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return
