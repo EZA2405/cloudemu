@@ -84,9 +84,15 @@ type Mock struct {
 	// write that relies on it one step.
 	netResources *memstore.Store[*driver.GCPNetResource]
 	netMu        sync.Mutex
+	// defaulted holds the projects that were given their default network.
+	defaulted *memstore.Store[bool]
 	// peeringMu makes each network peering change, with the checks it reads
 	// from both networks, one step.
 	peeringMu sync.Mutex
+	// firewalls holds the firewall rules, keyed project/name. firewallMu makes a
+	// rule write, with the network it checks, and a network delete one step.
+	firewalls  *memstore.Store[*driver.GCPFirewall]
+	firewallMu sync.Mutex
 	// rangeMu makes each VPC_PEERING range pick and the insert that holds it
 	// one step, so two reservations never share a range.
 	rangeMu sync.Mutex
@@ -110,11 +116,14 @@ func New(opts *config.Options) *Mock {
 		endpoints:      memstore.New[*driver.VPCEndpoint](),
 		addresses:      memstore.New[*driver.GCPAddress](),
 		netResources:   memstore.New[*driver.GCPNetResource](),
+		defaulted:      memstore.New[bool](),
+		firewalls:      memstore.New[*driver.GCPFirewall](),
 		opts:           opts,
 	}
 }
 
-// CreateVPC creates a new VPC network.
+// CreateVPC creates a new VPC network. An auto mode one gets a subnetwork per
+// region.
 //
 //cloudemu:operation compute
 func (m *Mock) CreateVPC(ctx context.Context, cfg driver.VPCConfig) (*driver.VPCInfo, error) {
@@ -134,6 +143,12 @@ func (m *Mock) CreateVPC(ctx context.Context, cfg driver.VPCConfig) (*driver.VPC
 		CreatedAt: m.opts.Clock.Now().UTC(),
 	}
 	m.vpcs.Set(id, v)
+
+	if tags[driver.GCPAutoModeTag] == tagTrue {
+		if err := m.createAutoSubnets(ctx, v); err != nil {
+			return nil, err
+		}
+	}
 
 	info := toVPCInfo(v)
 
@@ -157,6 +172,9 @@ func (m *Mock) CreateVPC(ctx context.Context, cfg driver.VPCConfig) (*driver.VPC
 //
 //cloudemu:operation compute
 func (m *Mock) DeleteVPC(_ context.Context, id string) error {
+	m.firewallMu.Lock()
+	defer m.firewallMu.Unlock()
+
 	if !m.vpcs.Has(id) {
 		return cerrors.Newf(cerrors.NotFound, "VPC %q not found", id)
 	}
@@ -169,7 +187,7 @@ func (m *Mock) DeleteVPC(_ context.Context, id string) error {
 		switch {
 		case s.VPCID != id:
 			return false, nil
-		case s.Tags[driver.GCPAutoSubnetTag] != "true":
+		case s.Tags[driver.GCPAutoSubnetTag] != tagTrue:
 			return false, m.networkInUse(id, m.subnetPath(s))
 		case len(s.Leases) > 0:
 			return false, m.networkInUse(id, s.leaseHolder())
@@ -199,13 +217,17 @@ func (m *Mock) networkInUse(id, user string) error {
 }
 
 // networkDependency reports the first resource other than a subnetwork that
-// blocks deleting the network, or ("", false) when none remains. A firewall
-// persists its parent as the driver VPC id (CreateSecurityGroup sets VPCID), so
-// a direct id match is sufficient.
+// blocks deleting the network, or ("", false) when none remains.
 func (m *Mock) networkDependency(id string) (string, bool) {
 	for _, sg := range m.securityGroups.All() {
 		if sg.VPCID == id {
 			return "firewall " + sg.ID, true
+		}
+	}
+
+	for _, f := range m.firewalls.SortedValues() {
+		if f.NetworkID == id {
+			return "projects/" + f.Project + "/global/firewalls/" + f.Name, true
 		}
 	}
 

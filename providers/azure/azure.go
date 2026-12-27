@@ -493,7 +493,7 @@ func (p *Provider) members() []member {
 // been constructed.
 func wireCrossService(p *Provider) {
 	p.VirtualMachines.SetMonitoring(p.Monitor.Mock.AutoMetrics())
-	p.VirtualMachines.SetNICAttacher(p.VNet.Mock)
+	p.VirtualMachines.SetNetworkLookup(p.VNet.Mock)
 	p.VNet.SetVMPower(p.VirtualMachines.Mock)
 	p.VNet.SetLoadBalancers(p.LB.Mock)
 	p.VNet.SetPrivateDNS(p.PrivateDNS.Mock)
