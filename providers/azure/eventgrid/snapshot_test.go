@@ -3,6 +3,7 @@ package eventgrid
 import (
 	"bytes"
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
@@ -121,4 +122,27 @@ func TestSnapshotKeepsGridResources(t *testing.T) {
 	require.NoError(t, dst.PutDomainTopic(ctx, ref("empty"), "t2"))
 	require.NoError(t, dst.PutSystemTopicSubscription(ctx, ref("empty"), hook("es2")))
 	assert.Equal(t, 3, publishBlobEvent(t, dst))
+}
+
+// TestRestoreSplitsSharedDeliveryRule: an older snapshot holds one rule, named
+// after the event subscription, for all system topics of a source.
+func TestRestoreSplitsSharedDeliveryRule(t *testing.T) {
+	const state = `{
+		"systemBuses": {"acct1": {"info": {"Name": "acct1"}, "rules": {
+			"es": {"rule": {"Name": "es", "EventBus": "acct1", "State": "ENABLED", "CreatedAt": "2026-01-02T03:04:05Z",
+				"Description": "{\"destination\":{\"endpointType\":\"WebHook\",\"properties\":{\"endpointUrl\":\"http://127.0.0.1/b\"}}}"}}}}},
+		"systemTopics": {
+			"s1|rg1|st1": {"topic": {"Subscription": "s1", "ResourceGroup": "rg1", "Name": "st1", "Source": "SOURCE"},
+				"subscriptions": {"es": {"destination":{"endpointType":"WebHook","properties":{"endpointUrl":"http://127.0.0.1/a"}}}}},
+			"s1|rg1|st2": {"topic": {"Subscription": "s1", "ResourceGroup": "rg1", "Name": "st2", "Source": "SOURCE"},
+				"subscriptions": {"es": {"destination":{"endpointType":"WebHook","properties":{"endpointUrl":"http://127.0.0.1/b"}}}}}}
+	}`
+
+	m, _ := newTestMock()
+	require.NoError(t, m.Restore(t.Context(), snapshot.Segment{State: []byte(strings.ReplaceAll(state, "SOURCE", accountID))}))
+	assert.Equal(t, []string{"http://127.0.0.1/a", "http://127.0.0.1/b"}, matchedDestinations(t, m))
+
+	_, err := m.DeleteSystemTopic(t.Context(), ref("st2"))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"http://127.0.0.1/a"}, matchedDestinations(t, m))
 }
