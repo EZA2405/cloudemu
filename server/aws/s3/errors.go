@@ -1,7 +1,6 @@
 package s3
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 
@@ -11,17 +10,59 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
+const (
+	codeInvalidObjectState               = "InvalidObjectState"
+	codeInvalidRequest                   = "InvalidRequest"
+	codeInvalidTag                       = "InvalidTag"
+	codeBadRequest                       = "BadRequest"
+	codeNoSuchBucket                     = "NoSuchBucket"
+	codeNoSuchBucketPolicy               = "NoSuchBucketPolicy"
+	codeNoSuchCORSConfiguration          = "NoSuchCORSConfiguration"
+	codeNoSuchLifecycleConfiguration     = "NoSuchLifecycleConfiguration"
+	codeNoSuchPublicAccessBlock          = "NoSuchPublicAccessBlockConfiguration"
+	codeNoSuchWebsiteConfiguration       = "NoSuchWebsiteConfiguration"
+	codeObjectLockConfigurationNotFound  = "ObjectLockConfigurationNotFoundError"
+	codeOwnershipControlsNotFound        = "OwnershipControlsNotFoundError"
+	codeReplicationConfigurationNotFound = "ReplicationConfigurationNotFoundError"
+)
+
+// errorTable holds the S3 answers and the codes of the errors a handler finds
+// before or after the driver call.
+func errorTable() wire.Table[awsrestxml.Entry] {
+	base := awsrestxml.S3Errors()
+	denied := base.Codes[cerrors.PermissionDenied].Status
+
+	return base.With(wire.Table[awsrestxml.Entry]{Reasons: awsrestxml.Reasons(map[int][]string{
+		http.StatusBadRequest: {
+			"BadDigest", codeBadRequest, "IllegalVersioningConfigurationException", "IncompleteBody", "InvalidBucketName", "InvalidDigest",
+			codeInvalidRequest, codeInvalidTag, "MalformedXML",
+		},
+		denied: {codeInvalidObjectState, "ObjectAlreadyInActiveTierError"},
+		http.StatusNotFound: {
+			codeNoSuchBucket, codeNoSuchBucketPolicy, codeNoSuchCORSConfiguration, codeNoSuchLifecycleConfiguration,
+			"NoSuchObjectLockConfiguration", codeNoSuchPublicAccessBlock, "NoSuchTagSet", codeNoSuchWebsiteConfiguration,
+			codeObjectLockConfigurationNotFound, codeOwnershipControlsNotFound, codeReplicationConfigurationNotFound,
+		},
+		http.StatusMethodNotAllowed:             {"MethodNotAllowed"},
+		http.StatusConflict:                     {"InvalidBucketState", "RestoreAlreadyInProgress"},
+		http.StatusPreconditionFailed:           {"PreconditionFailed"},
+		http.StatusRequestedRangeNotSatisfiable: {"InvalidRange"},
+	})}).With(wire.Table[awsrestxml.Entry]{Reasons: map[string]awsrestxml.Entry{
+		driver.S3ReasonTooManyTags: {Status: http.StatusBadRequest, Code: codeBadRequest},
+	}})
+}
+
 // bucketErrorTable holds the answers when the missing resource is the bucket.
 func bucketErrorTable() wire.Table[awsrestxml.Entry] {
-	return awsrestxml.S3Errors().With(wire.Table[awsrestxml.Entry]{Codes: map[cerrors.Code]awsrestxml.Entry{
-		cerrors.NotFound: {Status: http.StatusNotFound, Code: "NoSuchBucket"},
+	return errorTable().With(wire.Table[awsrestxml.Entry]{Codes: map[cerrors.Code]awsrestxml.Entry{
+		cerrors.NotFound: {Status: http.StatusNotFound, Code: codeNoSuchBucket},
 	}})
 }
 
 // multipartErrorTable holds the answers of the multipart operations, where a
 // missing resource is the upload, not the object key.
 func multipartErrorTable() wire.Table[awsrestxml.Entry] {
-	return awsrestxml.S3Errors().With(wire.Table[awsrestxml.Entry]{Codes: map[cerrors.Code]awsrestxml.Entry{
+	return errorTable().With(wire.Table[awsrestxml.Entry]{Codes: map[cerrors.Code]awsrestxml.Entry{
 		cerrors.NotFound: {Status: http.StatusNotFound, Code: "NoSuchUpload"},
 	}})
 }
@@ -38,13 +79,9 @@ func completeMultipartErrorTable() wire.Table[awsrestxml.Entry] {
 // objectLockErrorTable holds the answers of the retention and legal hold
 // operations: a bucket created without Object Lock is an InvalidRequest.
 func objectLockErrorTable() wire.Table[awsrestxml.Entry] {
-	return awsrestxml.S3Errors().With(wire.Table[awsrestxml.Entry]{Codes: map[cerrors.Code]awsrestxml.Entry{
-		cerrors.FailedPrecondition: {Status: http.StatusBadRequest, Code: "InvalidRequest"},
+	return errorTable().With(wire.Table[awsrestxml.Entry]{Codes: map[cerrors.Code]awsrestxml.Entry{
+		cerrors.FailedPrecondition: {Status: http.StatusBadRequest, Code: codeInvalidRequest},
 	}})
-}
-
-func writeError(w http.ResponseWriter, status int, code, msg string) {
-	awsrestxml.WriteS3Error(w, status, code, msg)
 }
 
 // writeErr writes a driver error. S3 tells a missing bucket (NoSuchBucket) from
@@ -55,7 +92,7 @@ func writeErr(w http.ResponseWriter, err error) {
 		return
 	}
 
-	writeTableErr(w, awsrestxml.S3Errors(), err)
+	writeTableErr(w, errorTable(), err)
 }
 
 func writeMultipartErr(w http.ResponseWriter, err error) {
@@ -85,23 +122,17 @@ func writeCopyErr(w http.ResponseWriter, err error) {
 	}
 
 	if cerrors.IsFailedPrecondition(err) {
-		writeError(w, http.StatusPreconditionFailed, "PreconditionFailed",
-			"At least one of the preconditions you specified did not hold.")
+		writeErr(w, cerrors.NewReason(cerrors.FailedPrecondition, "PreconditionFailed",
+			"At least one of the preconditions you specified did not hold."))
 		return
 	}
 
 	writeErr(w, err)
 }
 
-// writeTableErr writes a rejected tag set with its own S3 code, an archived
-// object as InvalidObjectState and any other error as errs answers it.
+// writeTableErr writes an archived object as InvalidObjectState and any other
+// error as errs answers it.
 func writeTableErr(w http.ResponseWriter, errs wire.Table[awsrestxml.Entry], err error) {
-	var tagErr *driver.TagError
-	if errors.As(err, &tagErr) {
-		writeError(w, http.StatusBadRequest, tagErr.Code, tagErr.Message)
-		return
-	}
-
 	if writeInvalidObjectState(w, err) {
 		return
 	}

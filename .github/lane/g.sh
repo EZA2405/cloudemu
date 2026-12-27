@@ -1,3 +1,0 @@
-go build ./...
-CLOUDEMU_RATCHET_BASE=origin/arch/pr2 go test -count=1 -timeout=40m ./internal/archguard/... ./persist ./providers
-go test -count=1 ./server/aws/eventbridge
