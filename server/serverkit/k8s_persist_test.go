@@ -1,6 +1,7 @@
 package serverkit
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -96,7 +97,7 @@ func TestK8sRestoreRoundTripThroughApp(t *testing.T) {
 	src := newK8sPersistApp(t, filepath.Join(t.TempDir(), "src.json"))
 	cluster, podUID := seedK8sCluster(t, src)
 
-	snapBytes, err := src.snapshot()
+	snapBytes, err := bundleOf(src)
 	if err != nil {
 		t.Fatalf("src.snapshot: %v", err)
 	}
@@ -108,7 +109,7 @@ func TestK8sRestoreRoundTripThroughApp(t *testing.T) {
 		t.Fatalf("pod before the restore: %v, want not found", err)
 	}
 
-	if _, err := dst.restore(snapBytes); err != nil {
+	if _, err := dst.restore(bytes.NewReader(snapBytes)); err != nil {
 		t.Fatalf("dst.restore: %v", err)
 	}
 
@@ -148,13 +149,13 @@ func TestOCMRestoreRoundTripThroughApp(t *testing.T) {
 		t.Fatalf("decode create response: %v: %s", err, rec.Body.String())
 	}
 
-	snapBytes, err := src.snapshot()
+	snapBytes, err := bundleOf(src)
 	if err != nil {
 		t.Fatalf("src.snapshot: %v", err)
 	}
 
 	dst := newK8sPersistApp(t, filepath.Join(t.TempDir(), "dst.json"))
-	if _, err := dst.restore(snapBytes); err != nil {
+	if _, err := dst.restore(bytes.NewReader(snapBytes)); err != nil {
 		t.Fatalf("dst.restore: %v", err)
 	}
 
