@@ -125,7 +125,7 @@ var openshiftConfigSingletonKinds = []struct{ kind, plural string }{
 	{"FeatureGate", "featuregates"},
 	{"Infrastructure", "infrastructures"},
 	{"Network", "networks"},
-	{"OAuth", "oauths"},
+	{"OAuth", resourceOAuths},
 	{"OperatorHub", "operatorhubs"},
 	{"Proxy", "proxies"},
 	{"Scheduler", "schedulers"},
@@ -176,8 +176,8 @@ func (s *ClusterState) openShiftVirtual(req *Request) openShiftDo {
 }
 
 // seedOpenShiftSingletonsLocked populates an OpenShift-flavored cluster's
-// registry with the identity singletons a fresh cluster always has: the
-// ClusterVersion ("version") and Infrastructure ("cluster") objects. Both are
+// registry with the singletons a fresh cluster always has: the ClusterVersion
+// ("version"), Infrastructure ("cluster") and OAuth ("cluster") objects. All are
 // cluster-scoped config.openshift.io/v1 kinds. Callers hold no lock yet — this
 // runs during newClusterState before the state is published, so it writes the
 // stores directly (the pattern state.go uses to seed the synthetic Node).
@@ -191,6 +191,33 @@ func (s *ClusterState) seedOpenShiftSingletonsLocked() {
 		infra := newInfrastructureObject()
 		st.items[objKey("", infra.GetName())] = infra
 	}
+
+	if st := s.reg.getStore(apiGroupOSConfig, "v1", resourceOAuths); st != nil {
+		oauth := newOAuthObject()
+		st.items[objKey("", oauth.GetName())] = oauth
+	}
+
+	// The htpasswd files of the OAuth object are Secrets in this namespace.
+	s.namespaces[openShiftConfigNS] = s.newNamespaceObject(openShiftConfigNS)
+}
+
+// newOAuthObject builds the singleton OAuth ("cluster") of a cluster without
+// identity providers.
+func newOAuthObject() *unstructured.Unstructured {
+	oauth := &unstructured.Unstructured{Object: map[string]any{
+		"apiVersion": apiGroupOSConfig + "/v1",
+		"kind":       "OAuth",
+		"metadata": map[string]any{
+			"name":              oauthClusterName,
+			"creationTimestamp": nil,
+		},
+		"spec": map[string]any{},
+	}}
+	oauth.SetUID(types.UID(newUID()))
+	oauth.SetResourceVersion("1")
+	oauth.SetGeneration(1)
+
+	return oauth
 }
 
 // newClusterVersionObject builds the singleton ClusterVersion ("version") a

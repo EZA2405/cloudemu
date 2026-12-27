@@ -41,6 +41,7 @@ func TestOpenShift_OcLoginE2E(t *testing.T) {
 
 	api := kubernetes.NewAPIServer()
 	uid, _ := api.RegisterClusterWithFlavor(kubernetes.FlavorOpenShift)
+	addUsers(t, api, uid, "anything", "developer")
 	// oc's OAuth challenge path assumes an HTTPS endpoint (real clusters always
 	// are) and dereferences the TLS transport, so serve over TLS. Use the REAL
 	// serving cert (PKI.ServingTLSConfig) rather than httptest's own cert, so

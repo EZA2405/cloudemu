@@ -1855,6 +1855,9 @@
         "name": "CreateOrUpdateCluster"
       },
       {
+        "name": "Credentials"
+      },
+      {
         "name": "DeleteCluster"
       },
       {
@@ -18425,16 +18428,40 @@
         "name": "CreateCluster"
       },
       {
+        "name": "CreateHTPasswdUser"
+      },
+      {
+        "name": "CreateIdentityProvider"
+      },
+      {
         "name": "DeleteCluster"
       },
       {
+        "name": "DeleteHTPasswdUser"
+      },
+      {
+        "name": "DeleteIdentityProvider"
+      },
+      {
         "name": "GetCluster"
+      },
+      {
+        "name": "GetHTPasswdUser"
+      },
+      {
+        "name": "GetIdentityProvider"
       },
       {
         "name": "Kubeconfig"
       },
       {
         "name": "ListClusters"
+      },
+      {
+        "name": "ListHTPasswdUsers"
+      },
+      {
+        "name": "ListIdentityProviders"
       },
       {
         "name": "MintToken"
@@ -18444,12 +18471,50 @@
         "doc": "SeedOfflineToken makes token one that `rosa login` can exchange for an"
       },
       {
+        "name": "UpdateHTPasswdUser"
+      },
+      {
         "name": "VerifyOfflineToken",
         "doc": "VerifyOfflineToken reports whether token was seeded."
       },
       {
         "name": "VerifyToken",
         "doc": "VerifyToken reports whether id is the id of an access token that was"
+      }
+    ],
+    "optionalCapabilities": [
+      {
+        "name": "IdentityProviders",
+        "doc": "IdentityProviders is where the users of a cluster come from.",
+        "operations": [
+          {
+            "name": "CreateHTPasswdUser"
+          },
+          {
+            "name": "CreateIdentityProvider"
+          },
+          {
+            "name": "DeleteHTPasswdUser"
+          },
+          {
+            "name": "DeleteIdentityProvider"
+          },
+          {
+            "name": "GetHTPasswdUser"
+          },
+          {
+            "name": "GetIdentityProvider"
+          },
+          {
+            "name": "ListHTPasswdUsers"
+          },
+          {
+            "name": "ListIdentityProviders"
+          },
+          {
+            "name": "UpdateHTPasswdUser"
+          }
+        ]
       }
     ],
     "providers": {}

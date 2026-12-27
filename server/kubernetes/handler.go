@@ -29,7 +29,7 @@ type API interface {
 	Credentials(uid string) (k8s.ClusterCredentials, bool)
 	VerifyToken(uid, token string) bool
 	OAuthTokenUser(uid, token string) string
-	MintOAuthToken(uid, user string) string
+	Login(uid, user, password string) (token string, ok bool)
 	Clock() config.Clock
 }
 

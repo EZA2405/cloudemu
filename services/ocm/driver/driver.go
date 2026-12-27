@@ -25,6 +25,8 @@ type OCM interface {
 	SeedOfflineToken(token string) error
 	// VerifyOfflineToken reports whether token was seeded.
 	VerifyOfflineToken(token string) bool
+
+	IdentityProviders
 }
 
 // AccessToken is an SSO access token minted for `rosa login`.
