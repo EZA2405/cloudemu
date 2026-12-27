@@ -139,3 +139,54 @@ func TestSDKClusterPolicyPoolAzureSource(t *testing.T) {
 		t.Fatalf("list dropped a field: %+v (azure=%+v)", listed, listed.AzureAttributes)
 	}
 }
+
+// TestSDKClusterAutoterminationAndPinnedFilter: Terraform reads both on every
+// refresh, the pin from a list with filter_by.is_pinned.
+func TestSDKClusterAutoterminationAndPinnedFilter(t *testing.T) {
+	w := newWorkspace(t)
+	ctx := context.Background()
+
+	ids := map[string]string{}
+
+	for _, name := range []string{"pinned", "loose"} {
+		wait, err := w.Clusters.Create(ctx, compute.CreateCluster{
+			ClusterName: name, SparkVersion: "13.3.x-scala2.12", NodeTypeId: "Standard_DS3_v2", NumWorkers: 1, AutoterminationMinutes: 20,
+		})
+		if err != nil {
+			t.Fatalf("Create %s: %v", name, err)
+		}
+
+		ids[name] = wait.ClusterId
+	}
+
+	if _, err := w.Clusters.Edit(ctx, compute.EditCluster{
+		ClusterId: ids["loose"], ClusterName: "loose", SparkVersion: "13.3.x-scala2.12", NodeTypeId: "Standard_DS3_v2",
+		NumWorkers: 1, AutoterminationMinutes: 45,
+	}); err != nil {
+		t.Fatalf("Edit: %v", err)
+	}
+
+	if err := w.Clusters.PinByClusterId(ctx, ids["pinned"]); err != nil {
+		t.Fatalf("Pin: %v", err)
+	}
+
+	for name, want := range map[string]int{"pinned": 20, "loose": 45} {
+		got, err := w.Clusters.GetByClusterId(ctx, ids[name])
+		if err != nil {
+			t.Fatalf("Get %s: %v", name, err)
+		}
+
+		if got.AutoterminationMinutes != want {
+			t.Errorf("autotermination_minutes of %s = %d, want %d", name, got.AutoterminationMinutes, want)
+		}
+	}
+
+	pinned, err := w.Clusters.ListAll(ctx, compute.ListClustersRequest{FilterBy: &compute.ListClustersFilterBy{IsPinned: true}})
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+
+	if len(pinned) != 1 || pinned[0].ClusterId != ids["pinned"] {
+		t.Errorf("list of pinned clusters = %+v, want only %s", pinned, ids["pinned"])
+	}
+}

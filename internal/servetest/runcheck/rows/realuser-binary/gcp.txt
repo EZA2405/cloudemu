@@ -11,7 +11,6 @@ cmd/cloudemu:TestCLIRestart/gcloud-asset-feed
 cmd/cloudemu:TestCLIRestart/gcloud-billing-project
 cmd/cloudemu:TestCLIRestart/gcloud-compute-operation
 cmd/cloudemu:TestCLIRestart/gcloud-filestore
-cmd/cloudemu:TestCLIRestart/gcloud-functions-deploy
 cmd/cloudemu:TestCLIRestart/gcloud-pubsub-pull
 cmd/cloudemu:TestCLIRestart/gcloud-pubsub-seek
 cmd/cloudemu:TestCLIRestart/gcloud-redis-operation

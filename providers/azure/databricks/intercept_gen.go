@@ -912,6 +912,19 @@ func (a *API) ExportWorkspaceObject(ctx context.Context, arg1 string, p string) 
 		func(ctx context.Context) ([]byte, error) { return a.Mock.ExportWorkspaceObject(ctx, arg1, p) })
 }
 
+func (a *API) FilterClusters(ctx context.Context, arg1 string, filter driver.ClusterFilter) ([]driver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.FilterClusters(ctx, arg1, filter)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "FilterClusters", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "filter": filter} },
+		func(ctx context.Context) ([]driver.Cluster, error) { return a.Mock.FilterClusters(ctx, arg1, filter) })
+}
+
 func (a *API) GetAccessConnector(ctx context.Context, resourceGroup string, name string) (*driver.AccessConnector, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()

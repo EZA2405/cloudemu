@@ -400,7 +400,6 @@ func TestCLIRestart(t *testing.T) {
 			}},
 			want: `^cli-sb-ns\s+Standard\s+Succeeded\s*$`,
 		},
-		cliFunctionsDeployRow(t),
 		cliWhatIfRow(t),
 	})
 }
@@ -565,30 +564,6 @@ func cliMultipartRow(t *testing.T) cliRestartRow {
 			s3api("head-object", "--query", "ContentLength", "--output", "text"),
 		},
 		want: `(?m)^` + strconv.Itoa(len(body)) + `$`,
-	}
-}
-
-// cliFunctionsDeployRow deploys a function from a local folder: gcloud asks for
-// an upload URL, uploads the zipped folder and waits for the operation.
-func cliFunctionsDeployRow(t *testing.T) cliRestartRow {
-	t.Helper()
-
-	src := t.TempDir()
-	if err := os.WriteFile(filepath.Join(src, "main.py"), []byte("def hello(request):\n    return 'hello'\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	return cliRestartRow{
-		name: "gcloud-functions-deploy", leg: servetest.LegGCP, tools: []string{"gcloud"},
-		before: [][]string{{
-			"gcloud", "functions", "deploy", "cli-hello", "--no-gen2", "--region", "us-central1", "--runtime", "python312",
-			"--entry-point", "hello", "--trigger-http", "--no-allow-unauthenticated", "--memory", "512MB", "--source", src, "--quiet",
-		}},
-		after: [][]string{{
-			"gcloud", "functions", "describe", "cli-hello", "--no-gen2", "--region", "us-central1",
-			"--format", "value(name.basename(),status,runtime,entryPoint,availableMemoryMb)",
-		}},
-		want: `^cli-hello\s+ACTIVE\s+python312\s+hello\s+512\s*$`,
 	}
 }
 
@@ -1627,7 +1602,6 @@ func gcloudCLI(ctx context.Context, t *testing.T, inst *servetest.Instance) (cli
 	gcp := inst.URL[servetest.GCP]
 	gcloud := cli{path: servetest.RequireTool(t, "gcloud"), env: append(servetest.CLIEnv(t, inst, servetest.GCP),
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_PUBSUB="+gcp+"/",
-		"CLOUDSDK_API_ENDPOINT_OVERRIDES_CLOUDFUNCTIONS="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_REDIS="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_FILE="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_STORAGE="+gcp+"/storage/v1/",

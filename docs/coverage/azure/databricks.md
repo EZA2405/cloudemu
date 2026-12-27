@@ -3,7 +3,7 @@
 
 Azure's `databricks` service · portable interface `driver.DataPlane` · [Azure index](./README.md)
 
-## Operations (46)
+## Operations (47)
 
 | Operation | Description |
 | --- | --- |
@@ -23,6 +23,7 @@ Azure's `databricks` service · portable interface `driver.DataPlane` · [Azure 
 | `EditCluster` |  |
 | `EditClusterPolicy` |  |
 | `EditInstancePool` |  |
+| `FilterClusters` | FilterClusters lists the clusters that match every set field of filter. |
 | `GetCluster` |  |
 | `GetClusterPolicy` |  |
 | `GetInstancePool` |  |

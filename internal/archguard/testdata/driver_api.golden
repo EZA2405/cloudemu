@@ -1697,6 +1697,7 @@ services/databricks/driver.DataPlane.DeleteRun(context.Context, string, int64) e
 services/databricks/driver.DataPlane.EditCluster(context.Context, string, string, ClusterConfig) error
 services/databricks/driver.DataPlane.EditClusterPolicy(context.Context, string, string, ClusterPolicyConfig) error
 services/databricks/driver.DataPlane.EditInstancePool(context.Context, string, string, InstancePoolConfig) error
+services/databricks/driver.DataPlane.FilterClusters(context.Context, string, ClusterFilter) ([]Cluster, error)
 services/databricks/driver.DataPlane.GetCluster(context.Context, string, string) (*Cluster, error)
 services/databricks/driver.DataPlane.GetClusterPolicy(context.Context, string, string) (*ClusterPolicy, error)
 services/databricks/driver.DataPlane.GetInstancePool(context.Context, string, string) (*InstancePool, error)

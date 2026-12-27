@@ -29,7 +29,7 @@ Services cloudemu emulates for Azure, by native name. Back to the [cross-provide
 | [CostManagement](./costmanagement.md) | `cost` | 1 |
 | [DNS](./dns.md) | `dns` | 16 |
 | [DataFactory](./datafactory.md) | `datafactory` | 6 |
-| [Databricks](./databricks.md) | `databricks` | 46 |
+| [Databricks](./databricks.md) | `databricks` | 47 |
 | [Deployments](./deployments.md) | (provider-native) | 11 |
 | [DevCenter](./devcenter.md) | `devcenter` | 5 |
 | [DigitalTwins](./digitaltwins.md) | `digitaltwins` | 5 |

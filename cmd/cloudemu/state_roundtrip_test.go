@@ -5,6 +5,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -89,9 +90,9 @@ func TestStateRowsCoverSnapshotKeysCatches(t *testing.T) {
 		hasRow  func(string) bool
 		want    []string
 	}{
-		"all-covered": {servetest.LegAWS, map[string]bool{"aws/kms": true, "aws@<region>/ecr": true}, none, nil},
-		"key-without-row": {servetest.LegAWS, map[string]bool{"aws/kms": true}, none, []string{"aws@<region>/ecr"}},
-		"no-rows":       {servetest.LegAWS, nil, none, []string{"aws/kms", "aws@<region>/ecr"}},
+		"all-covered":        {servetest.LegAWS, map[string]bool{"aws/kms": true, "aws@<region>/ecr": true}, none, nil},
+		"key-without-row":    {servetest.LegAWS, map[string]bool{"aws/kms": true}, none, []string{"aws@<region>/ecr"}},
+		"no-rows":            {servetest.LegAWS, nil, none, []string{"aws/kms", "aws@<region>/ecr"}},
 		"server-made-no-row": {servetest.LegOther, map[string]bool{"kubernetes/pki": true}, none, []string{"kubernetes/pki"}},
 		"server-made-row":    {servetest.LegOther, nil, func(p string) bool { return p == "k8s/cluster-ca/" }, nil},
 	} {

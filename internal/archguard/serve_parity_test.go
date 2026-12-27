@@ -16,9 +16,6 @@ import (
 	"testing"
 )
 
-// modulePath is the import path of the root module.
-const modulePath = "github.com/stackshy/cloudemu/v2/"
-
 // driverMethod matches a line of driver_api.golden that is a method of a
 // driver interface: package directory, interface and method.
 var driverMethod = regexp.MustCompile(`^(services/[^\s(]+/driver)\.(\w+)\.(\w+)\(`)
@@ -62,7 +59,7 @@ func unservedOps(golden []string, files map[string]*ast.File) []site {
 
 		for _, imp := range f.Imports {
 			p, _ := strconv.Unquote(imp.Path.Value)
-			p = strings.TrimPrefix(p, modulePath)
+			p = strings.TrimPrefix(p, modulePath+"/")
 
 			if imports[p] == nil {
 				imports[p] = map[string]bool{}
@@ -309,6 +306,11 @@ func cloudSDKs() map[string][]string {
 	}
 }
 
+// sdkNames are the SDK package names that differ from the handler's.
+func sdkNames() map[string]string {
+	return map[string]string{"oci/notifications": "ons"}
+}
+
 // TestGuardHandlersHaveSDKTest wants a test with the cloud's own SDK for each
 // handler package server/<cloud>/<svc>: a test file of the package, or one of
 // server/<cloud> or cmd/cloudemu that imports an SDK package named after the
@@ -365,7 +367,13 @@ func handlersWithoutSDK(handlers []string, tests map[string][]string) []site {
 		cloud, svc := path.Base(path.Dir(dir)), path.Base(dir)
 
 		isSDK := func(p string) bool { return hasAnyPrefix(p, cloudSDKs()[cloud]) }
-		named := func(p string) bool { return isSDK(p) && strings.Contains(p, svc) }
+		named := func(p string) bool {
+			if alias := sdkNames()[cloud+"/"+svc]; alias != "" {
+				return isSDK(p) && path.Base(p) == alias
+			}
+
+			return isSDK(p) && strings.Contains(p, svc)
+		}
 
 		if slices.ContainsFunc(tests[dir], isSDK) || slices.ContainsFunc(tests[path.Dir(dir)], named) ||
 			slices.ContainsFunc(tests["cmd/cloudemu"], named) {
@@ -383,12 +391,12 @@ func TestHandlersHaveSDKTestCatches(t *testing.T) {
 
 	const batch = "github.com/aws/aws-sdk-go-v2/service/batch"
 
-	handlers := []string{"server/aws/batch", "server/azure/batch", "server/azure/iothub", "server/oci/vcn", "server/oci/vault"}
+	handlers := []string{"server/aws/batch", "server/azure/batch", "server/azure/iothub", "server/oci/notifications", "server/oci/vcn", "server/oci/vault"}
 	got := handlersWithoutSDK(handlers, map[string][]string{
 		"server/aws/batch":    {"testing", batch},
 		"server/azure/iothub": {"testing", "net/http"},
 		"server/oci":          {"github.com/oracle/oci-go-sdk/v65/vault"},
-		"cmd/cloudemu":        {batch},
+		"cmd/cloudemu":        {batch, "github.com/oracle/oci-go-sdk/v65/ons"},
 	})
 
 	keys := make([]string, len(got))

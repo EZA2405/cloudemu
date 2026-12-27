@@ -55,6 +55,17 @@ type ClusterConfig struct {
 	PolicyID          string
 	InstancePoolID    string
 	AzureAvailability string
+	// AutoterminationMinutes ends the cluster after that many idle minutes; 0
+	// never ends it.
+	AutoterminationMinutes int32
+}
+
+// ClusterFilter narrows a cluster list. A zero field does not filter.
+type ClusterFilter struct {
+	Pinned   *bool
+	States   []string
+	Sources  []string
+	PolicyID string
 }
 
 // Cluster describes a compute cluster.
@@ -77,6 +88,8 @@ type Cluster struct {
 	// backend always creates via the API surface, so it reports "API".
 	ClusterSource string
 	Pinned        bool
+
+	AutoterminationMinutes int32
 }
 
 // NodeType describes an available compute node type.
@@ -219,6 +232,8 @@ type DataPlane interface {
 	CreateCluster(ctx context.Context, workspaceID string, cfg ClusterConfig) (*Cluster, error)
 	GetCluster(ctx context.Context, workspaceID, id string) (*Cluster, error)
 	ListClusters(ctx context.Context, workspaceID string) ([]Cluster, error)
+	// FilterClusters lists the clusters that match every set field of filter.
+	FilterClusters(ctx context.Context, workspaceID string, filter ClusterFilter) ([]Cluster, error)
 	EditCluster(ctx context.Context, workspaceID, id string, cfg ClusterConfig) error
 	DeleteCluster(ctx context.Context, workspaceID, id string) error
 	PermanentDeleteCluster(ctx context.Context, workspaceID, id string) error

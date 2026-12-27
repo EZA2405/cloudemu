@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	dbxdriver "github.com/stackshy/cloudemu/v2/services/databricks/driver"
@@ -54,6 +55,8 @@ type clusterJSON struct {
 	InstancePoolID  string               `json:"instance_pool_id,omitempty"`
 	AzureAttributes *azureAttributesJSON `json:"azure_attributes,omitempty"`
 	ClusterSource   string               `json:"cluster_source,omitempty"`
+
+	AutoterminationMinutes int32 `json:"autotermination_minutes,omitempty"`
 }
 
 type clusterID struct {
@@ -274,7 +277,7 @@ func (h *DataPlaneHandler) getCluster(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *DataPlaneHandler) listClusters(w http.ResponseWriter, r *http.Request) {
-	clusters, err := h.dp.ListClusters(r.Context(), scope.DataPlaneID(r.Context()))
+	clusters, err := h.dp.FilterClusters(r.Context(), scope.DataPlaneID(r.Context()), clusterFilter(r.URL.Query()))
 	if err != nil {
 		dpWriteErr(w, err)
 
@@ -287,6 +290,19 @@ func (h *DataPlaneHandler) listClusters(w http.ResponseWriter, r *http.Request) 
 	}
 
 	dpJSON(w, listClustersResponse{Clusters: out})
+}
+
+// clusterFilter reads the filter_by.* query parameters of clusters/list.
+func clusterFilter(q url.Values) dbxdriver.ClusterFilter {
+	f := dbxdriver.ClusterFilter{
+		States: q["filter_by.cluster_states"], Sources: q["filter_by.cluster_sources"], PolicyID: q.Get("filter_by.policy_id"),
+	}
+
+	if pinned, err := strconv.ParseBool(q.Get("filter_by.is_pinned")); err == nil {
+		f.Pinned = &pinned
+	}
+
+	return f
 }
 
 func (h *DataPlaneHandler) editCluster(w http.ResponseWriter, r *http.Request) {
@@ -538,6 +554,7 @@ func clusterConfig(in *clusterJSON) dbxdriver.ClusterConfig {
 		NodeTypeID: in.NodeTypeID, NumWorkers: in.NumWorkers,
 		RuntimeEngine: in.RuntimeEngine, CustomTags: in.CustomTags,
 		PolicyID: in.PolicyID, InstancePoolID: in.InstancePoolID,
+		AutoterminationMinutes: in.AutoterminationMinutes,
 	}
 	if in.Autoscale != nil {
 		cfg.AutoscaleMin = in.Autoscale.MinWorkers
@@ -557,6 +574,7 @@ func toClusterJSON(c *dbxdriver.Cluster) clusterJSON {
 		NodeTypeID: c.NodeTypeID, State: c.State, NumWorkers: c.NumWorkers,
 		RuntimeEngine: c.RuntimeEngine, CustomTags: c.CustomTags,
 		PolicyID: c.PolicyID, InstancePoolID: c.InstancePoolID, ClusterSource: c.ClusterSource,
+		AutoterminationMinutes: c.AutoterminationMinutes,
 	}
 	if c.AutoscaleMax > 0 {
 		out.Autoscale = &autoscaleJSON{MinWorkers: c.AutoscaleMin, MaxWorkers: c.AutoscaleMax}
