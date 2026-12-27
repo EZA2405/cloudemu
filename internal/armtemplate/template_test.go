@@ -208,11 +208,11 @@ func TestPlanDependencyErrors(t *testing.T) {
 		"cycle": `{"$schema":"s","contentVersion":"1","resources":[
 			{"type":"A.B/c","apiVersion":"1","name":"x","dependsOn":["y"]},
 			{"type":"A.B/c","apiVersion":"1","name":"y","dependsOn":["x"]}]}`,
-		"missing apiVersion": `{"$schema":"s","contentVersion":"1","resources":[{"type":"A.B/c","name":"x"}]}`,
 		"object name": `{"$schema":"s","contentVersion":"1","resources":[
 			{"type":"A.B/c","apiVersion":"1","name":"[createObject('a','b')]"}]}`,
 		"array resource group": `{"$schema":"s","contentVersion":"1","resources":[
 			{"type":"A.B/c","apiVersion":"1","name":"x","resourceGroup":"[createArray('a')]"}]}`,
+		"missing apiVersion": `{"$schema":"s","contentVersion":"1","resources":[{"type":"A.B/c","name":"x"}]}`,
 		"bad segments":       `{"$schema":"s","contentVersion":"1","resources":[{"type":"A.B/c/d","apiVersion":"1","name":"x"}]}`,
 	} {
 		t.Run(name, func(t *testing.T) {

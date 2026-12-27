@@ -156,7 +156,7 @@ func TestWindowStart(t *testing.T) {
 // allocate more periods than an alarm can have, a day in periods of 10 seconds.
 func TestEvaluationPeriodsAreBounded(t *testing.T) {
 	now := time.Date(2025, 1, 2, 12, 0, 0, 0, time.UTC)
-	datums := []driver.MetricDatum{{Value: 100, Timestamp: now}}
+	datums := []driver.MetricDatum{{Value: 100, Timestamp: now.Add(-time.Second)}}
 
 	for _, wall := range []bool{false, true} {
 		p := alarmeval.Params{
