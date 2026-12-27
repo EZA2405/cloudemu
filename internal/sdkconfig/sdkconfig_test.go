@@ -41,18 +41,20 @@ import (
 	cloudemu "github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
+	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 	ociserver "github.com/stackshy/cloudemu/v2/server/oci"
+	databricksdriver "github.com/stackshy/cloudemu/v2/services/databricks/driver"
+	kustodriver "github.com/stackshy/cloudemu/v2/services/kusto/driver"
 )
 
 const (
-	testSub       = "11111111-1111-1111-1111-111111111111"
-	workspaceHost = "adb-1234567890123456.7.azuredatabricks.net"
-	clusterHost   = "testcluster.eastus.kusto.windows.net"
-	testToken     = "test-token"
-	testTimeout   = 30 * time.Second
+	testSub     = "11111111-1111-1111-1111-111111111111"
+	clusterHost = "testcluster.eastus.kusto.windows.net"
+	testToken   = "test-token"
+	testTimeout = 30 * time.Second
 )
 
 func testContext(t *testing.T) context.Context {
@@ -323,6 +325,34 @@ func testK8sVersion(t *testing.T) {
 	}
 }
 
+// newAzureHosts returns an Azure provider with the Kusto cluster of clusterHost,
+// and the host of a Databricks workspace.
+func newAzureHosts(t *testing.T) (cloud *azureprovider.Provider, workspaceHost string) {
+	t.Helper()
+
+	ctx := testContext(t)
+	cloud = cloudemu.NewAzure()
+
+	ws, err := cloud.Databricks.CreateWorkspace(ctx, databricksdriver.WorkspaceConfig{
+		Name: "ws", ResourceGroup: "rg", Location: "eastus", ManagedResourceGroupID: "/subscriptions/sub/resourceGroups/managed",
+	})
+	if err != nil {
+		t.Fatalf("CreateWorkspace: %v", err)
+	}
+
+	ref := kustodriver.ClusterRef{Subscription: "sub", ResourceGroup: "rg", Name: "testcluster"}
+
+	if _, _, err := cloud.Kusto.CreateOrUpdateCluster(ctx, ref, kustodriver.ClusterInput{Location: "eastus"}); err != nil {
+		t.Fatalf("CreateOrUpdateCluster: %v", err)
+	}
+
+	if _, _, err := cloud.Kusto.CreateOrUpdateDatabase(ctx, ref, "telemetry", kustodriver.DatabaseInput{}); err != nil {
+		t.Fatalf("CreateOrUpdateDatabase: %v", err)
+	}
+
+	return cloud, ws.WorkspaceURL
+}
+
 // hostRecorder serves the Azure server over TLS with a certificate for the
 // workspace and cluster hosts, and records the Host header and TLS server
 // name of every request.
@@ -340,11 +370,11 @@ func (h *hostRecorder) seen(host string) (string, bool) {
 	return sni, ok
 }
 
-func newAzureHostServer(t *testing.T) (*httptest.Server, []byte, *hostRecorder) {
+func newAzureHostServer(t *testing.T, cloud *azureprovider.Provider, hosts ...string) (*httptest.Server, []byte, *hostRecorder) {
 	t.Helper()
 
 	rec := &hostRecorder{hosts: map[string]string{}}
-	azure := azureserver.NewFromProvider(cloudemu.NewAzure())
+	azure := azureserver.NewFromProvider(cloud)
 
 	ts := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rec.mu.Lock()
@@ -354,7 +384,7 @@ func newAzureHostServer(t *testing.T) (*httptest.Server, []byte, *hostRecorder) 
 		azure.ServeHTTP(w, r)
 	}))
 
-	cert, caPEM := selfSignedCert(t, "127.0.0.1", "*.7.azuredatabricks.net", "*.eastus.kusto.windows.net")
+	cert, caPEM := selfSignedCert(t, append(hosts, "127.0.0.1")...)
 	ts.TLS = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
 	ts.StartTLS()
 	t.Cleanup(ts.Close)
@@ -364,7 +394,8 @@ func newAzureHostServer(t *testing.T) (*httptest.Server, []byte, *hostRecorder) 
 
 func testDatabricksHost(t *testing.T) {
 	ctx := testContext(t)
-	ts, caPEM, rec := newAzureHostServer(t)
+	cloud, workspaceHost := newAzureHosts(t)
+	ts, caPEM, rec := newAzureHostServer(t, cloud, workspaceHost)
 
 	w, err := databricks.NewWorkspaceClient(sdkconfig.Databricks(ts.Listener.Addr().String(), workspaceHost, testToken, caPEM))
 	if err != nil {
@@ -382,7 +413,8 @@ func testDatabricksHost(t *testing.T) {
 
 func testKustoHost(t *testing.T) {
 	ctx := testContext(t)
-	ts, caPEM, rec := newAzureHostServer(t)
+	cloud, _ := newAzureHosts(t)
+	ts, caPEM, rec := newAzureHostServer(t, cloud, clusterHost)
 
 	client := sdkconfig.Kusto("https://"+ts.Listener.Addr().String(), clusterHost, caPEM)
 
