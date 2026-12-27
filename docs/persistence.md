@@ -209,42 +209,27 @@ A save that fails (a read-only or full disk, a missing directory) logs
 The state stays marked as changed, so the next save tries again. If the save on
 shutdown fails, serve exits non-zero.
 
-Skipped saves (see above) are no failure at first. When changed state stays
-unsaved because of them for three save intervals, and for 30 s at least, serve
-logs the error once and health answers the same 503 until a save succeeds.
+A skipped save (see above) is not a failure at first. If the state stays unsaved for
+three save intervals, and at least 30 seconds, serve logs an error once and health
+answers 503 until a save succeeds.
 
 ### Crash-safe writes
 
-Each save is atomic. Every file is written to a temp file, `fsync`ed and `rename`d
-into place. The manifest comes last, once the directories of the new files are
-`fsync`ed, and then its own directory is. A crash or power loss at any point leaves
-the state of the save before (or none), never half of one. What the crash left
-behind is removed at the next start. On macOS a
-save flushes the cache of the drive once, before the manifest is replaced.
+A crash or a power loss never leaves half a save. serve writes the new files next to
+the old ones and replaces the manifest last, after everything else is safely on disk.
+Until then the manifest names the files of the save before. Files that a crash left
+behind are removed at the next start.
 
-### Kubernetes data-plane
+### Kubernetes
 
-The shared Kubernetes data plane is persisted too, as the service `dataplane` of
-the provider `kubernetes`, next to the clouds under `providers`. The service `pki`
-holds the CA the clusters advertise and its private key, so a kubeconfig works
-after a restart or a restore. A reset makes a new CA. Everything a client created
-through an EKS/AKS/GKE cluster's kubeconfig endpoint survives a stop/start and a
-crash: Namespaces, Pods, Deployments, Services and their Endpoints,
-ConfigMaps/Secrets, every registry-backed kind (ReplicaSets, Jobs, Ingresses, …),
-and CustomResourceDefinitions with their custom resources. State is keyed by the
-cluster UID that the kubeconfig embeds. After a restart, `DescribeCluster` returns
-the same `…/k8s/<uid>` endpoint and it still serves the pods and deployments it had
-before, so a kubeconfig saved before the restart keeps working unchanged. The
-cluster-wide `resourceVersion` and the Service ClusterIP / Pod IP allocators are
-restored as well, so a `kubectl` create after the restore continues from the
-restored state instead of colliding with it.
+What you create inside an EKS, AKS, GKE or OpenShift cluster is saved too:
+namespaces, pods, deployments, services, config maps, secrets, custom resources and
+the rest. The addresses, the certificate authority and the tokens stay the same, so a
+kubeconfig from before the restart keeps working. A reset makes a new certificate
+authority.
 
-Limitation: watches don't resume. A restart drops the TLS connection, so a
-`kubectl` or informer watch that was open before the crash reconnects and relists
-(client-go's normal behavior on a dropped watch) instead of resuming from its last
-`resourceVersion`. The data plane keeps no watch-event history across restarts. The
-relist returns the restored state correctly; only the in-flight event stream is
-lost.
+Watches don't resume. A restart closes the connection, and `kubectl` or an informer
+then connects again and lists everything, as it does after any lost connection.
 
 ### vs LocalStack
 
