@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 )
 
-// PageChunkSize is the most bytes NewBody and an edit (WriteAt, Zero) put in one
-// chunk, so a small write copies one chunk and not the whole object.
+// PageChunkSize is the most bytes NewBody and an edit (WriteAt, Zero, Append) put
+// in one chunk, so a small write copies one chunk and not the whole object.
 const PageChunkSize = 4 << 20
 
 // Chunk is a run of bytes that never changes. Bodies share chunks, and a
@@ -168,7 +168,7 @@ func (b Body) Append(p []byte) Body {
 	if n := len(cs); n > 0 && cs[n-1].Len()+len(p) <= PageChunkSize {
 		cs[n-1] = newChunk(slices.Concat(cs[n-1].data, p))
 	} else {
-		cs = append(cs, newChunk(slices.Clone(p)))
+		cs = append(cs, NewBody(p).chunks...)
 	}
 
 	return Body{chunks: cs, size: b.size + int64(len(p))}
