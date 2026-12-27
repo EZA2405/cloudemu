@@ -27,8 +27,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	databricks "github.com/databricks/databricks-sdk-go"
 	"github.com/databricks/databricks-sdk-go/service/compute"
+	"github.com/databricks/databricks-sdk-go/service/files"
 	"github.com/databricks/databricks-sdk-go/service/jobs"
 	"github.com/databricks/databricks-sdk-go/service/settings"
+	"github.com/databricks/databricks-sdk-go/service/sql"
 	"github.com/databricks/databricks-sdk-go/service/workspace"
 	"github.com/oracle/oci-go-sdk/v65/common"
 	"github.com/oracle/oci-go-sdk/v65/core"
@@ -60,6 +62,8 @@ func TestServeScope(t *testing.T) {
 		{Name: "azure/scope/tags-api-patch", Run: azureTagsAPIPatch},
 		{Name: "azure/databricks/workspace-compute-isolation", Run: dbxWorkspaceComputeIsolation},
 		{Name: "azure/databricks/workspace-secrets-isolation", Run: dbxWorkspaceSecretsIsolation},
+		{Name: "azure/databricks/workspace-files-isolation", Run: dbxWorkspaceFilesIsolation},
+		{Name: "azure/databricks/workspace-warehouse-isolation", Run: dbxWorkspaceWarehouseIsolation},
 	})
 }
 
@@ -1030,4 +1034,88 @@ func dbxHeaderPicksWorkspace(ctx context.Context, inst *servetest.Instance, two 
 	}
 
 	return nil
+}
+
+// dbxWorkspaceFilesIsolation is G25d: a notebook directory, a DBFS file and a
+// repo made in one Databricks workspace are not listed or read in another.
+func dbxWorkspaceFilesIsolation(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+
+	ws, err := dbxTwoWorkspaces(ctx, inst, "g25d")
+	if err != nil {
+		return err
+	}
+
+	for _, check := range []func(ctx context.Context, one, two *databricks.WorkspaceClient) error{
+		dbxDirectoryIsolation, dbxDBFSIsolation, dbxRepoIsolation,
+	} {
+		if err := check(ctx, ws[0], ws[1]); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func dbxDirectoryIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	if err := one.Workspace.MkdirsByPath(ctx, "/g25d"); err != nil {
+		return fmt.Errorf("create a directory: %w", err)
+	}
+
+	list, err := two.Workspace.ListAll(ctx, workspace.ListWorkspaceRequest{Path: "/"})
+
+	return dbxHidden("directory", len(list), err, func() error {
+		_, err := two.Workspace.GetStatusByPath(ctx, "/g25d")
+		return err
+	})
+}
+
+func dbxDBFSIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	if err := one.Dbfs.Put(ctx, files.Put{Path: "/g25d", Contents: "eA=="}); err != nil {
+		return fmt.Errorf("create a DBFS file: %w", err)
+	}
+
+	list, err := two.Dbfs.ListAll(ctx, files.ListDbfsRequest{Path: "/"})
+
+	return dbxHidden("DBFS file", len(list), err, func() error {
+		_, err := two.Dbfs.Read(ctx, files.ReadDbfsRequest{Path: "/g25d"})
+		return err
+	})
+}
+
+func dbxRepoIsolation(ctx context.Context, one, two *databricks.WorkspaceClient) error {
+	made, err := one.Repos.Create(ctx, workspace.CreateRepoRequest{Url: "https://github.com/example/g25d.git", Provider: "gitHub"})
+	if err != nil {
+		return fmt.Errorf("create a repo: %w", err)
+	}
+
+	list, err := two.Repos.ListAll(ctx, workspace.ListReposRequest{})
+
+	return dbxHidden("repo", len(list), err, func() error {
+		_, err := two.Repos.GetByRepoId(ctx, made.Id)
+		return err
+	})
+}
+
+// dbxWorkspaceWarehouseIsolation is G25e: a SQL warehouse made in one
+// Databricks workspace is not listed or read in another.
+func dbxWorkspaceWarehouseIsolation(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+
+	ws, err := dbxTwoWorkspaces(ctx, inst, "g25e")
+	if err != nil {
+		return err
+	}
+
+	made, err := ws[0].Warehouses.Create(ctx, sql.CreateWarehouseRequest{Name: "g25e"})
+	if err != nil {
+		return fmt.Errorf("create a SQL warehouse: %w", err)
+	}
+
+	list, err := ws[1].Warehouses.ListAll(ctx, sql.ListWarehousesRequest{})
+
+	return dbxHidden("SQL warehouse", len(list), err, func() error {
+		_, err := ws[1].Warehouses.GetById(ctx, made.Id)
+		return err
+	})
 }

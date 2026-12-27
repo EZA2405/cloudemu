@@ -1388,18 +1388,6 @@ func databricksDataPlane(d *Drivers) []server.Handler {
 
 	callers, _ := d.DatabricksDataPlane.(dbxdriver.CurrentUsers)
 
-	reposHandler := repos.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/repos", reposHandler)
-
-	dbfsHandler := dbfs.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/dbfs", dbfsHandler)
-
-	wsfsHandler := wsfs.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/wsfs", wsfsHandler)
-
-	warehousesHandler := sqlwarehouses.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/sqlwarehouses", warehousesHandler)
-
 	pipelinesHandler := pipelines.New()
 	persistHandlerState(d.HandlerState, "azure/databricks/pipelines", pipelinesHandler)
 
@@ -1417,18 +1405,15 @@ func databricksDataPlane(d *Drivers) []server.Handler {
 
 	hs := []server.Handler{
 		databricks.NewDataPlane(d.DatabricksDataPlane), hostmeta.New(callers), queryhistory.New(),
-		reposHandler, dbfsHandler, wsfsHandler,
-		warehousesHandler, pipelinesHandler, servingHandler, catalogHandler, ucStorageHandler, scimHandler,
+		pipelinesHandler, servingHandler, catalogHandler, ucStorageHandler, scimHandler,
 	}
 
-	return append(hs, databricksCapabilities(d.DatabricksDataPlane)...)
+	return databricksCapabilities(hs, d.DatabricksDataPlane)
 }
 
-// databricksCapabilities returns a handler for each optional capability the
+// databricksCapabilities adds a handler to hs for each optional capability the
 // data plane has.
-func databricksCapabilities(dp dbxdriver.DataPlane) []server.Handler {
-	var hs []server.Handler
-
+func databricksCapabilities(hs []server.Handler, dp dbxdriver.DataPlane) []server.Handler {
 	if c, ok := dp.(dbxdriver.Secrets); ok {
 		hs = append(hs, secrets.New(c))
 	}
@@ -1439,6 +1424,22 @@ func databricksCapabilities(dp dbxdriver.DataPlane) []server.Handler {
 
 	if c, ok := dp.(dbxdriver.GitCredentials); ok {
 		hs = append(hs, gitcredentials.New(c))
+	}
+
+	if c, ok := dp.(dbxdriver.Repos); ok {
+		hs = append(hs, repos.New(c))
+	}
+
+	if c, ok := dp.(dbxdriver.DBFS); ok {
+		hs = append(hs, dbfs.New(c))
+	}
+
+	if c, ok := dp.(dbxdriver.WorkspaceFiles); ok {
+		hs = append(hs, wsfs.New(c))
+	}
+
+	if c, ok := dp.(dbxdriver.SQLWarehouses); ok {
+		hs = append(hs, sqlwarehouses.New(c))
 	}
 
 	return hs

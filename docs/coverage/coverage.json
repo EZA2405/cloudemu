@@ -8111,6 +8111,44 @@
         ]
       },
       {
+        "name": "DBFS",
+        "doc": "DBFS is the Databricks file system of a workspace. Paths are absolute, and",
+        "operations": [
+          {
+            "name": "AppendDBFSStream"
+          },
+          {
+            "name": "CloseDBFSStream"
+          },
+          {
+            "name": "DeleteDBFS"
+          },
+          {
+            "name": "GetDBFSStatus"
+          },
+          {
+            "name": "ListDBFS",
+            "doc": "ListDBFS lists what is directly in a directory, or the one file at path."
+          },
+          {
+            "name": "MakeDBFSDirs",
+            "doc": "MakeDBFSDirs creates a directory with its missing parents."
+          },
+          {
+            "name": "OpenDBFSStream",
+            "doc": "OpenDBFSStream starts an upload in blocks. The file appears when the"
+          },
+          {
+            "name": "PutDBFSFile",
+            "doc": "PutDBFSFile writes a file and creates its missing parents."
+          },
+          {
+            "name": "ReadDBFSFile",
+            "doc": "ReadDBFSFile returns up to length bytes from offset, or the rest of the"
+          }
+        ]
+      },
+      {
         "name": "Databricks",
         "doc": "Databricks is the interface that workspace service implementations must",
         "operations": [
@@ -8191,6 +8229,164 @@
           },
           {
             "name": "UpdateWorkspaceTags"
+          }
+        ]
+      },
+      {
+        "name": "GitCredentials",
+        "doc": "GitCredentials is the Git credentials of a workspace.",
+        "operations": [
+          {
+            "name": "CreateGitCredential"
+          },
+          {
+            "name": "DeleteGitCredential"
+          },
+          {
+            "name": "GetGitCredential"
+          },
+          {
+            "name": "ListGitCredentials"
+          },
+          {
+            "name": "UpdateGitCredential",
+            "doc": "UpdateGitCredential replaces the provider and the user name."
+          }
+        ]
+      },
+      {
+        "name": "Repos",
+        "doc": "Repos is the Git folders of a workspace.",
+        "operations": [
+          {
+            "name": "CreateRepo"
+          },
+          {
+            "name": "DeleteRepo"
+          },
+          {
+            "name": "GetRepo"
+          },
+          {
+            "name": "ListRepos",
+            "doc": "ListRepos lists the repos in path order."
+          },
+          {
+            "name": "UpdateRepo",
+            "doc": "UpdateRepo checks out a branch or a tag and returns the repo."
+          }
+        ]
+      },
+      {
+        "name": "SQLWarehouses",
+        "doc": "SQLWarehouses is the SQL warehouses of a workspace.",
+        "operations": [
+          {
+            "name": "CreateSQLWarehouse",
+            "doc": "CreateSQLWarehouse creates a warehouse that runs at once."
+          },
+          {
+            "name": "DeleteSQLWarehouse"
+          },
+          {
+            "name": "EditSQLWarehouse"
+          },
+          {
+            "name": "GetSQLWarehouse"
+          },
+          {
+            "name": "ListSQLWarehouses"
+          },
+          {
+            "name": "StartSQLWarehouse"
+          },
+          {
+            "name": "StopSQLWarehouse"
+          }
+        ]
+      },
+      {
+        "name": "Secrets",
+        "doc": "Secrets is the secret scopes of a workspace with their secrets and ACLs.",
+        "operations": [
+          {
+            "name": "CreateSecretScope"
+          },
+          {
+            "name": "DeleteSecret"
+          },
+          {
+            "name": "DeleteSecretACL"
+          },
+          {
+            "name": "DeleteSecretScope",
+            "doc": "DeleteSecretScope deletes a scope with its secrets and ACLs."
+          },
+          {
+            "name": "GetSecret"
+          },
+          {
+            "name": "GetSecretACL"
+          },
+          {
+            "name": "ListSecretACLs"
+          },
+          {
+            "name": "ListSecretScopes"
+          },
+          {
+            "name": "ListSecrets"
+          },
+          {
+            "name": "PutSecret",
+            "doc": "PutSecret creates a secret or replaces its value."
+          },
+          {
+            "name": "PutSecretACL",
+            "doc": "PutSecretACL creates the ACL of a principal or replaces its permission."
+          }
+        ]
+      },
+      {
+        "name": "Tokens",
+        "doc": "Tokens is the personal access tokens of a workspace.",
+        "operations": [
+          {
+            "name": "CreateToken",
+            "doc": "CreateToken returns a new token with its value, which no later call"
+          },
+          {
+            "name": "DeleteToken"
+          },
+          {
+            "name": "ListTokens"
+          }
+        ]
+      },
+      {
+        "name": "WorkspaceFiles",
+        "doc": "WorkspaceFiles is the tree of notebooks, files and directories of a",
+        "operations": [
+          {
+            "name": "DeleteWorkspaceObject"
+          },
+          {
+            "name": "ExportWorkspaceObject",
+            "doc": "ExportWorkspaceObject returns the content of a notebook or a file."
+          },
+          {
+            "name": "GetWorkspaceObject"
+          },
+          {
+            "name": "ImportWorkspaceObject"
+          },
+          {
+            "name": "ListWorkspaceObjects",
+            "doc": "ListWorkspaceObjects lists what is directly in a directory."
+          },
+          {
+            "name": "MakeWorkspaceDirs",
+            "doc": "MakeWorkspaceDirs creates a directory with its missing parents."
           }
         ]
       },

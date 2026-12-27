@@ -141,7 +141,9 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "codeartifact", Leg: legAWS, Backends: both},
 		{Name: "core-services", Leg: legAWS, Backends: both},
 		{Name: "databricks-core", Leg: legAzure, Backends: serve},
+		{Name: "databricks-files", Leg: legAzure, Backends: serve},
 		{Name: "databricks-secrets", Leg: legAzure, Backends: serve, Steps: stepsWithoutImport()},
+		{Name: "databricks-sql", Leg: legAzure, Backends: serve},
 		{Name: "ecr", Leg: legAWS, Backends: both},
 		{Name: "gcp-cloudasset", Leg: legGCP, Backends: serve, Steps: stepsWithoutImport()},
 		{Name: "gcp-compute", Leg: legGCP, Backends: serve},
@@ -1094,6 +1096,9 @@ func importMissingErrors() map[string]string {
 		// The databricks provider drops a missing object on a refresh only; an
 		// import reports the API's error, "job 1 not found".
 		"databricks_job": "not found",
+		// Its importer reads the token list and clears the id of a token that
+		// is not in it, which tofu reports as a provider error.
+		"databricks_token": "missing an identifier during ImportResourceState",
 	}
 }
 

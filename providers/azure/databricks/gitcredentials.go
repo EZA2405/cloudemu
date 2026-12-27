@@ -76,8 +76,11 @@ func (m *Mock) UpdateGitCredential(_ context.Context, workspaceID string, id int
 		return err
 	}
 
-	c := driver.GitCredential{ID: id, GitCredentialConfig: cfg}
-	if !m.gitCredentials.Update(ws.key(gitCredentialKey(id)), func(driver.GitCredential) driver.GitCredential { return c }) {
+	replace := func(driver.GitCredential) driver.GitCredential {
+		return driver.GitCredential{ID: id, GitCredentialConfig: cfg}
+	}
+
+	if !m.gitCredentials.Update(ws.key(gitCredentialKey(id)), replace) {
 		return noSuchGitCredential(id)
 	}
 

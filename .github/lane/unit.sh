@@ -1,1 +1,0 @@
-go vet ./providers/azure/databricks ./server/azure/... ./services/databricks/... ./cmd/cloudemu && go test -race -count=1 ./providers/azure/databricks ./server/azure ./server/azure/databricks/... ./services/databricks/... ./internal/clonegen ./internal/interceptgen

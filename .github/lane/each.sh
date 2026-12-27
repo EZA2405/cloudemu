@@ -1,0 +1,4 @@
+bash -c "git stash -q -u; git checkout -q -f aaf6a9de3 && go build ./... && go vet ./cmd/cloudemu ./server/azure/... ./providers/azure/databricks && go test -count=1 ./internal/archguard ./persist ./providers/azure/databricks ./server/azure/databricks/... && go generate ./... && git diff --exit-code --stat"
+bash -c "go test -count=1 -run 'TestServeScope/azure/databricks|TestGoldenStateRestores' ./cmd/cloudemu"
+bash -c "git checkout -q -f 7c7ee2853 && go build ./... && go vet ./cmd/cloudemu ./server/azure/... ./providers/azure/databricks && go test -count=1 ./internal/archguard ./persist ./providers/azure/databricks ./server/azure/databricks/... && go generate ./... && git diff --exit-code --stat"
+bash -c "go test -count=1 -run 'TestServeScope/azure/databricks|TestGoldenStateRestores' ./cmd/cloudemu"

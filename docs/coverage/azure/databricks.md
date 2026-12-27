@@ -91,6 +91,22 @@ CurrentUsers says who the caller of a workspace is.
 | --- | --- |
 | `CurrentUser` | CurrentUser returns the caller as a user of a workspace. |
 
+### DBFS
+
+DBFS is the Databricks file system of a workspace. Paths are absolute, and
+
+| Operation | Description |
+| --- | --- |
+| `AppendDBFSStream` |  |
+| `CloseDBFSStream` |  |
+| `DeleteDBFS` |  |
+| `GetDBFSStatus` |  |
+| `ListDBFS` | ListDBFS lists what is directly in a directory, or the one file at path. |
+| `MakeDBFSDirs` | MakeDBFSDirs creates a directory with its missing parents. |
+| `OpenDBFSStream` | OpenDBFSStream starts an upload in blocks. The file appears when the |
+| `PutDBFSFile` | PutDBFSFile writes a file and creates its missing parents. |
+| `ReadDBFSFile` | ReadDBFSFile returns up to length bytes from offset, or the rest of the |
+
 ### Databricks
 
 Databricks is the interface that workspace service implementations must
@@ -121,6 +137,85 @@ Databricks is the interface that workspace service implementations must
 | `PutPrivateEndpointConnection` | Private endpoint connections (workspaces/{w}/privateEndpointConnections). |
 | `UpdateAccessConnector` |  |
 | `UpdateWorkspaceTags` |  |
+
+### GitCredentials
+
+GitCredentials is the Git credentials of a workspace.
+
+| Operation | Description |
+| --- | --- |
+| `CreateGitCredential` |  |
+| `DeleteGitCredential` |  |
+| `GetGitCredential` |  |
+| `ListGitCredentials` |  |
+| `UpdateGitCredential` | UpdateGitCredential replaces the provider and the user name. |
+
+### Repos
+
+Repos is the Git folders of a workspace.
+
+| Operation | Description |
+| --- | --- |
+| `CreateRepo` |  |
+| `DeleteRepo` |  |
+| `GetRepo` |  |
+| `ListRepos` | ListRepos lists the repos in path order. |
+| `UpdateRepo` | UpdateRepo checks out a branch or a tag and returns the repo. |
+
+### SQLWarehouses
+
+SQLWarehouses is the SQL warehouses of a workspace.
+
+| Operation | Description |
+| --- | --- |
+| `CreateSQLWarehouse` | CreateSQLWarehouse creates a warehouse that runs at once. |
+| `DeleteSQLWarehouse` |  |
+| `EditSQLWarehouse` |  |
+| `GetSQLWarehouse` |  |
+| `ListSQLWarehouses` |  |
+| `StartSQLWarehouse` |  |
+| `StopSQLWarehouse` |  |
+
+### Secrets
+
+Secrets is the secret scopes of a workspace with their secrets and ACLs.
+
+| Operation | Description |
+| --- | --- |
+| `CreateSecretScope` |  |
+| `DeleteSecret` |  |
+| `DeleteSecretACL` |  |
+| `DeleteSecretScope` | DeleteSecretScope deletes a scope with its secrets and ACLs. |
+| `GetSecret` |  |
+| `GetSecretACL` |  |
+| `ListSecretACLs` |  |
+| `ListSecretScopes` |  |
+| `ListSecrets` |  |
+| `PutSecret` | PutSecret creates a secret or replaces its value. |
+| `PutSecretACL` | PutSecretACL creates the ACL of a principal or replaces its permission. |
+
+### Tokens
+
+Tokens is the personal access tokens of a workspace.
+
+| Operation | Description |
+| --- | --- |
+| `CreateToken` | CreateToken returns a new token with its value, which no later call |
+| `DeleteToken` |  |
+| `ListTokens` |  |
+
+### WorkspaceFiles
+
+WorkspaceFiles is the tree of notebooks, files and directories of a
+
+| Operation | Description |
+| --- | --- |
+| `DeleteWorkspaceObject` |  |
+| `ExportWorkspaceObject` | ExportWorkspaceObject returns the content of a notebook or a file. |
+| `GetWorkspaceObject` |  |
+| `ImportWorkspaceObject` |  |
+| `ListWorkspaceObjects` | ListWorkspaceObjects lists what is directly in a directory. |
+| `MakeWorkspaceDirs` | MakeWorkspaceDirs creates a directory with its missing parents. |
 
 ### WorkspaceResolver
 

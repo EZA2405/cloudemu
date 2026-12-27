@@ -62,6 +62,18 @@ type Mock struct {
 	gitCredentials   *memstore.Store[driver.GitCredential]
 	gitCredentialSeq atomic.Int64
 
+	filesMu          sync.RWMutex // see rootDir
+	workspaceFiles   *memstore.Store[workspaceEntry]
+	workspaceFileSeq atomic.Int64
+	dbfs             *memstore.Store[dbfsEntry]
+	dbfsStreams      *memstore.Store[dbfsStream]
+	dbfsHandleSeq    atomic.Int64
+	repos            *memstore.Store[driver.Repo]
+	repoSeq          atomic.Int64
+
+	warehouses   *memstore.Store[sqlWarehouse]
+	warehouseSeq atomic.Int64
+
 	// Extended ARM control-plane resources (issue #209).
 	accessConnectors *memstore.Store[*driver.AccessConnector]
 	privateEndpoints *memstore.Store[*driver.PrivateEndpointConnection]
@@ -88,6 +100,11 @@ func New(opts *config.Options) *Mock {
 		secretScopes:   memstore.New[*secretScope](),
 		tokens:         memstore.New[driver.TokenInfo](),
 		gitCredentials: memstore.New[driver.GitCredential](),
+		workspaceFiles: memstore.New[workspaceEntry](),
+		dbfs:           memstore.New[dbfsEntry](),
+		dbfsStreams:    memstore.New[dbfsStream](),
+		repos:          memstore.New[driver.Repo](),
+		warehouses:     memstore.New[sqlWarehouse](),
 
 		accessConnectors: memstore.New[*driver.AccessConnector](),
 		privateEndpoints: memstore.New[*driver.PrivateEndpointConnection](),
