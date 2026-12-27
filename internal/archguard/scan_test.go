@@ -276,7 +276,7 @@ func (s *source) position(n ast.Node) string {
 // layering rules do not apply to them.
 func testSupport() []string {
 	return []string{
-		"internal/archguard/", "internal/compat/", "internal/compatgen/", "internal/coveragegen/",
+		"internal/archguard/", "internal/azurespecgen/", "internal/compat/", "internal/compatgen/", "internal/coveragegen/",
 		"internal/drivertest/", "internal/enginetest/", "internal/gcpenumgen/",
 		"internal/outbound/outboundtest/", "internal/sdkconfig/", "internal/servetest/",
 		"internal/snapshot/snapshottest/", "persist/persisttest/",
