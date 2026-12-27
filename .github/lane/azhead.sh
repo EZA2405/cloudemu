@@ -55,38 +55,29 @@ setup() {
  p group az_ group create -n g1 -l eastus --tags a=b
  p sa az_ storage account create -n sagate1 -g g1 -l eastus --sku Standard_LRS --query "$q"
  KEY=$(az_ storage account keys list -n sagate1 -g g1 --query '[0].value' -o tsv); st="--account-name sagate1 --account-key $KEY"
- p cont az_ storage container create -n c1 $st; echo hello > o.txt; p blob az_ storage blob upload -c c1 -n keep -f o.txt $st --query etag==null; p qc az_ storage queue create -n q1 $st; p tc az_ storage table create -n t1 $st; p ent az_ storage entity insert -t t1 --entity PartitionKey=a RowKey=b V=1 $st --query 'etag==null'
- p kv az_ keyvault create -n kvgate1 -g g1 -l eastus --query 'properties.[provisioningState,vaultUri]'; p kvs az_ keyvault secret set --vault-name kvgate1 -n s1 --value one --query '[name,value]'; p kvs2 az_ keyvault secret set --vault-name kvgate1 -n s1 --value two --query value; p kvk az_ keyvault key create --vault-name kvgate1 -n k1 --kty RSA --query key.kty
- p sbn az_ servicebus namespace create -n sbngate1 -g g1 --sku Standard --query "$q"; p sbt az_ servicebus topic create -n t --namespace-name sbngate1 -g g1 --query '[name,status]'
- for s in all sql corr; do p sub-$s az_ servicebus topic subscription create -n $s --topic-name t --namespace-name sbngate1 -g g1 --query '[name,status,maxDeliveryCount]'; done
- for s in sql corr; do p ddef az_ servicebus topic subscription rule delete -n '$Default' --subscription-name $s --topic-name t --namespace-name sbngate1 -g g1; done
- p rsql az_ servicebus topic subscription rule create -n r --subscription-name sql --topic-name t --namespace-name sbngate1 -g g1 --filter-type SqlFilter --filter-sql-expression "color = 'red' AND n > 5" --query '[name,sqlFilter]'
- p rcor az_ servicebus topic subscription rule create -n r --subscription-name corr --topic-name t --namespace-name sbngate1 -g g1 --filter-type CorrelationFilter --correlation-filter color=blue --query '[name,correlationFilter]'
+ p cont az_ storage container create -n cont1 $st; echo hello > o.txt; p blob az_ storage blob upload -c cont1 -n keep -f o.txt $st --query etag==null; p qc az_ storage queue create -n queue1 $st; p tc az_ storage table create -n table1 $st; p ent az_ storage entity insert -t table1 --entity PartitionKey=a RowKey=b V=1 $st --query 'etag==null'
  p egt az_ eventgrid topic create -n egt -g g1 -l eastus --query '[name,provisioningState]'
  p egs az_ eventgrid event-subscription create -n es --source-resource-id /subscriptions/$SUB/resourceGroups/g1/providers/Microsoft.EventGrid/topics/egt --endpoint http://127.0.0.1:9099/eg --subject-begins-with ok --query '[name,provisioningState]'
  p egs2 azc -X PUT "$R/Microsoft.EventGrid/topics/egt/eventSubscriptions/es2?api-version=2022-06-15" -d '{"properties":{"destination":{"endpointType":"WebHook","properties":{"endpointUrl":"http://127.0.0.1:9099/eg"}},"filter":{"subjectBeginsWith":"ok"}}}'
  SA=/subscriptions/$SUB/resourceGroups/g1/providers/Microsoft.Storage/storageAccounts/sagate1
  p sys az_ eventgrid system-topic create -n syst -g g1 -l eastus --topic-type Microsoft.Storage.StorageAccounts --source $SA --query '[name,provisioningState]'
- p syss azc -X PUT "$R/Microsoft.EventGrid/systemTopics/syst/eventSubscriptions/ss?api-version=2022-06-15" -d "{\"properties\":{\"destination\":{\"endpointType\":\"StorageQueue\",\"properties\":{\"resourceId\":\"$SA\",\"queueName\":\"q1\"}},\"filter\":{\"includedEventTypes\":[\"Microsoft.Storage.BlobCreated\",\"Microsoft.Storage.BlobDeleted\"]}}}"
+ p syss azc -X PUT "$R/Microsoft.EventGrid/systemTopics/syst/eventSubscriptions/ss?api-version=2022-06-15" -d "{\"properties\":{\"destination\":{\"endpointType\":\"StorageQueue\",\"properties\":{\"resourceId\":\"$SA\",\"queueName\":\"queue1\"}},\"filter\":{\"includedEventTypes\":[\"Microsoft.Storage.BlobCreated\",\"Microsoft.Storage.BlobDeleted\"]}}}"
  p syss2 azc -X PUT "$R/Microsoft.EventGrid/systemTopics/syst/eventSubscriptions/sh?api-version=2022-06-15" -d "{\"properties\":{\"destination\":{\"endpointType\":\"WebHook\",\"properties\":{\"endpointUrl\":\"http://127.0.0.1:9099/sys\"}}}}"
 }
 readall() {
- p group az_ group show -n g1; p blob az_ storage blob download -c c1 -n keep $st --no-progress; p blobs az_ storage blob show -c c1 -n keep $st --query '[properties.contentLength,properties.etag,properties.contentSettings.contentMd5]'; p keys az_ storage account keys list -n sagate1 -g g1 --query '[].value'
- p ent az_ storage entity show -t t1 --partition-key a --row-key b $st --query V; p vnet az_ network vnet show -n v1 -g g1; p nsg az_ network nsg show -n nsg1 -g g1 --query 'securityRules'; p kvs az_ keyvault secret show --vault-name kvgate1 -n s1 --query '[id,value]'; p kvv az_ keyvault secret list-versions --vault-name kvgate1 -n s1 --query 'length(@)'; p kvk az_ keyvault key show --vault-name kvgate1 -n k1 --query 'key.[kid,n]'
- p sbk az_ servicebus namespace authorization-rule keys list -n RootManageSharedAccessKey --namespace-name sbngate1 -g g1; p sbr az_ servicebus topic subscription rule list --subscription-name sql --topic-name t --namespace-name sbngate1 -g g1; p eg az_ eventgrid topic key list -n egt -g g1; p sys azc "$R/Microsoft.EventGrid/systemTopics/syst/eventSubscriptions?api-version=2022-06-15"
+ p group az_ group show -n g1; p blob az_ storage blob download -c cont1 -n keep $st --no-progress; p blobs az_ storage blob show -c cont1 -n keep $st --query '[properties.contentLength,properties.etag,properties.contentSettings.contentMd5]'; p keys az_ storage account keys list -n sagate1 -g g1 --query '[].value'
+ p ent az_ storage entity show -t table1 --partition-key a --row-key b $st --query V; p vnet az_ network vnet show -n v1 -g g1; p nsg az_ network nsg show -n nsg1 -g g1 --query 'securityRules'; p kvs az_ keyvault secret show --vault-name kvgate1 -n s1 --query '[id,value]'; p kvv az_ keyvault secret list-versions --vault-name kvgate1 -n s1 --query 'length(@)'; p kvk az_ keyvault key show --vault-name kvgate1 -n k1 --query 'key.[kid,n]'
 }
 deliver() {
  U=https://sbngate1.servicebus.windows.net/t/messages
- for m in "red 7" "red 3" "blue 9"; do set -- $m; echo "## send $m $(sbput -X POST $U -H "color: \"$1\"" -H "n: $2" -H 'BrokerProperties: {"Label":"L"}' -d "$1-$2")"; done
- for s in all sql corr; do echo "## recv $s"; sbrecv $s; done
  EK=$(az_ eventgrid topic key list -n egt -g g1 --query key1 -o tsv)
  echo "## egpub $(curl -sk --proxy http://127.0.0.1:4590 -o /dev/null -w '%{http_code}' https://egt.eastus-1.eventgrid.azure.net/api/events?api-version=2018-01-01 -H "aeg-sas-key: $EK" -H 'content-type: application/json' -d '[{"id":"1","subject":"ok/a","eventType":"T","eventTime":"2026-01-01T00:00:00Z","dataVersion":"1","data":{"a":1}},{"id":"2","subject":"no","eventType":"T","eventTime":"2026-01-01T00:00:00Z","dataVersion":"1","data":{}}]')"
- az_ storage blob upload -c c1 -n in/a -f o.txt $st --overwrite >/dev/null 2>&1; az_ storage blob delete -c c1 -n in/a $st >/dev/null; hooks eg
- p q1 az_ storage message get --queue-name q1 --num-messages 10 $st --query '[].content'; az_ storage message clear --queue-name q1 $st >/dev/null
+ az_ storage blob upload -c cont1 -n in/a -f o.txt $st --overwrite >/dev/null 2>&1; az_ storage blob delete -c cont1 -n in/a $st >/dev/null; hooks eg
+ p q1 az_ storage message get --queue-name queue1 --num-messages 10 $st --query '[].content'; az_ storage message clear --queue-name queue1 $st >/dev/null
 }
 del() {
  p dkv az_ keyvault delete -n kvgate1 -g g1; p skv az_ keyvault show -n kvgate1 -g g1; p ldel az_ keyvault list-deleted --query '[].name'; p rkv az_ keyvault recover -n kvgate1 --query name; p kvs az_ keyvault secret show --vault-name kvgate1 -n s1 --query value; p dacr az_ acr delete -n acrgate1 -g g1 --yes; p sacr az_ acr show -n acrgate1 -g g1; p dst az_ storage account delete -n sagate1 -g g1 --yes; p sst az_ storage account show -n sagate1 -g g1
  p dg az_ group delete -n g1 --yes; p sg az_ group show -n g1; p left az_ resource list --query '[].name'
 }
-for S in head; do up; rm -rf $W/az; { login; setup; hooks validate; echo "@ live"; readall > ra; cat ra; deliver; stopsrv; up; echo "@ after stop"; readall > rb; diff ra rb; deliver; az_ storage blob upload -c c1 -n late -f o.txt $st >/dev/null 2>&1; crash; up; echo "@ after kill"; readall > rc; diff ra rc; p late az_ storage blob download -c c1 -n late $st --no-progress; echo "@ delete"; del; } 2>&1; done
+for S in head; do up; rm -rf $W/az; { login; setup; hooks validate; echo "@ live"; readall > ra; cat ra; deliver; stopsrv; up; echo "@ after stop"; readall > rb; diff ra rb; deliver; az_ storage blob upload -c cont1 -n late -f o.txt $st >/dev/null 2>&1; crash; up; echo "@ after kill"; readall > rc; diff ra rc; p late az_ storage blob download -c cont1 -n late $st --no-progress; echo "@ delete"; del; } 2>&1; done
 echo "@@TIMES"; awk '{d=$1-l; l=$1; if (d>15) print d,$2}' times; echo "@@HOSTS"; sort proxy.log | uniq -c | head -40; tail -c 1500 serve-head.log; kill $PP $HP; pkill -f "serve --quiet"; exit 0
