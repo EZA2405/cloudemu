@@ -21,6 +21,11 @@ const (
 	inheritedSetting = "INHERIT"
 	managedType      = "MANAGED"
 	deltaFormat      = "DELTA"
+
+	// Request fields an error names.
+	fieldName    = "name"
+	fieldCatalog = "catalog_name"
+	fieldSchema  = "schema_name"
 )
 
 // checkNames reports the first value that is empty or has a character Unity
@@ -44,7 +49,7 @@ func checkNames(fields []string, values ...string) error {
 //
 //nolint:gocritic // cfg matches the driver interface; copied once on entry.
 func (m *Mock) CreateCatalog(ctx context.Context, workspaceID string, cfg driver.CatalogConfig) (*driver.Catalog, error) {
-	if err := checkNames([]string{"name"}, cfg.Name); err != nil {
+	if err := checkNames([]string{fieldName}, cfg.Name); err != nil {
 		return nil, err
 	}
 
@@ -153,8 +158,8 @@ func (m *Mock) UpdateCatalog(ctx context.Context, workspaceID, name string, upd 
 	set(&c.Owner, upd.Owner)
 	set(&c.IsolationMode, upd.IsolationMode)
 	set(&c.PredictiveOptimization, upd.PredictiveOptimization)
-	setMap(&c.Properties, upd.Properties)
-	setMap(&c.Options, upd.Options)
+	c.Properties = updated(c.Properties, upd.Properties)
+	c.Options = updated(c.Options, upd.Options)
 	m.touch(ctx, &c.Audit)
 
 	rekey(m.uc.catalogs, ms, name, c.Name, c)
@@ -186,31 +191,37 @@ func checkRename(kind string, to *string, from string, taken func(string) bool) 
 
 // moveSchemas moves the schemas of a catalog to its new name.
 func (m *Mock) moveSchemas(ms workspaceKey, from, to string) {
-	for _, s := range listWorkspace(m.uc.schemas, ms) {
+	schemas := listWorkspace(m.uc.schemas, ms)
+	for i := range schemas {
+		s := &schemas[i]
 		if s.CatalogName != from {
 			continue
 		}
 
 		old := s.FullName()
 		s.CatalogName = to
-		rekey(m.uc.schemas, ms, old, s.FullName(), &s)
-		m.moveSchemaObjects(ms, old, &s)
+		rekey(m.uc.schemas, ms, old, s.FullName(), s)
+		m.moveSchemaObjects(ms, old, s)
 	}
 }
 
 // moveSchemaObjects moves the tables and volumes of a schema to its new name.
 func (m *Mock) moveSchemaObjects(ms workspaceKey, from string, to *driver.Schema) {
-	for _, t := range listWorkspace(m.uc.tables, ms) {
+	tables := listWorkspace(m.uc.tables, ms)
+	for i := range tables {
+		t := &tables[i]
 		if old := t.FullName(); strings.HasPrefix(old, from+".") {
 			t.CatalogName, t.SchemaName = to.CatalogName, to.Name
-			rekey(m.uc.tables, ms, old, t.FullName(), &t)
+			rekey(m.uc.tables, ms, old, t.FullName(), t)
 		}
 	}
 
-	for _, v := range listWorkspace(m.uc.volumes, ms) {
+	volumes := listWorkspace(m.uc.volumes, ms)
+	for i := range volumes {
+		v := &volumes[i]
 		if old := v.FullName(); strings.HasPrefix(old, from+".") {
 			v.CatalogName, v.SchemaName = to.CatalogName, to.Name
-			rekey(m.uc.volumes, ms, old, v.FullName(), &v)
+			rekey(m.uc.volumes, ms, old, v.FullName(), v)
 		}
 	}
 }
@@ -240,10 +251,8 @@ func (m *Mock) DeleteCatalog(ctx context.Context, workspaceID, name string, forc
 }
 
 // CreateSchema creates a schema in a catalog.
-//
-//nolint:gocritic // cfg matches the driver interface; copied once on entry.
 func (m *Mock) CreateSchema(ctx context.Context, workspaceID string, cfg driver.SchemaConfig) (*driver.Schema, error) {
-	if err := checkNames([]string{"name", "catalog_name"}, cfg.Name, cfg.CatalogName); err != nil {
+	if err := checkNames([]string{fieldName, fieldCatalog}, cfg.Name, cfg.CatalogName); err != nil {
 		return nil, err
 	}
 
@@ -264,7 +273,6 @@ func (m *Mock) CreateSchema(ctx context.Context, workspaceID string, cfg driver.
 	return cloneSchema(m.addSchema(ctx, ms, cfg)), nil
 }
 
-//nolint:gocritic // cfg is copied once on entry.
 func (m *Mock) addSchema(ctx context.Context, ms workspaceKey, cfg driver.SchemaConfig) *driver.Schema {
 	cfg.Properties = maps.Clone(cfg.Properties)
 	s := &driver.Schema{
@@ -330,7 +338,7 @@ func (m *Mock) UpdateSchema(ctx context.Context, workspaceID, fullName string, u
 	set(&s.Comment, upd.Comment)
 	set(&s.Owner, upd.Owner)
 	set(&s.PredictiveOptimization, upd.PredictiveOptimization)
-	setMap(&s.Properties, upd.Properties)
+	s.Properties = updated(s.Properties, upd.Properties)
 	m.touch(ctx, &s.Audit)
 
 	rekey(m.uc.schemas, ms, fullName, s.FullName(), s)
@@ -370,7 +378,7 @@ func (m *Mock) DeleteSchema(ctx context.Context, workspaceID, fullName string, f
 //
 //nolint:gocritic // cfg matches the driver interface; copied once on entry.
 func (m *Mock) CreateTable(ctx context.Context, workspaceID string, cfg driver.TableConfig) (*driver.Table, error) {
-	if err := checkNames([]string{"name", "catalog_name", "schema_name"}, cfg.Name, cfg.CatalogName, cfg.SchemaName); err != nil {
+	if err := checkNames([]string{fieldName, fieldCatalog, fieldSchema}, cfg.Name, cfg.CatalogName, cfg.SchemaName); err != nil {
 		return nil, err
 	}
 

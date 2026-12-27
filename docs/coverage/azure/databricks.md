@@ -122,6 +122,19 @@ Databricks is the interface that workspace service implementations must
 | `UpdateAccessConnector` |  |
 | `UpdateWorkspaceTags` |  |
 
+### Identities
+
+Identities holds the users, groups and service principals of a workspace.
+
+| Operation | Description |
+| --- | --- |
+| `CreatePrincipal` |  |
+| `DeletePrincipal` |  |
+| `GetPrincipal` |  |
+| `ListPrincipals` |  |
+| `PatchPrincipal` | PatchPrincipal applies every change or none. |
+| `ReplacePrincipal` | ReplacePrincipal overwrites everything but the id and the groups. |
+
 ### Metastores
 
 Metastores manages the Unity Catalog metastores of the account and which
@@ -137,6 +150,33 @@ Metastores manages the Unity Catalog metastores of the account and which
 | `MetastoreSummary` |  |
 | `UnassignMetastore` |  |
 | `UpdateMetastore` |  |
+
+### Pipelines
+
+Pipelines holds the Delta Live Tables pipelines of a workspace.
+
+| Operation | Description |
+| --- | --- |
+| `CreatePipeline` |  |
+| `DeletePipeline` |  |
+| `EditPipeline` | EditPipeline replaces the whole spec. |
+| `GetPipeline` |  |
+| `ListPipelines` |  |
+| `StartPipelineUpdate` |  |
+| `StopPipeline` |  |
+
+### ServingEndpoints
+
+ServingEndpoints holds the model serving endpoints of a workspace, by name.
+
+| Operation | Description |
+| --- | --- |
+| `CreateServingEndpoint` |  |
+| `DeleteServingEndpoint` |  |
+| `GetServingEndpoint` |  |
+| `ListServingEndpoints` |  |
+| `PatchServingTags` | PatchServingTags sets and removes tags and returns the ones left. |
+| `UpdateServingConfig` | UpdateServingConfig replaces what the endpoint serves. |
 
 ### UCStorage
 

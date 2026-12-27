@@ -155,7 +155,7 @@ func regionName(location string) string {
 // CreateMetastore makes the metastore of a region.
 func (m *Mock) CreateMetastore(ctx context.Context, workspaceID string, cfg driver.MetastoreConfig) (*driver.Metastore, error) {
 	if cfg.Name == "" {
-		return nil, required("name")
+		return nil, required(fieldName)
 	}
 
 	ws, done, err := m.lockCatalog(workspaceID)
@@ -428,11 +428,13 @@ func set[T any](dst, v *T) {
 	}
 }
 
-// setMap stores a copy of v in dst, or nothing for nil.
-func setMap(dst *map[string]string, v map[string]string) {
-	if v != nil {
-		*dst = maps.Clone(v)
+// updated returns a copy of v, or old for nil.
+func updated(old, v map[string]string) map[string]string {
+	if v == nil {
+		return old
 	}
+
+	return maps.Clone(v)
 }
 
 // holds reports whether s has an object whose key starts with prefix.

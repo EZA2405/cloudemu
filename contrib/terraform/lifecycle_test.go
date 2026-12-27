@@ -141,6 +141,8 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "codeartifact", Leg: legAWS, Backends: both},
 		{Name: "core-services", Leg: legAWS, Backends: both},
 		{Name: "databricks-core", Leg: legAzure, Backends: serve},
+		{Name: "databricks-pipelines", Leg: legAzure, Backends: serve},
+		{Name: "databricks-scim", Leg: legAzure, Backends: serve},
 		{Name: "databricks-uc", Leg: legAzure, Backends: serve},
 		{Name: "ecr", Leg: legAWS, Backends: both},
 		{Name: "gcp-cloudasset", Leg: legGCP, Backends: serve, Steps: stepsWithoutImport()},
@@ -1085,8 +1087,6 @@ const errNonExistent = "Cannot import non-existent remote object"
 // message of its own for an object that does not exist, before tofu sees an
 // empty read.
 func importMissingErrors() map[string]string {
-	const noMetastore = "No metastore assigned for the current workspace"
-
 	return map[string]string{
 		// The importer finds the route table first; its not-found error is
 		// the SDK's retry.NotFoundError text.
@@ -1095,14 +1095,13 @@ func importMissingErrors() map[string]string {
 		"aws_kinesis_stream": "couldn't find resource",
 		// The databricks provider drops a missing object on a refresh only; an
 		// import reports the API's error, "job 1 not found".
-		"databricks_job": "not found",
-		// The destroy unassigned the metastore, so there is no Unity Catalog.
-		"databricks_metastore_assignment": noMetastore,
-		"databricks_catalog":              noMetastore,
-		"databricks_schema":               noMetastore,
-		"databricks_volume":               noMetastore,
-		"databricks_storage_credential":   noMetastore,
-		"databricks_external_location":    noMetastore,
+		"databricks_job":               "not found",
+		"databricks_pipeline":          "not found",
+		"databricks_model_serving":     "does not exist",
+		"databricks_user":              "does not exist",
+		"databricks_group":             "does not exist",
+		"databricks_group_member":      "does not exist",
+		"databricks_service_principal": "does not exist",
 	}
 }
 

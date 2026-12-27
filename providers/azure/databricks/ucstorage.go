@@ -23,7 +23,7 @@ func (m *Mock) CreateStorageCredential(
 	ctx context.Context, workspaceID string, cfg driver.StorageCredentialConfig,
 ) (*driver.StorageCredential, error) {
 	if cfg.Name == "" {
-		return nil, required("name")
+		return nil, required(fieldName)
 	}
 
 	ms, done, err := m.openMetastore(ctx, workspaceID)
@@ -123,8 +123,9 @@ func (m *Mock) DeleteStorageCredential(ctx context.Context, workspaceID, name st
 		return missing("Storage credential", name)
 	}
 
-	for _, l := range listWorkspace(m.uc.locations, ms) {
-		if !force && l.CredentialID == c.ID {
+	locations := listWorkspace(m.uc.locations, ms)
+	for i := range locations {
+		if l := &locations[i]; !force && l.CredentialID == c.ID {
 			return errors.Newf(errors.FailedPrecondition, "Storage credential '%s' is used by external location '%s'.", name, l.Name)
 		}
 	}
@@ -135,14 +136,12 @@ func (m *Mock) DeleteStorageCredential(ctx context.Context, workspaceID, name st
 }
 
 // CreateExternalLocation creates an external location on a credential.
-//
-//nolint:gocritic // cfg matches the driver interface; copied once on entry.
 func (m *Mock) CreateExternalLocation(
 	ctx context.Context, workspaceID string, cfg driver.ExternalLocationConfig,
 ) (*driver.ExternalLocation, error) {
 	switch {
 	case cfg.Name == "":
-		return nil, required("name")
+		return nil, required(fieldName)
 	case cfg.URL == "":
 		return nil, required("url")
 	case cfg.CredentialName == "":
@@ -189,8 +188,6 @@ func (m *Mock) ListExternalLocations(ctx context.Context, workspaceID string) ([
 }
 
 // UpdateExternalLocation changes an external location.
-//
-//nolint:gocritic // upd matches the driver interface; copied once on entry.
 func (m *Mock) UpdateExternalLocation(
 	ctx context.Context, workspaceID, name string, upd driver.ExternalLocationUpdate,
 ) (*driver.ExternalLocation, error) {
@@ -243,7 +240,7 @@ func (m *Mock) DeleteExternalLocation(ctx context.Context, workspaceID, name str
 //
 //nolint:gocritic // cfg matches the driver interface; copied once on entry.
 func (m *Mock) CreateVolume(ctx context.Context, workspaceID string, cfg driver.VolumeConfig) (*driver.Volume, error) {
-	if err := checkNames([]string{"catalog_name", "schema_name", "name"}, cfg.CatalogName, cfg.SchemaName, cfg.Name); err != nil {
+	if err := checkNames([]string{fieldCatalog, fieldSchema, fieldName}, cfg.CatalogName, cfg.SchemaName, cfg.Name); err != nil {
 		return nil, err
 	}
 

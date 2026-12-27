@@ -59,6 +59,9 @@ func TestServeScope(t *testing.T) {
 		{Name: "azure/databricks/uc-catalog", Run: dbxCatalogScope},
 		{Name: "azure/databricks/uc-schema", Run: dbxSchemaScope},
 		{Name: "azure/databricks/uc-metastore", Run: dbxMetastoreScope},
+		{Name: "azure/databricks/scim-user", Run: dbxIdentityScope},
+		{Name: "azure/databricks/pipeline-isolation", Run: dbxPipelineScope},
+		{Name: "azure/databricks/serving-endpoint-isolation", Run: dbxServingScope},
 	})
 }
 

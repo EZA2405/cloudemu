@@ -28,8 +28,12 @@ type databricksSnapshot struct {
 	PrivateEndpoints json.RawMessage `json:"privateEndpoints,omitempty"`
 	VNetPeerings     json.RawMessage `json:"vnetPeerings,omitempty"`
 	UnityCatalog     json.RawMessage `json:"unityCatalog,omitempty"`
+	Principals       json.RawMessage `json:"principals,omitempty"`
+	Pipelines        json.RawMessage `json:"pipelines,omitempty"`
+	Serving          json.RawMessage `json:"serving,omitempty"`
 	JobSeq           int64           `json:"jobSeq,omitempty"`
 	RunSeq           int64           `json:"runSeq,omitempty"`
+	ScimSeq          int64           `json:"scimSeq,omitempty"`
 }
 
 // Snapshot captures the mock's entire state as JSON. IncludeBodies is unused:
@@ -42,6 +46,7 @@ func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen,
 
 	snap.JobSeq = m.jobSeq.Load()
 	snap.RunSeq = m.runSeq.Load()
+	snap.ScimSeq = m.scimSeq.Load()
 
 	return snapshot.Encoded(snap)
 }
@@ -63,6 +68,9 @@ func (m *Mock) snapshotStores(snap *databricksSnapshot) error {
 		{&snap.PrivateEndpoints, m.privateEndpoints.Snapshot},
 		{&snap.VNetPeerings, m.vnetPeerings.Snapshot},
 		{&snap.UnityCatalog, m.uc.snapshot},
+		{&snap.Principals, m.principals.Snapshot},
+		{&snap.Pipelines, m.pipelines.Snapshot},
+		{&snap.Serving, m.serving.Snapshot},
 	}
 
 	for _, d := range dumps {
@@ -91,6 +99,7 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 
 	m.jobSeq.Store(snap.JobSeq)
 	m.runSeq.Store(snap.RunSeq)
+	m.scimSeq.Store(snap.ScimSeq)
 
 	return nil
 }
@@ -112,6 +121,9 @@ func (m *Mock) restoreStores(snap *databricksSnapshot) error {
 		{snap.PrivateEndpoints, m.privateEndpoints.LoadSnapshot},
 		{snap.VNetPeerings, m.vnetPeerings.LoadSnapshot},
 		{snap.UnityCatalog, m.uc.restore},
+		{snap.Principals, m.principals.LoadSnapshot},
+		{snap.Pipelines, m.pipelines.LoadSnapshot},
+		{snap.Serving, m.serving.LoadSnapshot},
 	}
 
 	for _, l := range loads {
