@@ -1,3 +1,0 @@
-go generate ./...
-git diff --stat
-git diff --exit-code

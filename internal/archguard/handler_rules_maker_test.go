@@ -48,7 +48,7 @@ func (s *ruleScan) findMakers() bool {
 }
 
 func (fn *ruleFunc) findMaker() bool {
-	if fn.s.makers[fn.decl].kind != notMaker || fn.returnsTable() {
+	if fn.s.makers[fn.decl].kind != notMaker {
 		return false
 	}
 
@@ -71,17 +71,18 @@ func (fn *ruleFunc) findMaker() bool {
 	return m.kind != notMaker
 }
 
-// returnsTable reports whether the function returns a wire.Table, which says how
-// errors are written and creates none. A handler hands it to its codec too.
-func (fn *ruleFunc) returnsTable() bool {
-	res := fn.decl.Type.Results
-	if res == nil || len(res.List) != 1 {
+// describesErrors reports whether d returns a wire.Table or a codec. Both say
+// how errors are written and create none, so what d holds and a call of it are
+// translation.
+func describesErrors(d *ast.FuncDecl) bool {
+	res := d.Type.Results
+	if res == nil || res.NumFields() != 1 {
 		return false
 	}
 
-	table, ok := res.List[0].Type.(*ast.IndexExpr)
+	name := typeName(res.List[0].Type)
 
-	return ok && typeName(table.X) == "Table"
+	return name == "Table" || name == "Codec"
 }
 
 // makes reports how the refusal n depends on the call of the function.

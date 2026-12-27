@@ -5115,7 +5115,7 @@ func TestAWSMetricsEmission(t *testing.T) {
 			t.Fatalf("CreateBucket: %v", err)
 		}
 
-		if err := p.S3.PutBucketMetricsConfiguration(ctx, "m-bucket", storagedriver.MetricsConfiguration{ID: "all"}); err != nil {
+		if err := p.S3.PutBucketMetricsConfiguration(ctx, "m-bucket", "all", storagedriver.MetricsConfiguration{ID: "all"}); err != nil {
 			t.Fatalf("PutBucketMetricsConfiguration: %v", err)
 		}
 

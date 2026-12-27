@@ -25,13 +25,17 @@ const maxMetricsConfigurations = 1000
 var metricsConfigID = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 
 // PutBucketMetricsConfiguration implements driver.MetricsBucket.
-func (m *Mock) PutBucketMetricsConfiguration(_ context.Context, bucket string, cfg driver.MetricsConfiguration) error {
+func (m *Mock) PutBucketMetricsConfiguration(_ context.Context, bucket, id string, cfg driver.MetricsConfiguration) error {
 	bkt, ok := m.buckets.Get(bucket)
 	if !ok {
 		return cerrors.Newf(cerrors.NotFound, "bucket %q not found", bucket)
 	}
 
-	if !metricsConfigID.MatchString(cfg.ID) {
+	if cfg.ID != id {
+		return cerrors.New(cerrors.InvalidArgument, "Metrics configuration ID in the request does not match the document")
+	}
+
+	if !metricsConfigID.MatchString(id) {
 		return cerrors.New(cerrors.InvalidArgument, "Invalid ID for metrics configuration")
 	}
 

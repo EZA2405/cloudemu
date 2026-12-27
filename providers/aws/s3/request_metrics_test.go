@@ -68,7 +68,7 @@ func TestRequestMetricsFilters(t *testing.T) {
 		"all": nil, "prefix": {Prefix: &prefix}, "empty": {Prefix: &empty}, "tag": {Tags: map[string]string{"class": "blue"}},
 		"both": {Prefix: &prefix, Tags: map[string]string{"class": "blue"}}, "point": {AccessPointARN: "arn:aws:s3:us-east-1:1:accesspoint/a"},
 	} {
-		requireNoError(t, m.PutBucketMetricsConfiguration(ctx, "bkt", driver.MetricsConfiguration{ID: id, Filter: f}))
+		requireNoError(t, m.PutBucketMetricsConfiguration(ctx, "bkt", id, driver.MetricsConfiguration{ID: id, Filter: f}))
 	}
 
 	for key, class := range map[string]string{"docs/blue": "blue", "docs/red": "red", "blue": "blue"} {
@@ -109,7 +109,7 @@ func TestRequestMetricsOfAnOperation(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.op, func(t *testing.T) {
 			m, cw, fc := newMetricsMock(t)
-			requireNoError(t, m.PutBucketMetricsConfiguration(context.Background(), "bkt", driver.MetricsConfiguration{ID: "all"}))
+			requireNoError(t, m.PutBucketMetricsConfiguration(context.Background(), "bkt", "all", driver.MetricsConfiguration{ID: "all"}))
 
 			m.RecordRequestMetrics(context.Background(), "bkt", "k", tc.op, driver.RequestResult{
 				Status: tc.status, BytesReceived: 7, BytesSent: 9, FirstByte: 2 * time.Millisecond, Total: 1500 * time.Microsecond,
@@ -136,7 +136,7 @@ func TestRequestMetricsOfAnOperation(t *testing.T) {
 
 func TestRequestMetricsWithoutBodies(t *testing.T) {
 	m, cw, fc := newMetricsMock(t)
-	requireNoError(t, m.PutBucketMetricsConfiguration(context.Background(), "bkt", driver.MetricsConfiguration{ID: "all"}))
+	requireNoError(t, m.PutBucketMetricsConfiguration(context.Background(), "bkt", "all", driver.MetricsConfiguration{ID: "all"}))
 	m.RecordRequestMetrics(context.Background(), "bkt", "k", "HeadObject", driver.RequestResult{Status: 200})
 
 	for _, name := range []string{"BytesUploaded", "BytesDownloaded"} {
@@ -155,7 +155,7 @@ func TestMetricsConfiguration(t *testing.T) {
 	tags := map[string]string{"k": "v"}
 
 	for _, id := range []string{"b", "c", "a"} {
-		requireNoError(t, m.PutBucketMetricsConfiguration(ctx, "bkt", driver.MetricsConfiguration{
+		requireNoError(t, m.PutBucketMetricsConfiguration(ctx, "bkt", id, driver.MetricsConfiguration{
 			ID: id, Filter: &driver.MetricsFilter{Prefix: &prefix, Tags: tags},
 		}))
 	}
@@ -178,7 +178,7 @@ func TestMetricsConfiguration(t *testing.T) {
 		assertEqual(t, "v", list[i].Filter.Tags["k"])
 	}
 
-	requireNoError(t, m.PutBucketMetricsConfiguration(ctx, "bkt", driver.MetricsConfiguration{ID: "b"}))
+	requireNoError(t, m.PutBucketMetricsConfiguration(ctx, "bkt", "b", driver.MetricsConfiguration{ID: "b"}))
 
 	got, err = m.GetBucketMetricsConfiguration(ctx, "bkt", "b")
 	requireNoError(t, err)
@@ -197,9 +197,13 @@ func TestMetricsConfigurationErrors(t *testing.T) {
 	requireNoError(t, m.CreateBucket(ctx, "bkt"))
 
 	for _, id := range []string{"", "with space", string(make([]byte, 65))} {
-		if err := m.PutBucketMetricsConfiguration(ctx, "bkt", driver.MetricsConfiguration{ID: id}); !cerrors.IsInvalidArgument(err) {
+		if err := m.PutBucketMetricsConfiguration(ctx, "bkt", id, driver.MetricsConfiguration{ID: id}); !cerrors.IsInvalidArgument(err) {
 			t.Errorf("id %q: %v, want InvalidArgument", id, err)
 		}
+	}
+
+	if err := m.PutBucketMetricsConfiguration(ctx, "bkt", "a", driver.MetricsConfiguration{ID: "b"}); !cerrors.IsInvalidArgument(err) {
+		t.Errorf("another id in the document: %v, want InvalidArgument", err)
 	}
 
 	_, getErr := m.GetBucketMetricsConfiguration(ctx, "none", "a")
@@ -207,7 +211,7 @@ func TestMetricsConfigurationErrors(t *testing.T) {
 
 	for _, err := range []error{
 		getErr, listErr, m.DeleteBucketMetricsConfiguration(ctx, "none", "a"),
-		m.PutBucketMetricsConfiguration(ctx, "none", driver.MetricsConfiguration{ID: "a"}),
+		m.PutBucketMetricsConfiguration(ctx, "none", "a", driver.MetricsConfiguration{ID: "a"}),
 	} {
 		if !cerrors.IsNotFound(err) || errors.Is(err, driver.ErrNoMetricsConfiguration) {
 			t.Errorf("missing bucket: %v", err)
@@ -215,12 +219,12 @@ func TestMetricsConfigurationErrors(t *testing.T) {
 	}
 
 	for i := range maxMetricsConfigurations {
-		requireNoError(t, m.PutBucketMetricsConfiguration(ctx, "bkt", driver.MetricsConfiguration{ID: fmt.Sprint(i)}))
+		requireNoError(t, m.PutBucketMetricsConfiguration(ctx, "bkt", fmt.Sprint(i), driver.MetricsConfiguration{ID: fmt.Sprint(i)}))
 	}
 
-	err := m.PutBucketMetricsConfiguration(ctx, "bkt", driver.MetricsConfiguration{ID: "more"})
+	err := m.PutBucketMetricsConfiguration(ctx, "bkt", "more", driver.MetricsConfiguration{ID: "more"})
 	assertEqual(t, true, errors.Is(err, driver.ErrTooManyMetricsConfigurations))
-	requireNoError(t, m.PutBucketMetricsConfiguration(ctx, "bkt", driver.MetricsConfiguration{ID: "7"}))
+	requireNoError(t, m.PutBucketMetricsConfiguration(ctx, "bkt", "7", driver.MetricsConfiguration{ID: "7"}))
 }
 
 func TestMetricsConfigurationConcurrent(t *testing.T) {
@@ -232,7 +236,7 @@ func TestMetricsConfigurationConcurrent(t *testing.T) {
 	for i := range 8 {
 		wg.Go(func() {
 			id := fmt.Sprint(i)
-			_ = m.PutBucketMetricsConfiguration(ctx, "bkt", driver.MetricsConfiguration{ID: id})
+			_ = m.PutBucketMetricsConfiguration(ctx, "bkt", id, driver.MetricsConfiguration{ID: id})
 			m.RecordRequestMetrics(ctx, "bkt", "k", "GetObject", driver.RequestResult{Status: 200})
 			_, _ = m.ListBucketMetricsConfigurations(ctx, "bkt")
 			_ = m.DeleteBucketMetricsConfiguration(ctx, "bkt", id)

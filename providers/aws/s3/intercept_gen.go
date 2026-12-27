@@ -677,17 +677,17 @@ func (a *API) PutBucketConfig(ctx context.Context, bucket string, name string, b
 		func(ctx context.Context) error { return a.Mock.PutBucketConfig(ctx, bucket, name, body) })
 }
 
-func (a *API) PutBucketMetricsConfiguration(ctx context.Context, bucket string, cfg driver.MetricsConfiguration) error {
+func (a *API) PutBucketMetricsConfiguration(ctx context.Context, bucket string, id string, cfg driver.MetricsConfiguration) error {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
 
 	if a.chain == nil {
-		return a.Mock.PutBucketMetricsConfiguration(ctx, bucket, cfg)
+		return a.Mock.PutBucketMetricsConfiguration(ctx, bucket, id, cfg)
 	}
 
 	return intercept.CallE(ctx, a.chain, config.Op{Service: "storage", Native: a.native, Operation: "PutBucketMetricsConfiguration", CanFail: true},
-		func() map[string]any { return map[string]any{"bucket": bucket, "cfg": cfg} },
-		func(ctx context.Context) error { return a.Mock.PutBucketMetricsConfiguration(ctx, bucket, cfg) })
+		func() map[string]any { return map[string]any{"bucket": bucket, "id": id, "cfg": cfg} },
+		func(ctx context.Context) error { return a.Mock.PutBucketMetricsConfiguration(ctx, bucket, id, cfg) })
 }
 
 func (a *API) PutBucketNotification(ctx context.Context, bucket string, configs []BucketNotification) error {

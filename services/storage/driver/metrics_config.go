@@ -38,7 +38,8 @@ type MetricsFilter struct {
 // assertion): the request metrics configurations of a bucket.
 type MetricsBucket interface {
 	// PutBucketMetricsConfiguration adds cfg, or replaces the one with its ID.
-	PutBucketMetricsConfiguration(ctx context.Context, bucket string, cfg MetricsConfiguration) error
+	// id is the ID the request names; it must be the one of cfg.
+	PutBucketMetricsConfiguration(ctx context.Context, bucket, id string, cfg MetricsConfiguration) error
 	// GetBucketMetricsConfiguration returns ErrNoMetricsConfiguration for an unknown id.
 	GetBucketMetricsConfiguration(ctx context.Context, bucket, id string) (*MetricsConfiguration, error)
 	// DeleteBucketMetricsConfiguration returns ErrNoMetricsConfiguration for an unknown id.

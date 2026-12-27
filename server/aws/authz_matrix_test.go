@@ -482,8 +482,8 @@ func TestAuthzMatrixREST(t *testing.T) {
 
 	t.Run("kubernetes data plane answers for itself", func(t *testing.T) {
 		status, body := doSigned(t, ts, dyn, sreq{method: http.MethodGet, path: "/k8s/none/api", service: "eks"})
-		if status != http.StatusNotFound || !strings.Contains(body, `"kind":"Status"`) {
-			t.Fatalf("status %d %s, want the Kubernetes 404 for an unknown cluster", status, body)
+		if status != http.StatusUnauthorized || !strings.Contains(body, `"kind":"Status"`) {
+			t.Fatalf("status %d %s, want the Kubernetes 401 for a signature, which is no cluster token", status, body)
 		}
 	})
 }

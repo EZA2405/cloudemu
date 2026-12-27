@@ -372,29 +372,46 @@ func CheckRoutingCoverage[H any](tb testing.TB, rows []RoutingRow, handlers []H)
 
 // CheckRoutesNeedAuth sends every row to a cloud's server h, built with auth
 // enforced, once without credentials and, when the row carries a signature,
-// once with its placeholder signature. Each must be refused with 401 or 403,
-// so a path the auth gate lets through, or a handler outside the gate, fails.
+// once with its placeholder signature. Each must be refused with 401, 403 or
+// the 400 of a JSON protocol that names the sign-in error, so a path the auth
+// gate lets through, or a handler outside the gate, fails.
 // A row marked public must be answered: a refused one is a stale mark or a
-// gate stricter than the cloud. serve sends one row to the listener and
-// returns the status, so the caller fills placeholders.
-func CheckRoutesNeedAuth(tb testing.TB, rows []RoutingRow, serve func(RoutingRow) int) {
+// gate stricter than the cloud. serve sends one row to the listener,
+// so the caller fills placeholders.
+func CheckRoutesNeedAuth(tb testing.TB, rows []RoutingRow, serve func(RoutingRow) *httptest.ResponseRecorder) {
 	tb.Helper()
 
 	for i := range rows {
 		probes := rows[i].uncredentialed()
 		for j := range probes {
 			probe := &probes[j]
-			status := serve(*probe)
-			refused := status == http.StatusUnauthorized || status == http.StatusForbidden
+			rec := serve(*probe)
+			status, refused := rec.Code, refusedSignIn(rec)
 
 			switch {
 			case !refused && probe.Public == "":
-				tb.Errorf("%s: answered %d without valid credentials under --enforce-auth, want 401 or 403. Put the route "+
+				tb.Errorf("%s: answered %d without valid credentials under --enforce-auth, want 401, 403 or a JSON sign-in error. Put the route "+
 					"behind the auth gate; only a request the real cloud answers to anyone is marked public", probe.Name(), status)
 			case refused && probe.Public != "":
 				tb.Errorf("%s: marked public (%s) but refused with %d", probe.Name(), probe.Public, status)
 			}
 		}
+	}
+}
+
+// refusedSignIn reports whether the answer refuses the caller. The AWS JSON
+// protocols do it with 400, so there the error type decides.
+func refusedSignIn(rec *httptest.ResponseRecorder) bool {
+	switch rec.Code {
+	case http.StatusUnauthorized, http.StatusForbidden:
+		return true
+	case http.StatusBadRequest:
+		return slices.Contains([]string{
+			"MissingAuthenticationTokenException", "IncompleteSignatureException",
+			"InvalidSignatureException", "UnrecognizedClientException",
+		}, rec.Header().Get("X-Amzn-Errortype"))
+	default:
+		return false
 	}
 }
 

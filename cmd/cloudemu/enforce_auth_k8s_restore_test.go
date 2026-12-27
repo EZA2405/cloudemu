@@ -48,29 +48,25 @@ func k8sTokensAfterRestore(t *testing.T, inst *servetest.Instance) error {
 		}
 
 		// gke-gcloud-auth-plugin signs in again when its token stops working.
-		gkeToken, err := gcpAccessToken(ctx, inst, "kubectl")
+		gkeToken, err := kubectlGCPToken(ctx, inst, "kubectl")
 		if err != nil {
 			return err
 		}
 
 		for _, c := range []struct {
-			name, endpoint, token string
-			want                  int
+			name, endpoint string
+			ca             []byte
+			token          string
+			want           int
 		}{
-			{"EKS with an STS token", eks.endpoint, eksToken, http.StatusOK},
-			{"EKS with a Google token", eks.endpoint, gkeToken, http.StatusUnauthorized},
-			{"GKE with a Google token", gke.endpoint, gkeToken, http.StatusOK},
-			{"GKE with an STS token", gke.endpoint, eksToken, http.StatusUnauthorized},
-			{"AKS with its kubeconfig token", aks.endpoint, aks.token, http.StatusOK},
-			{"AKS with a Google token", aks.endpoint, gkeToken, http.StatusUnauthorized},
+			{"EKS with an STS token", eks.endpoint, eks.ca, eksToken, http.StatusOK},
+			{"EKS with a Google token", eks.endpoint, eks.ca, gkeToken, http.StatusUnauthorized},
+			{"GKE with a Google token", gke.endpoint, gke.ca, gkeToken, http.StatusOK},
+			{"GKE with an STS token", gke.endpoint, gke.ca, eksToken, http.StatusUnauthorized},
+			{"AKS with its kubeconfig token", aks.endpoint, aks.ca, aks.token, http.StatusOK},
+			{"AKS with a Google token", aks.endpoint, aks.ca, gkeToken, http.StatusUnauthorized},
 		} {
-			// The serving CA changes on each start.
-			ca, err := inst.K8sPresentedCA(ctx)
-			if err != nil {
-				return err
-			}
-
-			hc, err := k8sHTTPClient(c.endpoint, ca, c.token)
+			hc, err := k8sHTTPClient(c.endpoint, c.ca, c.token)
 			if err != nil {
 				return err
 			}
@@ -152,8 +148,8 @@ func createGCPServiceAccount(ctx context.Context, inst *servetest.Instance, id s
 	return resp.want("create service account", http.StatusOK)
 }
 
-// gcpAccessToken mints an access token for service account id.
-func gcpAccessToken(ctx context.Context, inst *servetest.Instance, id string) (string, error) {
+// kubectlGCPToken mints an access token for service account id.
+func kubectlGCPToken(ctx context.Context, inst *servetest.Instance, id string) (string, error) {
 	u := inst.URL[servetest.GCP] + "/v1/projects/-/serviceAccounts/" + id + "@" + defaultProject +
 		".iam.gserviceaccount.com:generateAccessToken"
 

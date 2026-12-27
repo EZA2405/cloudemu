@@ -78,12 +78,7 @@ func (*Handler) putMetricsConfiguration(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 
-	if cfg.ID != r.URL.Query().Get("id") {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "Metrics configuration ID in the request does not match the document"))
-		return
-	}
-
-	if err := mb.PutBucketMetricsConfiguration(r.Context(), bucket, cfg); err != nil {
+	if err := mb.PutBucketMetricsConfiguration(r.Context(), bucket, r.URL.Query().Get("id"), cfg); err != nil {
 		writeErr(w, err)
 		return
 	}

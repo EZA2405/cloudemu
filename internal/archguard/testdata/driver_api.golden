@@ -4827,7 +4827,7 @@ services/storage/driver.GCSExtensions.UpdateObjectGCS(context.Context, string, s
 services/storage/driver.MetricsBucket.DeleteBucketMetricsConfiguration(context.Context, string, string) error
 services/storage/driver.MetricsBucket.GetBucketMetricsConfiguration(context.Context, string, string) (*MetricsConfiguration, error)
 services/storage/driver.MetricsBucket.ListBucketMetricsConfigurations(context.Context, string) ([]MetricsConfiguration, error)
-services/storage/driver.MetricsBucket.PutBucketMetricsConfiguration(context.Context, string, MetricsConfiguration) error
+services/storage/driver.MetricsBucket.PutBucketMetricsConfiguration(context.Context, string, string, MetricsConfiguration) error
 services/storage/driver.ObjectCopier.CopyObjectV2(context.Context, *CopyObjectRequest) (*CopyObjectResult, error)
 services/storage/driver.ObjectLockBucket embeds VersionedBucket
 services/storage/driver.ObjectLockBucket.DeleteObjectVersionWithBypass(context.Context, string, string, string, bool) (string, bool, error)
