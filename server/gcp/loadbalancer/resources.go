@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	providerlb "github.com/stackshy/cloudemu/v2/providers/gcp/loadbalancer"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcplist"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
@@ -78,7 +79,7 @@ func (h *Handler) routeGCPResource(w http.ResponseWriter, r *http.Request, rp gc
 		case http.MethodGet:
 			h.listGCPResource(w, r, rp)
 		default:
-			gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
+			gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
 		}
 
 		return
@@ -99,7 +100,7 @@ func (h *Handler) routeGCPResource(w http.ResponseWriter, r *http.Request, rp gc
 	case http.MethodDelete:
 		h.deleteGCPResource(w, r, rp)
 	default:
-		gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
+		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
 	}
 }
 
@@ -139,7 +140,7 @@ func (h *Handler) editGCPResource(w http.ResponseWriter, r *http.Request, rp gcp
 ) {
 	store, ok := h.gcpStore()
 	if !ok {
-		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented", "load balancer driver has no GCP resource store")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "load balancer driver has no GCP resource store"))
 		return
 	}
 
@@ -198,7 +199,7 @@ func applyBody(res *lbdriver.GCPResource, body map[string]any, merge bool) {
 func (h *Handler) insertGCPResource(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
 	store, ok := h.gcpStore()
 	if !ok {
-		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented", "load balancer driver has no GCP resource store")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "load balancer driver has no GCP resource store"))
 		return
 	}
 
@@ -209,7 +210,7 @@ func (h *Handler) insertGCPResource(w http.ResponseWriter, r *http.Request, rp g
 
 	name, _ := body["name"].(string)
 	if name == "" {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "name required")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "name required"))
 		return
 	}
 
@@ -238,7 +239,7 @@ func (h *Handler) insertGCPResource(w http.ResponseWriter, r *http.Request, rp g
 func (h *Handler) getGCPResource(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
 	store, ok := h.gcpStore()
 	if !ok {
-		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented", "load balancer driver has no GCP resource store")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "load balancer driver has no GCP resource store"))
 		return
 	}
 
@@ -255,7 +256,7 @@ func (h *Handler) getGCPResource(w http.ResponseWriter, r *http.Request, rp gcpr
 func (h *Handler) listGCPResource(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
 	store, ok := h.gcpStore()
 	if !ok {
-		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented", "load balancer driver has no GCP resource store")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "load balancer driver has no GCP resource store"))
 		return
 	}
 
@@ -317,7 +318,7 @@ func nameOfItem(m map[string]any) string {
 func (h *Handler) deleteGCPResource(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
 	store, ok := h.gcpStore()
 	if !ok {
-		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented", "load balancer driver has no GCP resource store")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "load balancer driver has no GCP resource store"))
 		return
 	}
 
@@ -328,8 +329,8 @@ func (h *Handler) deleteGCPResource(w http.ResponseWriter, r *http.Request, rp g
 	// backend service at a missing instance group, or a forwarding rule at a
 	// missing proxy.
 	if ref := h.gcpResourceInUse(r.Context(), rp); ref != "" {
-		gcprest.WriteError(w, http.StatusBadRequest, reasonResourceInUse,
-			"The "+singularOf(rp.ResourceType)+" resource '"+rp.ResourceName+"' is already being used by '"+ref+"'")
+		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.FailedPrecondition, gcprest.ReasonResourceInUse,
+			"The "+singularOf(rp.ResourceType)+" resource '"+rp.ResourceName+"' is already being used by '"+ref+"'"))
 
 		return
 	}
