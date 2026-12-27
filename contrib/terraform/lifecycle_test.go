@@ -159,6 +159,7 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "k8s-core", Leg: legK8s, Backends: serve, Gaps: caChangesOnRestart()},
 		{Name: "networking", Leg: legAWS, Backends: both},
 		{Name: "oci-core", Leg: legOCI, Backends: serve},
+		{Name: "s3-bucket-metric", Leg: legAWS, Backends: serve},
 	}
 }
 

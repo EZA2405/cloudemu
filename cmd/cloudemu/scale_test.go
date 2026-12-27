@@ -26,6 +26,7 @@ const (
 	cloudWatchKey  = "cloudwatch"
 	scaleBucket    = "scale-bucket"
 	scaleObjectKey = "k"
+	scaleFilterID  = "all"
 
 	// j01Budget is the most the CloudWatch segment may take after j01's GETs,
 	// whatever their number.
@@ -100,7 +101,9 @@ func scaleAlarmOnRequestMetric(t *testing.T, inst *servetest.Instance) error {
 	}
 
 	cw := awsCloudWatch(inst)
-	dims := []cwtypes.Dimension{{Name: aws.String("BucketName"), Value: aws.String(scaleBucket)}}
+	dims := []cwtypes.Dimension{
+		{Name: aws.String("BucketName"), Value: aws.String(scaleBucket)}, {Name: aws.String("FilterId"), Value: aws.String(scaleFilterID)},
+	}
 
 	if err := putRequestHistory(ctx, cw, dims); err != nil {
 		return err
@@ -266,7 +269,8 @@ func scaleObject(ctx context.Context, inst *servetest.Instance) (*s3.Client, err
 		return nil, fmt.Errorf("PutObject: %w", err)
 	}
 
-	return c, nil
+	// Without a metrics configuration S3 publishes no request metric.
+	return c, putS3MetricsConfig(ctx, c, scaleBucket, scaleFilterID, nil)
 }
 
 // timedGets reads the object n times and returns the median time of a GET.

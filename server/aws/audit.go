@@ -8,6 +8,38 @@ import (
 	cloudtraildriver "github.com/stackshy/cloudemu/v2/services/cloudtrail/driver"
 )
 
+// requestRecorder is a handler whose service keeps metrics of the requests it
+// got, refused ones included.
+type requestRecorder interface {
+	RecordRequest(r *http.Request, res *server.Result)
+}
+
+// resultSink tells the services that watch the API how each request ended:
+// CloudTrail, and the service the request was for.
+type resultSink struct{ events eventLog }
+
+// Records implements server.AuditSink. A request that failed authentication
+// has no event, but counts in the metrics of its service.
+func (resultSink) Records(stage server.Stage) bool {
+	return stage == server.StageAuthenticate || stage == server.StageAuthorize || stage == server.StageHandler
+}
+
+// Begin implements server.AuditSink.
+func (s resultSink) Begin(r *http.Request, c *server.Call) func(server.Result) {
+	record := func(server.Result) {}
+	if s.events.records(c.Stage) {
+		record = s.events.begin(r, c)
+	}
+
+	return func(res server.Result) {
+		record(res)
+
+		if rr, ok := c.Handler.(requestRecorder); ok {
+			rr.RecordRequest(r, &res)
+		}
+	}
+}
+
 // eventLog records a CloudTrail management event for every request a handler
 // served or IAM denied, with the error it answered, so LookupEvents reflects
 // real API activity. A nil recorder (no CloudTrail backend) records nothing.
@@ -17,15 +49,16 @@ type eventLog struct {
 
 func newEventLog(rec cloudtraildriver.EventRecorder) eventLog { return eventLog{rec: rec} }
 
-// Records implements server.AuditSink. CloudTrail has no event for a request
-// that failed authentication or that no service claims.
-func (l eventLog) Records(s server.Stage) bool {
+// records reports whether a request that ended at stage s has an event:
+// CloudTrail has none for one that failed authentication or that no service
+// claims.
+func (l eventLog) records(s server.Stage) bool {
 	return l.rec != nil && (s == server.StageHandler || s == server.StageAuthorize)
 }
 
-// Begin implements server.AuditSink. The event is named once the handler has
-// run, because it reads the form the handler parsed.
-func (l eventLog) Begin(r *http.Request, c *server.Call) func(server.Result) {
+// begin returns the function that records the event. The event is named once
+// the handler has run, because it reads the form the handler parsed.
+func (l eventLog) begin(r *http.Request, c *server.Call) func(server.Result) {
 	return func(res server.Result) {
 		ev, ok := managementEvent(c.Handler, r)
 		if !ok {
@@ -33,7 +66,7 @@ func (l eventLog) Begin(r *http.Request, c *server.Call) func(server.Result) {
 		}
 
 		if res.Status >= http.StatusBadRequest {
-			ev.ErrorCode, ev.ErrorMessage = eventError(res)
+			ev.ErrorCode, ev.ErrorMessage = eventError(&res)
 		}
 
 		l.rec.RecordEvent(ev)
@@ -42,7 +75,7 @@ func (l eventLog) Begin(r *http.Request, c *server.Call) func(server.Result) {
 
 // eventError is the error of a failed call. A response that carries none,
 // such as the answer to a HEAD, is named by its status.
-func eventError(res server.Result) (code, message string) {
+func eventError(res *server.Result) (code, message string) {
 	if res.ErrorCode != "" {
 		return res.ErrorCode, res.ErrorMessage
 	}
