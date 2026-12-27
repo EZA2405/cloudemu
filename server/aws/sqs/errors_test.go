@@ -72,7 +72,7 @@ func TestErrorsGolden(t *testing.T) {
 		writeMoveTaskErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
 	})
 	pair("awsjson.WriteError 400 UnknownOperationException", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, cerrors.New(cerrors.Unimplemented, servetest.ErrorGoldenMessage))
+		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, codeUnknownOperation, servetest.ErrorGoldenMessage))
 	})
 	pair("awsjson.WriteError 500 InternalError", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, cerrors.New(cerrors.Internal, servetest.ErrorGoldenMessage))

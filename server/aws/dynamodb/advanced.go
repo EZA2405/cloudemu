@@ -672,13 +672,15 @@ func (h *Handler) checkTransactDuplicates(ctx context.Context, ops []txOp) error
 // per-operation CancellationReasons array, which SDK clients read to learn which
 // condition failed.
 func writeTransactionCancelled(w http.ResponseWriter, reasons []map[string]any) {
+	e := errorTable().Reasons[codeTransactionCanceled]
+
 	w.Header().Set("Content-Type", "application/x-amz-json-1.0")
-	w.WriteHeader(http.StatusBadRequest)
+	w.WriteHeader(e.Status)
 
 	// "cancelled" is DynamoDB's exact message spelling; keep it verbatim.
 	//nolint:errcheck,misspell // best-effort response; verbatim AWS message
 	json.NewEncoder(w).Encode(map[string]any{
-		"__type":              "com.amazonaws.dynamodb.v20120810#TransactionCanceledException",
+		"__type":              e.Type,
 		"Message":             "Transaction cancelled, please refer cancellation reasons for specific reasons",
 		"CancellationReasons": reasons,
 	})
