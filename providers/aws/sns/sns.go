@@ -209,6 +209,7 @@ func validTopicName(name string, fifo bool) bool {
 	return topicNamePattern.MatchString(name)
 }
 
+//nolint:gocritic // hugeParam: interface method signature cannot be changed.
 func (m *Mock) CreateTopic(_ context.Context, cfg driver.TopicConfig) (*driver.TopicInfo, error) {
 	if cfg.Name == "" {
 		return nil, errors.New(errors.InvalidArgument, "topic name is required")

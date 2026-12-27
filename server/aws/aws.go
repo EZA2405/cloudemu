@@ -628,7 +628,7 @@ func NewFromProvider(p *awsprovider.Provider) *server.Server {
 //
 //nolint:gocritic // by-value Drivers for ergonomics.
 func New(d Drivers) *server.Server {
-	d.setShared()
+	d.assemble()
 
 	hs, sets := handlers(d)
 

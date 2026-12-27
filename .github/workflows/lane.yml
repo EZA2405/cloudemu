@@ -59,7 +59,7 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 8a22b3847ca7dc3a6aac0d3ab79cf4e6084c5f0c\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 3b152f1fd5429fd7dac0e4cadda92e7771b57dd4\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
@@ -114,7 +114,7 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 8a22b3847ca7dc3a6aac0d3ab79cf4e6084c5f0c\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 3b152f1fd5429fd7dac0e4cadda92e7771b57dd4\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
@@ -169,7 +169,7 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 8a22b3847ca7dc3a6aac0d3ab79cf4e6084c5f0c\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 3b152f1fd5429fd7dac0e4cadda92e7771b57dd4\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
@@ -224,7 +224,7 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 8a22b3847ca7dc3a6aac0d3ab79cf4e6084c5f0c\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 3b152f1fd5429fd7dac0e4cadda92e7771b57dd4\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "golangci-lint v2.16.0",

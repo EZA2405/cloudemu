@@ -333,10 +333,13 @@ func (p *Provider) Globals() *GlobalServices {
 	}
 }
 
-// Options returns the options p was built with, for NewRegional to build
-// another region of the same emulator.
-func (p *Provider) Options() []config.Option {
-	return []config.Option{func(o *config.Options) { *o = p.opts }}
+// Sibling creates the provider of another region of the same emulator: it has
+// the options of p and shares its global services.
+func (p *Provider) Sibling(region string) *Provider {
+	o := p.opts
+	o.Region = region
+
+	return newProvider(&o, p.Globals())
 }
 
 // New creates a new AWS provider with all mock services, owning its own set of

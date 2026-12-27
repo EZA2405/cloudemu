@@ -99,6 +99,7 @@ func copyParams(src map[string]rdsdriver.Parameter) map[string]rdsdriver.Paramet
 
 // ---- DB parameter groups ----
 
+//nolint:dupl // parallel to the cluster parameter groups by design; operates on the DB group store and type.
 func (m *Mock) CreateDBParameterGroup(_ context.Context, cfg rdsdriver.ParameterGroupConfig) (*rdsdriver.ParameterGroup, error) {
 	if cfg.Name == "" {
 		return nil, cerrors.New(cerrors.InvalidArgument, "DBParameterGroupName is required")
@@ -321,6 +322,7 @@ func (m *Mock) CopyDBParameterGroup(_ context.Context, source, target, descripti
 
 // ---- DB cluster parameter groups ----
 
+//nolint:dupl // parallel to the DB parameter groups by design; operates on the cluster group store and type.
 func (m *Mock) CreateDBClusterParameterGroup(
 	_ context.Context, cfg rdsdriver.ParameterGroupConfig,
 ) (*rdsdriver.ClusterParameterGroup, error) {

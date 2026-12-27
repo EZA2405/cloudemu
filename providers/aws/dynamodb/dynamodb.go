@@ -538,6 +538,7 @@ func itemKey(cfg driver.TableConfig, item map[string]any) string {
 	return pk
 }
 
+//nolint:gocritic // hugeParam: interface method signature cannot be changed.
 func (m *Mock) CreateTable(_ context.Context, cfg driver.TableConfig) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

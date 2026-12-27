@@ -85,16 +85,14 @@ func NewRegionSet(base *awsprovider.Provider, wire func(*awsprovider.Provider) D
 
 	home := wire(base)
 	home.CostExplorer, home.ResourceExplorerLister = inventory, inventory
-	home.setShared()
+	home.assemble()
 
 	hs, sets := handlers(home)
 
 	s = newRegionSet(&home, newEntry(base, &home, &sets), hs)
-	globals := base.Globals()
 
 	s.build = func(region string) *Entry {
-		p := awsprovider.NewRegional(globals, append(base.Options(), config.WithRegion(region))...)
-
+		p := base.Sibling(region)
 		d := wire(p)
 		d.CostExplorer, d.ResourceExplorerLister = inventory, inventory
 		d.Clock, d.STSSessions, d.Identities = home.Clock, home.STSSessions, home.Identities
@@ -115,13 +113,14 @@ func NewRegionSet(base *awsprovider.Provider, wire func(*awsprovider.Provider) D
 	return s
 }
 
-// setShared fills what every region of a server shares and d does not name.
+// assemble fills what every region of a server shares and d does not name.
+// The default clock of a server is set here and nowhere else.
 //
 // When EnforceAuth is on, STS records the temporary credentials it mints in a
 // session store so the authenticator can verify signatures made with them (and
 // reject expired sessions). Off, the store stays nil and STS returns its fixed
 // synthetic credentials.
-func (d *Drivers) setShared() {
+func (d *Drivers) assemble() {
 	if d.Clock == nil {
 		d.Clock = config.NewOptions().Clock
 	}
