@@ -1,6 +1,6 @@
-// Package rpregistration holds the resource-provider registration state of
-// each subscription (Providers - Register / Unregister) and the rule ARM
-// applies to it: a write into a namespace the subscription has unregistered
+// Package rpregistration holds the resource providers Azure publishes with
+// their types and api-versions, the registration state of each subscription
+// (Providers - Register / Unregister) and the rule ARM applies to it: a write into a namespace the subscription has unregistered
 // fails until the namespace is registered again. The store is part of
 // snapshots so serve --persist keeps the state across a restart.
 package rpregistration
@@ -19,6 +19,7 @@ import (
 var (
 	_ driver.Registrations = (*Mock)(nil)
 	_ driver.Admission     = (*Mock)(nil)
+	_ driver.Catalog       = (*Mock)(nil)
 )
 
 // Mock is the registration store keyed by subscription and lower-cased
@@ -26,11 +27,15 @@ var (
 type Mock struct {
 	mu    sync.Mutex
 	store *memstore.Store[driver.Registration]
+
+	// newer holds the types an api-version newer than the catalog was logged
+	// for. It is not state of the cloud, so snapshots leave it out.
+	newer *memstore.Store[string]
 }
 
 // New returns an empty store.
 func New() *Mock {
-	return &Mock{store: memstore.New[driver.Registration]()}
+	return &Mock{store: memstore.New[driver.Registration](), newer: memstore.New[string]()}
 }
 
 func key(sub, ns string) string {
