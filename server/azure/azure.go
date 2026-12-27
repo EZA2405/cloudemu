@@ -1388,9 +1388,6 @@ func databricksDataPlane(d *Drivers) []server.Handler {
 
 	callers, _ := d.DatabricksDataPlane.(dbxdriver.CurrentUsers)
 
-	warehousesHandler := sqlwarehouses.New()
-	persistHandlerState(d.HandlerState, "azure/databricks/sqlwarehouses", warehousesHandler)
-
 	pipelinesHandler := pipelines.New()
 	persistHandlerState(d.HandlerState, "azure/databricks/pipelines", pipelinesHandler)
 
@@ -1408,7 +1405,7 @@ func databricksDataPlane(d *Drivers) []server.Handler {
 
 	hs := []server.Handler{
 		databricks.NewDataPlane(d.DatabricksDataPlane), hostmeta.New(callers), queryhistory.New(),
-		warehousesHandler, pipelinesHandler, servingHandler, catalogHandler, ucStorageHandler, scimHandler,
+		pipelinesHandler, servingHandler, catalogHandler, ucStorageHandler, scimHandler,
 	}
 
 	return databricksCapabilities(hs, d.DatabricksDataPlane)
@@ -1439,6 +1436,10 @@ func databricksCapabilities(hs []server.Handler, dp dbxdriver.DataPlane) []serve
 
 	if c, ok := dp.(dbxdriver.WorkspaceFiles); ok {
 		hs = append(hs, wsfs.New(c))
+	}
+
+	if c, ok := dp.(dbxdriver.SQLWarehouses); ok {
+		hs = append(hs, sqlwarehouses.New(c))
 	}
 
 	return hs

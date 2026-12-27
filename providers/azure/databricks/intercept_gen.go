@@ -182,6 +182,18 @@ func (a *API) CreateRepo(ctx context.Context, arg1 string, cfg driver.RepoConfig
 		func(ctx context.Context) (*driver.Repo, error) { return a.Mock.CreateRepo(ctx, arg1, cfg) })
 }
 
+func (a *API) CreateSQLWarehouse(ctx context.Context, arg1 string, cfg *driver.SQLWarehouseConfig) (*driver.SQLWarehouse, error) {
+	if a.chain == nil {
+		return a.Mock.CreateSQLWarehouse(ctx, arg1, cfg)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "CreateSQLWarehouse", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "cfg": cfg} },
+		func(ctx context.Context) (*driver.SQLWarehouse, error) {
+			return a.Mock.CreateSQLWarehouse(ctx, arg1, cfg)
+		})
+}
+
 func (a *API) CreateSecretScope(ctx context.Context, arg1 string, scope driver.SecretScope) error {
 	if a.chain == nil {
 		return a.Mock.CreateSecretScope(ctx, arg1, scope)
@@ -330,6 +342,16 @@ func (a *API) DeleteRun(ctx context.Context, arg1 string, runID int64) error {
 		func(ctx context.Context) error { return a.Mock.DeleteRun(ctx, arg1, runID) })
 }
 
+func (a *API) DeleteSQLWarehouse(ctx context.Context, arg1 string, id string) error {
+	if a.chain == nil {
+		return a.Mock.DeleteSQLWarehouse(ctx, arg1, id)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "DeleteSQLWarehouse", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id} },
+		func(ctx context.Context) error { return a.Mock.DeleteSQLWarehouse(ctx, arg1, id) })
+}
+
 func (a *API) DeleteSecret(ctx context.Context, arg1 string, scope string, arg3 string) error {
 	if a.chain == nil {
 		return a.Mock.DeleteSecret(ctx, arg1, scope, arg3)
@@ -432,6 +454,16 @@ func (a *API) EditInstancePool(ctx context.Context, arg1 string, id string, cfg 
 	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "EditInstancePool", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id, "cfg": cfg} },
 		func(ctx context.Context) error { return a.Mock.EditInstancePool(ctx, arg1, id, cfg) })
+}
+
+func (a *API) EditSQLWarehouse(ctx context.Context, arg1 string, id string, edit driver.SQLWarehouseEdit) error {
+	if a.chain == nil {
+		return a.Mock.EditSQLWarehouse(ctx, arg1, id, edit)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "EditSQLWarehouse", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id, "edit": edit} },
+		func(ctx context.Context) error { return a.Mock.EditSQLWarehouse(ctx, arg1, id, edit) })
 }
 
 func (a *API) ExportWorkspaceObject(ctx context.Context, arg1 string, p string) ([]byte, error) {
@@ -590,6 +622,16 @@ func (a *API) GetRunOutput(ctx context.Context, arg1 string, runID int64) (*driv
 	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "GetRunOutput", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1, "runID": runID} },
 		func(ctx context.Context) (*driver.RunOutput, error) { return a.Mock.GetRunOutput(ctx, arg1, runID) })
+}
+
+func (a *API) GetSQLWarehouse(ctx context.Context, arg1 string, id string) (*driver.SQLWarehouse, error) {
+	if a.chain == nil {
+		return a.Mock.GetSQLWarehouse(ctx, arg1, id)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "GetSQLWarehouse", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id} },
+		func(ctx context.Context) (*driver.SQLWarehouse, error) { return a.Mock.GetSQLWarehouse(ctx, arg1, id) })
 }
 
 func (a *API) GetSecret(ctx context.Context, arg1 string, scope string, arg3 string) (string, error) {
@@ -834,6 +876,16 @@ func (a *API) ListRuns(ctx context.Context, arg1 string, jobID int64) ([]driver.
 	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListRuns", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1, "jobID": jobID} },
 		func(ctx context.Context) ([]driver.Run, error) { return a.Mock.ListRuns(ctx, arg1, jobID) })
+}
+
+func (a *API) ListSQLWarehouses(ctx context.Context, arg1 string) ([]driver.SQLWarehouse, error) {
+	if a.chain == nil {
+		return a.Mock.ListSQLWarehouses(ctx, arg1)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListSQLWarehouses", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1} },
+		func(ctx context.Context) ([]driver.SQLWarehouse, error) { return a.Mock.ListSQLWarehouses(ctx, arg1) })
 }
 
 func (a *API) ListSecretACLs(ctx context.Context, arg1 string, scope string) ([]driver.SecretACL, error) {
@@ -1142,6 +1194,26 @@ func (a *API) StartCluster(ctx context.Context, arg1 string, id string) error {
 	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "StartCluster", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id} },
 		func(ctx context.Context) error { return a.Mock.StartCluster(ctx, arg1, id) })
+}
+
+func (a *API) StartSQLWarehouse(ctx context.Context, arg1 string, id string) error {
+	if a.chain == nil {
+		return a.Mock.StartSQLWarehouse(ctx, arg1, id)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "StartSQLWarehouse", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id} },
+		func(ctx context.Context) error { return a.Mock.StartSQLWarehouse(ctx, arg1, id) })
+}
+
+func (a *API) StopSQLWarehouse(ctx context.Context, arg1 string, id string) error {
+	if a.chain == nil {
+		return a.Mock.StopSQLWarehouse(ctx, arg1, id)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "StopSQLWarehouse", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id} },
+		func(ctx context.Context) error { return a.Mock.StopSQLWarehouse(ctx, arg1, id) })
 }
 
 func (a *API) SubmitRun(ctx context.Context, arg1 string, runName string) (int64, error) {

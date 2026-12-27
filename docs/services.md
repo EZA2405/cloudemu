@@ -2840,7 +2840,7 @@ AWS-only. Backs the real `aws-sdk-go-v2/service/bedrock` and `.../bedrockruntime
 **Driver interfaces:** `services/databricks/driver/driver.go` (control plane), `services/databricks/driver/dataplane.go` (data plane)
 **AWS:** none | **Azure:** `databricks` | **GCP:** none
 
-Azure-only. The control plane backs the real `armdatabricks` SDK; the data plane backs the real `databricks-sdk-go` WorkspaceClient. The data plane also has optional interfaces, found by type assertion: `driver.Secrets`, `driver.Tokens`, `driver.GitCredentials`, `driver.WorkspaceFiles`, `driver.DBFS` and `driver.Repos`. The SDK-compat-only workspace families (SQL warehouses, pipelines, serving endpoints, SCIM identity, Unity Catalog) have no portable Go API; see [sdk-server.md](sdk-server.md).
+Azure-only. The control plane backs the real `armdatabricks` SDK; the data plane backs the real `databricks-sdk-go` WorkspaceClient. The data plane also has optional interfaces, found by type assertion: `driver.Secrets`, `driver.Tokens`, `driver.GitCredentials`, `driver.WorkspaceFiles`, `driver.DBFS`, `driver.Repos` and `driver.SQLWarehouses`. The SDK-compat-only workspace families (pipelines, serving endpoints, SCIM identity, Unity Catalog) have no portable Go API; see [sdk-server.md](sdk-server.md).
 
 ### Workspace Operations (control plane)
 

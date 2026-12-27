@@ -6,7 +6,6 @@ server/azure/costmanagement	debt	G1	G1-def-server-rules
 server/azure/databricks/pipelines	debt	G1	WS2-31..36
 server/azure/databricks/queryhistory	debt	G1	WS2-31..36
 server/azure/databricks/serving	debt	G1	WS2-31..36
-server/azure/databricks/sqlwarehouses	debt	G1	WS2-31..36
 server/azure/databricks/ucstorage	debt	G1	WS2-31..36
 server/azure/databricks/unitycatalog	debt	G1	WS2-31..36
 server/azure/deployments/template	debt	G1	WS2-65

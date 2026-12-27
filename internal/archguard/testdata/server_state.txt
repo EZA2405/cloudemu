@@ -87,9 +87,6 @@ server/azure/databricks/scim.Handler.users	debt	A5	WS2-35
 server/azure/databricks/serving.Handler.items	debt	A5	WS2-36
 server/azure/databricks/serving.Handler.mu	debt	A5	WS2-36
 server/azure/databricks/serving.Handler.nextID	debt	A5	WS2-36
-server/azure/databricks/sqlwarehouses.Handler.items	debt	A5	WS2-33
-server/azure/databricks/sqlwarehouses.Handler.mu	debt	A5	WS2-33
-server/azure/databricks/sqlwarehouses.Handler.nextID	debt	A5	WS2-33
 server/azure/databricks/ucstorage.Handler.credentials	debt	A5	WS2-34
 server/azure/databricks/ucstorage.Handler.extLocs	debt	A5	WS2-34
 server/azure/databricks/ucstorage.Handler.metastores	debt	A5	WS2-34

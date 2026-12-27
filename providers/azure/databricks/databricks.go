@@ -71,6 +71,9 @@ type Mock struct {
 	repos            *memstore.Store[driver.Repo]
 	repoSeq          atomic.Int64
 
+	warehouses   *memstore.Store[sqlWarehouse]
+	warehouseSeq atomic.Int64
+
 	// Extended ARM control-plane resources (issue #209).
 	accessConnectors *memstore.Store[*driver.AccessConnector]
 	privateEndpoints *memstore.Store[*driver.PrivateEndpointConnection]
@@ -101,6 +104,7 @@ func New(opts *config.Options) *Mock {
 		dbfs:           memstore.New[dbfsEntry](),
 		dbfsStreams:    memstore.New[dbfsStream](),
 		repos:          memstore.New[driver.Repo](),
+		warehouses:     memstore.New[sqlWarehouse](),
 
 		accessConnectors: memstore.New[*driver.AccessConnector](),
 		privateEndpoints: memstore.New[*driver.PrivateEndpointConnection](),
