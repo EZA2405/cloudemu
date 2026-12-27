@@ -1,4 +1,4 @@
-// archguard:path server/server.go
+// archguard:path server/pipeline.go
 package server
 
 import (
