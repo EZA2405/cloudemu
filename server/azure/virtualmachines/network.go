@@ -21,9 +21,10 @@ func hasNetworkConfig(n *networkProfile) bool {
 	return n != nil && (len(n.NetworkInterfaces) > 0 || len(n.NetworkInterfaceConfigurations) > 0)
 }
 
-// nicIDs returns the ids of the network interfaces n names.
-func nicIDs(n *networkProfile) []string {
-	if n == nil {
+// nicIDs returns the ids of the network interfaces n names, for the provider
+// to check. It returns none when this server does not serve them.
+func (h *Handler) nicIDs(n *networkProfile) []string {
+	if n == nil || !h.networkServed {
 		return nil
 	}
 

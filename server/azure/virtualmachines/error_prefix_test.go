@@ -22,7 +22,7 @@ func TestCreateVMMissingNICMessageHasNoInternalPrefix(t *testing.T) {
 	compute := azurecompute.New(opts)
 	compute.SetNetworkLookup(azurevnet.New(opts))
 
-	h := virtualmachines.New(compute)
+	h := virtualmachines.New(compute, true)
 
 	ts := httptest.NewServer(h)
 	defer ts.Close()

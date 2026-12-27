@@ -119,7 +119,7 @@ func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp azur
 		Identity:      toDriverIdentity(req.Identity),
 		Plan:          toDriverPlan(req.Plan),
 
-		NetworkInterfaceIDs: nicIDs(req.Properties.NetworkProfile),
+		NetworkInterfaceIDs: h.nicIDs(req.Properties.NetworkProfile),
 	}
 
 	if as := req.Properties.AvailabilitySet; as != nil && as.ID != "" {

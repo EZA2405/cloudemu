@@ -41,7 +41,9 @@ func (m *Mock) SetNetworkLookup(n NetworkLookup) {
 // ARM ids. One that does not exist, or is attached to a VM other than vmID, is
 // refused before anything is written. The VM keeps no subnet of its
 // own: that follows from its interfaces, which can move.
-func (m *Mock) resolveNICs(ctx context.Context, cfg *driver.InstanceConfig, vmID string) (refs []driver.AzureNICRef, ids []string, err error) {
+func (m *Mock) resolveNICs(
+	ctx context.Context, cfg *driver.InstanceConfig, vmID string,
+) (refs []driver.AzureNICRef, ids []string, err error) {
 	if len(cfg.NetworkInterfaces) > 0 {
 		for _, ref := range cfg.NetworkInterfaces {
 			refs = append(refs, ref)

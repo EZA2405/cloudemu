@@ -99,7 +99,7 @@ func TestFilestoreSurvivesProviderRestore(t *testing.T) {
 // from the first one, and a delete's response is empty.
 func TestFilestoreOperationAfterRestore(t *testing.T) {
 	ctx := t.Context()
-	p := cloudemu.NewGCP()
+	p := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 
 	ts := httptest.NewServer(gcpserver.NewFromProvider(p))
 	t.Cleanup(ts.Close)

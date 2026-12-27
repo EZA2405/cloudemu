@@ -63,11 +63,16 @@ const (
 // Handler serves ARM JSON requests for Microsoft.Compute/virtualMachines.
 type Handler struct {
 	compute computedriver.Compute
+	// networkServed is false in a server without the network service. Its
+	// clients cannot create a network interface, so a VM's networkProfile is
+	// echoed but not passed on.
+	networkServed bool
 }
 
-// New returns a virtualMachines handler backed by c.
-func New(c computedriver.Compute) *Handler {
-	return &Handler{compute: c}
+// New returns a virtualMachines handler backed by c. networkServed tells whether
+// the same server serves the network interfaces a VM references.
+func New(c computedriver.Compute, networkServed bool) *Handler {
+	return &Handler{compute: c, networkServed: networkServed}
 }
 
 // Matches reports whether the handler serves r.

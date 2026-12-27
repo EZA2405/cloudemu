@@ -349,7 +349,7 @@ func (m *Mock) CreateSecurityGroup(ctx context.Context, cfg driver.SecurityGroup
 	}
 
 	project := m.project(ctx)
-	id := idgen.GCPID(project, "firewalls", idgen.GenerateID("fw-"))
+	id := idgen.GCPID(project, collFirewalls, idgen.GenerateID("fw-"))
 	tags := stampProject(cfg.Tags, project)
 
 	sg := &sgData{

@@ -12,7 +12,10 @@ import (
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
-const collNetworks = "networks"
+const (
+	collNetworks  = "networks"
+	collFirewalls = "firewalls"
+)
 
 func (m *Mock) operation(ctx context.Context, c computeop.Change) (opdriver.Start, bool) { //nolint:gocritic // passed on as is
 	return computeop.Describe(ctx, m.opts.Clock.Now(), c)
@@ -46,7 +49,7 @@ func (m *Mock) subnetOperation(ctx context.Context, id, opType string) (opdriver
 }
 
 func (m *Mock) securityGroupOperation(ctx context.Context, id, opType string) (opdriver.Start, bool) {
-	c := computeop.Change{Scope: computeop.ScopeGlobal, Collection: "firewalls", TargetID: idgen.GCPNumericID(id), Type: opType}
+	c := computeop.Change{Scope: computeop.ScopeGlobal, Collection: collFirewalls, TargetID: idgen.GCPNumericID(id), Type: opType}
 
 	if sg, ok := m.securityGroups.Get(id); ok {
 		c.Project, c.Name = m.ownerOf(sg.Tags), cmp.Or(sg.Name, path.Base(id))
@@ -57,7 +60,7 @@ func (m *Mock) securityGroupOperation(ctx context.Context, id, opType string) (o
 
 func (m *Mock) firewallOperation(ctx context.Context, name, opType string) (opdriver.Start, bool) {
 	c := computeop.Change{
-		Project: m.project(ctx), Scope: computeop.ScopeGlobal, Collection: "firewalls", Name: name, Type: opType,
+		Project: m.project(ctx), Scope: computeop.ScopeGlobal, Collection: collFirewalls, Name: name, Type: opType,
 	}
 
 	if f, ok := m.firewalls.Get(firewallKey(c.Project, name)); ok {

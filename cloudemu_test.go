@@ -9688,7 +9688,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.Filestore.CreateInstance(t.Context(), &filestoredriver.InstanceConfig{
 					Name: "projects/p/locations/l/instances/nfs", Tier: filestoredriver.TierBasicHDD,
 				}); err != nil {

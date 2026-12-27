@@ -731,7 +731,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// virtualMachine back-reference, so the vnet purger's NIC delete is not
 	// blocked by the attached-NIC guard.
 	if d.VirtualMachines != nil {
-		vmHandler = virtualmachines.New(d.VirtualMachines)
+		vmHandler = virtualmachines.New(d.VirtualMachines, d.Network != nil)
 	}
 
 	if d.Network != nil {

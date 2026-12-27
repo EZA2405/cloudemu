@@ -47,7 +47,7 @@ func (m *Mock) InsertGCPFirewall(ctx context.Context, cfg *driver.GCPFirewallCon
 	}
 
 	f, err := m.buildFirewall(newFirewall(&driver.GCPFirewall{
-		ID: idgen.GCPID(project, "firewalls", idgen.GenerateID("fw-")), Project: project, Name: cfg.Name, CreatedAt: m.opts.Clock.Now(),
+		ID: idgen.GCPID(project, collFirewalls, idgen.GenerateID("fw-")), Project: project, Name: cfg.Name, CreatedAt: m.opts.Clock.Now(),
 	}), cfg)
 	if err != nil {
 		return nil, err
