@@ -150,34 +150,7 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 
 	m.restoreResources(&snap)
 
-	if err := restoreBuses(m.systemBuses, snap.SystemBuses); err != nil {
-		return err
-	}
-
-	m.splitSharedRules()
-
-	return nil
-}
-
-// splitSharedRules gives every event subscription of a system topic its own
-// delivery rule. Older snapshots name the rule after the event subscription
-// alone, so the system topics of one source shared it.
-func (m *Mock) splitSharedRules() {
-	m.resourceMu.Lock()
-	defer m.resourceMu.Unlock()
-
-	for _, d := range m.systemTopics.All() {
-		busName := deliveryBusName(d.Topic.Source)
-
-		for name, props := range d.Subscriptions {
-			m.deleteDeliveryRule(busName, name)
-
-			key := systemRuleKey(d.ref(), name)
-			if bd, ok := m.systemBuses.Get(busName); !ok || !bd.rules.Has(key) {
-				m.putDeliveryRule(busName, key, string(props))
-			}
-		}
-	}
+	return restoreBuses(m.systemBuses, snap.SystemBuses)
 }
 
 // restoreResources replaces the domains, system topics and scope-bound event
