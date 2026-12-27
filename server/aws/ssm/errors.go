@@ -18,7 +18,46 @@ func errorTable() wire.Table[awsjson.Entry] {
 		cerrors.Internal:           {Status: http.StatusInternalServerError, Type: "InternalServerError"},
 		cerrors.ResourceExhausted:  {Status: http.StatusBadRequest, Type: "ParameterLimitExceeded"},
 		cerrors.Aborted:            {Status: http.StatusBadRequest, Type: "TooManyUpdates"},
-	}})
+	}, Reasons: awsjson.Reasons(map[int][]string{
+		http.StatusBadRequest: {
+			"DocumentAlreadyExists",
+			"DocumentLimitExceeded",
+			"DocumentPermissionLimit",
+			"DocumentVersionLimitExceeded",
+			"DuplicateDocumentContent",
+			"DuplicateDocumentVersionName",
+			"HierarchyLevelLimitExceededException",
+			"HierarchyTypeMismatchException",
+			"IncompatiblePolicyException",
+			"InvalidCommandId",
+			"InvalidDocument",
+			"InvalidDocumentContent",
+			"InvalidDocumentOperation",
+			"InvalidDocumentSchemaVersion",
+			"InvalidDocumentVersion",
+			"InvalidFilterKey",
+			"InvalidFilterOption",
+			"InvalidInstanceId",
+			"InvalidInstanceInformationFilterValue",
+			"InvalidKeyId",
+			"InvalidNextToken",
+			"InvalidParameters",
+			"InvalidPermissionType",
+			"InvalidPluginName",
+			"InvalidPolicyAttributeException",
+			"InvalidPolicyTypeException",
+			"InvalidResourceId",
+			"InvalidResourceType",
+			"InvocationDoesNotExist",
+			"MaxDocumentSizeExceeded",
+			"ParameterVersionNotFound",
+			"PoliciesLimitExceededException",
+			"ServiceSettingNotFound",
+			"UnsupportedOperationException",
+			"UnsupportedParameterType",
+			"ValidationException",
+		},
+	})})
 }
 
 // writeErr maps canonical cloudemu errors to SSM JSON error responses. SSM
@@ -32,10 +71,8 @@ func writeErr(w http.ResponseWriter, err error) {
 	}
 
 	if stderrors.As(err, &ex) {
-		name, status := ex.SSMException()
-		awsjson.WriteError(w, status, name, cerrors.Message(err))
-
-		return
+		name, _ := ex.SSMException()
+		err = wire.WithReason(err, name)
 	}
 
 	awsjson.WriteCErr(w, errorTable(), err)

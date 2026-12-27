@@ -29,7 +29,31 @@ func errorTable() wire.Table[awsjson.Entry] {
 		cerrors.FailedPrecondition: {Status: http.StatusBadRequest, Type: typeInvalidParameter},
 		cerrors.Internal:           {Status: http.StatusInternalServerError, Type: "ServerException"},
 		cerrors.Aborted:            {Status: http.StatusBadRequest, Type: "ConflictException"},
-	}})
+	}, Reasons: awsjson.Reasons(map[int][]string{
+		http.StatusBadRequest: {
+			"ClientException",
+			"ClusterContainsContainerInstancesException",
+			"ClusterContainsServicesException",
+			"ClusterContainsTasksException",
+			"ClusterNotFoundException",
+			"ConflictException",
+			"InvalidParameterException",
+			"ServiceDeploymentNotFoundException",
+			"ServiceNotActiveException",
+			"ServiceNotFoundException",
+			"TaskSetNotFoundException",
+			"UnsupportedFeatureException",
+		},
+		http.StatusInternalServerError: {"ServerException"},
+	})})
+}
+
+// failureErrorTable holds the exceptions of an operation that failed inside ECS,
+// a 500 whatever the exception.
+func failureErrorTable() wire.Table[awsjson.Entry] {
+	return errorTable().With(wire.Table[awsjson.Entry]{Reasons: awsjson.Reasons(map[int][]string{
+		http.StatusInternalServerError: {typeInvalidParameter},
+	})})
 }
 
 // writeErr maps a canonical cloudemu error to the closest ECS exception. ECS
@@ -38,15 +62,13 @@ func errorTable() wire.Table[awsjson.Entry] {
 func writeErr(w http.ResponseWriter, err error) {
 	var ex ecsExceptioner
 	if stderrors.As(err, &ex) {
-		status := http.StatusBadRequest
-		if cerrors.GetCode(err) == cerrors.Internal {
-			status = http.StatusInternalServerError
-		}
-
-		awsjson.WriteError(w, status, ex.ECSException(), cerrors.Message(err))
-
-		return
+		err = wire.WithReason(err, ex.ECSException())
 	}
 
-	awsjson.WriteCErr(w, errorTable(), err)
+	errs := errorTable()
+	if cerrors.GetCode(err) == cerrors.Internal {
+		errs = failureErrorTable()
+	}
+
+	awsjson.WriteCErr(w, errs, err)
 }
