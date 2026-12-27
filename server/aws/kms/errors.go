@@ -18,7 +18,32 @@ func errorTable() wire.Table[awsjson.Entry] {
 		cerrors.FailedPrecondition: {Status: http.StatusBadRequest, Type: kmsdriver.ExKMSInvalidState},
 		cerrors.Internal:           {Status: http.StatusInternalServerError, Type: "KMSInternalException"},
 		cerrors.Aborted:            {Status: http.StatusBadRequest, Type: "ConflictException"},
-	}})
+	}, Reasons: awsjson.Reasons(map[int][]string{
+		http.StatusBadRequest: {
+			kmsdriver.ExCloudHsmClusterInUse,
+			kmsdriver.ExCustomKeyStoreHasCMKs,
+			kmsdriver.ExCustomKeyStoreInvalidState,
+			kmsdriver.ExCustomKeyStoreNameInUse,
+			kmsdriver.ExCustomKeyStoreNotFound,
+			kmsdriver.ExExpiredImportToken,
+			kmsdriver.ExInvalidArn,
+			kmsdriver.ExInvalidImportToken,
+			kmsdriver.ExInvalidMarker,
+			kmsdriver.ExKMSInvalidState,
+			kmsdriver.ExTag,
+			kmsdriver.ExUnsupportedOperation,
+			kmsdriver.ExXksKeyAlreadyInUse,
+			kmsdriver.ExXksProxyURIEndpointInUse,
+			kmsdriver.ExXksProxyURIInUse,
+			kmsdriver.ExXksProxyVpcEndpointServiceInUse,
+			"DisabledException",
+			"IncorrectKeyException",
+			"InvalidCiphertextException",
+			"InvalidKeyUsageException",
+			"KMSInvalidMacException",
+			"KMSInvalidSignatureException",
+		},
+	})})
 }
 
 // writeErr maps a driver error to the closest KMS JSON error type. Sentinel
@@ -27,21 +52,10 @@ func errorTable() wire.Table[awsjson.Entry] {
 func writeErr(w http.ResponseWriter, err error) {
 	var apiErr *kmsdriver.APIError
 	if errors.As(err, &apiErr) {
-		status := http.StatusBadRequest
-		if cerrors.GetCode(err) == cerrors.Internal {
-			status = http.StatusInternalServerError
-		}
-
-		awsjson.WriteError(w, status, apiErr.Exception, cerrors.Message(err))
+		awsjson.WriteCErr(w, errorTable(), wire.WithReason(err, apiErr.Exception))
 
 		return
 	}
 
-	if exc := sentinelException(err); exc != "" {
-		awsjson.WriteError(w, http.StatusBadRequest, exc, cerrors.Message(err))
-
-		return
-	}
-
-	awsjson.WriteCErr(w, errorTable(), err)
+	awsjson.WriteCErr(w, errorTable(), wire.WithReason(err, sentinelException(err)))
 }

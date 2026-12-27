@@ -27,9 +27,7 @@ func errorTable() wire.Table[awsjson.Entry] {
 func writeErr(w http.ResponseWriter, err error) {
 	var typed *driver.TypedError
 	if stderrors.As(err, &typed) {
-		awsjson.WriteError(w, http.StatusBadRequest, typed.Exception, cerrors.Message(err))
-
-		return
+		err = wire.WithReason(err, typed.Exception)
 	}
 
 	awsjson.WriteCErr(w, errorTable(), err)
