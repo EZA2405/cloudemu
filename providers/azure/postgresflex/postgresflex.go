@@ -23,6 +23,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idempotency"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/settle"
@@ -56,6 +57,8 @@ var (
 
 // Mock is the in-memory Azure Postgres Flex implementation.
 type Mock struct {
+	containers.Reporter
+
 	mu sync.RWMutex
 
 	// engineOps holds a server while its real database is created,
@@ -489,15 +492,15 @@ func (m *Mock) DeleteInstanceInScope(ctx context.Context, id string, filter scop
 	return m.deleteInstanceScoped(ctx, id, filter)
 }
 
-// PurgeResourceGroup deletes every server recorded under the resource group,
+// Purge deletes every server recorded under the resource group,
 // with its databases, firewall rules and configurations. It backs the ARM
 // resource-group delete cascade. An unscoped server is never selected.
-func (m *Mock) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
+func (m *Mock) Purge(ctx context.Context, in scope.Scope) error {
 	var errs []error
 
 	for _, id := range m.instances.Keys() {
 		inst, ok := m.instances.Get(id)
-		if !ok || !inst.Scope.InResourceGroup(subscription, resourceGroup) {
+		if !ok || !inst.Scope.InResourceGroup(in.Subscription, in.ResourceGroup) {
 			continue
 		}
 
@@ -514,7 +517,10 @@ func (m *Mock) PurgeResourceGroup(ctx context.Context, subscription, resourceGro
 // password change or another delete of the same server out meanwhile. A zero filter
 // matches any scope (see scope.Scope.Matches), so DeleteInstance's unscoped
 // callers are unaffected.
-func (m *Mock) deleteInstanceScoped(ctx context.Context, id string, filter scope.Scope) error {
+func (m *Mock) deleteInstanceScoped(ctx context.Context, id string, filter scope.Scope) (err error) {
+	at := m.serverScope(id)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.DBforPostgreSQL/flexibleServers", id)
+
 	release := m.engineOps.HoldKeys(ctx, id)
 	defer release()
 

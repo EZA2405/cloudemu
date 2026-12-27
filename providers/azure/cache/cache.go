@@ -15,6 +15,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/azureidentity"
@@ -66,6 +67,8 @@ type cacheData struct {
 
 // Mock is an in-memory mock implementation of Azure Cache for Redis.
 type Mock struct {
+	containers.Reporter
+
 	caches     *memstore.Store[*cacheData]
 	opts       *config.Options
 	monitoring mondriver.Monitoring
@@ -191,7 +194,10 @@ func (m *Mock) CreateCache(ctx context.Context, cfg driver.CacheConfig) (*driver
 }
 
 // DeleteCache deletes an Azure Cache for Redis instance by name.
-func (m *Mock) DeleteCache(ctx context.Context, name string) error {
+func (m *Mock) DeleteCache(ctx context.Context, name string) (err error) {
+	at := m.scopeOf(name)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Cache/redis", name)
+
 	cd, ok := m.caches.Get(name)
 	if !ok {
 		return errors.Newf(errors.NotFound, "cache %q not found", name)
@@ -207,14 +213,14 @@ func (m *Mock) DeleteCache(ctx context.Context, name string) error {
 	return nil
 }
 
-// PurgeResourceGroup deletes every cache recorded under the resource group,
+// Purge deletes every cache recorded under the resource group,
 // tearing down any engine backing it. It backs the ARM resource-group delete
 // cascade. An unscoped cache is never selected.
-func (m *Mock) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
+func (m *Mock) Purge(ctx context.Context, in scope.Scope) error {
 	var errs []error
 
 	for _, name := range m.caches.Keys() {
-		if cd, ok := m.caches.Get(name); ok && cd.info.Scope.InResourceGroup(subscription, resourceGroup) {
+		if cd, ok := m.caches.Get(name); ok && cd.info.Scope.InResourceGroup(in.Subscription, in.ResourceGroup) {
 			if err := m.DeleteCache(ctx, name); err != nil && !errors.IsNotFound(err) {
 				errs = append(errs, err)
 			}

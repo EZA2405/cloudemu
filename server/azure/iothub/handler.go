@@ -13,7 +13,6 @@
 package iothub
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -58,11 +57,6 @@ type Handler struct {
 // New returns an IoT Hub handler backed by store.
 func New(store driver.IoTHubs) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets an IoT Hub ARM URL. The provider and type
@@ -118,12 +112,6 @@ func (h *Handler) serveSubResource(w http.ResponseWriter, r *http.Request, rp *a
 		azurearm.WriteError(w, http.StatusNotFound, "InvalidResourceType",
 			"unknown sub-resource "+strings.Join(tail, "/"))
 	}
-}
-
-// PurgeResourceGroup deletes every hub and consumer group under sub/rg so a
-// resource-group delete cascades into them.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // serveHub routes the top-level hub CRUD surface.

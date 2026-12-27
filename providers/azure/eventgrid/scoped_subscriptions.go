@@ -12,6 +12,8 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
+var _ scope.ExtensionMember = (*Mock)(nil)
+
 // scopedKey is the key of an extension event subscription and the name of its
 // delivery rule. Several scopes can share a delivery bus, so it holds the scope.
 func scopedKey(scopeID, name string) string {
@@ -98,7 +100,9 @@ func (m *Mock) GetScopedSubscription(_ context.Context, scopeID, name string) (*
 }
 
 // DeleteScopedSubscription deletes an event subscription.
-func (m *Mock) DeleteScopedSubscription(_ context.Context, scopeID, name string) (bool, error) {
+func (m *Mock) DeleteScopedSubscription(ctx context.Context, scopeID, name string) (_ bool, err error) {
+	defer m.Extensions().DeletedID(ctx, &err, scopeID+"/providers/Microsoft.EventGrid/eventSubscriptions/"+name)
+
 	m.resourceMu.Lock()
 	defer m.resourceMu.Unlock()
 
@@ -156,6 +160,21 @@ func (m *Mock) dropScopedWhere(match func(scopeID string) bool) {
 			m.dropScoped(key)
 		}
 	}
+}
+
+// PurgeTree deletes the event subscriptions on a deleted resource and on what
+// is under it, as Azure does.
+//
+//cloudemu:nointercept part of the delete of a resource, not an event subscription operation
+func (m *Mock) PurgeTree(ctx context.Context, armID string) error {
+	return m.DeleteScopedSubscriptionsUnder(ctx, armID)
+}
+
+// MoveTree moves the event subscriptions of a resource that moved, as Azure does.
+//
+//cloudemu:nointercept part of a resource move, not an event subscription operation
+func (m *Mock) MoveTree(ctx context.Context, mv scope.Move) error {
+	return m.MoveScopedSubscriptions(ctx, mv)
 }
 
 // MoveScopedSubscriptions moves the event subscriptions of a resource that

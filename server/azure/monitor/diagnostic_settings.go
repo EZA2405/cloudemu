@@ -1,7 +1,6 @@
 package monitor
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -9,7 +8,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	insightsdriver "github.com/stackshy/cloudemu/v2/services/insights/driver"
-	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -36,32 +34,6 @@ func NewDiagnosticSettingsHandler(d insightsdriver.DiagnosticSettings) *Diagnost
 // and the destinations of a setting exist.
 func (h *DiagnosticSettingsHandler) SetRouter(router http.Handler) {
 	h.router = router
-}
-
-// PurgeResourceGroup is a no-op: the insights driver drops the settings in a
-// group when the monitor handler purges it.
-func (*DiagnosticSettingsHandler) PurgeResourceGroup(context.Context, string, string) error {
-	return nil
-}
-
-// diagnosticMover is the optional driver capability MoveTree uses.
-// *providers/azure/insights.Mock implements it.
-type diagnosticMover interface {
-	MoveDiagnostics(mv scope.Move)
-}
-
-// MoveTree moves the diagnostic settings of a resource that moved to another
-// resource group, and of anything nested under it, into the new group
-// (resourcegroups.IDRekeyer).
-func (h *DiagnosticSettingsHandler) MoveTree(mv scope.Move) {
-	if m, ok := h.settings.(diagnosticMover); ok {
-		m.MoveDiagnostics(mv)
-	}
-}
-
-// Matches reports whether the handler serves r.
-func (h *DiagnosticSettingsHandler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims accepts any path whose (lowercased) form carries the

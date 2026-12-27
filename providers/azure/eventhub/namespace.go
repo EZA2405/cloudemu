@@ -211,7 +211,9 @@ func (m *Mock) GetNamespace(_ context.Context, ref driver.NamespaceRef) (*driver
 // DeleteNamespace deletes a namespace with everything in it.
 //
 //cloudemu:operation arm
-func (m *Mock) DeleteNamespace(_ context.Context, ref driver.NamespaceRef) (bool, error) {
+func (m *Mock) DeleteNamespace(ctx context.Context, ref driver.NamespaceRef) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, "Microsoft.EventHub/namespaces", ref.Name)
+
 	return m.deleteIf(namespaceKey(ref.Name), func(d *namespaceData) bool { return d.in(ref) }), nil
 }
 
@@ -251,13 +253,13 @@ func (m *Mock) CheckNamespaceName(_ context.Context, name string) (bool, error) 
 	return !m.namespaces.Has(namespaceKey(name)), nil
 }
 
-// PurgeResourceGroup deletes every namespace of a resource group.
-func (m *Mock) PurgeResourceGroup(_ context.Context, subscription, resourceGroup string) error {
+// Purge deletes every namespace of a resource group.
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	for _, key := range m.namespaces.Keys() {
 		m.deleteIf(key, func(d *namespaceData) bool {
 			sc := scope.Scope{Subscription: d.Namespace.Subscription, ResourceGroup: d.Namespace.ResourceGroup}
 
-			return sc.InResourceGroup(subscription, resourceGroup)
+			return sc.InResourceGroup(in.Subscription, in.ResourceGroup)
 		})
 	}
 

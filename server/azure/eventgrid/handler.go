@@ -10,8 +10,7 @@
 // data-plane publish endpoint is served separately by PublishHandler.
 //
 // This handler claims Microsoft.EventGrid/topics only; it is disjoint from
-// every other Azure ARM provider, so registration order relative to them is
-// unconstrained. It must register before the permissive BlobStorage fallback.
+// every other Azure ARM provider.
 //
 // Coverage:
 //
@@ -29,7 +28,6 @@
 package eventgrid
 
 import (
-	"context"
 	"net/http"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -103,14 +101,8 @@ func (h *Handler) writeIfResourceMissing(w http.ResponseWriter, r *http.Request,
 	return missing
 }
 
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
 // claims accepts ARM URLs targeting Microsoft.EventGrid topics, systemTopics,
-// and domains. Disjoint from every other Azure ARM provider, so registration
-// order is unconstrained. Registered before the BlobStorage fallback.
+// and domains. Disjoint from every other Azure ARM provider.
 func (*Handler) claims(r *http.Request) bool {
 	// Scope-bound event subscriptions are an extension resource that can hang
 	// off any scope (subscription, resource group, or an arbitrary resource of
@@ -301,16 +293,6 @@ func (h *Handler) requireGrid(w http.ResponseWriter) bool {
 // gridRef names the resource an ARM path addresses.
 func gridRef(rp *azurearm.ResourcePath) ebdriver.EventGridRef {
 	return ebdriver.EventGridRef{Subscription: rp.Subscription, ResourceGroup: rp.ResourceGroup, Name: rp.ResourceName}
-}
-
-// PurgeResourceGroup deletes everything in subscription/resourceGroup, so a
-// resource group delete cascades into it.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	if h.grid == nil {
-		return nil
-	}
-
-	return h.grid.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 func writeMethodNotAllowed(w http.ResponseWriter) {

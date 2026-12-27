@@ -21,9 +21,12 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
+	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 	"github.com/stackshy/cloudemu/v2/services/resourcegroups/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 var (
@@ -32,15 +35,42 @@ var (
 	_ driver.Membership      = (*Mock)(nil)
 )
 
+// stateDeleting is the provisioningState of a group whose delete is running.
+const stateDeleting = "Deleting"
+
 // Mock stores resource-group bodies, the ARM JSON the handler serves.
 type Mock struct {
 	mu    sync.RWMutex
 	store *memstore.Store[map[string]any]
+	// members are the services a group delete cascades into.
+	members *containers.Registry
+	// subscriptions tells which subscriptions exist. Nil accepts any.
+	subscriptions scope.Containers
+	// deleting holds the groups whose delete is running, and failures why the
+	// last delete of a group failed, until its operation is recorded. Neither
+	// outlives the request, so no snapshot holds them.
+	deleting map[string]bool
+	failures map[string]*opdriver.Error
+	// moving holds the groups a move uses, and moved wakes who waits for one.
+	moving map[string]bool
+	moved  *sync.Cond
+	// locks and inventory are what a move reads of other services.
+	locks     Locks
+	inventory func(ctx context.Context) ([]string, error)
 }
 
 // New returns an empty resource-group store.
 func New(_ *config.Options) *Mock {
-	return &Mock{store: memstore.New[map[string]any]()}
+	m := &Mock{
+		store:    memstore.New[map[string]any](),
+		members:  containers.NewRegistry(containers.Cascade),
+		deleting: make(map[string]bool),
+		failures: make(map[string]*opdriver.Error),
+		moving:   make(map[string]bool),
+	}
+	m.moved = sync.NewCond(&m.mu)
+
+	return m
 }
 
 func key(sub, name string) string {
@@ -50,7 +80,7 @@ func key(sub, name string) string {
 // Put stores body as the group sub/name and reports whether a group of that
 // name already existed.
 //
-//cloudemu:nointercept the server puts a group back with it when a delete cannot finish; not a client call
+//cloudemu:nointercept it seeds a group without a request; not a client call
 func (m *Mock) Put(sub, name string, body map[string]any) (existed bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -69,12 +99,30 @@ func (m *Mock) Get(sub, name string) (map[string]any, bool) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	body, ok := m.store.Get(key(sub, name))
+	k := key(sub, name)
+
+	body, ok := m.store.Get(k)
 	if !ok {
 		return nil, false
 	}
 
-	return clone(body), true
+	return m.view(k, body), true
+}
+
+// view returns the body a client sees of the group at k: a group reads
+// Deleting while its delete runs and MovingResources during a move. The caller
+// holds m.mu.
+func (m *Mock) view(k string, stored map[string]any) map[string]any {
+	body := clone(stored)
+
+	switch {
+	case m.deleting[k]:
+		body["properties"] = map[string]any{"provisioningState": stateDeleting}
+	case m.moving[k]:
+		body["properties"] = map[string]any{"provisioningState": stateMoving}
+	}
+
+	return body
 }
 
 // Exists reports whether the group sub/name exists.
@@ -88,31 +136,83 @@ func (m *Mock) Exists(sub, name string) bool {
 }
 
 // CreateOrUpdateResourceGroup stores body as the group sub/name and reports
-// whether it replaced one.
-func (m *Mock) CreateOrUpdateResourceGroup(_ context.Context, sub, name string, body map[string]any) (existed bool, err error) {
-	return m.Put(sub, name, body), nil
+// whether it replaced one. The location of a group is fixed when it is
+// created: another one is refused, and another spelling keeps the stored one.
+func (m *Mock) CreateOrUpdateResourceGroup(ctx context.Context, sub, name string, body map[string]any) (existed bool, err error) {
+	if err := m.inSubscription(ctx, sub); err != nil {
+		return false, err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	k := key(sub, name)
+	if err := m.writable(k, name); err != nil {
+		return false, err
+	}
+
+	stored, existed := m.store.Get(k)
+	body = clone(body)
+
+	if existed {
+		was, _ := stored["location"].(string)
+		want, _ := body["location"].(string)
+
+		if !sameLocation(was, want) {
+			return true, cerrors.NewReasonf(cerrors.AlreadyExists, driver.ReasonInvalidLocation,
+				"Invalid resource group location '%s'. The Resource group already exists in location '%s'.", want, was)
+		}
+
+		body["location"] = was
+	}
+
+	m.store.Set(k, body)
+
+	return existed, nil
+}
+
+// sameLocation compares two spellings of a location, such as "West US" and
+// "westus".
+func sameLocation(a, b string) bool {
+	norm := func(l string) string { return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(l), " ", "")) }
+
+	return norm(a) == norm(b)
 }
 
 // UpdateResourceGroup sets the top-level members of the group sub/name that
 // changes holds and returns a copy of the result.
-func (m *Mock) UpdateResourceGroup(_ context.Context, sub, name string, changes map[string]any) (map[string]any, error) {
+func (m *Mock) UpdateResourceGroup(ctx context.Context, sub, name string, changes map[string]any) (map[string]any, error) {
+	if err := m.inSubscription(ctx, sub); err != nil {
+		return nil, err
+	}
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	stored, ok := m.store.Get(key(sub, name))
+	k := key(sub, name)
+
+	stored, ok := m.store.Get(k)
 	if !ok {
 		return nil, notFound(name)
 	}
 
+	if err := m.writable(k, name); err != nil {
+		return nil, err
+	}
+
 	body := clone(stored)
 	maps.Copy(body, clone(changes))
-	m.store.Set(key(sub, name), body)
+	m.store.Set(k, body)
 
 	return clone(body), nil
 }
 
 // GetResourceGroup returns a copy of the group sub/name.
-func (m *Mock) GetResourceGroup(_ context.Context, sub, name string) (map[string]any, error) {
+func (m *Mock) GetResourceGroup(ctx context.Context, sub, name string) (map[string]any, error) {
+	if err := m.inSubscription(ctx, sub); err != nil {
+		return nil, err
+	}
+
 	body, ok := m.Get(sub, name)
 	if !ok {
 		return nil, notFound(name)
@@ -122,21 +222,21 @@ func (m *Mock) GetResourceGroup(_ context.Context, sub, name string) (map[string
 }
 
 // CheckResourceGroupExistence reports whether the group sub/name exists.
-func (m *Mock) CheckResourceGroupExistence(_ context.Context, sub, name string) (bool, error) {
+func (m *Mock) CheckResourceGroupExistence(ctx context.Context, sub, name string) (bool, error) {
+	if err := m.inSubscription(ctx, sub); err != nil {
+		return false, err
+	}
+
 	return m.Exists(sub, name), nil
-}
-
-// DeleteResourceGroup removes the group sub/name and reports whether it existed.
-func (m *Mock) DeleteResourceGroup(_ context.Context, sub, name string) (bool, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	return m.store.Delete(key(sub, name)), nil
 }
 
 // ListResourceGroups returns copies of every group in sub, ordered by lowercased
 // name.
-func (m *Mock) ListResourceGroups(_ context.Context, sub string) ([]map[string]any, error) {
+func (m *Mock) ListResourceGroups(ctx context.Context, sub string) ([]map[string]any, error) {
+	if err := m.inSubscription(ctx, sub); err != nil {
+		return nil, err
+	}
+
 	return m.List(sub), nil
 }
 
@@ -163,7 +263,7 @@ func (m *Mock) List(sub string) []map[string]any {
 
 	out := make([]map[string]any, 0, len(keys))
 	for _, k := range keys {
-		out = append(out, clone(matched[k]))
+		out = append(out, m.view(k, matched[k]))
 	}
 
 	return out

@@ -4,9 +4,9 @@
 // same way they hit management.azure.com.
 //
 // This is distinct from the Cosmos DB core service
-// (Microsoft.DocumentDB/databaseAccounts) served by the cosmosdb handler: the two
-// share the Microsoft.DocumentDB namespace but claim different resource types, so
-// registration order is unconstrained.
+// (Microsoft.DocumentDB/databaseAccounts) served by the cosmosdb handler: the
+// two share the Microsoft.DocumentDB namespace but claim different resource
+// types.
 //
 // Real Azure runs cluster CreateOrUpdate/Delete as long-running operations; the
 // emulator completes them synchronously (sync-200/201) with
@@ -14,7 +14,6 @@
 package mongocluster
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -39,11 +38,6 @@ type Handler struct {
 // New returns a mongo-cluster handler backed by store.
 func New(store driver.MongoClusters) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets a mongoClusters ARM URL. The provider and type
@@ -91,12 +85,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.serveCluster(w, r, &rp)
-}
-
-// PurgeResourceGroup deletes every mongo cluster under sub/rg so a resource-group
-// delete cascades into them.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // serveCluster routes the top-level cluster surface.

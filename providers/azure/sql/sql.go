@@ -29,11 +29,13 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/settle"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 	rdsdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -61,6 +63,8 @@ var (
 
 // Mock is the in-memory Azure SQL implementation.
 type Mock struct {
+	containers.Reporter
+
 	mu sync.RWMutex
 
 	// clusters key = server name
@@ -421,7 +425,11 @@ func (m *Mock) ModifyInstance(
 }
 
 // DeleteInstance removes a database.
-func (m *Mock) DeleteInstance(_ context.Context, id string) error {
+func (m *Mock) DeleteInstance(ctx context.Context, id string) (err error) {
+	server, name := m.serverOf(id)
+	at := m.serverScope(server)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers/databases", server, name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -617,7 +625,10 @@ func (m *Mock) ModifyCluster(
 
 // DeleteCluster removes a server. Real Azure cascade-deletes child databases;
 // the mock matches that behavior so tests don't have to manually clean up.
-func (m *Mock) DeleteCluster(_ context.Context, id string) error {
+func (m *Mock) DeleteCluster(ctx context.Context, id string) (err error) {
+	at := m.serverScope(id)
+	defer m.Extensions().Deleted(ctx, &err, at.Subscription, at.ResourceGroup, "Microsoft.Sql/servers", id)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -631,20 +642,20 @@ func (m *Mock) DeleteCluster(_ context.Context, id string) error {
 	return nil
 }
 
-// PurgeResourceGroup deletes every logical server recorded under the resource
+// Purge deletes every logical server recorded under the resource
 // group, cascading to its databases, firewall and vnet rules, elastic pools,
 // failover groups, AAD admin, TDE and retention policies and connection
 // policy, and every managed instance with its databases. It backs the ARM
 // resource-group delete cascade. An unscoped server or instance is never
 // selected.
-func (m *Mock) PurgeResourceGroup(_ context.Context, subscription, resourceGroup string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	m.purgeManagedInstancesLocked(subscription, resourceGroup)
+	m.purgeManagedInstancesLocked(in.Subscription, in.ResourceGroup)
 
 	for _, id := range m.clusters.Keys() {
-		if cluster, ok := m.clusters.Get(id); ok && cluster.Scope.InResourceGroup(subscription, resourceGroup) {
+		if cluster, ok := m.clusters.Get(id); ok && cluster.Scope.InResourceGroup(in.Subscription, in.ResourceGroup) {
 			m.deleteClusterLocked(id, &cluster)
 		}
 	}

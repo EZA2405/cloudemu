@@ -15,7 +15,6 @@
 package redisenterprise
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -42,11 +41,6 @@ type Handler struct {
 // New returns a redisEnterprise handler backed by store.
 func New(store driver.RedisEnterprise) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets a redisEnterprise ARM URL. The provider and
@@ -89,12 +83,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.serveCluster(w, r, &rp)
-}
-
-// PurgeResourceGroup deletes every redisEnterprise cluster and database under
-// sub/rg so a resource-group delete cascades into them.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // serveCluster routes the top-level cluster surface.

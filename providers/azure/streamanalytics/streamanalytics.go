@@ -35,8 +35,10 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 	"github.com/stackshy/cloudemu/v2/services/streamanalytics/driver"
 )
 
@@ -69,6 +71,8 @@ const (
 
 // Mock is the in-memory backend for streaming jobs and their child resources.
 type Mock struct {
+	containers.Reporter
+
 	mu       sync.RWMutex
 	clock    config.Clock
 	jobs     *memstore.Store[*driver.StreamingJob]
@@ -167,7 +171,9 @@ func (m *Mock) GetJob(_ context.Context, sub, rg, name string) (driver.Streaming
 
 // DeleteJob removes the job and cascades to every child resource under it,
 // reporting whether the job existed.
-func (m *Mock) DeleteJob(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) DeleteJob(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.StreamAnalytics/streamingjobs", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -210,20 +216,20 @@ func (m *Mock) JobExists(_ context.Context, sub, rg, name string) bool {
 	return m.jobs.Has(jobKey(sub, rg, name))
 }
 
-// PurgeResourceGroup deletes every job and child under sub/rg, so a
+// Purge deletes every job and child under sub/rg, so a
 // resource-group delete cascades into its Stream Analytics resources.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for k, j := range m.jobs.All() {
-		if strings.EqualFold(j.Subscription, sub) && strings.EqualFold(j.ResourceGroup, rg) {
+		if strings.EqualFold(j.Subscription, in.Subscription) && strings.EqualFold(j.ResourceGroup, in.ResourceGroup) {
 			m.jobs.Delete(k)
 		}
 	}
 
 	for k, c := range m.children.All() {
-		if strings.EqualFold(c.Subscription, sub) && strings.EqualFold(c.ResourceGroup, rg) {
+		if strings.EqualFold(c.Subscription, in.Subscription) && strings.EqualFold(c.ResourceGroup, in.ResourceGroup) {
 			m.children.Delete(k)
 		}
 	}

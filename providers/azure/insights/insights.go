@@ -16,8 +16,10 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/insights/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 var _ driver.Insights = (*Mock)(nil)
@@ -25,6 +27,8 @@ var _ driver.Insights = (*Mock)(nil)
 // Mock is the persisted store. mu serializes the writes that check existing
 // state before storing (create-vs-update, per-resource limits, sink conflicts).
 type Mock struct {
+	containers.Reporter
+
 	mu            sync.Mutex
 	resources     *memstore.Store[driver.Resource]
 	diagnostics   *memstore.Store[driver.DiagnosticSetting]
@@ -214,7 +218,9 @@ func (m *Mock) putBack(key string, previous *driver.Resource) {
 
 // DeleteResource removes a resource, reporting whether it existed. An action
 // group that an alert names is refused: a breach could no longer resolve it.
-func (m *Mock) DeleteResource(ctx context.Context, ref driver.ResourceRef) (bool, error) {
+func (m *Mock) DeleteResource(ctx context.Context, ref driver.ResourceRef) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, ref.Subscription, ref.ResourceGroup, ProviderOf(ref.Type)+"/"+ref.Type, ref.Name)
+
 	res, ok, err := m.remove(ref)
 	if err != nil || !ok {
 		return false, err
@@ -284,12 +290,12 @@ func (m *Mock) filter(keep func(*driver.Resource) bool) []driver.Resource {
 	return out
 }
 
-// PurgeResourceGroup deletes every resource and diagnostic setting in sub/rg.
+// Purge deletes every resource and diagnostic setting in sub/rg.
 // The in-use check of an action group does not apply: the alerts of the group
 // go with it.
-func (m *Mock) PurgeResourceGroup(ctx context.Context, sub, rg string) error {
+func (m *Mock) Purge(ctx context.Context, in scope.Scope) error {
 	removed := m.filter(func(r *driver.Resource) bool {
-		return strings.EqualFold(r.Subscription, sub) && strings.EqualFold(r.ResourceGroup, rg)
+		return strings.EqualFold(r.Subscription, in.Subscription) && strings.EqualFold(r.ResourceGroup, in.ResourceGroup)
 	})
 
 	for i := range removed {
@@ -301,7 +307,7 @@ func (m *Mock) PurgeResourceGroup(ctx context.Context, sub, rg string) error {
 		m.unwire(ctx, &removed[i])
 	}
 
-	m.purgeDiagnostics(sub, rg)
+	m.purgeDiagnostics(in.Subscription, in.ResourceGroup)
 
 	return nil
 }

@@ -8,7 +8,6 @@
 package digitaltwins
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -31,11 +30,6 @@ type Handler struct {
 // New returns a Digital Twins handler backed by store.
 func New(store driver.DigitalTwins) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets a digitalTwinsInstances ARM URL. The
@@ -86,13 +80,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
-}
-
-// PurgeResourceGroup deletes every Digital Twins instance under sub/rg so a
-// resource-group delete cascades into its instances
-// (resourcegroups.ResourceGroupPurger).
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {

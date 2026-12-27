@@ -16,7 +16,6 @@
 package eventhub
 
 import (
-	"context"
 	"net/http"
 	"strconv"
 	"strings"
@@ -147,11 +146,6 @@ func parseScope(parts []string, providerIdx int) ehPath {
 	return ep
 }
 
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
 // claims accepts Event Hubs ARM paths.
 func (*Handler) claims(r *http.Request) bool {
 	_, _, ok := parseEHPath(r.URL.Path)
@@ -209,12 +203,6 @@ func notImplemented(w http.ResponseWriter) {
 }
 
 func eq(a, b string) bool { return strings.EqualFold(a, b) }
-
-// PurgeResourceGroup deletes the resource group's namespaces, backing the
-// resource-group cascade.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.hubs.PurgeResourceGroup(ctx, subscription, resourceGroup)
-}
 
 // writeErr answers a driver error. Event Hubs reports a rejected value as
 // BadRequest, not the InvalidParameter of the shared mapping.

@@ -26,7 +26,7 @@
 // Patch with settings.activationPolicy=ALWAYS|NEVER, matching real Cloud SQL.
 //
 // The /v1/projects/ prefix is shared with Cloud Functions, Pub/Sub, and
-// Firestore. Matches narrows by the third path segment so dispatch stays
+// Firestore. The route narrows by the third path segment so dispatch stays
 // unambiguous: it only claims "instances" or "operations"; anything else
 // (locations, topics, subscriptions, databases) falls through.
 package cloudsql
@@ -35,6 +35,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	rdsdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
@@ -58,12 +60,9 @@ const (
 	// sql_custom_endpoint (http://host:port/) is pointed at the emulator, the
 	// Terraform google provider's handwritten instance/user client prepends
 	// sql/v1beta4/ (→ pathPrefixBeta) while its generated google_sql_database /
-	// google_sql_user resources append projects/... straight onto the endpoint
-	// (→ this bare prefix). Accepting it lets one endpoint drive the full
-	// instance + database + user lifecycle. It is narrowed to the Cloud SQL
-	// resource segments (instances/operations/tiers), and cloudsql registers
-	// ahead of the greedy /v1/projects/ Firestore handler, so it never steals
-	// another service's traffic.
+	// google_sql_user resources append projects/... straight onto the endpoint (→
+	// this bare prefix). Accepting it lets one endpoint drive the full instance +
+	// database + user lifecycle.
 	pathPrefixBare = "/projects/"
 
 	resourceInstances  = "instances"
@@ -113,13 +112,13 @@ func trimProjectsPrefix(urlPath string) (string, bool) {
 	return "", false
 }
 
-// Matches accepts /v1/projects/{p}/{instances|tiers}/... and the
+// claims accepts /v1/projects/{p}/{instances|tiers}/... and the
 // equivalent /sql/v1beta4/projects/... paths (used by gcloud and the Terraform
 // google provider), plus the project-less flags catalog on either surface.
 // Other resource types under /v1/projects/ (locations, topics, subscriptions,
 // databases) belong to Cloud Functions, Pub/Sub, or Firestore respectively and
 // must fall through.
-func (*Handler) Matches(r *http.Request) bool {
+func (*Handler) claims(r *http.Request) bool {
 	if isFlagsPath(r.URL.Path) {
 		return true
 	}
@@ -143,6 +142,22 @@ func (*Handler) Matches(r *http.Request) bool {
 	}
 
 	return false
+}
+
+// Routes declares the instances, shared with Cloud Spanner on v1, the tiers and
+// the flags on every surface of the API.
+func (h *Handler) Routes() []server.Route {
+	return append(sharedpath.Routes(sharedpath.SQLAdmin, h.claims,
+		pathFlags,
+		pathFlagsBeta,
+		pathPrefix+"{project}/"+resourceTiers+"/**",
+		pathPrefixBeta+"{project}/"+resourceTiers+"/**",
+		pathPrefixBeta+"{project}/"+resourceInstances+"/**",
+		pathPrefixBare+"{project}/"+resourceTiers+"/**",
+		pathPrefixBare+"{project}/"+resourceInstances+"/**",
+	),
+		sharedpath.ProjectInstances().Choose(sharedpath.SQLAdmin, h.claims),
+	)
 }
 
 // path components parsed out of the URL.

@@ -168,6 +168,9 @@
         "name": "GetMaintenanceConfig"
       },
       {
+        "name": "Holds"
+      },
+      {
         "name": "Kubeconfig"
       },
       {
@@ -183,7 +186,7 @@
         "name": "ListMaintenanceConfigs"
       },
       {
-        "name": "PurgeResourceGroup"
+        "name": "Purge"
       },
       {
         "name": "RotateClusterCertificates"
@@ -1125,6 +1128,9 @@
         "name": "GetTenantAccess"
       },
       {
+        "name": "Holds"
+      },
+      {
         "name": "ListAPIs"
       },
       {
@@ -1143,10 +1149,10 @@
         "name": "ListServicesBySubscription"
       },
       {
-        "name": "PurgeDeletedService"
+        "name": "Purge"
       },
       {
-        "name": "PurgeResourceGroup"
+        "name": "PurgeDeletedService"
       },
       {
         "name": "PutPolicy"
@@ -1188,13 +1194,16 @@
         "name": "Get"
       },
       {
+        "name": "Holds"
+      },
+      {
         "name": "ListByResourceGroup"
       },
       {
         "name": "ListBySubscription"
       },
       {
-        "name": "PurgeResourceGroup"
+        "name": "Purge"
       }
     ],
     "providers": {
@@ -1856,6 +1865,9 @@
         "name": "GetCluster"
       },
       {
+        "name": "Holds"
+      },
+      {
         "name": "Kubeconfig"
       },
       {
@@ -1868,7 +1880,7 @@
         "name": "ListClustersByResourceGroup"
       },
       {
-        "name": "PurgeResourceGroup"
+        "name": "Purge"
       },
       {
         "name": "UpdateCluster"
@@ -3323,6 +3335,9 @@
         "name": "GetPool"
       },
       {
+        "name": "Holds"
+      },
+      {
         "name": "ListAccountsByResourceGroup"
       },
       {
@@ -3335,7 +3350,7 @@
         "name": "ListPoolsByAccount"
       },
       {
-        "name": "PurgeResourceGroup"
+        "name": "Purge"
       },
       {
         "name": "RegenerateKey"
@@ -4663,13 +4678,16 @@
         "name": "Get"
       },
       {
+        "name": "Holds"
+      },
+      {
         "name": "ListByResourceGroup"
       },
       {
         "name": "ListBySubscription"
       },
       {
-        "name": "PurgeResourceGroup"
+        "name": "Purge"
       }
     ],
     "providers": {
@@ -5063,7 +5081,14 @@
         "doc": "GetOperation resolves a (done) long-running operation by name, for a"
       },
       {
+        "name": "HasEndpoints"
+      },
+      {
         "name": "ListEndpoints"
+      },
+      {
+        "name": "OwnsEndpoint",
+        "doc": "OwnsEndpoint reports whether the named endpoint exists and HasEndpoints"
       },
       {
         "name": "PatchEndpoint"
@@ -5160,6 +5185,13 @@
       {
         "name": "ListTasks",
         "doc": "ListTasks returns the tasks of the named execution."
+      },
+      {
+        "name": "OwnsJob",
+        "doc": "OwnsJob and OwnsService report whether the project and location hold the"
+      },
+      {
+        "name": "OwnsService"
       },
       {
         "name": "RegisterHandler",
@@ -6078,13 +6110,16 @@
         "name": "Get"
       },
       {
+        "name": "Holds"
+      },
+      {
         "name": "ListByResourceGroup"
       },
       {
         "name": "ListBySubscription"
       },
       {
-        "name": "PurgeResourceGroup"
+        "name": "Purge"
       }
     ],
     "providers": {
@@ -6455,15 +6490,6 @@
           {
             "name": "PutProximityPlacementGroup",
             "doc": "PutProximityPlacementGroup creates or replaces the group. An unknown"
-          }
-        ]
-      },
-      {
-        "name": "AzureResourceGroupPurger",
-        "doc": "AzureResourceGroupPurger is an optional Azure-only capability that tears down",
-        "operations": [
-          {
-            "name": "PurgeComputeResourceGroup"
           }
         ]
       },
@@ -7196,6 +7222,9 @@
         "name": "GetRevision"
       },
       {
+        "name": "Holds"
+      },
+      {
         "name": "ListAppSecrets"
       },
       {
@@ -7232,7 +7261,7 @@
         "name": "ListRevisions"
       },
       {
-        "name": "PurgeResourceGroup"
+        "name": "Purge"
       },
       {
         "name": "PutDaprComponent"
@@ -8476,7 +8505,14 @@
         "name": "GetRepository"
       },
       {
+        "name": "HasRepositories"
+      },
+      {
         "name": "ListRepositories"
+      },
+      {
+        "name": "OwnsRepository",
+        "doc": "OwnsRepository reports whether the named repository exists and"
       },
       {
         "name": "PatchRepository"
@@ -9760,10 +9796,6 @@
             "doc": "PublishResourceEvents raises the event of a completed Resource Manager"
           },
           {
-            "name": "PurgeResourceGroup",
-            "doc": "PurgeResourceGroup deletes everything a resource group holds."
-          },
-          {
             "name": "PutDomainTopic",
             "doc": "PutDomainTopic makes sure the domain has a topic of that name."
           },
@@ -10087,10 +10119,6 @@
         "doc": "ListNamespaces returns a resource group's namespaces, or a subscription's when resourceGroup is empty."
       },
       {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every namespace of a resource group."
-      },
-      {
         "name": "PutNetworkRuleSet",
         "doc": "PutNetworkRuleSet replaces the network rule set of a namespace."
       },
@@ -10205,10 +10233,6 @@
           {
             "name": "ListNamespaces",
             "doc": "ListNamespaces returns a resource group's namespaces, or a subscription's when resourceGroup is empty."
-          },
-          {
-            "name": "PurgeResourceGroup",
-            "doc": "PurgeResourceGroup deletes every namespace of a resource group."
           },
           {
             "name": "PutNetworkRuleSet",
@@ -10403,6 +10427,12 @@
         "name": "GetOperation"
       },
       {
+        "name": "HasClusterNamed"
+      },
+      {
+        "name": "HasClusters"
+      },
+      {
         "name": "HasOperation"
       },
       {
@@ -10413,6 +10443,9 @@
       },
       {
         "name": "ListOperations"
+      },
+      {
+        "name": "OwnsCluster"
       },
       {
         "name": "RollbackNodePool"
@@ -12472,10 +12505,6 @@
         "doc": "ListResources lists one type in a subscription, narrowed to one resource"
       },
       {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every resource and diagnostic setting of a"
-      },
-      {
         "name": "UpdateResource",
         "doc": "UpdateResource merges update over the stored resource and stores the"
       }
@@ -12523,10 +12552,6 @@
           {
             "name": "ListResources",
             "doc": "ListResources lists one type in a subscription, narrowed to one resource"
-          },
-          {
-            "name": "PurgeResourceGroup",
-            "doc": "PurgeResourceGroup deletes every resource and diagnostic setting of a"
           },
           {
             "name": "UpdateResource",
@@ -12586,10 +12611,6 @@
       {
         "name": "ListComponents",
         "doc": "ListComponents lists a subscription's components, narrowed to one resource"
-      },
-      {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every component of a resource group."
       },
       {
         "name": "UpdateBillingFeatures"
@@ -13884,10 +13905,6 @@
         "doc": "ListDatabases returns the databases of a cluster, ordered by name."
       },
       {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every cluster of a resource group."
-      },
-      {
         "name": "RunControlCommand",
         "doc": "RunControlCommand runs a control command, such as .create table or"
       },
@@ -13932,10 +13949,6 @@
           {
             "name": "ListClusters",
             "doc": "ListClusters returns the clusters of a subscription, or of one resource"
-          },
-          {
-            "name": "PurgeResourceGroup",
-            "doc": "PurgeResourceGroup deletes every cluster of a resource group."
           },
           {
             "name": "StartCluster",
@@ -15126,10 +15139,17 @@
         "name": "GetTopic"
       },
       {
+        "name": "HasClusters"
+      },
+      {
         "name": "ListClusters"
       },
       {
         "name": "ListTopics"
+      },
+      {
+        "name": "OwnsCluster",
+        "doc": "OwnsCluster reports whether the named cluster exists and HasClusters whether"
       },
       {
         "name": "UpdateCluster",
@@ -15538,10 +15558,6 @@
             "doc": "ListNamespaces lists a subscription's namespaces by name, or one resource"
           },
           {
-            "name": "PurgeResourceGroup",
-            "doc": "PurgeResourceGroup deletes every namespace of a resource group."
-          },
-          {
             "name": "PutNamespace",
             "doc": "PutNamespace creates or replaces a namespace. A new one gets the"
           },
@@ -15868,6 +15884,10 @@
             "doc": "AppendMessages adds messages without checks, for the services that"
           },
           {
+            "name": "PublishEvent",
+            "doc": "PublishEvent adds a message like AppendMessages and delivers it like"
+          },
+          {
             "name": "TopicLog"
           },
           {
@@ -15897,7 +15917,7 @@
           },
           {
             "name": "PublishMessages",
-            "doc": "PublishMessages checks the messages against the topic's schema and adds"
+            "doc": "PublishMessages checks the messages against the topic's schema, adds them"
           },
           {
             "name": "SetTopicIAMPolicy",
@@ -15935,6 +15955,10 @@
       },
       {
         "name": "ListServices"
+      },
+      {
+        "name": "OwnsService",
+        "doc": "OwnsService reports whether the named service exists. The server routes the"
       },
       {
         "name": "PatchService"
@@ -18811,10 +18835,6 @@
       {
         "name": "ListKeys",
         "doc": "ListKeys returns the deterministic Atlas Kafka connection strings for the account, or a NotFound error."
-      },
-      {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every Purview account under sub/rg."
       }
     ],
     "providers": {
@@ -18973,10 +18993,6 @@
         "doc": "ListVaultsBySubscription returns every vault in the subscription, sorted by name."
       },
       {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every vault, policy and config under sub/rg."
-      },
-      {
         "name": "UpdateStorageConfig",
         "doc": "UpdateStorageConfig merges the supplied properties onto the vault's storage config."
       },
@@ -19032,10 +19048,6 @@
       {
         "name": "ListDatabasesByCluster",
         "doc": "ListDatabasesByCluster returns every database under the cluster, sorted by name."
-      },
-      {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every cluster and database under sub/rg."
       }
     ],
     "providers": {
@@ -19176,6 +19188,13 @@
           },
           {
             "name": "FailoverInstance"
+          },
+          {
+            "name": "HasClusters"
+          },
+          {
+            "name": "OwnsCluster",
+            "doc": "OwnsCluster reports whether the named cluster exists and HasClusters whether"
           },
           {
             "name": "PromoteCluster"
@@ -19956,8 +19975,8 @@
         "doc": "ListResourceGroups lists a subscription's groups, ordered by name."
       },
       {
-        "name": "RecordMove",
-        "doc": "RecordMove is called once resources of the group moved, or were checked for a"
+        "name": "Move",
+        "doc": "Move moves the resources with the ARM ids resources out of the group into the"
       },
       {
         "name": "UpdateResourceGroup",
@@ -22557,6 +22576,12 @@
         "doc": "GetRepository returns a repository by identity."
       },
       {
+        "name": "HasInstances"
+      },
+      {
+        "name": "HasRepositories"
+      },
+      {
         "name": "ListBranchRules",
         "doc": "ListBranchRules returns the branch rules of one repository."
       },
@@ -22567,6 +22592,13 @@
       {
         "name": "ListRepositories",
         "doc": "ListRepositories returns every repository in a project+location."
+      },
+      {
+        "name": "OwnsInstance",
+        "doc": "The Owns methods report whether the named resource exists and the Has"
+      },
+      {
+        "name": "OwnsRepository"
       },
       {
         "name": "PatchBranchRule",
@@ -23524,10 +23556,6 @@
       {
         "name": "ListBySubscription",
         "doc": "ListBySubscription returns every resource in the subscription, sorted by name."
-      },
-      {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every signalR resource under sub/rg."
       }
     ],
     "providers": {
@@ -23619,6 +23647,9 @@
         "doc": "GetOperation resolves a (done) long-running operation by name."
       },
       {
+        "name": "HasInstances"
+      },
+      {
         "name": "ListBackups",
         "doc": "ListBackups returns every backup under an instance (parent)."
       },
@@ -23641,6 +23672,10 @@
       {
         "name": "ListOperations",
         "doc": "ListOperations returns every operation on the resource named parent or"
+      },
+      {
+        "name": "OwnsInstance",
+        "doc": "OwnsInstance reports whether the instance with the full resource name exists"
       },
       {
         "name": "RestoreDatabase",
@@ -23766,10 +23801,6 @@
       {
         "name": "ListBySubscription",
         "doc": "ListBySubscription returns every SQL virtual machine in the subscription, sorted by name."
-      },
-      {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every record under sub/rg."
       },
       {
         "name": "UpdateTags",
@@ -24224,10 +24255,6 @@
           },
           {
             "name": "ListStorageAccounts"
-          },
-          {
-            "name": "PurgeResourceGroup",
-            "doc": "PurgeResourceGroup deletes every account recorded under sub/rg."
           },
           {
             "name": "SetContainerEncryptionScope"
@@ -24895,10 +24922,6 @@
         "doc": "ListJobsBySubscription returns every job in the subscription, sorted by name."
       },
       {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every job and child under sub/rg."
-      },
-      {
         "name": "ScaleJob",
         "doc": "ScaleJob adjusts the streaming units of a running job's transformation."
       },
@@ -24954,16 +24977,34 @@
   },
   {
     "service": "subscriptions",
-    "interface": "provider-native",
+    "interface": "Subscriptions",
     "operations": [
       {
-        "name": "Get"
+        "name": "CreateSubscription",
+        "doc": "CreateSubscription adds an enabled subscription, or fails with"
       },
       {
-        "name": "List"
+        "name": "GetSubscription",
+        "doc": "GetSubscription returns NotFound with ReasonNotFound for a subscription"
       },
       {
-        "name": "ListLocations"
+        "name": "ListSubscriptions",
+        "doc": "ListSubscriptions lists the configured subscriptions in their order, then"
+      },
+      {
+        "name": "ListTenants"
+      }
+    ],
+    "optionalCapabilities": [
+      {
+        "name": "Directory",
+        "doc": "Directory is what the server reads on every request in a subscription.",
+        "operations": [
+          {
+            "name": "State",
+            "doc": "State reports the state of the subscription s names, and false when it"
+          }
+        ]
       }
     ],
     "providers": {
@@ -25045,10 +25086,6 @@
       {
         "name": "PauseSQLPool",
         "doc": "PauseSQLPool pauses a SQL pool."
-      },
-      {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every workspace of a resource group."
       },
       {
         "name": "ResumeSQLPool",
@@ -25213,10 +25250,6 @@
             "doc": "ListWorkspaces returns a resource group's workspaces, or a subscription's when resourceGroup is empty."
           },
           {
-            "name": "PurgeResourceGroup",
-            "doc": "PurgeResourceGroup deletes every workspace of a resource group."
-          },
-          {
             "name": "UpdateWorkspace",
             "doc": "UpdateWorkspace changes only the fields the input sets."
           }
@@ -25296,10 +25329,6 @@
       {
         "name": "ApplyToResource",
         "doc": "ApplyToResource changes the tags a resource holds itself and returns the new set."
-      },
-      {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup drops the tag sets of a resource group and of everything in it."
       }
     ],
     "optionalCapabilities": [
@@ -26603,10 +26632,6 @@
       {
         "name": "ListBySubscription",
         "doc": "ListBySubscription returns every resource in the subscription, sorted by name."
-      },
-      {
-        "name": "PurgeResourceGroup",
-        "doc": "PurgeResourceGroup deletes every webPubSub resource under sub/rg."
       }
     ],
     "providers": {

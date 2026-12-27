@@ -16,10 +16,8 @@
 package containerinstances
 
 import (
-	"context"
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/containerinstances/driver"
@@ -53,33 +51,9 @@ func New(aci driver.ContainerInstances) *Handler {
 	return &Handler{aci: aci}
 }
 
-// rgPurger is the optional capability the Azure containerinstances.Mock
-// exposes for the resource-group delete cascade. The shared driver interface
-// has no such method, so the handler reaches it by type assertion.
-type rgPurger interface {
-	PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error
-}
-
-// PurgeResourceGroup deletes every container group in the resource group,
-// backing the resource-group cascade delete. A driver without the capability
-// is reported as an error rather than silently skipped.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	p, ok := h.aci.(rgPurger)
-	if !ok {
-		return cerrors.Newf(cerrors.Unimplemented, "container instances driver %T cannot purge a resource group", h.aci)
-	}
-
-	return p.PurgeResourceGroup(ctx, subscription, resourceGroup)
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
-// claims accepts ARM URLs targeting Microsoft.ContainerInstance/containerGroups.
-// The provider name is unique among Azure handlers, so registration order is
-// unconstrained; registered before the BlobStorage fallback.
+// claims accepts ARM URLs targeting
+// Microsoft.ContainerInstance/containerGroups. The provider name is unique
+// among Azure handlers.
 func (*Handler) claims(r *http.Request) bool {
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {

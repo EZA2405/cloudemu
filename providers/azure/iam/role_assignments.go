@@ -10,7 +10,10 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
-var _ driver.AzureRoleAssignments = (*Mock)(nil)
+var (
+	_ driver.AzureRoleAssignments = (*Mock)(nil)
+	_ scope.TreeMover             = (*Mock)(nil)
+)
 
 const (
 	// defaultPrincipalType is what Azure records when principalType is omitted.
@@ -178,7 +181,9 @@ func (m *Mock) GetRoleAssignment(_ context.Context, id string) (*driver.RoleAssi
 
 // DeleteRoleAssignment removes a role assignment and returns the deleted
 // state, so the caller can echo it back per Azure's DELETE semantics.
-func (m *Mock) DeleteRoleAssignment(_ context.Context, id string) (*driver.RoleAssignmentInfo, error) {
+func (m *Mock) DeleteRoleAssignment(ctx context.Context, id string) (_ *driver.RoleAssignmentInfo, err error) {
+	defer m.Extensions().DeletedID(ctx, &err, id)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -194,19 +199,29 @@ func (m *Mock) DeleteRoleAssignment(_ context.Context, id string) (*driver.RoleA
 	return &out, nil
 }
 
-// PurgeResourceGroup deletes every role assignment scoped to the resource
+// Purge deletes every role assignment scoped to the resource
 // group or to a resource inside it, so a resource-group delete takes its role
 // assignments with it. Assignments at the subscription or a management group
 // stay, as do role definitions, which are not resource-group resources.
-func (m *Mock) PurgeResourceGroup(_ context.Context, subscription, resourceGroup string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for id, a := range m.roleAssignments {
-		if scope.IDInResourceGroup(a.Scope, subscription, resourceGroup) {
+		if scope.IDInResourceGroup(a.Scope, in.Subscription, in.ResourceGroup) {
 			delete(m.roleAssignments, id)
 		}
 	}
+
+	return nil
+}
+
+// MoveTree drops the role assignments on a resource that moved. Azure does not
+// move them with it.
+//
+//cloudemu:nointercept part of a resource move, not a role assignment operation
+func (m *Mock) MoveTree(_ context.Context, mv scope.Move) error {
+	m.DeleteRoleAssignmentsUnder(mv.ResourceID)
 
 	return nil
 }

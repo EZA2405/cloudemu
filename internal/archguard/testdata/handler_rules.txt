@@ -89,14 +89,13 @@ server/azure/privatedns	debt	G1	G1-def-server-rules
 server/azure/providers	debt	G1	G1-def-server-rules
 server/azure/queue	debt	G1	G1-def-server-rules	15
 server/azure/resourcegraph	debt	G1	G1-def-server-rules	8
-server/azure/resourcegroups	debt	G1	G1-def-server-rules	18
+server/azure/resourcegroups	debt	G1	G1-def-server-rules	5
 server/azure/servicebus	debt	G1	G1-def-server-rules	5
 server/azure/snapshots	debt	G1	G1-def-server-rules	7
 server/azure/sql	debt	G1	G1-def-server-rules	5
 server/azure/sshpublickeys	debt	G1	G1-def-server-rules	3
-server/azure/storageaccount	debt	G1	G1-def-server-rules	24
+server/azure/storageaccount	debt	G1	G1-def-server-rules	23
 server/azure/streamanalytics	debt	G1	G1-def-server-rules
-server/azure/subscriptions	debt	G1	G1-def-server-rules
 server/azure/synapse	debt	G1	G1-def-server-rules
 server/azure/tablestorage	debt	G1	G1-def-server-rules	9
 server/azure/tags	debt	G1	G1-def-server-rules	2
@@ -143,7 +142,7 @@ server/gcp/monitoring	debt	G1	G1-def-server-rules	3
 server/gcp/networkconnectivity	debt	G1	G1-def-server-rules	3
 server/gcp/oauth	debt	G1	G1-def-server-rules	10
 server/gcp/privateca	debt	G1	G1-def-server-rules
-server/gcp/pubsub	debt	G1	G1-def-server-rules	13
+server/gcp/pubsub	debt	G1	G1-def-server-rules	3
 server/gcp/resourcemanager	debt	G1	G1-def-server-rules	11
 server/gcp/scheduler	debt	G1	G1-def-server-rules	7
 server/gcp/secretmanager	debt	G1	G1-def-server-rules	10

@@ -19,4 +19,3 @@ server/azure/databricks/unitycatalog.catalog	debt	A5	WS2-34	2
 server/azure/databricks/unitycatalog.schema	debt	A5	WS2-34	3
 server/azure/databricks/unitycatalog.table	debt	A5	WS2-34	4
 server/azure/databricks/wsfs.object	debt	A5	WS2-32	4
-server/gcp/pubsub.triggerJob	debt	I1	WS2-52	2

@@ -13,7 +13,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/server"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
-	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 )
 
 var updateRoutingGolden = flag.Bool("update", false, "rewrite testdata/routing_golden.txt rows without an expected-after value")
@@ -91,10 +90,15 @@ func TestRoutingGolden(t *testing.T) {
 			t.Fatalf("%s: unknown scenario %q", row.Name(), row.Section)
 		}
 
-		req, _ := sharedpath.Rewrite(nil, row.Request())
-
-		return fmt.Sprintf("%T", srv.Match(req))
+		return winner(srv, row.Request())
 	})
 
 	servetest.CheckRoutingCoverage(t, rows, gcpserver.Handlers(goldenDrivers()))
+}
+
+// winner is the type of the handler srv routes r to.
+func winner(srv *server.Server, r *http.Request) string {
+	_, _, h := srv.Resolve(r)
+
+	return fmt.Sprintf("%T", h)
 }

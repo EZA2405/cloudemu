@@ -47,11 +47,6 @@ func New(store driver.StreamAnalytics) *Handler {
 	return &Handler{store: store}
 }
 
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
 // claims reports whether r targets a Stream Analytics ARM URL. The provider and
 // type are matched case-insensitively.
 func (*Handler) claims(r *http.Request) bool {
@@ -97,12 +92,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	azurearm.WriteError(w, http.StatusNotFound, "InvalidResourceType", "unknown sub-resource "+rp.SubResource)
-}
-
-// PurgeResourceGroup deletes every job and child under sub/rg so a
-// resource-group delete cascades into them.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // serveJob routes the top-level job CRUD surface.

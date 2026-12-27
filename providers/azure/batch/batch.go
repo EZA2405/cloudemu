@@ -34,9 +34,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/azurebatch/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -76,6 +78,8 @@ const (
 
 // Mock is the in-memory backend for batch accounts and their pools.
 type Mock struct {
+	containers.Reporter
+
 	mu       sync.RWMutex
 	accounts *memstore.Store[*driver.Account]
 	pools    *memstore.Store[*driver.Pool]
@@ -165,7 +169,9 @@ func (m *Mock) GetAccount(_ context.Context, sub, rg, name string) (driver.Accou
 
 // DeleteAccount removes the account and cascades to every pool under it,
 // reporting whether the account existed.
-func (m *Mock) DeleteAccount(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) DeleteAccount(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Batch/batchAccounts", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -253,20 +259,20 @@ func (m *Mock) AccountExists(_ context.Context, sub, rg, name string) bool {
 	return m.accounts.Has(accountKey(sub, rg, name))
 }
 
-// PurgeResourceGroup deletes every account and pool under sub/rg, so a
+// Purge deletes every account and pool under sub/rg, so a
 // resource-group delete cascades into its batch resources.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for k, a := range m.accounts.All() {
-		if strings.EqualFold(a.Subscription, sub) && strings.EqualFold(a.ResourceGroup, rg) {
+		if strings.EqualFold(a.Subscription, in.Subscription) && strings.EqualFold(a.ResourceGroup, in.ResourceGroup) {
 			m.accounts.Delete(k)
 		}
 	}
 
 	for k, p := range m.pools.All() {
-		if strings.EqualFold(p.Subscription, sub) && strings.EqualFold(p.ResourceGroup, rg) {
+		if strings.EqualFold(p.Subscription, in.Subscription) && strings.EqualFold(p.ResourceGroup, in.ResourceGroup) {
 			m.pools.Delete(k)
 		}
 	}

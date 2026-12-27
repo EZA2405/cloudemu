@@ -48,7 +48,6 @@ type Store interface {
 	ListKeys(ctx context.Context, sub, rg, name string) (driver.AccountKeys, error)
 	RegenerateKey(ctx context.Context, sub, rg, name, keyName string) (driver.AccountKeys, error)
 	AccountExists(ctx context.Context, sub, rg, name string) bool
-	PurgeResourceGroup(ctx context.Context, sub, rg string) error
 
 	CreateOrUpdatePool(
 		ctx context.Context, sub, rg, account, name string, in *driver.PoolInput,
@@ -70,11 +69,6 @@ type Handler struct {
 // New returns a batch handler backed by store.
 func New(store Store) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets a batch ARM URL. The provider and type are
@@ -115,12 +109,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.serveAccount(w, r, &rp)
-}
-
-// PurgeResourceGroup deletes every batch account and pool under sub/rg so a
-// resource-group delete cascades into them.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // serveAccount routes the top-level account surface.

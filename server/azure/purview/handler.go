@@ -8,7 +8,6 @@
 package purview
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -31,11 +30,6 @@ type Handler struct {
 // New returns a Purview handler backed by store.
 func New(store driver.Purview) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets a Purview account ARM URL. The provider and
@@ -88,12 +82,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 	}
-}
-
-// PurgeResourceGroup deletes every Purview account under sub/rg so a
-// resource-group delete cascades into its accounts.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // serveAction routes the POST sub-resource actions on a named resource.

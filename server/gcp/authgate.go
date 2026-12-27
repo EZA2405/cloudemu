@@ -9,7 +9,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/authctx"
 	"github.com/stackshy/cloudemu/v2/server/gcp/iam"
 	"github.com/stackshy/cloudemu/v2/server/gcp/oauth"
-	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 )
 
 // Google's 401 bodies and challenge, verbatim.
@@ -32,26 +31,6 @@ const (
 
 type preDispatch = func(http.ResponseWriter, *http.Request) (*http.Request, bool)
 
-// newPreDispatch builds the single pre-dispatch hook: the opt-in auth gate (only
-// under EnforceAuth, so the default request path is unchanged) followed by the
-// shared-path alias rewrite.
-func newPreDispatch(d *Drivers, iamH *iam.Handler) preDispatch {
-	if !d.EnforceAuth {
-		return sharedpath.Rewrite
-	}
-
-	gate := newAuthGate(newAuthenticator(d, iamH))
-
-	return func(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
-		r, ok := gate(w, r)
-		if !ok {
-			return r, false
-		}
-
-		return sharedpath.Rewrite(w, r)
-	}
-}
-
 // newAuthenticator resolves bearer tokens: the admin token, access tokens the
 // provider issued, and self-signed service-account JWTs checked against IAM.
 func newAuthenticator(d *Drivers, iamH *iam.Handler) *oauth.Authenticator {
@@ -68,7 +47,7 @@ func newAuthenticator(d *Drivers, iamH *iam.Handler) *oauth.Authenticator {
 // headers, so the request body is left for the downstream handler.
 func newAuthGate(auth *oauth.Authenticator) preDispatch {
 	return func(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
-		if authExempt(w, r) {
+		if authExempt(r) {
 			return r, true
 		}
 
@@ -95,12 +74,12 @@ func newAuthGate(auth *oauth.Authenticator) preDispatch {
 // a "/<api>.googleapis.com" alias stripped. GCS signed URLs are not exempt: the
 // emulator does not verify their signatures, so exempting them would let any
 // request through.
-func authExempt(w http.ResponseWriter, r *http.Request) bool {
+func authExempt(r *http.Request) bool {
 	if exemptPath(r.Method, r.URL.Path) {
 		return true
 	}
 
-	rewritten, _ := sharedpath.Rewrite(w, r)
+	rewritten := NormalizeAlias(r)
 
 	return rewritten.URL.Path != r.URL.Path && exemptPath(r.Method, rewritten.URL.Path)
 }

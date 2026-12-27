@@ -1,0 +1,3 @@
+set +e
+fl(){ grep -E "^(FAIL|--- FAIL|panic)|^ +--- FAIL|\.go:[0-9]+:" /tmp/o | cut -c1-400 | head -120; echo "ok packages $(grep -c ^ok /tmp/o)"; }
+go test -race -count=1 -timeout 40m ./internal/containers ./providers/azure ./providers/azure/resourcegroups ./providers/azure/subscriptions ./providers/azure/managementlocks ./providers/azure/tagsatscope ./providers/azure/iam ./providers/azure/insights ./providers/azure/eventgrid ./providers/azure/loganalytics ./providers/azure/vnet ./providers/azure/virtualmachines ./server/azure ./server/azure/resourcegroups ./server/azure/subscriptions > /tmp/o 2>&1; rc=$?; fl; exit $rc

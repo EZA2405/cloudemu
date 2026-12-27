@@ -30,7 +30,6 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
-	armscope "github.com/stackshy/cloudemu/v2/services/scope"
 	"github.com/stackshy/cloudemu/v2/services/tagsatscope/driver"
 )
 
@@ -51,15 +50,12 @@ type Handler struct {
 	router http.Handler
 }
 
-// Backend is the tags-at-scope store: the handler's reads and writes, plus the
-// move and delete cascades of the server. The provider's *tagsatscope.API
-// satisfies it.
+// Backend is the tags-at-scope store: the handler's reads and writes. The
+// provider's *tagsatscope.API satisfies it.
 type Backend interface {
 	driver.TagsAtScope
 	Get(scope string) map[string]string
 	Delete(scope string)
-	MoveTree(mv armscope.Move)
-	EvictTree(id string)
 }
 
 // New returns a tags-at-scope handler over store.
@@ -73,31 +69,9 @@ func (h *Handler) SetRouter(router http.Handler) {
 	h.router = router
 }
 
-// PurgeResourceGroup drops the tag sets at and under subscription/
-// resourceGroup, backing the resource-group cascade delete.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
-}
-
-// EvictTree drops the tag sets at and under a deleted ARM id.
-func (h *Handler) EvictTree(id string) {
-	h.store.EvictTree(id)
-}
-
-// MoveTree re-keys the tag sets of a resource that moved to another group.
-func (h *Handler) MoveTree(mv armscope.Move) {
-	h.store.MoveTree(mv)
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
-}
-
 // claims reports whether r targets a tags-at-scope URL. The suffix is matched
 // case-insensitively (SDK URL templates and hand-written tooling differ in
-// casing) and is disjoint from every other Azure handler, so registration order
-// is unconstrained.
+// casing) and is disjoint from every other Azure handler.
 func (*Handler) claims(r *http.Request) bool {
 	_, ok := scopeOf(r.URL.Path)
 

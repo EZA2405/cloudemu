@@ -8,7 +8,6 @@
 package monitor
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -84,11 +83,6 @@ func lookupType(provider, resourceType string) (servedType, bool) {
 	}
 
 	return servedType{}, false
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims returns true for ARM URLs targeting a resource type this handler
@@ -329,12 +323,6 @@ func (h *Handler) exists(w http.ResponseWriter, r *http.Request, rp *azurearm.Re
 	}
 
 	return true
-}
-
-// PurgeResourceGroup deletes every resource and diagnostic setting in
-// subscription/resourceGroup, so a resource-group delete cascades into them.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.insights.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // errorTable holds the ARM codes Azure Monitor answers its validation errors with.

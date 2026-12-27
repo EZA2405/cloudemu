@@ -27,9 +27,6 @@ const (
 var (
 	_ driver.AzureRegistryManager  = (*Mock)(nil)
 	_ driver.AzureRepositoryWriter = (*Mock)(nil)
-	_ interface {
-		PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error
-	} = (*Mock)(nil)
 )
 
 // registryData is the stored ARM registry plus its admin credential pair.
@@ -211,25 +208,27 @@ func (m *Mock) GetRegistry(_ context.Context, rg, name string) (*driver.AzureReg
 }
 
 // DeleteRegistry removes a registry and its webhooks/replications.
-func (m *Mock) DeleteRegistry(_ context.Context, rg, name string) error {
+func (m *Mock) DeleteRegistry(ctx context.Context, rg, name string) (err error) {
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.ContainerRegistry/registries", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	return m.deleteRegistryLocked(rg, name)
 }
 
-// PurgeResourceGroup deletes every registry, with its webhooks and
+// Purge deletes every registry, with its webhooks and
 // replications, in the resource group. It backs the ARM resource-group delete
 // cascade. A registry matches on its subscription and resource group,
 // case-insensitively, so a same-named group in another subscription keeps its
 // registries.
-func (m *Mock) PurgeResourceGroup(_ context.Context, subscription, resourceGroup string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for _, rd := range m.registries.All() {
 		at := scope.Scope{Subscription: rd.reg.Subscription, ResourceGroup: rd.reg.ResourceGroup}
-		if at.InResourceGroup(subscription, resourceGroup) {
+		if at.InResourceGroup(in.Subscription, in.ResourceGroup) {
 			_ = m.deleteRegistryLocked(rd.reg.ResourceGroup, rd.reg.Name)
 		}
 	}
@@ -523,7 +522,9 @@ func (m *Mock) GetWebhook(_ context.Context, rg, registry, name string) (*driver
 }
 
 // DeleteWebhook removes a webhook.
-func (m *Mock) DeleteWebhook(_ context.Context, rg, registry, name string) error {
+func (m *Mock) DeleteWebhook(ctx context.Context, rg, registry, name string) (err error) {
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.ContainerRegistry/registries/webhooks", registry, name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -642,7 +643,9 @@ func (m *Mock) GetReplication(_ context.Context, rg, registry, name string) (*dr
 }
 
 // DeleteReplication removes a replication.
-func (m *Mock) DeleteReplication(_ context.Context, rg, registry, name string) error {
+func (m *Mock) DeleteReplication(ctx context.Context, rg, registry, name string) (err error) {
+	defer m.Extensions().Deleted(ctx, &err, "", rg, "Microsoft.ContainerRegistry/registries/replications", registry, name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 

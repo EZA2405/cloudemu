@@ -14,7 +14,6 @@
 package recoveryservices
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -49,11 +48,6 @@ type Handler struct {
 // New returns a Recovery Services handler backed by store.
 func New(store driver.RecoveryServices) *Handler {
 	return &Handler{store: store}
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims reports whether r targets a Recovery Services ARM URL. The provider and
@@ -105,12 +99,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		azurearm.WriteUnknownType(w, r, &rp)
 	}
-}
-
-// PurgeResourceGroup deletes every vault and child under sub/rg so a
-// resource-group delete cascades into them.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // serveVault routes the top-level vault CRUD surface.

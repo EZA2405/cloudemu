@@ -24,6 +24,8 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/server"
+	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -48,17 +50,14 @@ const (
 	reasonFailedPrecondition = "FAILED_PRECONDITION"
 
 	contentTypeJSON = "application/json"
-	maxBodyBytes    = 5 << 20
-	// maxPublishBodyBytes leaves room for a 10 MB payload in base64.
-	maxPublishBodyBytes = 16 << 20
 
 	partsTypeOnly = 2 // /v1/projects/{p}/{type}
 	partsResource = 3 // /v1/projects/{p}/{type}/{name}
 	partsNested   = 4 // /v1/projects/{p}/{type}/{name}/{subtype}
 )
 
-// Matches accepts /v1/projects/{p}/{topics|subscriptions|snapshots}[...].
-func (*Handler) Matches(r *http.Request) bool {
+// claims accepts /v1/projects/{p}/{topics|subscriptions|snapshots}[...].
+func (*Handler) claims(r *http.Request) bool {
 	if !strings.HasPrefix(r.URL.Path, pathPrefix) {
 		return false
 	}
@@ -71,6 +70,12 @@ func (*Handler) Matches(r *http.Request) bool {
 	t, _ := splitColon(parts[1])
 
 	return t == resTopics || t == resSubscriptions || t == resSnapshots || t == resSchemas
+}
+
+// Routes declares the topics, subscriptions, snapshots and schemas.
+func (h *Handler) Routes() []server.Route {
+	return sharedpath.ProjectRoutes("pubsub", h.claims, resTopics, resSubscriptions, resSnapshots, resSchemas,
+		resSchemas+":"+verbValidate, resSchemas+":validateMessage")
 }
 
 // ServeHTTP routes by URL shape.
@@ -113,7 +118,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	switch bareType {
 	case resTopics:
-		h.serveTopic(w, r, project, name, action)
+		h.serveTopic(w, r, name, action)
 	case resSubscriptions:
 		h.serveSubscription(w, r, name, action)
 	case resSnapshots:
@@ -235,30 +240,6 @@ func pageSize(r *http.Request) int {
 
 func encodeData(raw string) string {
 	return base64.StdEncoding.EncodeToString([]byte(raw))
-}
-
-// decodeData tolerates unencoded payloads: some test clients send raw JSON.
-func decodeData(data string) string {
-	if b, err := base64.StdEncoding.DecodeString(data); err == nil {
-		return string(b)
-	}
-
-	return data
-}
-
-func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
-	return decodeJSONLimit(w, r, v, maxBodyBytes)
-}
-
-func decodeJSONLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, limit)
-
-	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		writeError(w, http.StatusBadRequest, reasonInvalidArgument, "invalid JSON: "+err.Error())
-		return false
-	}
-
-	return true
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -11,6 +11,8 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
+var _ scope.ExtensionMember = (*Mock)(nil)
+
 // maxDiagnosticSettings is how many diagnostic settings one resource can have.
 const maxDiagnosticSettings = 5
 
@@ -94,7 +96,9 @@ func (m *Mock) GetDiagnosticSetting(_ context.Context, uri, name string) (*drive
 }
 
 // DeleteDiagnosticSetting removes the named setting, reporting whether it existed.
-func (m *Mock) DeleteDiagnosticSetting(_ context.Context, uri, name string) (bool, error) {
+func (m *Mock) DeleteDiagnosticSetting(ctx context.Context, uri, name string) (_ bool, err error) {
+	defer m.Extensions().DeletedID(ctx, &err, driver.NormalizeURI(uri)+"/providers/Microsoft.Insights/diagnosticSettings/"+name)
+
 	return m.diagnostics.Delete(diagKey(uri, name)), nil
 }
 
@@ -133,6 +137,32 @@ func (m *Mock) purgeDiagnostics(sub, rg string) {
 			m.diagnostics.Delete(k)
 		}
 	}
+}
+
+// PurgeTree deletes the diagnostic settings of a deleted resource and of what
+// is under it.
+//
+//cloudemu:nointercept part of the delete of a resource, not a diagnostic settings operation
+func (m *Mock) PurgeTree(_ context.Context, armID string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	for k, ds := range m.diagnostics.All() {
+		if scope.IDAtOrBelow(ds.ResourceURI, armID) {
+			m.diagnostics.Delete(k)
+		}
+	}
+
+	return nil
+}
+
+// MoveTree moves the diagnostic settings of a resource that moved, as Azure does.
+//
+//cloudemu:nointercept part of a resource move, not a diagnostic settings operation
+func (m *Mock) MoveTree(_ context.Context, mv scope.Move) error {
+	m.MoveDiagnostics(mv)
+
+	return nil
 }
 
 // MoveDiagnostics re-keys the settings of a moved resource, and of anything

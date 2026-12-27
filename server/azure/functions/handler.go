@@ -67,22 +67,11 @@ func New(fn sdrv.Serverless) *Handler {
 	return &Handler{fn: fn}
 }
 
-// PurgeResourceGroup deletes every site and App Service plan in the resource
-// group, backing the resource-group cascade.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return azurearm.PurgeVia(ctx, h.fn, subscription, resourceGroup)
-}
-
 // siteStore returns the Azure site surface when the backend provides it.
 func (h *Handler) siteStore() (sdrv.FunctionApps, bool) {
 	s, ok := h.fn.(sdrv.FunctionApps)
 
 	return s, ok
-}
-
-// Matches reports whether the handler serves r.
-func (h *Handler) Matches(r *http.Request) bool {
-	return h.claims(r)
 }
 
 // claims accepts ARM Microsoft.Web/sites paths plus the non-ARM /api/{name}

@@ -27,9 +27,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/digitaltwins/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -49,6 +51,8 @@ const (
 
 // Mock is the in-memory backend for Digital Twins instances.
 type Mock struct {
+	containers.Reporter
+
 	mu    sync.RWMutex
 	store *memstore.Store[*driver.Instance]
 
@@ -139,7 +143,9 @@ func (m *Mock) Get(_ context.Context, sub, rg, name string) (driver.Instance, er
 }
 
 // Delete removes the resource, reporting whether it existed.
-func (m *Mock) Delete(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) Delete(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.DigitalTwins/digitalTwinsInstances", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -166,14 +172,14 @@ func (m *Mock) DiscoverInstances(_ context.Context) ([]driver.Instance, error) {
 	return m.filter(func(*driver.Instance) bool { return true }), nil
 }
 
-// PurgeResourceGroup deletes every Digital Twins instance under sub/rg, so a
+// Purge deletes every Digital Twins instance under sub/rg, so a
 // resource-group delete cascades into its instances.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for k, inst := range m.store.All() {
-		if strings.EqualFold(inst.Subscription, sub) && strings.EqualFold(inst.ResourceGroup, rg) {
+		if strings.EqualFold(inst.Subscription, in.Subscription) && strings.EqualFold(inst.ResourceGroup, in.ResourceGroup) {
 			m.store.Delete(k)
 		}
 	}

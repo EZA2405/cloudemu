@@ -12,8 +12,10 @@ import (
 	"sync"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/armdeployments/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 var (
@@ -24,6 +26,8 @@ var (
 // Mock is the deployment store, keyed case-insensitively by (subscription,
 // resource group, name), as ARM resolves them.
 type Mock struct {
+	containers.Reporter
+
 	mu    sync.Mutex
 	store *memstore.Store[driver.Deployment]
 }
@@ -78,7 +82,9 @@ func (m *Mock) Recorded(sub, rg, name string) (*driver.Deployment, bool) {
 // DeleteDeployment removes a deployment, reporting whether it existed.
 //
 //cloudemu:operation arm
-func (m *Mock) DeleteDeployment(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) DeleteDeployment(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Resources/deployments", name)
+
 	return m.store.Delete(key(sub, rg, name)), nil
 }
 
@@ -107,9 +113,9 @@ func (m *Mock) ListDeployments(_ context.Context, sub, rg string) ([]driver.Depl
 	return out, nil
 }
 
-// PurgeResourceGroup removes every deployment of a resource group.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
-	prefix := key(sub, rg, "")
+// Purge removes every deployment of a resource group.
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
+	prefix := key(in.Subscription, in.ResourceGroup, "")
 
 	for k := range m.store.All() {
 		if strings.HasPrefix(k, prefix) {
