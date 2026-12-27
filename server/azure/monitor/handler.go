@@ -8,7 +8,6 @@
 package monitor
 
 import (
-	"context"
 	"net/http"
 	"strings"
 
@@ -325,12 +324,6 @@ func (h *Handler) exists(w http.ResponseWriter, r *http.Request, rp *azurearm.Re
 	}
 
 	return true
-}
-
-// PurgeResourceGroup deletes every resource and diagnostic setting in
-// subscription/resourceGroup, so a resource-group delete cascades into them.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.insights.PurgeResourceGroup(ctx, subscription, resourceGroup)
 }
 
 // errorTable holds the ARM codes Azure Monitor answers its validation errors with.

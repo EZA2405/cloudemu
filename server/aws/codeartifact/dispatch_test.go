@@ -80,8 +80,8 @@ func TestMatchesIgnoresS3VirtualHostedRequests(t *testing.T) {
 	}
 }
 
-// TestDenialIsRestJSON proves the 403 keeps the restJson1 shape.
-func TestDenialIsRestJSON(t *testing.T) {
+// TestWriteAccessDeniedIsRestJSON proves the 403 keeps the restJson1 shape.
+func TestWriteAccessDeniedIsRestJSON(t *testing.T) {
 	h := codeartifact.New(nil)
 	r := httptest.NewRequest(http.MethodGet, "/v1/domain?domain=d", nil)
 	r.Header.Set("Authorization",

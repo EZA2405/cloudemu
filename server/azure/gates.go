@@ -28,7 +28,7 @@ func newGates(d *Drivers, w *wiring) server.Gates {
 		Admit:          newVersionAdmitter(d.Clock),
 		Scope:          newScopeResolver(dataPlaneScope{kinds: dataPlaneKinds(), members: dataPlaneMembers(d)}),
 		Authorize:      server.AuthorizationNotModeled{Deferral: "D1-def-authz"},
-		Containers:     newContainerChecker(w.providers, w.rg),
+		Containers:     newContainerChecker(d.Subscriptions, w.providers, w.rg),
 		Locks:          newLockChecker(w.locks),
 		Audit:          newActivityLog(recorder),
 	}

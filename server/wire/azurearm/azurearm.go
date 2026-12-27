@@ -187,6 +187,9 @@ const (
 	codeInvalidParameter   = "InvalidParameter"
 	codePreconditionFailed = "PreconditionFailed"
 	codeLinkedAuthFailed   = "LinkedAuthorizationFailed"
+	codeNoSubscription     = "SubscriptionNotFound"
+	codeGroupBeingDeleted  = "ResourceGroupBeingDeleted"
+	codeGroupBeingMoved    = "ResourcesBeingMoved"
 )
 
 // The reasons the Resource Manager refuses a request for before its resource
@@ -226,6 +229,9 @@ func Errors() wire.Table[Entry] {
 			ReasonInvalidAPIVersion:     {Status: http.StatusBadRequest, Code: ReasonInvalidAPIVersion},
 			ReasonResourceGroupNotFound: {Status: http.StatusNotFound, Code: ReasonResourceGroupNotFound},
 			ReasonNotRegistered:         {Status: http.StatusConflict, Code: ReasonNotRegistered},
+			codeGroupBeingDeleted:       {Status: http.StatusConflict, Code: codeGroupBeingDeleted},
+			codeGroupBeingMoved:         {Status: http.StatusConflict, Code: codeGroupBeingMoved},
+			codeNoSubscription:          {Status: http.StatusNotFound, Code: codeNoSubscription},
 		},
 	}
 }

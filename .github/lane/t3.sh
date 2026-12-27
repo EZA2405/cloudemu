@@ -1,3 +1,0 @@
-CLOUDEMU_RATCHET_BASE=origin/arch/pr2 go test -count=1 ./server/serverkit/... ./server/serveflags/... ./server/admin/... ./persist/... ./internal/... ./features/... ./compat/... ./providers .
-go test -count=1 ./providers/... ./services/...
-CLOUDEMU_RATCHET_BASE=origin/development go test -count=1 ./internal/archguard -run 'TestGuardRatchetsOnlyShrink|OnlyGrow'

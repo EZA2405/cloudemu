@@ -176,9 +176,9 @@ func TestRegistryHostRegion(t *testing.T) {
 	}
 }
 
-// TestStarportBucketRegionAndPublicRoute checks starport bucket routing and
+// TestStarportBucketRegionAndPublicRequest checks starport bucket routing and
 // which of its requests are public under --enforce-auth.
-func TestStarportBucketRegionAndPublicRoute(t *testing.T) {
+func TestStarportBucketRegionAndPublicRequest(t *testing.T) {
 	dp := newDataPlane(t)
 
 	for path, want := range map[string]string{

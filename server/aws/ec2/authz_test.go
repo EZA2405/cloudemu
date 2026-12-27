@@ -47,9 +47,9 @@ func TestIAMChecksSplitsAutoScaling(t *testing.T) {
 	}
 }
 
-// TestDenialShape: an IAM denial answers with the code and envelope of the API
+// TestWriteAccessDeniedShape: an IAM denial answers with the code and envelope of the API
 // the action belongs to.
-func TestDenialShape(t *testing.T) {
+func TestWriteAccessDeniedShape(t *testing.T) {
 	h := New(nil, nil, "123456789012")
 
 	for body, want := range map[string][]string{

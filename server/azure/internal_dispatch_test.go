@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stackshy/cloudemu/v2/config"
 	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
 )
@@ -32,7 +33,7 @@ func TestTagsWriteIsOneOperation(t *testing.T) {
 		vnet  = group + "/providers/Microsoft.Network/virtualNetworks/v1"
 	)
 
-	d := DriversFrom(azureprovider.New())
+	d := DriversFrom(azureprovider.New(config.WithAzureSubscriptions("s1")))
 	d.EnforceAuth = true
 	tokens := &countingTokens{AzureTokens: realTokens()}
 	d.Tokens = tokens

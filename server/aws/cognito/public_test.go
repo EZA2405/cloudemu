@@ -63,7 +63,7 @@ func TestPublicOpsMatchSDKModel(t *testing.T) {
 	}
 }
 
-func TestPublicOpOnlyOnTheJSONRPCRoute(t *testing.T) {
+func TestPublicRequestOnlyOnTheJSONRPCRoute(t *testing.T) {
 	cases := []struct {
 		name, method, host, path, target string
 		want                             bool

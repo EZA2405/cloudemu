@@ -29,7 +29,6 @@
 package deployments
 
 import (
-	"context"
 	"net/http"
 	"strings"
 	"time"
@@ -87,12 +86,6 @@ func New(store Backend, tenantID string, registrar Registrar, clock config.Clock
 // SetRouter installs the ARM router that deployed resources are created
 // through. Until it is set, a deployment of any resource fails.
 func (h *Handler) SetRouter(router http.Handler) { h.router = router }
-
-// PurgeResourceGroup removes a resource group's deployment history, so deleting
-// the group does not leave its deployments readable.
-func (h *Handler) PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error {
-	return h.store.PurgeResourceGroup(ctx, subscription, resourceGroup)
-}
 
 // route is a parsed deployments request path. rg is empty for a deployment at
 // subscription scope.

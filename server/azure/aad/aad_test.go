@@ -270,10 +270,10 @@ func TestTenantForRequest(t *testing.T) {
 	}
 }
 
-// TestBootstrapRoutesArePublic: a request is exempt from the auth gate only when
+// TestIsBootstrapRequest: a request is exempt from the auth gate only when
 // an AAD handler will serve it (same method and path as its routes). Any other
 // method on these paths can reach the blob fallback, so it must not be exempt.
-func TestBootstrapRoutesArePublic(t *testing.T) {
+func TestIsBootstrapRequest(t *testing.T) {
 	cases := []struct {
 		method, path string
 		want         bool

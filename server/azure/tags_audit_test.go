@@ -12,6 +12,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
@@ -23,7 +24,7 @@ import (
 // The write the API sends to the network is not in it.
 func TestTagsAPIRecordsOneOperation(t *testing.T) {
 	ctx := context.Background()
-	p := cloudemu.NewAzure()
+	p := cloudemu.NewAzure(config.WithAzureSubscriptions("sub-tags-audit"))
 
 	ts := httptest.NewTLSServer(azureserver.NewFromProvider(p))
 	t.Cleanup(ts.Close)

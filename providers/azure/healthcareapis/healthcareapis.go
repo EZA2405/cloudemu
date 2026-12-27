@@ -36,9 +36,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/healthcareapis/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -66,6 +68,8 @@ const (
 // Mock is the in-memory backend for healthcareapis workspaces and their nested
 // FHIR and DICOM services.
 type Mock struct {
+	containers.Reporter
+
 	mu         sync.RWMutex
 	workspaces *memstore.Store[*driver.Workspace]
 	fhir       *memstore.Store[*driver.FhirService]
@@ -175,7 +179,9 @@ func (m *Mock) GetWorkspace(_ context.Context, sub, rg, name string) (driver.Wor
 
 // DeleteWorkspace removes the workspace and cascades to every FHIR and DICOM
 // service under it, reporting whether the workspace existed.
-func (m *Mock) DeleteWorkspace(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) DeleteWorkspace(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.HealthcareApis/workspaces", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -225,26 +231,26 @@ func (m *Mock) DiscoverWorkspaces(_ context.Context) ([]driver.Workspace, error)
 	return m.filterWorkspaces(func(*driver.Workspace) bool { return true }), nil
 }
 
-// PurgeResourceGroup deletes every workspace and child service under sub/rg, so a
+// Purge deletes every workspace and child service under sub/rg, so a
 // resource-group delete cascades into its healthcareapis resources.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for k, w := range m.workspaces.All() {
-		if strings.EqualFold(w.Subscription, sub) && strings.EqualFold(w.ResourceGroup, rg) {
+		if strings.EqualFold(w.Subscription, in.Subscription) && strings.EqualFold(w.ResourceGroup, in.ResourceGroup) {
 			m.workspaces.Delete(k)
 		}
 	}
 
 	for k, f := range m.fhir.All() {
-		if strings.EqualFold(f.Subscription, sub) && strings.EqualFold(f.ResourceGroup, rg) {
+		if strings.EqualFold(f.Subscription, in.Subscription) && strings.EqualFold(f.ResourceGroup, in.ResourceGroup) {
 			m.fhir.Delete(k)
 		}
 	}
 
 	for k, d := range m.dicom.All() {
-		if strings.EqualFold(d.Subscription, sub) && strings.EqualFold(d.ResourceGroup, rg) {
+		if strings.EqualFold(d.Subscription, in.Subscription) && strings.EqualFold(d.ResourceGroup, in.ResourceGroup) {
 			m.dicom.Delete(k)
 		}
 	}

@@ -79,8 +79,8 @@ func TestIAMChecksFollowsDispatch(t *testing.T) {
 	}
 }
 
-// TestDenialPerProtocol: an IAM denial answers in the protocol of the request.
-func TestDenialPerProtocol(t *testing.T) {
+// TestWriteAccessDeniedPerProtocol: an IAM denial answers in the protocol of the request.
+func TestWriteAccessDeniedPerProtocol(t *testing.T) {
 	h := New(nil)
 
 	for name, tc := range map[string]struct {

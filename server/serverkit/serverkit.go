@@ -119,7 +119,9 @@ type Config struct {
 	// multi-node first-fit scheduler (nodeSelector/taints/resource requests).
 	K8sNodes int
 
-	AzureSubscription string // Azure subscription GUID reported by the emulator (last-wins WithAccountID)
+	// AzureSubscriptions are the Azure subscriptions (GUIDs) that exist from the
+	// start. The first is the emulator's own (last-wins WithAccountID).
+	AzureSubscriptions []string
 
 	OCIKMSEndpointDomain string // domain for per-vault OCI KMS endpoint hosts; empty keeps the plain address
 
@@ -683,7 +685,7 @@ func (a *App) buildProvider(
 				Closer:    cloud,
 				Seed: &seed.Target{
 					Storage: cloud.BlobStorage.Mock, Database: cloud.CosmosDB.Mock, Secrets: cloud.KeyVault.Mock,
-					Compute: cloud.VirtualMachines.Mock,
+					Compute: cloud.VirtualMachines.Mock, Subscriptions: cloud.Subscriptions,
 				},
 			},
 			snap: snap,
@@ -743,7 +745,12 @@ func (a *App) newGCP(
 // then use a real one. WithAccountID is last-wins; opts is copied so the
 // override never leaks into another provider's option list.
 func (a *App) newAzure(k8s kubeFront, opts []config.Option) (*azureprovider.Provider, azureserver.Drivers) {
-	cloud := cloudemu.NewAzure(append(slices.Clone(opts), config.WithAccountID(a.cfg.AzureSubscription))...)
+	opts = slices.Clone(opts)
+	if subs := a.cfg.AzureSubscriptions; len(subs) > 0 {
+		opts = append(opts, config.WithAccountID(subs[0]), config.WithAzureSubscriptions(subs[1:]...))
+	}
+
+	cloud := cloudemu.NewAzure(opts...)
 	cloud.AKS.SetK8sAPI(k8s.api)
 	cloud.ARO.SetK8sAPI(k8s.api)
 
@@ -766,7 +773,6 @@ func (a *App) buildAWSMux(k8s kubeFront, opts []config.Option) *awsserver.Region
 	// one handler serves every region, and it shares the data plane so
 	// rosa-created clusters yield a working oc kubeconfig.
 	base.OCM.SetK8sAPI(k8s.api)
-	ocmHandler := ocmserver.New(base.OCM)
 
 	// EKS clusters take `aws eks get-token` tokens signed by an IAM key or an STS
 	// session. Registered here, not when a region is first built, so a restored
@@ -776,7 +782,13 @@ func (a *App) buildAWSMux(k8s kubeFront, opts []config.Option) *awsserver.Region
 			awsserver.EKSTokenVerifier(base.IAM, base.STS, base.AccountID, base.Clock))
 	}
 
-	return awsserver.NewRegionSet(base, func(prov *awsprovider.Provider) awsserver.Drivers {
+	return awsserver.NewRegionSet(base, newAWSBuild(k8s, ocmserver.New(base.OCM)))
+}
+
+// newAWSBuild returns how the drivers of one region are made. Every region
+// shares the OCM handler and the Kubernetes data plane.
+func newAWSBuild(k8s kubeFront, ocmHandler *ocmserver.Handler) func(*awsprovider.Provider) awsserver.Drivers {
+	return func(prov *awsprovider.Provider) awsserver.Drivers {
 		// The control-plane EKS mock needs the data-plane reference separately from
 		// the server's path routing, or it advertises the sentinel endpoint.
 		prov.EKS.SetK8sAPI(k8s.api)
@@ -790,7 +802,7 @@ func (a *App) buildAWSMux(k8s kubeFront, opts []config.Option) *awsserver.Region
 		d.Authorizer = prov.IAM.Mock
 
 		return d
-	})
+	}
 }
 
 // persistTargets returns the persist targets for every provider and for the
