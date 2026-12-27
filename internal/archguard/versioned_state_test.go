@@ -324,12 +324,12 @@ func (v *versioned) fields(typ string) {
 		}
 
 		switch {
-		case storeElem(f, fl.typ) != nil:
+		case heldType(f, fl.typ) != nil:
 			if w := v.assigned(fl.name); w != "" {
 				v.add(fl, typ, "store replaced in "+w)
 			}
 
-			v.stored(storeElem(f, fl.typ))
+			v.stored(heldType(f, fl.typ))
 		case v.isMetricStore(f, fl.typ):
 			v.metrics = append(v.metrics, fl.name)
 		case v.localStruct(fl.typ) != "" && !v.seen[v.localStruct(fl.typ)]:
@@ -369,8 +369,8 @@ func (v *versioned) isMetricStore(f *ast.File, e ast.Expr) bool {
 	return ok && name == "Store"
 }
 
-// storeElem returns the T of a memstore.Store[T] or memstore.Cell[T], or nil.
-func storeElem(f *ast.File, e ast.Expr) ast.Expr {
+// heldType returns the T of a memstore.Store[T] or memstore.Cell[T], or nil.
+func heldType(f *ast.File, e ast.Expr) ast.Expr {
 	if elem, ok := isMemstore(f, derefType(e)); ok {
 		return elem
 	}
@@ -406,8 +406,8 @@ func (v *versioned) stored(elem ast.Expr) {
 			switch k := syncKind(f, fl.typ); {
 			case k != "" && k != "memstore":
 				v.add(fl, x.Name, "stored value with its own "+k)
-			case storeElem(f, fl.typ) != nil:
-				v.stored(storeElem(f, fl.typ))
+			case heldType(f, fl.typ) != nil:
+				v.stored(heldType(f, fl.typ))
 			default:
 				v.stored(fl.typ)
 			}
@@ -519,40 +519,4 @@ func installOnly(p *goPkg, root string) map[*ast.FuncDecl]bool {
 	}
 
 	return out
-}
-
-// TestVersionedCandidates is temporary.
-func TestVersionedCandidates(t *testing.T) {
-	s := repo(t)
-	kinds := moduleTypeKinds(t, s)
-
-	for _, p := range s.packages(t, prodFiles(s.files, []string{"providers/"})) {
-		for _, root := range slices.Sorted(maps.Keys(p.methods)) {
-			ms := p.methods[root]
-			if ms["Snapshot"] == nil || ms["Restore"] == nil || ms["Generation"] != nil || p.structType(root) == nil {
-				continue
-			}
-
-			snap := ms["Snapshot"]
-			v := &versioned{
-				coverage: coverage{p: p, kinds: kinds, read: snapshotReads(p, snap), seen: map[string]bool{root: true}},
-				root:     root,
-				saved:    snapshotCalls(p, snap),
-				install:  installOnly(p, root),
-			}
-			v.fields(root)
-			v.outside()
-			v.writtenAfterSet()
-
-			for i, o := range v.out {
-				if i < 6 {
-					t.Logf("CAND %d %s", len(v.out), strings.TrimPrefix(o.key, "providers/"))
-				}
-			}
-
-			if len(v.out) == 0 {
-				t.Logf("CAND 0 %s", p.dir)
-			}
-		}
-	}
 }

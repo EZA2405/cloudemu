@@ -16,7 +16,7 @@ import (
 func TestGenerationChangesOnEveryWrite(t *testing.T) {
 	p, ctx := aws.New(), t.Context()
 
-	var url, receipt, topic, sub string
+	var url, receipt, sub string
 
 	err := snapshottest.MovesOnWrites(p.SQS,
 		snapshottest.Call{Name: "CreateQueue", Do: func() error {
@@ -54,15 +54,12 @@ func TestGenerationChangesOnEveryWrite(t *testing.T) {
 
 	err = snapshottest.MovesOnWrites(p.SNS,
 		snapshottest.Call{Name: "CreateTopic", Do: func() error {
-			info, err := p.SNS.CreateTopic(ctx, notifdriver.TopicConfig{Name: "t"})
-			if err == nil {
-				topic = info.ID
-			}
+			_, err := p.SNS.CreateTopic(ctx, notifdriver.TopicConfig{Name: "t"})
 
 			return err
 		}},
 		snapshottest.Call{Name: "Subscribe", Do: func() error {
-			info, err := p.SNS.Subscribe(ctx, notifdriver.SubscriptionConfig{TopicID: topic, Protocol: "email", Endpoint: "a@example.com"})
+			info, err := p.SNS.Subscribe(ctx, notifdriver.SubscriptionConfig{TopicID: "t", Protocol: "email", Endpoint: "a@example.com"})
 			if err == nil {
 				sub = info.ID
 			}

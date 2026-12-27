@@ -1,7 +1,6 @@
 package serverkit
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -54,7 +53,7 @@ func BenchmarkServeS3Get(b *testing.B) {
 // holds 100,000 records that did not change.
 func BenchmarkSaveCPU(b *testing.B) {
 	b.Run("DynamoDB", func(b *testing.B) { benchSave(b, fillDynamoDB) })
-	b.Run("SQS", func(b *testing.B) { benchSave(b, fillSQS) })
+	b.Run("SecretsManager", func(b *testing.B) { benchSave(b, fillSecretsManager) })
 }
 
 const benchRecords = 100_000
@@ -77,24 +76,11 @@ func fillDynamoDB(b *testing.B, app *App) {
 	}
 }
 
-func fillSQS(b *testing.B, app *App) {
+func fillSecretsManager(b *testing.B, app *App) {
 	b.Helper()
 
-	const target, batch = "AmazonSQS.", 10
-
-	var queue struct{ QueueUrl string } //nolint:revive // the name on the wire
-
-	if err := json.Unmarshal(benchJSON(b, app, target+"CreateQueue", `{"QueueName":"bench"}`), &queue); err != nil {
-		b.Fatal(err)
-	}
-
-	for i := range benchRecords / batch {
-		sends := make([]string, batch)
-		for j := range sends {
-			sends[j] = fmt.Sprintf(`{"Id":"%d","MessageBody":"some text of message %d"}`, j, i*batch+j)
-		}
-
-		benchJSON(b, app, target+"SendMessageBatch", fmt.Sprintf(`{"QueueUrl":%q,"Entries":[%s]}`, queue.QueueUrl, strings.Join(sends, ",")))
+	for i := range benchRecords {
+		benchJSON(b, app, "secretsmanager.CreateSecret", fmt.Sprintf(`{"Name":"bench-%d","SecretString":"some text of a secret"}`, i))
 	}
 }
 
@@ -129,17 +115,17 @@ func benchSave(b *testing.B, fill func(*testing.B, *App)) {
 	}
 }
 
-func benchJSON(b *testing.B, app *App, target, body string) []byte {
+func benchJSON(b *testing.B, app *App, target, body string) {
 	b.Helper()
 
 	req := httptest.NewRequestWithContext(b.Context(), http.MethodPost, "/", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-amz-json-1.0")
 	req.Header.Set("X-Amz-Target", target)
 
-	return benchServe(b, app, req)
+	benchServe(b, app, req)
 }
 
-func benchServe(b *testing.B, app *App, req *http.Request) []byte {
+func benchServe(b *testing.B, app *App, req *http.Request) {
 	b.Helper()
 
 	rec := httptest.NewRecorder()
@@ -148,8 +134,6 @@ func benchServe(b *testing.B, app *App, req *http.Request) []byte {
 	if rec.Code != http.StatusOK {
 		b.Fatalf("%s %s = %d: %s", req.Method, req.URL, rec.Code, rec.Body)
 	}
-
-	return rec.Body.Bytes()
 }
 
 func benchDo(b *testing.B, c *http.Client, method, url, body string) {

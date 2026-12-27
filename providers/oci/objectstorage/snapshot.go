@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -224,7 +225,7 @@ func snapshotPARs(bkt *bucketData, bs *bucketSnapshot) {
 
 	bs.PARs = make([]*parSnapshot, 0, bkt.pars.Len())
 
-	for _, id := range bkt.pars.Keys() {
+	for _, id := range slices.Sorted(slices.Values(bkt.pars.Keys())) {
 		par, ok := bkt.pars.Get(id)
 		if !ok {
 			continue
@@ -251,7 +252,7 @@ func snapshotRetention(bkt *bucketData, bs *bucketSnapshot) {
 
 	bs.Retention = make([]*retentionSnapshot, 0, bkt.retention.Len())
 
-	for _, id := range bkt.retention.Keys() {
+	for _, id := range slices.Sorted(slices.Values(bkt.retention.Keys())) {
 		rule, ok := bkt.retention.Get(id)
 		if !ok {
 			continue

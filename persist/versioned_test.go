@@ -138,8 +138,15 @@ type driven struct {
 	missed    []string
 }
 
-// notDriver are the methods with a context that no client reaches.
-func notDriver() []string { return []string{"Snapshot", "Restore", "Close", "Shutdown"} }
+// isDriverMethod reports a method that a request reaches. All but a few Put
+// methods take a context; those of the wiring do not.
+func isDriverMethod(m reflect.Method) bool {
+	if slices.Contains([]string{"Snapshot", "Restore", "Close", "Shutdown"}, m.Name) {
+		return false
+	}
+
+	return m.Name == "Put" || m.Type.NumIn() > 1 && m.Type.In(1) == reflect.TypeFor[context.Context]()
+}
 
 func (d *driven) run(t *testing.T) {
 	t.Helper()
@@ -147,7 +154,7 @@ func (d *driven) run(t *testing.T) {
 	typ := reflect.TypeOf(d.svc)
 	for i := range typ.NumMethod() {
 		m := typ.Method(i)
-		if m.Type.NumIn() < 2 || m.Type.In(1) != reflect.TypeFor[context.Context]() || slices.Contains(notDriver(), m.Name) {
+		if !isDriverMethod(m) {
 			continue
 		}
 
@@ -210,10 +217,14 @@ func invoke(t *testing.T, svc any, name string, args *arguments) {
 	defer cancel()
 
 	m := reflect.ValueOf(svc).MethodByName(name)
-	in := []reflect.Value{reflect.ValueOf(ctx)}
+	in := make([]reflect.Value, m.Type().NumIn())
 
-	for i := 1; i < m.Type().NumIn(); i++ {
-		in = append(in, args.value(m.Type().In(i), "", 0))
+	for i := range in {
+		if t := m.Type().In(i); t == reflect.TypeFor[context.Context]() {
+			in[i] = reflect.ValueOf(ctx)
+		} else {
+			in[i] = args.value(t, "", 0)
+		}
 	}
 
 	defer func() {
@@ -275,6 +286,10 @@ const maxArgDepth = 5
 func (a *arguments) value(t reflect.Type, name string, depth int) reflect.Value {
 	v := reflect.New(t).Elem()
 
+	if t == reflect.TypeFor[json.RawMessage]() {
+		return reflect.ValueOf(json.RawMessage(fmt.Sprintf(`{"a":%d}`, a.rnd.IntN(100))))
+	}
+
 	switch t.Kind() {
 	case reflect.String:
 		v.SetString(a.text(name))
@@ -287,7 +302,7 @@ func (a *arguments) value(t reflect.Type, name string, depth int) reflect.Value 
 	case reflect.Float32, reflect.Float64:
 		v.SetFloat(float64(a.rnd.IntN(12)))
 	case reflect.Pointer:
-		if depth < maxArgDepth && (depth == 0 || a.rnd.IntN(3) > 0) {
+		if depth < maxArgDepth && (depth == 0 && t.Elem().Kind() == reflect.Struct || a.rnd.IntN(3) > 0) {
 			v.Set(reflect.New(t.Elem()))
 			v.Elem().Set(a.value(t.Elem(), name, depth+1))
 		}
@@ -298,13 +313,21 @@ func (a *arguments) value(t reflect.Type, name string, depth int) reflect.Value 
 	case reflect.Map:
 		if depth < maxArgDepth {
 			v.Set(reflect.MakeMap(t))
-			v.SetMapIndex(a.value(t.Key(), name, depth+1), a.value(t.Elem(), "", depth+1))
+
+			for range 3 {
+				key := a.value(t.Key(), name, depth+1)
+				v.SetMapIndex(key, a.value(t.Elem(), key.String(), depth+1))
+			}
 		}
 	case reflect.Struct:
 		for i := range t.NumField() {
-			if f := t.Field(i); f.IsExported() && depth < maxArgDepth {
+			if f := t.Field(i); f.IsExported() && depth < maxArgDepth && a.rnd.IntN(3) > 0 {
 				v.Field(i).Set(a.value(f.Type, f.Name, depth+1))
 			}
+		}
+	case reflect.Interface:
+		if t.NumMethod() == 0 {
+			v.Set(reflect.ValueOf(a.text(name)))
 		}
 	default:
 	}
