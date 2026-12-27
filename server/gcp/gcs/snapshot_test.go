@@ -115,7 +115,7 @@ func restoredGCP(t *testing.T, src *gcpprovider.Provider, opts persist.Options) 
 // versioned bucket keeps its timeDeleted over a restore.
 func TestSDKNoncurrentTimeSurvivesProviderRestore(t *testing.T) {
 	ctx := context.Background()
-	src := cloudemu.NewGCP()
+	src := cloudemu.NewGCP(config.WithGCPProjects(e2eProject))
 	b := mustCreateBucket(t, ctx, clientFor(t, src), "versioned")
 
 	if _, err := b.Update(ctx, storage.BucketAttrsToUpdate{VersioningEnabled: true}); err != nil {
