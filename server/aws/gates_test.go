@@ -21,9 +21,9 @@ func TestGuardStagesPerCloudAWS(t *testing.T) {
 		server.StageAuthorize:    "*aws.authorizer",
 		server.StageContainers:   "server.NoContainers",
 		server.StageLocks:        "server.NoLocks",
-		"audit":                  "aws.eventLog",
+		"audit":                  "aws.resultSink",
 	})
 
 	g = newGates(&Drivers{CloudTrail: cloudtrail.New(config.NewOptions())}, &authzSets{})
-	servetest.CheckAudited(t, &g, server.StageAuthorize, server.StageHandler)
+	servetest.CheckAudited(t, &g, server.StageAuthenticate, server.StageAuthorize, server.StageHandler)
 }
