@@ -24,7 +24,7 @@ provider "google" {
   user_project_override = false
   resource_manager_custom_endpoint = "${local.g}/v1/"
   resource_manager_v3_custom_endpoint = "${local.g}/v3/"
-  service_usage_custom_endpoint = "${local.g}/v1/"
+  service_usage_custom_endpoint = "${local.g}/"
   cloud_billing_custom_endpoint = "${local.g}/v1/"
   compute_custom_endpoint = "${local.g}/compute/v1/"
   storage_custom_endpoint = "${local.g}/storage/v1/"
@@ -218,7 +218,7 @@ sed '/^resource "google_project" "p"/,/^}/d; s/google_project.p.project_id/"clou
 export HOME=$W/home GOOGLE_APPLICATION_CREDENTIALS= CLOUDSDK_CONFIG=$W/gcloud TF_PLUGIN_CACHE_DIR=$W/gp
 (cd tf && tofu init -no-color | tail -2); (cd ghost && tofu init -no-color | tail -2)
 export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost
-t() { echo "\$ tofu $*"; timeout 400 tofu "$@" -no-color -input=false > o.log 2>&1; echo "  [rc=$?]"; grep -E 'Error|error|Plan:|complete!|No changes|will be|must be|^ +[~+-] |Permission|╷|│' o.log | grep -v 'Refreshing\|Creating\|known after' | head -${L:-60} | cut -c1-240; }
+t() { echo "\$ tofu $*"; timeout 400 tofu "$@" -no-color -input=false > o.log 2>&1; echo "  [rc=$?]"; grep -E '^Error|│ Error|Error:|Plan:|complete!|No changes|will be (updated|destroyed)|must be replaced|^ +(~|-/\+) ' o.log | cut -c1-420 | head -60; }
 for S in head base; do echo "=== side $S"; $W/$S serve --providers gcp > srv-$S.log 2>&1 & SP=$!; for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:4569/_cloudemu/health && break; sleep 0.3; done
 rm -f tf/terraform.tfstate* ghost/terraform.tfstate*
 (cd ghost; t apply -auto-approve)
