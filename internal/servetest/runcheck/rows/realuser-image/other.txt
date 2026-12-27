@@ -329,7 +329,7 @@ internal/servetest:TestDeferralsParse/deferrals-missing-where.md
 internal/servetest:TestDeferralsParse/deferrals-no-issue.md
 internal/servetest:TestDeferralsParse/deferrals-unsorted.md
 internal/servetest:TestDeferralsParse/deferrals-wrong-issue.md
-internal/servetest:TestDeferralsParse/docs/architecture-rules.md
+internal/servetest:TestDeferralsParse/docs/architecture.md
 internal/servetest:TestDockerArgsBindMount
 internal/servetest:TestDockerArgsOutsideStateFile
 internal/servetest:TestDockerArgsVolume
@@ -363,7 +363,7 @@ internal/servetest:TestGapIn
 internal/servetest:TestGapNamesDeferral
 internal/servetest:TestGcloudProxyEnv
 internal/servetest:TestGuardCLIEnvHasNoRealCloudSettings
-internal/servetest:TestIssuesParse/docs/architecture-rules.md
+internal/servetest:TestIssuesParse/docs/architecture.md
 internal/servetest:TestIssuesParse/issues-bad-github.md
 internal/servetest:TestIssuesParse/issues-bad-header.md
 internal/servetest:TestIssuesParse/issues-bad-id.md

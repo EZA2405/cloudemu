@@ -591,6 +591,10 @@ func TestLogGap(t *testing.T) {
 	}
 }
 
+// rulesDocRow names the subtests that parse RulesDoc itself. CI's row lists
+// never lose a name, so it is still the name of the file the tables came from.
+const rulesDocRow = "docs/architecture.md"
+
 func TestIssuesParse(t *testing.T) {
 	issues := mustParseIssues(t, "valid.md")
 
@@ -626,7 +630,7 @@ func TestIssuesParse(t *testing.T) {
 		})
 	}
 
-	t.Run("docs/architecture-rules.md", func(t *testing.T) {
+	t.Run(rulesDocRow, func(t *testing.T) {
 		real, err := Issues()
 		if err != nil {
 			t.Fatal(err)
@@ -670,7 +674,7 @@ func TestDeferralsParse(t *testing.T) {
 		})
 	}
 
-	t.Run("docs/architecture-rules.md", func(t *testing.T) {
+	t.Run(rulesDocRow, func(t *testing.T) {
 		if _, err := Deferrals(); err != nil {
 			t.Fatal(err)
 		}
