@@ -3,6 +3,7 @@ package ai
 import (
 	"net/http"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	csdriver "github.com/stackshy/cloudemu/v2/services/azureai/driver"
 )
 
@@ -40,7 +41,7 @@ func (h *DataPlaneHandler) serveAssistants(w http.ResponseWriter, r *http.Reques
 		case http.MethodGet:
 			h.listAssistants(w, r, account)
 		default:
-			dpErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			dpCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
 		}
 
 		return
@@ -61,7 +62,7 @@ func (h *DataPlaneHandler) serveAssistants(w http.ResponseWriter, r *http.Reques
 
 		dpJSON(w, map[string]any{"id": id, "object": "assistant.deleted", "deleted": true})
 	default:
-		dpErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		dpCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
 	}
 }
 
@@ -102,7 +103,7 @@ func (h *DataPlaneHandler) listAssistants(w http.ResponseWriter, r *http.Request
 func (h *DataPlaneHandler) serveThreads(w http.ResponseWriter, r *http.Request, account string, parts []string) {
 	if len(parts) == 1 {
 		if r.Method != http.MethodPost {
-			dpErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			dpCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
 
 			return
 		}
@@ -125,7 +126,7 @@ func (h *DataPlaneHandler) serveThreads(w http.ResponseWriter, r *http.Request, 
 		case "runs":
 			h.serveRuns(w, r, account, threadID, parts)
 		default:
-			dpErr(w, http.StatusNotFound, "unknown thread sub-resource: "+parts[2])
+			dpCErr(w, cerrors.New(cerrors.NotFound, "unknown thread sub-resource: "+parts[2]))
 		}
 
 		return
@@ -144,7 +145,7 @@ func (h *DataPlaneHandler) serveThreads(w http.ResponseWriter, r *http.Request, 
 
 		dpJSON(w, map[string]any{"id": threadID, "object": "thread.deleted", "deleted": true})
 	default:
-		dpErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		dpCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
 	}
 }
 
@@ -177,7 +178,7 @@ func (h *DataPlaneHandler) serveMessages(w http.ResponseWriter, r *http.Request,
 
 		dpJSON(w, map[string]any{"object": "list", "data": data})
 	default:
-		dpErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		dpCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
 	}
 }
 
@@ -186,7 +187,7 @@ func (h *DataPlaneHandler) serveRuns(w http.ResponseWriter, r *http.Request, acc
 	const runIDIdx = 3
 	if len(parts) > runIDIdx {
 		if r.Method != http.MethodGet {
-			dpErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			dpCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
 
 			return
 		}
@@ -198,7 +199,7 @@ func (h *DataPlaneHandler) serveRuns(w http.ResponseWriter, r *http.Request, acc
 	}
 
 	if r.Method != http.MethodPost {
-		dpErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		dpCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "method not allowed"))
 
 		return
 	}

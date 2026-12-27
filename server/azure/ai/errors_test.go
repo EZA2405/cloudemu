@@ -49,11 +49,11 @@ func TestErrorsGolden(t *testing.T) {
 	pair("azurearm.WriteError 405 MethodNotAllowed", func(w http.ResponseWriter, r *http.Request) {
 		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
 	})
-	pair("dpErr 400", func(w http.ResponseWriter, r *http.Request) { dpErr(w, 400, servetest.ErrorGoldenMessage) })
-	pair("dpErr 404", func(w http.ResponseWriter, r *http.Request) { dpErr(w, 404, servetest.ErrorGoldenMessage) })
-	pair("dpErr 405", func(w http.ResponseWriter, r *http.Request) { dpErr(w, 405, servetest.ErrorGoldenMessage) })
-	pair("dpErr 409", func(w http.ResponseWriter, r *http.Request) { dpErr(w, 409, servetest.ErrorGoldenMessage) })
-	pair("dpErr 500", func(w http.ResponseWriter, r *http.Request) { dpErr(w, 500, servetest.ErrorGoldenMessage) })
+	pair("dpErr 400", func(w http.ResponseWriter, r *http.Request) { dpCErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage)) })
+	pair("dpErr 404", func(w http.ResponseWriter, r *http.Request) { dpCErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage)) })
+	pair("dpErr 405", func(w http.ResponseWriter, r *http.Request) { dpCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage)) })
+	pair("dpErr 409", func(w http.ResponseWriter, r *http.Request) { dpCErr(w, cerrors.New(cerrors.AlreadyExists, servetest.ErrorGoldenMessage)) })
+	pair("dpErr 500", func(w http.ResponseWriter, r *http.Request) { dpCErr(w, cerrors.New(cerrors.Internal, servetest.ErrorGoldenMessage)) })
 	pair("writeMLMethodNotAllowed", func(w http.ResponseWriter, r *http.Request) { writeMLMethodNotAllowed(w) })
 	pair("writeMethodNotAllowed", func(w http.ResponseWriter, r *http.Request) { writeMethodNotAllowed(w) })
 

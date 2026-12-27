@@ -67,6 +67,8 @@ func DataPlaneErrors() wire.Table[DataPlaneEntry] {
 		cerrors.Unavailable:        {Status: http.StatusServiceUnavailable, Code: codeServiceUnavailable},
 		cerrors.Unauthenticated:    {Status: http.StatusUnauthorized, Code: codeUnauthorized},
 		cerrors.Aborted:            {Status: http.StatusPreconditionFailed, Code: codePreconditionFailed},
+	}, Reasons: map[string]DataPlaneEntry{
+		ReasonMethodNotAllowed: {Status: http.StatusMethodNotAllowed, Code: ReasonMethodNotAllowed},
 	}}
 }
 
@@ -110,7 +112,6 @@ func DatabricksErrors() wire.Table[JSONDataPlaneEntry] {
 		codeDirectoryNotEmpty:   {Status: http.StatusBadRequest, Code: codeDirectoryNotEmpty, Field: fieldErrorCode},
 		// An unknown DBFS stream handle.
 		codeResourceDoesNotExist: {Status: http.StatusBadRequest, Code: codeResourceDoesNotExist, Field: fieldErrorCode},
-	}, Reasons: map[string]JSONDataPlaneEntry{
 		ReasonDatabricksEndpointNotFound: {Status: http.StatusNotFound, Code: "ENDPOINT_NOT_FOUND", Field: fieldErrorCode},
 		ReasonDatabricksMalformedRequest: {Status: http.StatusBadRequest, Code: "MALFORMED_REQUEST", Field: fieldErrorCode},
 		ReasonMethodNotAllowed:           {Status: http.StatusMethodNotAllowed, Code: codeInvalidParameterValue, Field: fieldErrorCode},
