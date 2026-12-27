@@ -1,9 +1,9 @@
 set +e +o pipefail
-B=091cf14793675e5734601c02bb1e52257c4b51c6
+B=06bfb6e6038805ffcff94618c9f09c4c7f3bdc64
 pk() { # packages with a changed go or testdata file against the base
   git diff --name-only --diff-filter=d $B -- ':!contrib' ':!docs' ':!.github' | xargs -n1 dirname | sed 's#/testdata.*##' | sort -u | while read -r d; do ls "$d"/*.go >/dev/null 2>&1 && echo "./$d"; done; }
 BIG='^\./\.$|^\./cmd/cloudemu$|^\./server/serverkit$|^\./providers$|^\./persist$|^\./internal/archguard'
-CLOUDEMU_RATCHET_BASE=origin/arch/pr2 go test -count=1 -timeout=40m ./internal/archguard/... || rc=1
+CLOUDEMU_RATCHET_BASE=06bfb6e6038805ffcff94618c9f09c4c7f3bdc64 go test -count=1 -timeout=40m ./internal/archguard/... || rc=1
 echo RATCHET-DEV; CLOUDEMU_RATCHET_BASE=origin/development go test -count=1 -run Ratchet ./internal/archguard 2>&1 | cut -c1-330 | grep "ratchet_test"; echo RATCHET-END
 go test -count=1 -timeout=40m . ./server/serverkit ./providers ./persist || rc=1
 go build -o /tmp/cloudemu ./cmd/cloudemu && CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -timeout=50m ./cmd/cloudemu 2>&1 | grep -v SDK | cut -c1-400 | tail -150; [ ${PIPESTATUS[0]} = 0 ] || rc=1
