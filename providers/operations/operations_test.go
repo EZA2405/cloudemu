@@ -438,3 +438,41 @@ func TestOperationRegistryCreateDeleteBounded(t *testing.T) {
 	requireNoError(t, m.DeleteOperation(context.Background(), keep.Name))
 	assertEqual(t, len(m.parents), 0)
 }
+
+// TestSavedOperationTimes: a record is saved with one time when all three are
+// the same, and gets all three back. One saved with three keeps them.
+func TestSavedOperationTimes(t *testing.T) {
+	ctx, clock := context.Background(), testClock()
+	m := New(clock, Limits{})
+	want := record(t, m, testParent, "op-1")
+
+	state := savedState(t, m)
+	if n := strings.Count(state, want.Created.Format(time.RFC3339)); n != 1 {
+		t.Errorf("the creation time is saved %d times in %s", n, state)
+	}
+
+	full := strings.Replace(state, `"created":`, `"started":"2025-06-01T13:00:00Z","ended":"2025-06-01T14:00:00Z","created":`, 1)
+
+	for _, tc := range []struct {
+		state          string
+		started, ended time.Duration
+	}{{state, 0, 0}, {full, time.Hour, 2 * time.Hour}} {
+		restored := New(clock, Limits{})
+		requireNoError(t, restored.Restore(ctx, snapshot.Segment{State: json.RawMessage(tc.state)}))
+
+		got, err := restored.GetOperation(ctx, want.Name)
+		requireNoError(t, err)
+		assertEqual(t, got.Created, want.Created)
+		assertEqual(t, got.Started, want.Created.Add(tc.started))
+		assertEqual(t, got.Ended, want.Created.Add(tc.ended))
+	}
+}
+
+func savedState(t *testing.T, m *Mock) string {
+	t.Helper()
+
+	seg, err := snapshottest.Take(context.Background(), m, snapshot.Options{})
+	requireNoError(t, err)
+
+	return string(seg.State)
+}

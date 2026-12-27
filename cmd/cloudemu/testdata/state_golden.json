@@ -21373,9 +21373,7 @@
               "done": true,
               "progress": 100,
               "seq": 1,
-              "created": "2026-12-27T10:49:32.856607Z",
-              "started": "2026-12-27T10:49:32.856607Z",
-              "ended": "2026-12-27T10:49:32.856607Z"
+              "created": "2026-12-27T10:49:32.856607Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.compute/locations/eastus/operationstatuses/56ddb8a3-a6ca-4e3b-92f8-b51b8fa02ac1",
@@ -21388,9 +21386,7 @@
               "done": true,
               "progress": 100,
               "seq": 2,
-              "created": "2026-12-27T10:49:32.869136Z",
-              "started": "2026-12-27T10:49:32.869136Z",
-              "ended": "2026-12-27T10:49:32.869136Z"
+              "created": "2026-12-27T10:49:32.869136Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/operationresults/rt-rg-delete",
@@ -21403,9 +21399,7 @@
               "done": true,
               "progress": 100,
               "seq": 3,
-              "created": "2026-12-27T10:49:32.872543Z",
-              "started": "2026-12-27T10:49:32.872543Z",
-              "ended": "2026-12-27T10:49:32.872543Z"
+              "created": "2026-12-27T10:49:32.872543Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.kusto/locations/eastus/operationstatuses/8ade980c-cf47-4cd0-a5ea-264f5b66a12d",
@@ -21417,9 +21411,7 @@
               "done": true,
               "progress": 100,
               "seq": 4,
-              "created": "2026-12-27T10:49:32.876625Z",
-              "started": "2026-12-27T10:49:32.876625Z",
-              "ended": "2026-12-27T10:49:32.876625Z"
+              "created": "2026-12-27T10:49:32.876625Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.kusto/locations/eastus/operationstatuses/eceaa5c6-78fe-4145-8646-aa80f1fcffa3",
@@ -21431,9 +21423,7 @@
               "done": true,
               "progress": 100,
               "seq": 5,
-              "created": "2026-12-27T10:49:32.877214Z",
-              "started": "2026-12-27T10:49:32.877214Z",
-              "ended": "2026-12-27T10:49:32.877214Z"
+              "created": "2026-12-27T10:49:32.877214Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.kusto/locations/eastus/operationstatuses/dbc711e6-d215-4c0c-bebc-ec3f4669a904",
@@ -21445,9 +21435,7 @@
               "done": true,
               "progress": 100,
               "seq": 6,
-              "created": "2026-12-27T10:49:32.878137Z",
-              "started": "2026-12-27T10:49:32.878137Z",
-              "ended": "2026-12-27T10:49:32.878137Z"
+              "created": "2026-12-27T10:49:32.878137Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.kusto/locations/eastus/operationstatuses/195ec60e-45f0-4c33-8958-ccd2dab2d388",
@@ -21459,9 +21447,7 @@
               "done": true,
               "progress": 100,
               "seq": 7,
-              "created": "2026-12-27T10:49:32.878646Z",
-              "started": "2026-12-27T10:49:32.878646Z",
-              "ended": "2026-12-27T10:49:32.878646Z"
+              "created": "2026-12-27T10:49:32.878646Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.network/locations/eastus/operationstatuses/9a6f1702-0e35-4d13-a179-dc9436786a2f",
@@ -21473,9 +21459,7 @@
               "done": true,
               "progress": 100,
               "seq": 8,
-              "created": "2026-12-27T10:49:32.886927Z",
-              "started": "2026-12-27T10:49:32.886927Z",
-              "ended": "2026-12-27T10:49:32.886927Z"
+              "created": "2026-12-27T10:49:32.886927Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.eventhub/locations/eastus/operationstatuses/e9ec2146-0f26-4441-8b8f-80aceb11bcd8",
@@ -21487,9 +21471,7 @@
               "done": true,
               "progress": 100,
               "seq": 9,
-              "created": "2026-12-27T10:49:32.899692Z",
-              "started": "2026-12-27T10:49:32.899692Z",
-              "ended": "2026-12-27T10:49:32.899692Z"
+              "created": "2026-12-27T10:49:32.899692Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.synapse/locations/eastus/operationstatuses/7fe7d2a0-0c29-4297-93a4-3ffb13664324",
@@ -21501,9 +21483,7 @@
               "done": true,
               "progress": 100,
               "seq": 10,
-              "created": "2026-12-27T10:49:32.902888Z",
-              "started": "2026-12-27T10:49:32.902888Z",
-              "ended": "2026-12-27T10:49:32.902888Z"
+              "created": "2026-12-27T10:49:32.902888Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.synapse/locations/eastus/operationstatuses/5a256030-419c-402c-ac8c-d9af46e739e2",
@@ -21515,9 +21495,7 @@
               "done": true,
               "progress": 100,
               "seq": 11,
-              "created": "2026-12-27T10:49:32.903441Z",
-              "started": "2026-12-27T10:49:32.903441Z",
-              "ended": "2026-12-27T10:49:32.903441Z"
+              "created": "2026-12-27T10:49:32.903441Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.synapse/locations/eastus/operationstatuses/5494ffbe-23c5-4a94-81cb-b82061230bd0",
@@ -21529,9 +21507,7 @@
               "done": true,
               "progress": 100,
               "seq": 12,
-              "created": "2026-12-27T10:49:32.903744Z",
-              "started": "2026-12-27T10:49:32.903744Z",
-              "ended": "2026-12-27T10:49:32.903744Z"
+              "created": "2026-12-27T10:49:32.903744Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.synapse/locations/eastus/operationstatuses/730a87a2-41cc-4d2a-a88f-29334ef6d697",
@@ -21543,9 +21519,7 @@
               "done": true,
               "progress": 100,
               "seq": 13,
-              "created": "2026-12-27T10:49:32.905164Z",
-              "started": "2026-12-27T10:49:32.905164Z",
-              "ended": "2026-12-27T10:49:32.905164Z"
+              "created": "2026-12-27T10:49:32.905164Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.synapse/locations/eastus/operationstatuses/8e5a9b9a-8e45-46a2-8410-50e5d557ecdb",
@@ -21557,9 +21531,7 @@
               "done": true,
               "progress": 100,
               "seq": 14,
-              "created": "2026-12-27T10:49:32.909216Z",
-              "started": "2026-12-27T10:49:32.909216Z",
-              "ended": "2026-12-27T10:49:32.909216Z"
+              "created": "2026-12-27T10:49:32.909216Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.synapse/locations/eastus/operationstatuses/48896069-aa1f-479f-aba6-beb158622e76",
@@ -21571,9 +21543,7 @@
               "done": true,
               "progress": 100,
               "seq": 15,
-              "created": "2026-12-27T10:49:32.913679Z",
-              "started": "2026-12-27T10:49:32.913679Z",
-              "ended": "2026-12-27T10:49:32.913679Z"
+              "created": "2026-12-27T10:49:32.913679Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rt-rg-whatif/providers/microsoft.resources/deployments/preview/whatifoperationresults/887f2870-456b-46a3-ac4f-efd990d6b2b0",
@@ -21611,9 +21581,7 @@
                 }
               },
               "seq": 16,
-              "created": "2026-12-27T10:49:32.916046Z",
-              "started": "2026-12-27T10:49:32.916046Z",
-              "ended": "2026-12-27T10:49:32.916046Z"
+              "created": "2026-12-27T10:49:32.916046Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.documentdb/locations/global/operationstatuses/3e045cc8-5c42-4ff1-b83d-05901a7901bd",
@@ -21627,9 +21595,7 @@
               "progress": 100,
               "result": "executed \"nodetool status\" on 10.0.0.4",
               "seq": 17,
-              "created": "2026-12-27T10:49:32.917611Z",
-              "started": "2026-12-27T10:49:32.917611Z",
-              "ended": "2026-12-27T10:49:32.917611Z"
+              "created": "2026-12-27T10:49:32.917611Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.app/locations/eastus/operationstatuses/683ed328-fa14-4c9d-9f2a-996506680bf5",
@@ -21641,9 +21607,7 @@
               "done": true,
               "progress": 100,
               "seq": 18,
-              "created": "2026-12-27T10:49:32.976075Z",
-              "started": "2026-12-27T10:49:32.976075Z",
-              "ended": "2026-12-27T10:49:32.976075Z"
+              "created": "2026-12-27T10:49:32.976075Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.app/locations/eastus/operationstatuses/ec867f88-4bce-498e-aa8a-4e8e1bc0c568",
@@ -21655,9 +21619,7 @@
               "done": true,
               "progress": 100,
               "seq": 19,
-              "created": "2026-12-27T10:49:32.977203Z",
-              "started": "2026-12-27T10:49:32.977203Z",
-              "ended": "2026-12-27T10:49:32.977203Z"
+              "created": "2026-12-27T10:49:32.977203Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.sqlvirtualmachine/locations/eastus/operationstatuses/5e22d1d1-010c-4680-be27-18c53017a123",
@@ -21669,9 +21631,7 @@
               "done": true,
               "progress": 100,
               "seq": 20,
-              "created": "2026-12-27T10:49:32.980796Z",
-              "started": "2026-12-27T10:49:32.980796Z",
-              "ended": "2026-12-27T10:49:32.980796Z"
+              "created": "2026-12-27T10:49:32.980796Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.network/locations/eastus/operationstatuses/23137ffd-9c8f-40d0-9f63-fd4fbf192a5e",
@@ -21683,9 +21643,7 @@
               "done": true,
               "progress": 100,
               "seq": 21,
-              "created": "2026-12-27T10:49:32.983725Z",
-              "started": "2026-12-27T10:49:32.983725Z",
-              "ended": "2026-12-27T10:49:32.983725Z"
+              "created": "2026-12-27T10:49:32.983725Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rt-rg-deploy/providers/microsoft.resources/deployments/rt-deployment/operationstatuses/op-27dfe74d-71e2-4148-b21f-ed131609f266",
@@ -21697,9 +21655,7 @@
               "done": true,
               "progress": 100,
               "seq": 22,
-              "created": "2026-12-27T10:49:32.983854Z",
-              "started": "2026-12-27T10:49:32.983854Z",
-              "ended": "2026-12-27T10:49:32.983854Z"
+              "created": "2026-12-27T10:49:32.983854Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.dbforpostgresql/locations/eastus/azureasyncoperation/00539bf6-4218-490b-a1e7-a509bc96a4e8",
@@ -21711,9 +21667,7 @@
               "done": true,
               "progress": 100,
               "seq": 23,
-              "created": "2026-12-27T10:49:32.993248Z",
-              "started": "2026-12-27T10:49:32.993248Z",
-              "ended": "2026-12-27T10:49:32.993248Z"
+              "created": "2026-12-27T10:49:32.993248Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.dbforpostgresql/locations/eastus/azureasyncoperation/871bcbc7-96ea-48a2-8c3f-5bb738c6b6b8",
@@ -21725,9 +21679,7 @@
               "done": true,
               "progress": 100,
               "seq": 24,
-              "created": "2026-12-27T10:49:32.994037Z",
-              "started": "2026-12-27T10:49:32.994037Z",
-              "ended": "2026-12-27T10:49:32.994037Z"
+              "created": "2026-12-27T10:49:32.994037Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.dbforpostgresql/locations/eastus/azureasyncoperation/673f9f0c-17bc-4961-bd00-5517c4371c90",
@@ -21739,9 +21691,7 @@
               "done": true,
               "progress": 100,
               "seq": 25,
-              "created": "2026-12-27T10:49:32.994611Z",
-              "started": "2026-12-27T10:49:32.994611Z",
-              "ended": "2026-12-27T10:49:32.994611Z"
+              "created": "2026-12-27T10:49:32.994611Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.dbforpostgresql/locations/eastus/azureasyncoperation/c8a5599a-1393-41b0-91cf-4d7692442376",
@@ -21753,9 +21703,7 @@
               "done": true,
               "progress": 100,
               "seq": 26,
-              "created": "2026-12-27T10:49:32.995155Z",
-              "started": "2026-12-27T10:49:32.995155Z",
-              "ended": "2026-12-27T10:49:32.995155Z"
+              "created": "2026-12-27T10:49:32.995155Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.network/locations/eastus/operationstatuses/8e91f8d9-6154-45ad-89ac-3461014b3821",
@@ -21767,9 +21715,7 @@
               "done": true,
               "progress": 100,
               "seq": 27,
-              "created": "2026-12-27T10:49:33.005721Z",
-              "started": "2026-12-27T10:49:33.005721Z",
-              "ended": "2026-12-27T10:49:33.005721Z"
+              "created": "2026-12-27T10:49:33.005721Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.network/locations/eastus/operationstatuses/43257c16-526f-4ce7-9487-e40302f29101",
@@ -21781,9 +21727,7 @@
               "done": true,
               "progress": 100,
               "seq": 28,
-              "created": "2026-12-27T10:49:33.010178Z",
-              "started": "2026-12-27T10:49:33.010178Z",
-              "ended": "2026-12-27T10:49:33.010178Z"
+              "created": "2026-12-27T10:49:33.010178Z"
             },
             {
               "name": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/microsoft.apimanagement/locations/eastus/operationstatuses/5219f36e-e894-42a1-9e0c-9025dff1a0aa",
@@ -21795,9 +21739,7 @@
               "done": true,
               "progress": 100,
               "seq": 29,
-              "created": "2026-12-27T10:49:33.02228Z",
-              "started": "2026-12-27T10:49:33.02228Z",
-              "ended": "2026-12-27T10:49:33.02228Z"
+              "created": "2026-12-27T10:49:33.02228Z"
             }
           ],
           "seq": 29
@@ -29988,9 +29930,7 @@
                 "earliestVersion": "2026-12-27T10:49:33.047172Z"
               },
               "seq": 1,
-              "created": "2026-12-27T10:49:33.047257Z",
-              "started": "2026-12-27T10:49:33.047257Z",
-              "ended": "2026-12-27T10:49:33.047257Z"
+              "created": "2026-12-27T10:49:33.047257Z"
             },
             {
               "name": "projects/cloudemu-local/operations/operation-1798368573049-0000019a",
@@ -30006,9 +29946,7 @@
                 "instance": "rt-sql"
               },
               "seq": 2,
-              "created": "2026-12-27T10:49:33.049742Z",
-              "started": "2026-12-27T10:49:33.049742Z",
-              "ended": "2026-12-27T10:49:33.049742Z"
+              "created": "2026-12-27T10:49:33.049742Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573050-0000019c",
@@ -30021,9 +29959,7 @@
               "done": true,
               "progress": 100,
               "seq": 3,
-              "created": "2026-12-27T10:49:33.05029Z",
-              "started": "2026-12-27T10:49:33.05029Z",
-              "ended": "2026-12-27T10:49:33.05029Z"
+              "created": "2026-12-27T10:49:33.05029Z"
             },
             {
               "name": "projects/cloudemu-local/regions/us-central1/operations/operation-1798368573050-0000019e",
@@ -30036,9 +29972,7 @@
               "done": true,
               "progress": 100,
               "seq": 4,
-              "created": "2026-12-27T10:49:33.050647Z",
-              "started": "2026-12-27T10:49:33.050647Z",
-              "ended": "2026-12-27T10:49:33.050647Z"
+              "created": "2026-12-27T10:49:33.050647Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573050-000001a0",
@@ -30051,9 +29985,7 @@
               "done": true,
               "progress": 100,
               "seq": 5,
-              "created": "2026-12-27T10:49:33.050975Z",
-              "started": "2026-12-27T10:49:33.050975Z",
-              "ended": "2026-12-27T10:49:33.050975Z"
+              "created": "2026-12-27T10:49:33.050975Z"
             },
             {
               "name": "projects/cloudemu-local/regions/us-central1/operations/operation-1798368573051-000001a2",
@@ -30066,9 +29998,7 @@
               "done": true,
               "progress": 100,
               "seq": 6,
-              "created": "2026-12-27T10:49:33.051196Z",
-              "started": "2026-12-27T10:49:33.051196Z",
-              "ended": "2026-12-27T10:49:33.051196Z"
+              "created": "2026-12-27T10:49:33.051196Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573051-000001a4",
@@ -30081,9 +30011,7 @@
               "done": true,
               "progress": 100,
               "seq": 7,
-              "created": "2026-12-27T10:49:33.051347Z",
-              "started": "2026-12-27T10:49:33.051347Z",
-              "ended": "2026-12-27T10:49:33.051347Z"
+              "created": "2026-12-27T10:49:33.051347Z"
             },
             {
               "name": "projects/cloudemu-local/regions/us-central1/operations/operation-1798368573051-000001a6",
@@ -30096,9 +30024,7 @@
               "done": true,
               "progress": 100,
               "seq": 8,
-              "created": "2026-12-27T10:49:33.051557Z",
-              "started": "2026-12-27T10:49:33.051557Z",
-              "ended": "2026-12-27T10:49:33.051557Z"
+              "created": "2026-12-27T10:49:33.051557Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573051-000001a7",
@@ -30110,9 +30036,7 @@
               "done": true,
               "progress": 100,
               "seq": 9,
-              "created": "2026-12-27T10:49:33.051837Z",
-              "started": "2026-12-27T10:49:33.051837Z",
-              "ended": "2026-12-27T10:49:33.051837Z"
+              "created": "2026-12-27T10:49:33.051837Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573051-000001a8",
@@ -30124,9 +30048,7 @@
               "done": true,
               "progress": 100,
               "seq": 10,
-              "created": "2026-12-27T10:49:33.051998Z",
-              "started": "2026-12-27T10:49:33.051998Z",
-              "ended": "2026-12-27T10:49:33.051998Z"
+              "created": "2026-12-27T10:49:33.051998Z"
             },
             {
               "name": "projects/cloudemu-local/regions/us-central1/operations/operation-1798368573052-000001a9",
@@ -30139,9 +30061,7 @@
               "done": true,
               "progress": 100,
               "seq": 11,
-              "created": "2026-12-27T10:49:33.052381Z",
-              "started": "2026-12-27T10:49:33.052381Z",
-              "ended": "2026-12-27T10:49:33.052381Z"
+              "created": "2026-12-27T10:49:33.052381Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573052-000001aa",
@@ -30153,9 +30073,7 @@
               "done": true,
               "progress": 100,
               "seq": 12,
-              "created": "2026-12-27T10:49:33.052626Z",
-              "started": "2026-12-27T10:49:33.052626Z",
-              "ended": "2026-12-27T10:49:33.052626Z"
+              "created": "2026-12-27T10:49:33.052626Z"
             },
             {
               "name": "managedZones/zone-000001ab/operations/1",
@@ -30199,9 +30117,7 @@
                 "OldZone": null
               },
               "seq": 13,
-              "created": "2026-12-27T10:49:33.053208Z",
-              "started": "2026-12-27T10:49:33.053208Z",
-              "ended": "2026-12-27T10:49:33.053208Z"
+              "created": "2026-12-27T10:49:33.053208Z"
             },
             {
               "name": "operation-000001ac",
@@ -30213,9 +30129,7 @@
               "done": true,
               "progress": 100,
               "seq": 14,
-              "created": "2026-12-27T10:49:33.054772Z",
-              "started": "2026-12-27T10:49:33.054772Z",
-              "ended": "2026-12-27T10:49:33.054772Z"
+              "created": "2026-12-27T10:49:33.054772Z"
             },
             {
               "name": "operations/cp.1000000430",
@@ -30238,9 +30152,7 @@
                 "Deleted": "0001-01-01T00:00:00Z"
               },
               "seq": 15,
-              "created": "2026-12-27T10:49:33.055342Z",
-              "started": "2026-12-27T10:49:33.055342Z",
-              "ended": "2026-12-27T10:49:33.055342Z"
+              "created": "2026-12-27T10:49:33.055342Z"
             },
             {
               "name": "projects/cloudemu-local/operations/cloudemu-export-operation-1798368573055-000001af",
@@ -30434,9 +30346,7 @@
                 ]
               },
               "seq": 16,
-              "created": "2026-12-27T10:49:33.055727Z",
-              "started": "2026-12-27T10:49:33.055727Z",
-              "ended": "2026-12-27T10:49:33.055727Z"
+              "created": "2026-12-27T10:49:33.055727Z"
             },
             {
               "name": "operations/sn-operation-1798368573056-000001b0",
@@ -30456,9 +30366,7 @@
                 "service": "services/servicenetworking.googleapis.com"
               },
               "seq": 17,
-              "created": "2026-12-27T10:49:33.056246Z",
-              "started": "2026-12-27T10:49:33.056246Z",
-              "ended": "2026-12-27T10:49:33.056246Z"
+              "created": "2026-12-27T10:49:33.056246Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573056-000001b2",
@@ -30471,9 +30379,7 @@
               "done": true,
               "progress": 100,
               "seq": 18,
-              "created": "2026-12-27T10:49:33.056597Z",
-              "started": "2026-12-27T10:49:33.056597Z",
-              "ended": "2026-12-27T10:49:33.056597Z"
+              "created": "2026-12-27T10:49:33.056597Z"
             },
             {
               "name": "projects/cloudemu-local/zones/europe-west4-b/operations/operation-1798368573057-000001b3",
@@ -30486,9 +30392,7 @@
               "done": true,
               "progress": 100,
               "seq": 19,
-              "created": "2026-12-27T10:49:33.057175Z",
-              "started": "2026-12-27T10:49:33.057175Z",
-              "ended": "2026-12-27T10:49:33.057175Z"
+              "created": "2026-12-27T10:49:33.057175Z"
             },
             {
               "name": "projects/cloudemu-local/operations/operation-1798368573057-000001b4",
@@ -30504,9 +30408,7 @@
                 "instance": "rt-sql-op"
               },
               "seq": 20,
-              "created": "2026-12-27T10:49:33.057519Z",
-              "started": "2026-12-27T10:49:33.057519Z",
-              "ended": "2026-12-27T10:49:33.057519Z"
+              "created": "2026-12-27T10:49:33.057519Z"
             },
             {
               "name": "projects/cloudemu-local/operations/operation-1798368573057-000001b5",
@@ -30522,9 +30424,7 @@
                 "instance": "rt-sql-names"
               },
               "seq": 21,
-              "created": "2026-12-27T10:49:33.057799Z",
-              "started": "2026-12-27T10:49:33.057799Z",
-              "ended": "2026-12-27T10:49:33.057799Z"
+              "created": "2026-12-27T10:49:33.057799Z"
             },
             {
               "name": "projects/cloudemu-local/operations/operation-1798368573057-000001b6",
@@ -30540,9 +30440,7 @@
                 "instance": "rt-sql-names"
               },
               "seq": 22,
-              "created": "2026-12-27T10:49:33.057991Z",
-              "started": "2026-12-27T10:49:33.057991Z",
-              "ended": "2026-12-27T10:49:33.057991Z"
+              "created": "2026-12-27T10:49:33.057991Z"
             },
             {
               "name": "projects/cloudemu-local/databases/rt-fs-op/operations/operation-1798368573058-000001b7",
@@ -30570,9 +30468,7 @@
                 "earliestVersion": "2026-12-27T10:49:33.058266Z"
               },
               "seq": 23,
-              "created": "2026-12-27T10:49:33.058279Z",
-              "started": "2026-12-27T10:49:33.058279Z",
-              "ended": "2026-12-27T10:49:33.058279Z"
+              "created": "2026-12-27T10:49:33.058279Z"
             },
             {
               "name": "projects/cloudemu-local/databases/rt-fs-names/operations/operation-1798368573058-000001b8",
@@ -30600,9 +30496,7 @@
                 "earliestVersion": "2026-12-27T10:49:33.058701Z"
               },
               "seq": 24,
-              "created": "2026-12-27T10:49:33.058727Z",
-              "started": "2026-12-27T10:49:33.058727Z",
-              "ended": "2026-12-27T10:49:33.058727Z"
+              "created": "2026-12-27T10:49:33.058727Z"
             },
             {
               "name": "projects/cloudemu-local/locations/europe-west4/operations/operation-1798368573059-000001b9",
@@ -30708,9 +30602,7 @@
                 "Reconciling": false
               },
               "seq": 25,
-              "created": "2026-12-27T10:49:33.059949Z",
-              "started": "2026-12-27T10:49:33.059949Z",
-              "ended": "2026-12-27T10:49:33.059949Z"
+              "created": "2026-12-27T10:49:33.059949Z"
             },
             {
               "name": "projects/cloudemu-local/locations/europe-west4/operations/operation-1798368573060-000001ba",
@@ -30816,9 +30708,7 @@
                 "Reconciling": false
               },
               "seq": 26,
-              "created": "2026-12-27T10:49:33.060378Z",
-              "started": "2026-12-27T10:49:33.060378Z",
-              "ended": "2026-12-27T10:49:33.060378Z"
+              "created": "2026-12-27T10:49:33.060378Z"
             },
             {
               "name": "projects/cloudemu-local/locations/europe-west4/operations/cf2-operation-1798368573061-000001bb",
@@ -30864,9 +30754,7 @@
                 ]
               },
               "seq": 27,
-              "created": "2026-12-27T10:49:33.061084Z",
-              "started": "2026-12-27T10:49:33.061084Z",
-              "ended": "2026-12-27T10:49:33.061084Z"
+              "created": "2026-12-27T10:49:33.061084Z"
             },
             {
               "name": "projects/cloudemu-local/locations/global/operations/operation-1798368573061-000001bc",
@@ -30893,9 +30781,7 @@
                 }
               },
               "seq": 28,
-              "created": "2026-12-27T10:49:33.061662Z",
-              "started": "2026-12-27T10:49:33.061662Z",
-              "ended": "2026-12-27T10:49:33.061662Z"
+              "created": "2026-12-27T10:49:33.061662Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573062-000001bd",
@@ -31002,9 +30888,7 @@
                 "Reconciling": false
               },
               "seq": 29,
-              "created": "2026-12-27T10:49:33.062056Z",
-              "started": "2026-12-27T10:49:33.062056Z",
-              "ended": "2026-12-27T10:49:33.062056Z"
+              "created": "2026-12-27T10:49:33.062056Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573063-000001bf",
@@ -31033,9 +30917,7 @@
                 }
               },
               "seq": 31,
-              "created": "2026-12-27T10:49:33.063307Z",
-              "started": "2026-12-27T10:49:33.063307Z",
-              "ended": "2026-12-27T10:49:33.063307Z"
+              "created": "2026-12-27T10:49:33.063307Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573064-000001c0",
@@ -31107,9 +30989,7 @@
                 }
               },
               "seq": 32,
-              "created": "2026-12-27T10:49:33.064076Z",
-              "started": "2026-12-27T10:49:33.064076Z",
-              "ended": "2026-12-27T10:49:33.064076Z"
+              "created": "2026-12-27T10:49:33.064076Z"
             },
             {
               "name": "projects/cloudemu-local/instances/rt-spanner/operations/spanner-create-instance-000001c1",
@@ -31139,9 +31019,7 @@
               },
               "detail": {},
               "seq": 33,
-              "created": "2026-12-27T10:49:33.064934Z",
-              "started": "2026-12-27T10:49:33.064934Z",
-              "ended": "2026-12-27T10:49:33.064934Z"
+              "created": "2026-12-27T10:49:33.064934Z"
             },
             {
               "name": "operations/bigtable-create-instance-000001c2",
@@ -31165,9 +31043,7 @@
                 }
               },
               "seq": 34,
-              "created": "2026-12-27T10:49:33.067321Z",
-              "started": "2026-12-27T10:49:33.067321Z",
-              "ended": "2026-12-27T10:49:33.067321Z"
+              "created": "2026-12-27T10:49:33.067321Z"
             },
             {
               "name": "operations/bigtable-create-instance-000001c3",
@@ -31191,9 +31067,7 @@
                 }
               },
               "seq": 35,
-              "created": "2026-12-27T10:49:33.069705Z",
-              "started": "2026-12-27T10:49:33.069705Z",
-              "ended": "2026-12-27T10:49:33.069705Z"
+              "created": "2026-12-27T10:49:33.069705Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573070-000001c5",
@@ -31206,9 +31080,7 @@
               "done": true,
               "progress": 100,
               "seq": 36,
-              "created": "2026-12-27T10:49:33.070279Z",
-              "started": "2026-12-27T10:49:33.070279Z",
-              "ended": "2026-12-27T10:49:33.070279Z"
+              "created": "2026-12-27T10:49:33.070279Z"
             },
             {
               "name": "projects/cloudemu-local/regions/us-central1/operations/operation-1798368573070-000001c7",
@@ -31221,9 +31093,7 @@
               "done": true,
               "progress": 100,
               "seq": 37,
-              "created": "2026-12-27T10:49:33.070593Z",
-              "started": "2026-12-27T10:49:33.070593Z",
-              "ended": "2026-12-27T10:49:33.070593Z"
+              "created": "2026-12-27T10:49:33.070593Z"
             },
             {
               "name": "projects/cloudemu-local/zones/us-central1-a/operations/operation-1798368573071-000001c9",
@@ -31236,9 +31106,7 @@
               "done": true,
               "progress": 100,
               "seq": 38,
-              "created": "2026-12-27T10:49:33.071362Z",
-              "started": "2026-12-27T10:49:33.071362Z",
-              "ended": "2026-12-27T10:49:33.071362Z"
+              "created": "2026-12-27T10:49:33.071362Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573072-000001ca",
@@ -31278,9 +31146,7 @@
                 ]
               },
               "seq": 39,
-              "created": "2026-12-27T10:49:33.072381Z",
-              "started": "2026-12-27T10:49:33.072381Z",
-              "ended": "2026-12-27T10:49:33.072381Z"
+              "created": "2026-12-27T10:49:33.072381Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573072-000001cb",
@@ -31320,9 +31186,7 @@
                 ]
               },
               "seq": 40,
-              "created": "2026-12-27T10:49:33.072803Z",
-              "started": "2026-12-27T10:49:33.072803Z",
-              "ended": "2026-12-27T10:49:33.072803Z"
+              "created": "2026-12-27T10:49:33.072803Z"
             },
             {
               "name": "operations/sn-operation-1798368573073-000001cc",
@@ -31342,9 +31206,7 @@
                 "service": "services/servicenetworking.googleapis.com"
               },
               "seq": 41,
-              "created": "2026-12-27T10:49:33.073817Z",
-              "started": "2026-12-27T10:49:33.073817Z",
-              "ended": "2026-12-27T10:49:33.073817Z"
+              "created": "2026-12-27T10:49:33.073817Z"
             },
             {
               "name": "operations/operation-1798368573075-000001cd",
@@ -31395,9 +31257,7 @@
                 "generation": "gen1"
               },
               "seq": 42,
-              "created": "2026-12-27T10:49:33.075413Z",
-              "started": "2026-12-27T10:49:33.075413Z",
-              "ended": "2026-12-27T10:49:33.075413Z"
+              "created": "2026-12-27T10:49:33.075413Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/cf2-operation-1798368573075-000001ce",
@@ -31449,9 +31309,7 @@
                 ]
               },
               "seq": 43,
-              "created": "2026-12-27T10:49:33.075929Z",
-              "started": "2026-12-27T10:49:33.075929Z",
-              "ended": "2026-12-27T10:49:33.075929Z"
+              "created": "2026-12-27T10:49:33.075929Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573078-000001d0",
@@ -31484,9 +31342,7 @@
                 "KmsKey": ""
               },
               "seq": 44,
-              "created": "2026-12-27T10:49:33.078041Z",
-              "started": "2026-12-27T10:49:33.078041Z",
-              "ended": "2026-12-27T10:49:33.078041Z"
+              "created": "2026-12-27T10:49:33.078041Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573079-000001d3",
@@ -31527,9 +31383,7 @@
                 }
               },
               "seq": 45,
-              "created": "2026-12-27T10:49:33.079922Z",
-              "started": "2026-12-27T10:49:33.079922Z",
-              "ended": "2026-12-27T10:49:33.079922Z"
+              "created": "2026-12-27T10:49:33.079922Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573080-000001d4",
@@ -31574,9 +31428,7 @@
                 }
               },
               "seq": 46,
-              "created": "2026-12-27T10:49:33.080283Z",
-              "started": "2026-12-27T10:49:33.080283Z",
-              "ended": "2026-12-27T10:49:33.080283Z"
+              "created": "2026-12-27T10:49:33.080283Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573081-000001d5",
@@ -31611,9 +31463,7 @@
                 "CreatedAt": "2026-12-27T10:49:33Z"
               },
               "seq": 47,
-              "created": "2026-12-27T10:49:33.081906Z",
-              "started": "2026-12-27T10:49:33.081906Z",
-              "ended": "2026-12-27T10:49:33.081906Z"
+              "created": "2026-12-27T10:49:33.081906Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573082-000001d6",
@@ -31646,9 +31496,7 @@
                 "PubsubTopic": "projects/cloudemu-local/topics/eventarc-channel-us-central1-rt-channel-485"
               },
               "seq": 48,
-              "created": "2026-12-27T10:49:33.082346Z",
-              "started": "2026-12-27T10:49:33.082346Z",
-              "ended": "2026-12-27T10:49:33.082346Z"
+              "created": "2026-12-27T10:49:33.082346Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573082-000001d7",
@@ -31688,9 +31536,7 @@
                 "PubsubTopic": ""
               },
               "seq": 49,
-              "created": "2026-12-27T10:49:33.082703Z",
-              "started": "2026-12-27T10:49:33.082703Z",
-              "ended": "2026-12-27T10:49:33.082703Z"
+              "created": "2026-12-27T10:49:33.082703Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573083-000001da",
@@ -31731,9 +31577,7 @@
                 }
               },
               "seq": 50,
-              "created": "2026-12-27T10:49:33.083514Z",
-              "started": "2026-12-27T10:49:33.083514Z",
-              "ended": "2026-12-27T10:49:33.083514Z"
+              "created": "2026-12-27T10:49:33.083514Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573083-000001db",
@@ -31769,9 +31613,7 @@
                 }
               },
               "seq": 51,
-              "created": "2026-12-27T10:49:33.083804Z",
-              "started": "2026-12-27T10:49:33.083804Z",
-              "ended": "2026-12-27T10:49:33.083804Z"
+              "created": "2026-12-27T10:49:33.083804Z"
             },
             {
               "name": "projects/cloudemu-local/locations/global/operations/operation-1798368573084-000001dc",
@@ -31794,9 +31636,7 @@
                 }
               },
               "seq": 52,
-              "created": "2026-12-27T10:49:33.084192Z",
-              "started": "2026-12-27T10:49:33.084192Z",
-              "ended": "2026-12-27T10:49:33.084192Z"
+              "created": "2026-12-27T10:49:33.084192Z"
             },
             {
               "name": "projects/cloudemu-local/locations/global/operations/operation-1798368573084-000001dd",
@@ -31831,9 +31671,7 @@
                 }
               },
               "seq": 53,
-              "created": "2026-12-27T10:49:33.084478Z",
-              "started": "2026-12-27T10:49:33.084478Z",
-              "ended": "2026-12-27T10:49:33.084478Z"
+              "created": "2026-12-27T10:49:33.084478Z"
             },
             {
               "name": "projects/cloudemu-local/locations/global/operations/operation-1798368573084-000001de",
@@ -31863,9 +31701,7 @@
                 }
               },
               "seq": 54,
-              "created": "2026-12-27T10:49:33.084728Z",
-              "started": "2026-12-27T10:49:33.084728Z",
-              "ended": "2026-12-27T10:49:33.084728Z"
+              "created": "2026-12-27T10:49:33.084728Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573088-000001df",
@@ -31900,9 +31736,7 @@
                 }
               },
               "seq": 55,
-              "created": "2026-12-27T10:49:33.088772Z",
-              "started": "2026-12-27T10:49:33.088772Z",
-              "ended": "2026-12-27T10:49:33.088772Z"
+              "created": "2026-12-27T10:49:33.088772Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573088-000001e0",
@@ -31937,9 +31771,7 @@
                 }
               },
               "seq": 56,
-              "created": "2026-12-27T10:49:33.088996Z",
-              "started": "2026-12-27T10:49:33.088996Z",
-              "ended": "2026-12-27T10:49:33.088996Z"
+              "created": "2026-12-27T10:49:33.088996Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573089-000001e2",
@@ -31952,9 +31784,7 @@
               "done": true,
               "progress": 100,
               "seq": 57,
-              "created": "2026-12-27T10:49:33.089398Z",
-              "started": "2026-12-27T10:49:33.089398Z",
-              "ended": "2026-12-27T10:49:33.089398Z"
+              "created": "2026-12-27T10:49:33.089398Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573089-0000020e",
@@ -31984,9 +31814,7 @@
                 }
               },
               "seq": 58,
-              "created": "2026-12-27T10:49:33.089859Z",
-              "started": "2026-12-27T10:49:33.089859Z",
-              "ended": "2026-12-27T10:49:33.089859Z"
+              "created": "2026-12-27T10:49:33.089859Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573090-0000020f",
@@ -32018,9 +31846,7 @@
                 }
               },
               "seq": 59,
-              "created": "2026-12-27T10:49:33.090299Z",
-              "started": "2026-12-27T10:49:33.090299Z",
-              "ended": "2026-12-27T10:49:33.090299Z"
+              "created": "2026-12-27T10:49:33.090299Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573090-00000210",
@@ -32050,9 +31876,7 @@
                 }
               },
               "seq": 60,
-              "created": "2026-12-27T10:49:33.090539Z",
-              "started": "2026-12-27T10:49:33.090539Z",
-              "ended": "2026-12-27T10:49:33.090539Z"
+              "created": "2026-12-27T10:49:33.090539Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573090-00000211",
@@ -32085,9 +31909,7 @@
                 }
               },
               "seq": 61,
-              "created": "2026-12-27T10:49:33.090779Z",
-              "started": "2026-12-27T10:49:33.090779Z",
-              "ended": "2026-12-27T10:49:33.090779Z"
+              "created": "2026-12-27T10:49:33.090779Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573091-00000212",
@@ -32194,9 +32016,7 @@
                 }
               },
               "seq": 62,
-              "created": "2026-12-27T10:49:33.092221Z",
-              "started": "2026-12-27T10:49:33.092221Z",
-              "ended": "2026-12-27T10:49:33.092221Z"
+              "created": "2026-12-27T10:49:33.092221Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573093-00000213",
@@ -32283,9 +32103,7 @@
                 }
               },
               "seq": 63,
-              "created": "2026-12-27T10:49:33.094091Z",
-              "started": "2026-12-27T10:49:33.094091Z",
-              "ended": "2026-12-27T10:49:33.094091Z"
+              "created": "2026-12-27T10:49:33.094091Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573094-00000214",
@@ -32321,9 +32139,7 @@
                 "EngineMode": ""
               },
               "seq": 64,
-              "created": "2026-12-27T10:49:33.094694Z",
-              "started": "2026-12-27T10:49:33.094694Z",
-              "ended": "2026-12-27T10:49:33.094694Z"
+              "created": "2026-12-27T10:49:33.094694Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573096-00000218",
@@ -32375,9 +32191,7 @@
                 "StorageBucket": "us-central1-rt-composer-d2e059c5-bucket"
               },
               "seq": 65,
-              "created": "2026-12-27T10:49:33.096746Z",
-              "started": "2026-12-27T10:49:33.096746Z",
-              "ended": "2026-12-27T10:49:33.096746Z"
+              "created": "2026-12-27T10:49:33.096746Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573099-00000219",
@@ -32415,9 +32229,7 @@
                 }
               },
               "seq": 66,
-              "created": "2026-12-27T10:49:33.099287Z",
-              "started": "2026-12-27T10:49:33.099287Z",
-              "ended": "2026-12-27T10:49:33.099287Z"
+              "created": "2026-12-27T10:49:33.099287Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573099-0000021a",
@@ -32448,9 +32260,7 @@
                 }
               },
               "seq": 67,
-              "created": "2026-12-27T10:49:33.099873Z",
-              "started": "2026-12-27T10:49:33.099873Z",
-              "ended": "2026-12-27T10:49:33.099873Z"
+              "created": "2026-12-27T10:49:33.099873Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573100-0000021b",
@@ -32488,9 +32298,7 @@
                 }
               },
               "seq": 68,
-              "created": "2026-12-27T10:49:33.100253Z",
-              "started": "2026-12-27T10:49:33.100253Z",
-              "ended": "2026-12-27T10:49:33.100253Z"
+              "created": "2026-12-27T10:49:33.100253Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573100-0000021c",
@@ -32525,9 +32333,7 @@
                 }
               },
               "seq": 69,
-              "created": "2026-12-27T10:49:33.100545Z",
-              "started": "2026-12-27T10:49:33.100545Z",
-              "ended": "2026-12-27T10:49:33.100545Z"
+              "created": "2026-12-27T10:49:33.100545Z"
             },
             {
               "name": "projects/cloudemu-local/regions/us-central1/operations/dataproc-create-0000021d",
@@ -32620,9 +32426,7 @@
                 ]
               },
               "seq": 70,
-              "created": "2026-12-27T10:49:33.10146Z",
-              "started": "2026-12-27T10:49:33.10146Z",
-              "ended": "2026-12-27T10:49:33.10146Z"
+              "created": "2026-12-27T10:49:33.10146Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573102-0000021e",
@@ -32658,9 +32462,7 @@
                 "UpdateTime": "2026-12-27T10:49:33.10227Z"
               },
               "seq": 71,
-              "created": "2026-12-27T10:49:33.102304Z",
-              "started": "2026-12-27T10:49:33.102304Z",
-              "ended": "2026-12-27T10:49:33.102304Z"
+              "created": "2026-12-27T10:49:33.102304Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573103-0000021f",
@@ -32707,9 +32509,7 @@
                 }
               },
               "seq": 72,
-              "created": "2026-12-27T10:49:33.103054Z",
-              "started": "2026-12-27T10:49:33.103054Z",
-              "ended": "2026-12-27T10:49:33.103054Z"
+              "created": "2026-12-27T10:49:33.103054Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573103-00000220",
@@ -32747,9 +32547,7 @@
                 "UpdateTime": "2026-12-27T10:49:33.103589Z"
               },
               "seq": 73,
-              "created": "2026-12-27T10:49:33.103643Z",
-              "started": "2026-12-27T10:49:33.103643Z",
-              "ended": "2026-12-27T10:49:33.103643Z"
+              "created": "2026-12-27T10:49:33.103643Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/00000222",
@@ -32766,9 +32564,7 @@
                 "target": "projects/cloudemu-local/locations/us-central1/datasets/00000221"
               },
               "seq": 74,
-              "created": "2026-12-27T10:49:33.10424Z",
-              "started": "2026-12-27T10:49:33.10424Z",
-              "ended": "2026-12-27T10:49:33.10424Z"
+              "created": "2026-12-27T10:49:33.10424Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/00000224",
@@ -32785,9 +32581,7 @@
                 "target": "projects/cloudemu-local/locations/us-central1/models/00000223"
               },
               "seq": 75,
-              "created": "2026-12-27T10:49:33.104827Z",
-              "started": "2026-12-27T10:49:33.104827Z",
-              "ended": "2026-12-27T10:49:33.104827Z"
+              "created": "2026-12-27T10:49:33.104827Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/00000227",
@@ -32804,9 +32598,7 @@
                 "target": "projects/cloudemu-local/locations/us-central1/endpoints/00000225"
               },
               "seq": 76,
-              "created": "2026-12-27T10:49:33.10528Z",
-              "started": "2026-12-27T10:49:33.10528Z",
-              "ended": "2026-12-27T10:49:33.10528Z"
+              "created": "2026-12-27T10:49:33.10528Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/00000229",
@@ -32823,9 +32615,7 @@
                 "target": "projects/cloudemu-local/locations/us-central1/endpoints/00000225"
               },
               "seq": 77,
-              "created": "2026-12-27T10:49:33.105748Z",
-              "started": "2026-12-27T10:49:33.105748Z",
-              "ended": "2026-12-27T10:49:33.105748Z"
+              "created": "2026-12-27T10:49:33.105748Z"
             },
             {
               "name": "operations/operation-1798368573106-0000022a",
@@ -32847,9 +32637,7 @@
                 }
               },
               "seq": 78,
-              "created": "2026-12-27T10:49:33.106302Z",
-              "started": "2026-12-27T10:49:33.106302Z",
-              "ended": "2026-12-27T10:49:33.106302Z"
+              "created": "2026-12-27T10:49:33.106302Z"
             },
             {
               "name": "operations/operation-1798368573106-0000022b",
@@ -32888,9 +32676,7 @@
                 }
               },
               "seq": 79,
-              "created": "2026-12-27T10:49:33.106856Z",
-              "started": "2026-12-27T10:49:33.106856Z",
-              "ended": "2026-12-27T10:49:33.106856Z"
+              "created": "2026-12-27T10:49:33.106856Z"
             },
             {
               "name": "operations/operation-1798368573107-0000022c",
@@ -32921,9 +32707,7 @@
                 }
               },
               "seq": 80,
-              "created": "2026-12-27T10:49:33.107172Z",
-              "started": "2026-12-27T10:49:33.107172Z",
-              "ended": "2026-12-27T10:49:33.107172Z"
+              "created": "2026-12-27T10:49:33.107172Z"
             },
             {
               "name": "projects/cloudemu-local/locations/global/operations/operation-1798368573107-0000022d",
@@ -32955,9 +32739,7 @@
                 }
               },
               "seq": 81,
-              "created": "2026-12-27T10:49:33.107751Z",
-              "started": "2026-12-27T10:49:33.107751Z",
-              "ended": "2026-12-27T10:49:33.107751Z"
+              "created": "2026-12-27T10:49:33.107751Z"
             },
             {
               "name": "projects/cloudemu-local/locations/global/operations/operation-1798368573108-0000022e",
@@ -32993,9 +32775,7 @@
                 }
               },
               "seq": 82,
-              "created": "2026-12-27T10:49:33.108081Z",
-              "started": "2026-12-27T10:49:33.108081Z",
-              "ended": "2026-12-27T10:49:33.108081Z"
+              "created": "2026-12-27T10:49:33.108081Z"
             },
             {
               "name": "projects/cloudemu-local/locations/global/operations/operation-1798368573108-0000022f",
@@ -33021,9 +32801,7 @@
                 }
               },
               "seq": 83,
-              "created": "2026-12-27T10:49:33.10836Z",
-              "started": "2026-12-27T10:49:33.10836Z",
-              "ended": "2026-12-27T10:49:33.10836Z"
+              "created": "2026-12-27T10:49:33.10836Z"
             },
             {
               "name": "projects/cloudemu-local/locations/global/operations/operation-1798368573108-00000230",
@@ -33054,9 +32832,7 @@
                 }
               },
               "seq": 84,
-              "created": "2026-12-27T10:49:33.108729Z",
-              "started": "2026-12-27T10:49:33.108729Z",
-              "ended": "2026-12-27T10:49:33.108729Z"
+              "created": "2026-12-27T10:49:33.108729Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1-a/operations/operation-1798368573109-00000231",
@@ -33090,9 +32866,7 @@
                 }
               },
               "seq": 85,
-              "created": "2026-12-27T10:49:33.109244Z",
-              "started": "2026-12-27T10:49:33.109244Z",
-              "ended": "2026-12-27T10:49:33.109244Z"
+              "created": "2026-12-27T10:49:33.109244Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573204-00000233",
@@ -33105,9 +32879,7 @@
               "done": true,
               "progress": 100,
               "seq": 86,
-              "created": "2026-12-27T10:49:33.204626Z",
-              "started": "2026-12-27T10:49:33.204626Z",
-              "ended": "2026-12-27T10:49:33.204626Z"
+              "created": "2026-12-27T10:49:33.204626Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573204-00000235",
@@ -33119,9 +32891,7 @@
               "done": true,
               "progress": 100,
               "seq": 87,
-              "created": "2026-12-27T10:49:33.204939Z",
-              "started": "2026-12-27T10:49:33.204939Z",
-              "ended": "2026-12-27T10:49:33.204939Z"
+              "created": "2026-12-27T10:49:33.204939Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573205-00000236",
@@ -33133,9 +32903,7 @@
               "done": true,
               "progress": 100,
               "seq": 88,
-              "created": "2026-12-27T10:49:33.205057Z",
-              "started": "2026-12-27T10:49:33.205057Z",
-              "ended": "2026-12-27T10:49:33.205057Z"
+              "created": "2026-12-27T10:49:33.205057Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573205-00000237",
@@ -33148,9 +32916,7 @@
               "done": true,
               "progress": 100,
               "seq": 89,
-              "created": "2026-12-27T10:49:33.205217Z",
-              "started": "2026-12-27T10:49:33.205217Z",
-              "ended": "2026-12-27T10:49:33.205217Z"
+              "created": "2026-12-27T10:49:33.205217Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573205-00000238",
@@ -33163,9 +32929,7 @@
               "done": true,
               "progress": 100,
               "seq": 90,
-              "created": "2026-12-27T10:49:33.20535Z",
-              "started": "2026-12-27T10:49:33.20535Z",
-              "ended": "2026-12-27T10:49:33.20535Z"
+              "created": "2026-12-27T10:49:33.20535Z"
             },
             {
               "name": "projects/cloudemu-local/global/operations/operation-1798368573205-0000023a",
@@ -33178,9 +32942,7 @@
               "done": true,
               "progress": 100,
               "seq": 91,
-              "created": "2026-12-27T10:49:33.205518Z",
-              "started": "2026-12-27T10:49:33.205518Z",
-              "ended": "2026-12-27T10:49:33.205518Z"
+              "created": "2026-12-27T10:49:33.205518Z"
             },
             {
               "name": "projects/cloudemu-local/locations/global/operations/operation-1798368573205-0000023b",
@@ -33208,9 +32970,7 @@
                 }
               },
               "seq": 92,
-              "created": "2026-12-27T10:49:33.20573Z",
-              "started": "2026-12-27T10:49:33.20573Z",
-              "ended": "2026-12-27T10:49:33.20573Z"
+              "created": "2026-12-27T10:49:33.20573Z"
             },
             {
               "name": "projects/cloudemu-local/locations/global/operations/operation-1798368573205-0000023c",
@@ -33244,9 +33004,7 @@
                 }
               },
               "seq": 93,
-              "created": "2026-12-27T10:49:33.205887Z",
-              "started": "2026-12-27T10:49:33.205887Z",
-              "ended": "2026-12-27T10:49:33.205887Z"
+              "created": "2026-12-27T10:49:33.205887Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573206-0000023d",
@@ -33279,9 +33037,7 @@
                 }
               },
               "seq": 94,
-              "created": "2026-12-27T10:49:33.206158Z",
-              "started": "2026-12-27T10:49:33.206158Z",
-              "ended": "2026-12-27T10:49:33.206158Z"
+              "created": "2026-12-27T10:49:33.206158Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573206-0000023e",
@@ -33335,9 +33091,7 @@
                 }
               },
               "seq": 95,
-              "created": "2026-12-27T10:49:33.206344Z",
-              "started": "2026-12-27T10:49:33.206344Z",
-              "ended": "2026-12-27T10:49:33.206344Z"
+              "created": "2026-12-27T10:49:33.206344Z"
             },
             {
               "name": "projects/cloudemu-local/locations/us-central1/operations/operation-1798368573206-0000023f",
@@ -33391,9 +33145,7 @@
                 }
               },
               "seq": 96,
-              "created": "2026-12-27T10:49:33.206471Z",
-              "started": "2026-12-27T10:49:33.206471Z",
-              "ended": "2026-12-27T10:49:33.206471Z"
+              "created": "2026-12-27T10:49:33.206471Z"
             },
             {
               "name": "operation-0000026c",
@@ -33405,9 +33157,7 @@
               "done": true,
               "progress": 100,
               "seq": 97,
-              "created": "2026-12-27T10:49:33.690842Z",
-              "started": "2026-12-27T10:49:33.690842Z",
-              "ended": "2026-12-27T10:49:33.690842Z"
+              "created": "2026-12-27T10:49:33.690842Z"
             }
           ],
           "seq": 97
@@ -53839,9 +53589,7 @@
                 }
               ],
               "seq": 1,
-              "created": "2026-12-27T10:49:33.266996Z",
-              "started": "2026-12-27T10:49:33.266996Z",
-              "ended": "2026-12-27T10:49:33.266996Z"
+              "created": "2026-12-27T10:49:33.266996Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa000000000000024d",
@@ -53860,9 +53608,7 @@
                 }
               ],
               "seq": 2,
-              "created": "2026-12-27T10:49:33.301815Z",
-              "started": "2026-12-27T10:49:33.301815Z",
-              "ended": "2026-12-27T10:49:33.301815Z"
+              "created": "2026-12-27T10:49:33.301815Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa000000000000024e",
@@ -53881,9 +53627,7 @@
                 }
               ],
               "seq": 3,
-              "created": "2026-12-27T10:49:33.303287Z",
-              "started": "2026-12-27T10:49:33.303287Z",
-              "ended": "2026-12-27T10:49:33.303287Z"
+              "created": "2026-12-27T10:49:33.303287Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa0000000000000263",
@@ -53902,9 +53646,7 @@
                 }
               ],
               "seq": 4,
-              "created": "2026-12-27T10:49:33.536862Z",
-              "started": "2026-12-27T10:49:33.536862Z",
-              "ended": "2026-12-27T10:49:33.536862Z"
+              "created": "2026-12-27T10:49:33.536862Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa0000000000000265",
@@ -53923,9 +53665,7 @@
                 }
               ],
               "seq": 5,
-              "created": "2026-12-27T10:49:33.611061Z",
-              "started": "2026-12-27T10:49:33.611061Z",
-              "ended": "2026-12-27T10:49:33.611061Z"
+              "created": "2026-12-27T10:49:33.611061Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa0000000000000267",
@@ -53944,9 +53684,7 @@
                 }
               ],
               "seq": 6,
-              "created": "2026-12-27T10:49:33.613874Z",
-              "started": "2026-12-27T10:49:33.613874Z",
-              "ended": "2026-12-27T10:49:33.613874Z"
+              "created": "2026-12-27T10:49:33.613874Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa0000000000000273",
@@ -53965,9 +53703,7 @@
                 }
               ],
               "seq": 7,
-              "created": "2026-12-27T10:49:33.734624Z",
-              "started": "2026-12-27T10:49:33.734624Z",
-              "ended": "2026-12-27T10:49:33.734624Z"
+              "created": "2026-12-27T10:49:33.734624Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa0000000000000275",
@@ -53986,9 +53722,7 @@
                 }
               ],
               "seq": 8,
-              "created": "2026-12-27T10:49:33.739812Z",
-              "started": "2026-12-27T10:49:33.739812Z",
-              "ended": "2026-12-27T10:49:33.739812Z"
+              "created": "2026-12-27T10:49:33.739812Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa0000000000000277",
@@ -54007,9 +53741,7 @@
                 }
               ],
               "seq": 9,
-              "created": "2026-12-27T10:49:33.89622Z",
-              "started": "2026-12-27T10:49:33.89622Z",
-              "ended": "2026-12-27T10:49:33.89622Z"
+              "created": "2026-12-27T10:49:33.89622Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa0000000000000278",
@@ -54028,9 +53760,7 @@
                 }
               ],
               "seq": 10,
-              "created": "2026-12-27T10:49:33.897546Z",
-              "started": "2026-12-27T10:49:33.897546Z",
-              "ended": "2026-12-27T10:49:33.897546Z"
+              "created": "2026-12-27T10:49:33.897546Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa0000000000000282",
@@ -54049,9 +53779,7 @@
                 }
               ],
               "seq": 11,
-              "created": "2026-12-27T10:49:34.005146Z",
-              "started": "2026-12-27T10:49:34.005146Z",
-              "ended": "2026-12-27T10:49:34.005146Z"
+              "created": "2026-12-27T10:49:34.005146Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa0000000000000287",
@@ -54070,9 +53798,7 @@
                 }
               ],
               "seq": 12,
-              "created": "2026-12-27T10:49:34.022352Z",
-              "started": "2026-12-27T10:49:34.022352Z",
-              "ended": "2026-12-27T10:49:34.022352Z"
+              "created": "2026-12-27T10:49:34.022352Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa000000000000028b",
@@ -54091,9 +53817,7 @@
                 }
               ],
               "seq": 13,
-              "created": "2026-12-27T10:49:34.080515Z",
-              "started": "2026-12-27T10:49:34.080515Z",
-              "ended": "2026-12-27T10:49:34.080515Z"
+              "created": "2026-12-27T10:49:34.080515Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa000000000000028f",
@@ -54112,9 +53836,7 @@
                 }
               ],
               "seq": 14,
-              "created": "2026-12-27T10:49:34.107679Z",
-              "started": "2026-12-27T10:49:34.107679Z",
-              "ended": "2026-12-27T10:49:34.107679Z"
+              "created": "2026-12-27T10:49:34.107679Z"
             },
             {
               "name": "ocid1.workrequest.oc1.iad.aaaaaaaa0000000000000295",
@@ -54133,9 +53855,7 @@
                 }
               ],
               "seq": 15,
-              "created": "2026-12-27T10:49:34.108741Z",
-              "started": "2026-12-27T10:49:34.108741Z",
-              "ended": "2026-12-27T10:49:34.108741Z"
+              "created": "2026-12-27T10:49:34.108741Z"
             }
           ],
           "seq": 15
