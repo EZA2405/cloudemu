@@ -9,10 +9,10 @@ Azure's `resourcegroups` service Â· portable interface `driver.ResourceGroups` Â
 | --- | --- |
 | `CheckResourceGroupExistence` | CheckResourceGroupExistence reports whether the group exists. |
 | `CreateOrUpdateResourceGroup` | CreateOrUpdateResourceGroup stores body as the group and reports whether it |
-| `DeleteResourceGroup` | DeleteResourceGroup deletes the group record, not the resources in it, and |
+| `DeleteResourceGroup` | DeleteResourceGroup deletes the group with everything in it and reports |
 | `GetResourceGroup` |  |
 | `ListResourceGroups` | ListResourceGroups lists a subscription's groups, ordered by name. |
-| `RecordMove` | RecordMove is called once resources of the group moved, or were checked for a |
+| `Move` | Move moves the resources with the ARM ids resources out of the group into the |
 | `UpdateResourceGroup` | UpdateResourceGroup sets the top-level members of an existing group that |
 
 ## Optional capabilities

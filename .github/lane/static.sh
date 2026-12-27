@@ -1,5 +1,5 @@
 set +e +o pipefail
-B=03d5dcd95ae22dadbd574bfe342d0d25615f6f54
+B=3fec2317f1c8ae92660b87e2d960c22b3463075c
 pk() { # packages with a changed go or testdata file against the base
   git diff --name-only --diff-filter=d $B -- ':!contrib' ':!docs' ':!.github' | xargs -n1 dirname | sed 's#/testdata.*##' | sort -u | while read -r d; do ls "$d"/*.go >/dev/null 2>&1 && echo "./$d"; done; }
 BIG='^\./\.$|^\./cmd/cloudemu$|^\./server/serverkit$|^\./providers$|^\./persist$|^\./internal/archguard'

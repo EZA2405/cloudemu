@@ -13,6 +13,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
 	"github.com/stackshy/cloudemu/v2/services/eventbus/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const accountID = "/subscriptions/s1/resourceGroups/rg1/providers/Microsoft.Storage/storageAccounts/acct1"
@@ -130,7 +131,7 @@ func TestPurgeSystemTopicsStopsDelivery(t *testing.T) {
 	}
 
 	require.Equal(t, 2, publishBlobEvent(t, m))
-	require.NoError(t, m.PurgeResourceGroup(ctx, "S1", "RG1"))
+	require.NoError(t, m.Purge(ctx, scope.Scope{Subscription: "S1", ResourceGroup: "RG1"}))
 
 	list, err := m.ListSystemTopics(ctx, "s1", "")
 	require.NoError(t, err)
@@ -218,7 +219,7 @@ func TestSystemTopicsOnOneSourceKeepTheirOwnDelivery(t *testing.T) {
 			return err
 		}, []string{urlB}},
 		"delete the group": {func(ctx context.Context, m *Mock) error {
-			return m.PurgeResourceGroup(ctx, "s1", "rg1")
+			return m.Purge(ctx, scope.Scope{Subscription: "s1", ResourceGroup: "rg1"})
 		}, []string{urlB}},
 		"move to another source": {func(ctx context.Context, m *Mock) error {
 			_, err := m.CreateOrUpdateSystemTopic(ctx, ref("st1"), driver.EventGridSystemTopicInput{Source: siblingID})
