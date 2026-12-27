@@ -84,6 +84,7 @@ func awsRows() []servetest.Case {
 			Name: "aws/sts/session", EnforceAuth: true, Create: stsSessionCreate, Read: stsSessionRead, Check: stsSessionCheck,
 			Want: stsSessionWant(),
 		},
+		{Name: "aws/sts/two-roles", Create: stsTwoRolesCreate, Read: stsTwoRolesRead, Want: stsTwoRolesWant()},
 		{Name: "aws/lambda/layer-bytes", Create: layerCreate, Read: layerRead, Check: layerCheck, Want: layerWant()},
 		{
 			Name: "aws/lambda/layer-download", Create: layerDownloadCreate, Read: layerDownloadRead, Check: layerDownloadCheck,
@@ -1575,6 +1576,63 @@ func stsCallerIdentity(ctx context.Context, e *servetest.Env, region, id, secret
 	return servetest.Observed{
 		"account": aws.ToString(out.Account), "arn": aws.ToString(out.Arn), "userId": aws.ToString(out.UserId),
 	}, nil
+}
+
+// stsTwoRolesCreate assumes two roles, one after the other, on a server that
+// does not enforce auth.
+func stsTwoRolesCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	c := sts.NewFromConfig(awsConfig(e.Inst, awsRegion, fakeAWSKey))
+	ref := servetest.Ref{}
+
+	for _, role := range []string{"ra", "rb"} {
+		if _, err := awsIAM(e.Inst).CreateRole(ctx, &iam.CreateRoleInput{
+			RoleName: aws.String(role), AssumeRolePolicyDocument: aws.String(stsRowTrust),
+		}); err != nil {
+			return nil, err
+		}
+
+		out, err := c.AssumeRole(ctx, &sts.AssumeRoleInput{
+			RoleArn: aws.String("arn:aws:iam::" + rowAccount + ":role/" + role), RoleSessionName: aws.String("s-" + role),
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		ref[role+".id"] = aws.ToString(out.Credentials.AccessKeyId)
+		ref[role+".secret"] = aws.ToString(out.Credentials.SecretAccessKey)
+		ref[role+".token"] = aws.ToString(out.Credentials.SessionToken)
+	}
+
+	return ref, nil
+}
+
+// stsTwoRolesWant is each role's own identity, as stsTwoRolesRead reports it.
+func stsTwoRolesWant() servetest.Observed {
+	return servetest.Observed{
+		"ra": "arn:aws:sts::" + rowAccount + ":assumed-role/ra/s-ra",
+		"rb": "arn:aws:sts::" + rowAccount + ":assumed-role/rb/s-rb",
+	}
+}
+
+// stsTwoRolesRead asks who each session is. Without auth a key id that STS does
+// not know is a made-up user, so the session is gone then.
+func stsTwoRolesRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	obs := servetest.Observed{}
+
+	for _, role := range []string{"ra", "rb"} {
+		who, err := stsCallerIdentity(ctx, e, awsRegion, r[role+".id"], r[role+".secret"], r[role+".token"])
+		if err != nil {
+			return nil, err
+		}
+
+		if !strings.Contains(who["arn"], ":assumed-role/") {
+			return nil, fmt.Errorf("%w: the session of %s is %s", servetest.ErrNotFound, role, who["arn"])
+		}
+
+		obs[role] = who["arn"]
+	}
+
+	return obs, nil
 }
 
 // stsSessionCheck uses the session in another region, and with a wrong secret
