@@ -13,7 +13,7 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request, sub, name strin
 	// poller surfaces that as an error. Otherwise the answer is 202, and the
 	// poll reports whether the resources in the group could be deleted.
 	if _, err := h.store.DeleteResourceGroup(r.Context(), sub, name); err != nil {
-		writeErr(w, err)
+		WriteErr(w, err)
 		return
 	}
 

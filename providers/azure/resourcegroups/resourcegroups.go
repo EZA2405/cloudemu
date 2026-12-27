@@ -113,14 +113,18 @@ func (m *Mock) Get(sub, name string) (map[string]any, bool) {
 // Deleting while its delete runs and MovingResources during a move. The caller
 // holds m.mu.
 func (m *Mock) view(k string, stored map[string]any) map[string]any {
-	body := clone(stored)
+	body, state := clone(stored), ""
 
 	switch {
 	case m.deleting[k]:
-		body["properties"] = map[string]any{"provisioningState": stateDeleting}
+		state = stateDeleting
 	case m.moving[k]:
-		body["properties"] = map[string]any{"provisioningState": stateMoving}
+		state = stateMoving
+	default:
+		return body
 	}
+
+	body["properties"] = map[string]any{"provisioningState": state}
 
 	return body
 }

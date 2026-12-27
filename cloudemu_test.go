@@ -9902,7 +9902,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewAzure()
+				p := NewAzure(config.WithAzureSubscriptions("sub-1"))
 				ctx := scope.WithSubscription(t.Context(), "sub-1")
 
 				out, err := p.ARMDeployments.WhatIf(ctx, &armdeploydriver.WhatIfInput{

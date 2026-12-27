@@ -89,14 +89,11 @@ func metricUnit(name string) string {
 
 // New creates a new Log Analytics mock with the given configuration options.
 func New(opts *config.Options) *Mock {
-	m := &Mock{
+	return &Mock{
 		groups: memstore.New[*logGroup](),
 		arm:    NewARMState(),
 		opts:   opts,
 	}
-	m.arm.reporter = &m.Reporter
-
-	return m
 }
 
 // CreateLogGroup creates a new Log Analytics workspace.

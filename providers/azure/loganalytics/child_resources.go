@@ -48,7 +48,9 @@ func (m *Mock) GetWorkspaceChild(
 // existed.
 func (m *Mock) DeleteWorkspaceChild(
 	ctx context.Context, subscription, resourceGroup, workspace, kind, name string,
-) (bool, error) {
+) (existed bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.OperationalInsights/workspaces/"+kind, workspace, name)
+
 	key, err := m.existingWorkspace(ctx, subscription, resourceGroup, workspace)
 	if err != nil {
 		return false, err
@@ -110,11 +112,6 @@ func (s *ARMState) Child(workspace, kind, name string) (*driver.ChildResource, b
 
 // DeleteChild removes a workspace child, reporting whether it existed.
 func (s *ARMState) DeleteChild(workspace, kind, name string) bool {
-	if sub, rest, ok := strings.Cut(workspace, "/"); ok && s.reporter != nil {
-		rg, ws, _ := strings.Cut(rest, "/")
-		defer s.reporter.Extensions().Deleted(context.Background(), nil, sub, rg, "Microsoft.OperationalInsights/workspaces/"+kind, ws, name)
-	}
-
 	return s.children.Delete(childKey(workspace, kind, name))
 }
 

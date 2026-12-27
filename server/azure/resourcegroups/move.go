@@ -35,7 +35,7 @@ func (h *Handler) serveMove(w http.ResponseWriter, r *http.Request, sub, name st
 	}
 
 	if err := h.store.Move(r.Context(), sub, name, req.TargetResourceGroup, req.Resources, !apply); err != nil {
-		writeErr(w, err)
+		WriteErr(w, err)
 		return
 	}
 
@@ -47,7 +47,7 @@ func (h *Handler) serveMove(w http.ResponseWriter, r *http.Request, sub, name st
 func (h *Handler) groupExists(w http.ResponseWriter, r *http.Request, sub, name string) bool {
 	_, err := h.store.GetResourceGroup(r.Context(), sub, name)
 	if err != nil {
-		writeErr(w, err)
+		WriteErr(w, err)
 	}
 
 	return err == nil

@@ -21,7 +21,6 @@ import (
 	"regexp"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	azrg "github.com/stackshy/cloudemu/v2/providers/azure/resourcegroups"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/resourcegraph"
@@ -250,7 +249,7 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request, sub, name string) 
 
 	existed, err := h.store.CreateOrUpdateResourceGroup(r.Context(), sub, name, group)
 	if err != nil {
-		writeErr(w, err)
+		WriteErr(w, err)
 		return
 	}
 
@@ -287,7 +286,7 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request, sub, name string
 
 	group, err := h.store.UpdateResourceGroup(r.Context(), sub, name, changes)
 	if err != nil {
-		writeErr(w, err)
+		WriteErr(w, err)
 		return
 	}
 
@@ -297,35 +296,11 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request, sub, name string
 func (h *Handler) get(w http.ResponseWriter, r *http.Request, sub, name string) {
 	group, err := h.store.GetResourceGroup(r.Context(), sub, name)
 	if err != nil {
-		writeErr(w, err)
+		WriteErr(w, err)
 		return
 	}
 
 	azurearm.WriteJSON(w, http.StatusOK, group)
-}
-
-// writeErr writes a driver error. A missing group has its own ARM code, and a
-// refused write is the conflict its reason names.
-func writeErr(w http.ResponseWriter, err error) {
-	switch reason := cerrors.ReasonOf(err); reason {
-	case driver.ReasonBeingDeleted, driver.ReasonBeingMoved, driver.ReasonInvalidLocation,
-		driver.ReasonMoveNotSupported, driver.ReasonMoveValidation, driver.ReasonScopeLocked:
-		azurearm.WriteError(w, http.StatusConflict, reason, cerrors.Message(err))
-		return
-	case driver.ReasonInvalidMove:
-		azurearm.WriteError(w, http.StatusBadRequest, reason, cerrors.Message(err))
-		return
-	case driver.ReasonResourceNotFound:
-		azurearm.WriteError(w, http.StatusNotFound, reason, cerrors.Message(err))
-		return
-	}
-
-	if cerrors.IsNotFound(err) && cerrors.ReasonOf(err) == "" {
-		azurearm.WriteError(w, http.StatusNotFound, "ResourceGroupNotFound", cerrors.Message(err))
-		return
-	}
-
-	azurearm.WriteCErr(w, err)
 }
 
 // checkExistence answers a HEAD request (armresources'
