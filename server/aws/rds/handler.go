@@ -128,7 +128,9 @@ const signingName = "rds"
 
 // Routes declares RDS's query calls.
 func (*Handler) Routes() []server.Route {
-	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), server.QueryRoutes(server.QueryAPI{SigningName: signingName, Version: apiVersion}, claimsAction))
+	routes := server.QueryRoutes(server.QueryAPI{SigningName: signingName, Version: apiVersion}, claimsAction)
+
+	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), routes)
 }
 
 // claimsAction reports whether a query call that names no service, only

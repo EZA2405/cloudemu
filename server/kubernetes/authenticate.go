@@ -91,21 +91,28 @@ func (a *authenticator) Authenticate(r *http.Request, _ *server.Call) (context.C
 	cluster, known := a.api.Credentials(uid)
 
 	switch {
-	case !known && !present:
-		// Refused as on any cluster: no path is open just because its cluster is gone.
-		return nil, errUnauthorized()
-	case !known, publicPath(r.Method, rest, cluster):
-		// An unknown cluster is answered 404 by the data plane.
+	case !known:
+		return r.Context(), unknownCluster(present)
+	case publicPath(r.Method, rest, cluster):
 		return r.Context(), nil
 	case !present:
 		return r.Context(), anonymous(r, rest, cluster)
-	}
-
-	if a.accepts(r, uid, cluster, token) {
+	case a.accepts(r, uid, cluster, token):
 		return r.Context(), nil
 	}
 
 	return nil, errUnauthorized()
+}
+
+// unknownCluster answers a request for a cluster that is gone. An anonymous one
+// is refused as on any cluster: no path is open just because its cluster is
+// gone. One with a token goes on to the 404 of the data plane.
+func unknownCluster(present bool) error {
+	if present {
+		return nil
+	}
+
+	return errUnauthorized()
 }
 
 func errUnauthorized() error { return cerrors.New(cerrors.Unauthenticated, "Unauthorized") }

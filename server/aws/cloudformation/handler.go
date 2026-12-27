@@ -102,7 +102,9 @@ const signingName = "cloudformation"
 
 // Routes declares CloudFormation's query calls.
 func (*Handler) Routes() []server.Route {
-	return server.WithCodec(awsquery.Query(Namespace, errorTable()), server.QueryRoutes(server.QueryAPI{SigningName: signingName, Version: "2010-05-15"}, claimsAction))
+	routes := server.QueryRoutes(server.QueryAPI{SigningName: signingName, Version: "2010-05-15"}, claimsAction)
+
+	return server.WithCodec(awsquery.Query(Namespace, errorTable()), routes)
 }
 
 // claimsAction reports whether a query call that names no service, only

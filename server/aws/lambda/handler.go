@@ -279,7 +279,7 @@ func (h *Handler) Routes() []server.Route {
 		functionURLPrefix, eventInvokeConfigPrefix, codeSigningConfigsPrefix, accountSettingsPath, codeSigningPrefix,
 	}
 
-	routes := make([]server.Route, 0, len(prefixes)+2)
+	routes := make([]server.Route, 0, len(prefixes)+2) //nolint:mnd // the function URL and layer download routes follow
 	for _, p := range prefixes {
 		routes = append(routes, server.Route{Service: serviceName, Match: server.Match{PathPrefix: p}, Owns: claimsRequest})
 	}

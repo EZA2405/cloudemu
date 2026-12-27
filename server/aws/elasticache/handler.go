@@ -101,7 +101,9 @@ func New(c cachedriver.Cache) *Handler {
 
 // Routes declares ElastiCache's query calls.
 func (*Handler) Routes() []server.Route {
-	return server.WithCodec(awsquery.Query(Namespace, errorTable()), server.QueryRoutes(server.QueryAPI{SigningName: scopeElastiCache, Version: apiVersion}, claimsAction))
+	routes := server.QueryRoutes(server.QueryAPI{SigningName: scopeElastiCache, Version: apiVersion}, claimsAction)
+
+	return server.WithCodec(awsquery.Query(Namespace, errorTable()), routes)
 }
 
 // claimsAction reports whether a query call that names no service, only

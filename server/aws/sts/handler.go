@@ -126,7 +126,9 @@ const signingName = "sts"
 
 // Routes declares STS's query calls.
 func (*Handler) Routes() []server.Route {
-	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), server.QueryRoutes(server.QueryAPI{SigningName: signingName, Version: "2011-06-15"}, claimsAction))
+	routes := server.QueryRoutes(server.QueryAPI{SigningName: signingName, Version: "2011-06-15"}, claimsAction)
+
+	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), routes)
 }
 
 // claimsAction reports whether a query call that names no service, only

@@ -129,7 +129,9 @@ func New(db rdbdriver.RelationalDB) *Handler {
 
 // Routes declares Redshift's query calls.
 func (*Handler) Routes() []server.Route {
-	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), server.QueryRoutes(server.QueryAPI{SigningName: scopeRedshift, Version: apiVersion}, claimsAction))
+	routes := server.QueryRoutes(server.QueryAPI{SigningName: scopeRedshift, Version: apiVersion}, claimsAction)
+
+	return server.WithCodec(awsquery.Query(Namespace, awsquery.QueryErrors()), routes)
 }
 
 // claimsAction reports whether a query call that names no service, only
