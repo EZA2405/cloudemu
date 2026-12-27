@@ -16,6 +16,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/monitoring/alarmeval"
+	ebdriver "github.com/stackshy/cloudemu/v2/services/eventbus/driver"
 	"github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 )
 
@@ -94,6 +95,7 @@ type Mock struct {
 	history          []driver.AlarmHistoryEntry
 	activityMu       sync.Mutex
 	activityLog      []driver.ActivityLogEvent
+	resourceEvents   ebdriver.EventGridResourceEvents
 	opts             *config.Options
 	// webhooks runs the webhook deliveries; Close and Restore stop them.
 	webhooks *lifecycle.Pool

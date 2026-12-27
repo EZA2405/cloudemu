@@ -394,9 +394,8 @@ type Drivers struct {
 	CloudBilling      *cloudbillingprov.Mock
 	ServiceNetworking sndriver.ServiceNetworking
 	ProjectID         string
-	// Clock is the provider's clock: the auth gate, the token store and the
-	// time-stamped request observers (the Cloud Audit Log recorder) follow it.
-	// Nil uses the default clock of config.NewOptions.
+	// Clock is the provider's clock: the auth gate and the token store follow
+	// it. Nil uses the default clock of config.NewOptions.
 	Clock config.Clock
 	// EnforceAuth turns on GCP request authentication: every request except the
 	// token endpoint, API discovery, signed URLs and /_cloudemu needs a valid
