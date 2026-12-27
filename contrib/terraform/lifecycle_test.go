@@ -141,6 +141,7 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "codeartifact", Leg: legAWS, Backends: both},
 		{Name: "core-services", Leg: legAWS, Backends: both},
 		{Name: "databricks-core", Leg: legAzure, Backends: serve},
+		{Name: "databricks-files", Leg: legAzure, Backends: serve},
 		{Name: "databricks-secrets", Leg: legAzure, Backends: serve, Steps: stepsWithoutImport()},
 		{Name: "ecr", Leg: legAWS, Backends: both},
 		{Name: "gcp-cloudasset", Leg: legGCP, Backends: serve, Steps: stepsWithoutImport()},

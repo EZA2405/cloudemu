@@ -108,6 +108,10 @@ func (m *Mock) dropWorkspace(k string) bool {
 	deletePrefix(m.secretScopes, data)
 	deletePrefix(m.tokens, data)
 	deletePrefix(m.gitCredentials, data)
+	deletePrefix(m.workspaceFiles, data)
+	deletePrefix(m.dbfs, data)
+	deletePrefix(m.dbfsStreams, data)
+	deletePrefix(m.repos, data)
 
 	return true
 }

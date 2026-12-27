@@ -14,6 +14,7 @@
 package databricks
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -243,20 +244,35 @@ func dpError(w http.ResponseWriter, status int, code, msg string) {
 // server uses it for a request whose workspace does not exist.
 func WriteDataPlaneError(w http.ResponseWriter, err error) { dpWriteErr(w, err) }
 
+// WriteFileError is WriteDataPlaneError for the Workspace and DBFS APIs, which
+// answer 400 where other APIs answer 409 for an object that already exists.
+func WriteFileError(w http.ResponseWriter, err error) {
+	if cerrors.IsAlreadyExists(err) {
+		dpError(w, http.StatusBadRequest, "RESOURCE_ALREADY_EXISTS", cerrors.Message(err))
+
+		return
+	}
+
+	dpWriteErr(w, err)
+}
+
 // dpWriteErr maps a cloudemu canonical error to a Databricks error response.
+// The reason of err, if it has one, is the error code.
 func dpWriteErr(w http.ResponseWriter, err error) {
+	status, code := http.StatusInternalServerError, "INTERNAL_ERROR"
+
 	switch {
 	case cerrors.IsNotFound(err):
-		dpError(w, http.StatusNotFound, "RESOURCE_DOES_NOT_EXIST", cerrors.Message(err))
+		status, code = http.StatusNotFound, "RESOURCE_DOES_NOT_EXIST"
 	case cerrors.IsAlreadyExists(err):
-		dpError(w, http.StatusConflict, "RESOURCE_ALREADY_EXISTS", cerrors.Message(err))
+		status, code = http.StatusConflict, "RESOURCE_ALREADY_EXISTS"
 	case cerrors.IsInvalidArgument(err):
-		dpError(w, http.StatusBadRequest, "INVALID_PARAMETER_VALUE", cerrors.Message(err))
+		status, code = http.StatusBadRequest, "INVALID_PARAMETER_VALUE"
 	case cerrors.IsFailedPrecondition(err):
-		dpError(w, http.StatusBadRequest, "INVALID_STATE", cerrors.Message(err))
-	default:
-		dpError(w, http.StatusInternalServerError, "INTERNAL_ERROR", cerrors.Message(err))
+		status, code = http.StatusBadRequest, "INVALID_STATE"
 	}
+
+	dpError(w, status, cmp.Or(cerrors.ReasonOf(err), code), cerrors.Message(err))
 }
 
 func dpMethodNotAllowed(w http.ResponseWriter) {
