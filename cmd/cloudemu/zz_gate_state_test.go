@@ -128,7 +128,9 @@ func TestGateKill(t *testing.T) {
 								AttributeDefinitions: []ddbtypes.AttributeDefinition{{AttributeName: aws.String("id"), AttributeType: ddbtypes.ScalarAttributeTypeS}},
 								KeySchema:            []ddbtypes.KeySchemaElement{{AttributeName: aws.String("id"), KeyType: ddbtypes.KeyTypeHash}}})
 							_, _ = s3c.CreateBucket(wctx, &s3.CreateBucketInput{Bucket: aws.String("gate")})
-							_, _, _ = gateHTTP(wctx, "POST", inst.URL[servetest.GCP]+"/storage/v1/b?project=mock-project", `{"name":"gate"}`)
+							if c, b, err := gateHTTP(wctx, "POST", inst.URL[servetest.GCP]+"/storage/v1/b?project=cloudemu-local", `{"name":"gate"}`); c != 200 && wctx.Err() == nil {
+								t.Logf("gcs bucket %d %s %v", c, b, err)
+							}
 						}
 						for i := start + 1; wctx.Err() == nil; i++ {
 							n = i
@@ -139,13 +141,16 @@ func TestGateKill(t *testing.T) {
 							if _, err := s3c.PutObject(wctx, &s3.PutObjectInput{Bucket: aws.String("gate"), Key: aws.String("k"), Body: bytes.NewReader(gateBody(i))}); err != nil {
 								return
 							}
-							if code, _, err := gateHTTP(wctx, "POST", inst.URL[servetest.GCP]+"/upload/storage/v1/b/gate/o?uploadType=media&name=k", string(gateBody(i))); err != nil || code != 200 {
+							if code, b, err := gateHTTP(wctx, "POST", inst.URL[servetest.GCP]+"/upload/storage/v1/b/gate/o?uploadType=media&name=k", string(gateBody(i))); err != nil || code != 200 {
+								if wctx.Err() == nil && err == nil {
+									t.Errorf("gcs put %d %.200s", code, b)
+								}
 								return
 							}
 							ackAt.Store(i, time.Now())
 						}
 					}()
-					time.Sleep(time.Duration(rnd.Intn(1400)) * time.Millisecond)
+					time.Sleep(time.Duration(rnd.Intn([]int{400, 1400, 2500}[k%3])) * time.Millisecond)
 					killAt := time.Now()
 					inst.Stop(servetest.StopCrash)
 					cancel()
@@ -180,8 +185,16 @@ func TestGateKill(t *testing.T) {
 						t.Errorf("kill %d: state never existed or too old: %+v, want >= %d", k, st, must)
 					}
 					saved.Add(1)
+					t.Logf("kill %d: %+v", k, st)
 					n = st.g
 					ackAt.Clear()
+					if k%4 == 3 { // a first save next time
+						inst.Stop(servetest.StopCrash)
+						_ = os.Remove(inst.StateFile)
+						_ = os.RemoveAll(inst.StateFile + ".d")
+						inst.Restart2(t)
+						n = 0
+					}
 				}
 				tmp, _ := filepath.Glob(filepath.Join(filepath.Dir(inst.StateFile), ".*tmp*"))
 				var files []string
@@ -246,7 +259,7 @@ func TestGateBackgroundWorkIsSaved(t *testing.T) {
 			defer sink.Close()
 			ctx := context.Background()
 			inst := servetest.Start(t, servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.GCP), servetest.WithPersist("on-request"))
-			base := inst.URL[servetest.GCP] + "/v1/projects/mock-project/"
+			base := inst.URL[servetest.GCP] + "/v1/projects/cloudemu-local/"
 			do := func(m, p, b string) string {
 				code, body, err := gateHTTP(ctx, m, base+p, b)
 				if err != nil || code != 200 {
@@ -254,20 +267,28 @@ func TestGateBackgroundWorkIsSaved(t *testing.T) {
 				}
 				return body
 			}
-			do("PUT", "topics/t", `{}`)
-			do("PUT", "subscriptions/s", `{"topic":"projects/mock-project/topics/t","ackDeadlineSeconds":30,"pushConfig":{"pushEndpoint":"`+sink.URL+`"}}`)
-			do("POST", "topics/t:publish", `{"messages":[{"data":"aGk="}]}`)
+			do("PUT", "topics/topicgate", `{}`)
+			do("PUT", "subscriptions/subgate", `{"topic":"projects/cloudemu-local/topics/topicgate","ackDeadlineSeconds":30,"pushConfig":{"pushEndpoint":"`+sink.URL+`"}}`)
+			do("POST", "topics/topicgate:publish", `{"messages":[{"data":"aGk="}]}`)
 			time.Sleep(8 * time.Second) // delivered after 2 s, then 6 s of rest
 			before := got.Load()
 			if touch {
-				do("GET", "topics/t", "")
+				do("GET", "topics/topicgate", "")
 				time.Sleep(3 * time.Second)
 			}
 			live, _ := inst.Admin().Export(ctx)
 			inst.Stop(servetest.StopCrash)
 			inst.Restart2(t)
 			rest, _ := inst.Admin().Export(ctx)
+			for i := 0; i < len(live) && i < len(rest); i++ {
+				if live[i] != rest[i] {
+					t.Logf("GATE live %.900s\nGATE rest %.900s", live[max(0, i-300):], rest[max(0, i-300):])
+					break
+				}
+			}
+			do("POST", "topics/topicgate:publish", `{"messages":[{"data":"aGk="}]}`)
 			time.Sleep(35 * time.Second)
+			before++ // the new one
 			t.Logf("GATE push touch=%v: deliveries before kill %d, after restart %d; export size live %d restored %d", touch, before, got.Load()-before, len(live), len(rest))
 			if got.Load() != before {
 				t.Errorf("a message acknowledged 6 s before the kill came again")

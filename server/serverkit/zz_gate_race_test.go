@@ -44,6 +44,7 @@ func TestGateChaosRace(t *testing.T) {
 	cfg := carriedConfig(path, "aws", "gcp", "azure")
 	cfg.PersistStrategy = StrategyOnRequest
 	cfg.TickInterval = 20 * time.Millisecond
+	cfg.AzureSubscriptions = []string{"00000000-0000-0000-0000-000000000000"}
 	var out bytes.Buffer
 	var mu sync.Mutex
 	cfg.Out = writerFunc(func(p []byte) (int, error) { mu.Lock(); defer mu.Unlock(); return out.Write(p) })
@@ -117,7 +118,7 @@ func TestGateChaosRace(t *testing.T) {
 		})
 	}
 	loop("gcp", 0, func(n int) (int, []byte, error) {
-		_, _, _ = gateCall(ctx, h, "PUT", urls["gcp"]+fmt.Sprintf("/v1/projects/mock-project/topics/t%d", n%50), []byte(`{}`))
+		_, _, _ = gateCall(ctx, h, "PUT", urls["gcp"]+fmt.Sprintf("/v1/projects/mock-project/topics/topic%d", n%50), []byte(`{}`))
 		return gateCall(ctx, h, "POST", urls["gcp"]+"/storage/v1/b?project=mock-project", []byte(fmt.Sprintf(`{"name":"b%d"}`, n%50)))
 	})
 	loop("azure", 0, func(n int) (int, []byte, error) {
