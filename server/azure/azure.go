@@ -956,9 +956,10 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// the purgers (complete once every handler is listed) cascade a group
 	// delete into its resources.
 	rgHandler := resourcegroups.NewWithStore(d.ResourceGroups, d.ResourceDiscovery)
+	persistHandlerState(d.HandlerState, "azure/resourcegroup-operations", rgHandler)
 	hs = append(hs, rgHandler)
 
-	// The poll URLs of every service's operations.
+	// The poll URLs of every service's operations but the group deletes.
 	hs = append(hs, operationssrv.New(d.Operations, map[string]azurearm.ResultRenderer{
 		"Microsoft.Compute":    virtualmachines.OperationResults{},
 		"Microsoft.DocumentDB": managedcassandra.OperationResults{},

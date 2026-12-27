@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"strings"
 
+	template "github.com/stackshy/cloudemu/v2/internal/armtemplate"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/armdeployments/driver"
-	"github.com/stackshy/cloudemu/v2/services/armdeployments/template"
 )
 
 // validate checks a deployment without creating anything: the request, the
