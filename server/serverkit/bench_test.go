@@ -1,6 +1,7 @@
 package serverkit
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -49,13 +50,56 @@ func BenchmarkServeS3Get(b *testing.B) {
 	b.ReportMetric(float64(lat[len(lat)*99/100].Microseconds()), "p99-us")
 }
 
-// BenchmarkSaveCPU measures a save after one S3 write while DynamoDB holds
-// 100,000 items that did not change.
+// BenchmarkSaveCPU measures a save after one S3 write while another service
+// holds 100,000 records that did not change.
 func BenchmarkSaveCPU(b *testing.B) {
-	const (
-		batches   = 4000
-		batchSize = 25
-	)
+	b.Run("DynamoDB", func(b *testing.B) { benchSave(b, fillDynamoDB) })
+	b.Run("SQS", func(b *testing.B) { benchSave(b, fillSQS) })
+}
+
+const benchRecords = 100_000
+
+func fillDynamoDB(b *testing.B, app *App) {
+	b.Helper()
+
+	const target, batch = "DynamoDB_20120810.", 25
+
+	benchJSON(b, app, target+"CreateTable", `{"TableName":"bench","BillingMode":"PAY_PER_REQUEST",`+
+		`"AttributeDefinitions":[{"AttributeName":"id","AttributeType":"S"}],"KeySchema":[{"AttributeName":"id","KeyType":"HASH"}]}`)
+
+	for i := range benchRecords / batch {
+		puts := make([]string, batch)
+		for j := range puts {
+			puts[j] = fmt.Sprintf(`{"PutRequest":{"Item":{"id":{"S":"item-%d-%d"},"text":{"S":"some text of an item"},"n":{"N":"%d"}}}}`, i, j, j)
+		}
+
+		benchJSON(b, app, target+"BatchWriteItem", `{"RequestItems":{"bench":[`+strings.Join(puts, ",")+`]}}`)
+	}
+}
+
+func fillSQS(b *testing.B, app *App) {
+	b.Helper()
+
+	const target, batch = "AmazonSQS.", 10
+
+	var queue struct{ QueueUrl string } //nolint:revive // the name on the wire
+
+	if err := json.Unmarshal(benchJSON(b, app, target+"CreateQueue", `{"QueueName":"bench"}`), &queue); err != nil {
+		b.Fatal(err)
+	}
+
+	for i := range benchRecords / batch {
+		sends := make([]string, batch)
+		for j := range sends {
+			sends[j] = fmt.Sprintf(`{"Id":"%d","MessageBody":"some text of message %d"}`, j, i*batch+j)
+		}
+
+		benchJSON(b, app, target+"SendMessageBatch", fmt.Sprintf(`{"QueueUrl":%q,"Entries":[%s]}`, queue.QueueUrl, strings.Join(sends, ",")))
+	}
+}
+
+func benchSave(b *testing.B, fill func(*testing.B, *App)) {
+	b.Helper()
 
 	app, err := New(&Config{
 		Providers: []string{"aws"}, Host: "127.0.0.1", Ports: map[string]string{"aws": "0"},
@@ -68,18 +112,7 @@ func BenchmarkSaveCPU(b *testing.B) {
 
 	b.Cleanup(func() { _ = app.state.Close() })
 
-	benchDynamo(b, app, "CreateTable", `{"TableName":"bench","BillingMode":"PAY_PER_REQUEST",`+
-		`"AttributeDefinitions":[{"AttributeName":"id","AttributeType":"S"}],"KeySchema":[{"AttributeName":"id","KeyType":"HASH"}]}`)
-
-	for i := range batches {
-		puts := make([]string, batchSize)
-		for j := range puts {
-			puts[j] = fmt.Sprintf(`{"PutRequest":{"Item":{"id":{"S":"item-%d-%d"},"text":{"S":"some text of an item"},"n":{"N":"%d"}}}}`, i, j, j)
-		}
-
-		benchDynamo(b, app, "BatchWriteItem", `{"RequestItems":{"bench":[`+strings.Join(puts, ",")+`]}}`)
-	}
-
+	fill(b, app)
 	benchServe(b, app, httptest.NewRequestWithContext(b.Context(), http.MethodPut, "/bench", http.NoBody))
 
 	if err := app.saveState(b.Context(), true); err != nil {
@@ -96,16 +129,17 @@ func BenchmarkSaveCPU(b *testing.B) {
 	}
 }
 
-func benchDynamo(b *testing.B, app *App, op, body string) {
+func benchJSON(b *testing.B, app *App, target, body string) []byte {
 	b.Helper()
 
 	req := httptest.NewRequestWithContext(b.Context(), http.MethodPost, "/", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/x-amz-json-1.0")
-	req.Header.Set("X-Amz-Target", "DynamoDB_20120810."+op)
-	benchServe(b, app, req)
+	req.Header.Set("X-Amz-Target", target)
+
+	return benchServe(b, app, req)
 }
 
-func benchServe(b *testing.B, app *App, req *http.Request) {
+func benchServe(b *testing.B, app *App, req *http.Request) []byte {
 	b.Helper()
 
 	rec := httptest.NewRecorder()
@@ -114,6 +148,8 @@ func benchServe(b *testing.B, app *App, req *http.Request) {
 	if rec.Code != http.StatusOK {
 		b.Fatalf("%s %s = %d: %s", req.Method, req.URL, rec.Code, rec.Body)
 	}
+
+	return rec.Body.Bytes()
 }
 
 func benchDo(b *testing.B, c *http.Client, method, url, body string) {
