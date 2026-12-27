@@ -711,3 +711,16 @@ func (l *logBuffer) Len() int {
 
 	return l.buf.Len()
 }
+
+// Restart2 starts a stopped instance again.
+func (i *Instance) Restart2(tb testing.TB) {
+	tb.Helper()
+
+	if err := i.spawn(); err != nil {
+		tb.Fatalf("restart: %v\n%s", err, i.Log())
+	}
+
+	if err := i.waitReady(); err != nil {
+		tb.Fatalf("restart: %v\n%s", err, i.Log())
+	}
+}
