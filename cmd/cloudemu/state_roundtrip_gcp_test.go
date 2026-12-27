@@ -2950,6 +2950,11 @@ func suRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.O
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 
+		// Every service always reads: one that lost its state is in the default one.
+		if key == "enabled" && s.State != "ENABLED" {
+			return nil, fmt.Errorf("%w: %s is %s", servetest.ErrNotFound, name, s.State)
+		}
+
 		if err := observe(obs, key, s); err != nil {
 			return nil, err
 		}
