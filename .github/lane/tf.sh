@@ -5,84 +5,15 @@ git rev-parse -q --verify $BASE^{commit} >/dev/null || git fetch -q origin devel
 git worktree add -q --detach $W/src-base $BASE
 go build -o $W/head ./cmd/cloudemu || exit 1
 (cd $W/src-base && go build -buildvcs=false -o $W/base ./cmd/cloudemu) || exit 1
-mkdir -p $REPO/cmd/zzfw; cat > $REPO/cmd/zzfw/main.go <<'GO'
-package main
-
-import (
-	"context"
-	"fmt"
-
-	compute "google.golang.org/api/compute/v1"
-	"google.golang.org/api/option"
-)
-
-func main() {
-	ctx := context.Background()
-	s, err := compute.NewService(ctx, option.WithEndpoint("http://127.0.0.1:4569/compute/v1/"), option.WithoutAuthentication())
-	if err != nil {
-		panic(err)
-	}
-	p := "cloudemu-local"
-	show := func(n string, v any, err error) {
-		if f, ok := v.(*compute.Firewall); ok && err == nil {
-			b, _ := f.MarshalJSON()
-			fmt.Println(n, string(b))
-			return
-		}
-		fmt.Printf("%s err=%v\n", n, err)
-	}
-	ins := func(n string, f *compute.Firewall) {
-		_, err := s.Firewalls.Insert(p, f).Do()
-		if err != nil {
-			fmt.Println(n, "insert", err)
-			return
-		}
-		g, err := s.Firewalls.Get(p, f.Name).Do()
-		show(n, g, err)
-	}
-	tcp := []*compute.FirewallAllowed{{IPProtocol: "tcp", Ports: []string{"80", "8000-9000"}}}
-	ins("plain", &compute.Firewall{Name: "a1", Allowed: tcp})
-	ins("prio0", &compute.Firewall{Name: "a2", Allowed: tcp, Priority: 0, ForceSendFields: []string{"Priority"}})
-	ins("both", &compute.Firewall{Name: "a3", Allowed: tcp, Denied: []*compute.FirewallDenied{{IPProtocol: "udp"}}})
-	ins("none", &compute.Firewall{Name: "a4"})
-	ins("egress-src", &compute.Firewall{Name: "a5", Allowed: tcp, Direction: "EGRESS", SourceRanges: []string{"10.0.0.0/8"}})
-	ins("egress", &compute.Firewall{Name: "a6", Allowed: tcp, Direction: "EGRESS"})
-	ins("tag+sa", &compute.Firewall{Name: "a7", Allowed: tcp, SourceTags: []string{"x"}, TargetServiceAccounts: []string{"a@b.iam.gserviceaccount.com"}})
-	ins("proto6", &compute.Firewall{Name: "a8", Allowed: []*compute.FirewallAllowed{{IPProtocol: "6"}}})
-	ins("icmpports", &compute.Firewall{Name: "a9", Allowed: []*compute.FirewallAllowed{{IPProtocol: "icmp", Ports: []string{"1"}}}})
-	ins("badproto", &compute.Firewall{Name: "b1", Allowed: []*compute.FirewallAllowed{{IPProtocol: "xyz"}}})
-	ins("v6", &compute.Firewall{Name: "b2", Allowed: tcp, SourceRanges: []string{"::/0"}})
-	ins("mixed", &compute.Firewall{Name: "b3", Allowed: tcp, SourceRanges: []string{"::/0", "10.0.0.0/8"}})
-	ins("noname", &compute.Firewall{Allowed: tcp})
-	ins("fullnet", &compute.Firewall{Name: "b4", Allowed: tcp, Network: "https://www.googleapis.com/compute/v1/projects/" + p + "/global/networks/default"})
-	ins("shortnet", &compute.Firewall{Name: "b5", Allowed: tcp, Network: "default"})
-	_, err = s.Firewalls.Patch(p, "a1", &compute.Firewall{Description: "x", Denied: []*compute.FirewallDenied{{IPProtocol: "udp"}}}).Do()
-	fmt.Println("patch-deny", err)
-	_, err = s.Firewalls.Patch(p, "a1", &compute.Firewall{Description: "x", Disabled: true}).Do()
-	fmt.Println("patch", err)
-	g, err := s.Firewalls.Get(p, "a1").Do()
-	show("a1", g, err)
-	_, err = s.Firewalls.Update(p, "a1", &compute.Firewall{Name: "a1", Allowed: tcp, SourceRanges: []string{"1.2.3.4/32"}}).Do()
-	fmt.Println("update", err)
-	g, err = s.Firewalls.Get(p, "a1").Do()
-	show("a1", g, err)
-	l, err := s.Firewalls.List(p).Filter("direction=EGRESS").MaxResults(1).Do()
-	if err == nil {
-		fmt.Println("list", len(l.Items), l.NextPageToken != "")
-	} else {
-		fmt.Println("list", err)
-	}
-	r, err := s.Firewalls.TestIamPermissions(p, "a1", &compute.TestPermissionsRequest{Permissions: []string{"compute.firewalls.get"}}).Do()
-	fmt.Println("tip", r != nil, err)
-	_, err = s.Firewalls.Delete(p, "nope").Do()
-	fmt.Println("del", err)
-	_, err = s.Firewalls.Get("nope-1", "a1").Do()
-	fmt.Println("noproj", err)
-}
-GO
-sed -i 's/^\t*show := /\tshow := /' $REPO/cmd/zzfw/main.go; go build -o $W/fw ./cmd/zzfw || exit 1
 cd $W; mkdir tf; cat > tf/main.tf <<'T'
-terraform { required_providers { google = { source = "hashicorp/google", version = "6.50.0" } } }
+terraform {
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "6.50.0"
+    }
+  }
+}
 variable "p" { default = "tf-proj-1" }
 variable "d" { default = "one" }
 locals { g = "http://127.0.0.1:4569" }
@@ -289,8 +220,8 @@ export HOME=$W/home GOOGLE_APPLICATION_CREDENTIALS= CLOUDSDK_CONFIG=$W/gcloud TF
 export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost
 t() { echo "\$ tofu $*"; timeout 400 tofu "$@" -no-color -input=false > o.log 2>&1; echo "  [rc=$?]"; grep -E 'Error|error|Plan:|complete!|No changes|will be|must be|^ +[~+-] |Permission|╷|│' o.log | grep -v 'Refreshing\|Creating\|known after' | head -${L:-60} | cut -c1-240; }
 for S in head base; do echo "=== side $S"; $W/$S serve --providers gcp > srv-$S.log 2>&1 & SP=$!; for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:4569/_cloudemu/health && break; sleep 0.3; done
-./fw; rm -f tf/terraform.tfstate* ghost/terraform.tfstate*
+rm -f tf/terraform.tfstate* ghost/terraform.tfstate*
 (cd ghost; t apply -auto-approve)
 (cd tf; t apply -auto-approve; t plan -detailed-exitcode; t apply -auto-approve -var d=two; t plan -detailed-exitcode -var d=two; tofu import -no-color -var d=two 'google_compute_firewall.none' x 2>&1 | tail -1; t destroy -auto-approve -var d=two; t apply -auto-approve; t apply -auto-approve -var p=tf-proj-2; L=20 t destroy -auto-approve -var p=tf-proj-2 )
 curl -s http://127.0.0.1:4569/v1/projects/tf-proj-1; kill $SP; wait $SP; tail -c 600 srv-$S.log; done
-rm -rf $REPO/cmd/zzfw; exit 0
+exit 0
