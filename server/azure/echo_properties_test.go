@@ -975,7 +975,7 @@ func ensureNIC(t *testing.T, c *http.Client, vmURL string) string {
 	const vmSeg = "/Microsoft.Compute/virtualMachines/"
 
 	i := strings.Index(vmURL, vmSeg)
-	name, query, _ := strings.Cut(vmURL[i+len(vmSeg):], "?")
+	name, _, _ := strings.Cut(vmURL[i+len(vmSeg):], "?")
 	nicURL := vmURL[:i] + "/Microsoft.Network/networkInterfaces/nic-" + name + "?api-version=2023-09-01"
 
 	putJSON(t, c, nicURL, map[string]any{"location": "eastus", "properties": map[string]any{
