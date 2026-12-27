@@ -2,6 +2,7 @@ cmd/cloudemu:TestAdminEndpointOnEveryListener/azure_only,_no_certificate
 cmd/cloudemu:TestAdminEndpointOnEveryListener/azure_only,_with_its_certificate
 cmd/cloudemu:TestAdminEndpointOnEveryListener/kubernetes_only
 cmd/cloudemu:TestAdminEndpointOnEveryListener/oci_only
+cmd/cloudemu:TestCLI/CL4/activity-log-failed
 cmd/cloudemu:TestCLI/CL4/keyvault-secret-missing
 cmd/cloudemu:TestCLI/CL4/vnet-show-unavailable
 cmd/cloudemu:TestCLIAdminCommandsUnderEnforceAuth
@@ -38,8 +39,10 @@ cmd/cloudemu:TestRunDir
 cmd/cloudemu:TestRunLifecycleUnknown
 cmd/cloudemu:TestRunStartAlreadyRunning
 cmd/cloudemu:TestRunStopStaleState
+cmd/cloudemu:TestServeAPIVersion/azure/api-version/missing
 cmd/cloudemu:TestServeAPIVersion/azure/api-version/newer-vnet
 cmd/cloudemu:TestServeAPIVersion/azure/api-version/resources-missing
+cmd/cloudemu:TestServeAPIVersion/azure/api-version/too-old
 cmd/cloudemu:TestServeAPIVersion/azure/operations/api-version-location
 cmd/cloudemu:TestServeAccountIDValueIsNotAnEngineFlag
 cmd/cloudemu:TestServeContainers/azure/container/missing-parent
@@ -51,6 +54,7 @@ cmd/cloudemu:TestServeDelivery/serve/eventgrid-publish-not-blocked
 cmd/cloudemu:TestServeDelivery/serve/eventgrid-webhook-delivers
 cmd/cloudemu:TestServeEnforceAuth/azure/auth/bearer
 cmd/cloudemu:TestServeEnforceAuth/azure/auth/poll-url
+cmd/cloudemu:TestServeEnforceAuth/azure/auth/unknown-route-unauthenticated
 cmd/cloudemu:TestServeEngineFlagSyntaxes
 cmd/cloudemu:TestServeEngineFlagsPointToEnginesImage/all-real
 cmd/cloudemu:TestServeEngineFlagsPointToEnginesImage/db-flag
@@ -59,6 +63,10 @@ cmd/cloudemu:TestServeEngineFlagsPointToEnginesImage/storage-dir
 cmd/cloudemu:TestServeInject/azure/deployments/what-if-read-error
 cmd/cloudemu:TestServeListing/azure/blob-marker
 cmd/cloudemu:TestServeLocks/azure/locks
+cmd/cloudemu:TestServeManagementEvents/azure/audit/extension-names
+cmd/cloudemu:TestServeManagementEvents/azure/audit/failed-call
+cmd/cloudemu:TestServeManagementEvents/azure/audit/locked-rg-failed-with-oid
+cmd/cloudemu:TestServeManagementEvents/azure/audit/tags-api-one-operation
 cmd/cloudemu:TestServeMetrics/serve/azure-metric-alert-fires
 cmd/cloudemu:TestServeNoEngineFlagsNotTriggered
 cmd/cloudemu:TestServePersistFlagDefaults
@@ -86,6 +94,7 @@ cmd/cloudemu:TestServeScope/azure/scope/subscription
 cmd/cloudemu:TestServeScope/azure/scope/tags-api-patch
 cmd/cloudemu:TestServeScope/azure/scope/unknown-subscription
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/acr/registry+webhook+replication
+cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/activitylog/failed-event
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/ai/account+deployment
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/aks/cluster+agent-pool+maintenance
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/apimanagement/service+api+product
@@ -178,6 +187,7 @@ cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/virtualmachines/network
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/vnet/network+subnet
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/azure/webpubsub/service
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/acr/registry+webhook+replication
+cmd/cloudemu:TestServeStateRoundTrip/crash/azure/activitylog/failed-event
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/ai/account+deployment
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/aks/cluster+agent-pool+maintenance
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/apimanagement/service+api+product
@@ -270,6 +280,7 @@ cmd/cloudemu:TestServeStateRoundTrip/crash/azure/virtualmachines/network
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/vnet/network+subnet
 cmd/cloudemu:TestServeStateRoundTrip/crash/azure/webpubsub/service
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/acr/registry+webhook+replication
+cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/activitylog/failed-event
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/ai/account+deployment
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/aks/cluster+agent-pool+maintenance
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/apimanagement/service+api+product
@@ -362,6 +373,7 @@ cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/virtualmachines
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/vnet/network+subnet
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/azure/webpubsub/service
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/acr/registry+webhook+replication
+cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/activitylog/failed-event
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/ai/account+deployment
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/aks/cluster+agent-pool+maintenance
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/apimanagement/service+api+product
@@ -454,6 +466,7 @@ cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/virtualmachines/network
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/vnet/network+subnet
 cmd/cloudemu:TestServeStateRoundTrip/graceful/azure/webpubsub/service
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/acr/registry+webhook+replication
+cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/activitylog/failed-event
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/ai/account+deployment
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/aks/cluster+agent-pool+maintenance
 cmd/cloudemu:TestServeStateRoundTrip/rewind/azure/apimanagement/service+api+product
@@ -558,8 +571,10 @@ cmd/cloudemu:TestServeWireErrors/x16/azure-arm/shape
 cmd/cloudemu:TestServeWireErrors/x17/azure-arm/reached
 cmd/cloudemu:TestServeWireErrors/x17/azure-arm/shape
 cmd/cloudemu:TestServeWorkers/azure/eventgrid/resource-event-after-reset
+cmd/cloudemu:TestSnapshotListReadsHeaderOnly
 cmd/cloudemu:TestSnapshotSaveDaemonDown
 cmd/cloudemu:TestSnapshotSaveListLoadDelete
+cmd/cloudemu:TestSnapshotSaveRejectsBundleWithoutEnd
 cmd/cloudemu:TestSplitHomeFlag
 cmd/cloudemu:TestStateRoundTrip
 cmd/cloudemu:TestStripFlag
@@ -577,9 +592,11 @@ internal/servetest:TestAzureTLSWithHarnessCA/harness-cert
 internal/servetest:TestCheckErrorsGoldenRoundTrip
 internal/servetest:TestCheckRoutesNeedAuth/open
 internal/servetest:TestCheckRoutesNeedAuth/open_but_missing
+internal/servetest:TestCheckRoutesNeedAuth/open_with_a_JSON_error
 internal/servetest:TestCheckRoutesNeedAuth/placeholder_signature_open
 internal/servetest:TestCheckRoutesNeedAuth/public
 internal/servetest:TestCheckRoutesNeedAuth/refused
+internal/servetest:TestCheckRoutesNeedAuth/refused_in_JSON
 internal/servetest:TestCheckRoutesNeedAuth/stale_public
 internal/servetest:TestCheckRoutesNeedAuth/unsigned_open
 internal/servetest:TestCheckRoutingCoverage

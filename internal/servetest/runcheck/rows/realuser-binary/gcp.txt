@@ -47,6 +47,7 @@ cmd/cloudemu:TestServeContainers/gcp/container/pending-deletion
 cmd/cloudemu:TestServeDelivery/serve/eventarc-http-delivers
 cmd/cloudemu:TestServeDelivery/serve/gcp-alert-webhook-delivers
 cmd/cloudemu:TestServeEnforceAuth/gcp/auth/bearer
+cmd/cloudemu:TestServeEnforceAuth/gcp/auth/unknown-route-unauthenticated
 cmd/cloudemu:TestServeEngineFlagSyntaxes
 cmd/cloudemu:TestServeEngineFlagsPointToEnginesImage/all-real
 cmd/cloudemu:TestServeEngineFlagsPointToEnginesImage/db-flag
@@ -480,8 +481,10 @@ cmd/cloudemu:TestServeWireErrors/x16/gcp-oneplatform/shape
 cmd/cloudemu:TestServeWireErrors/x17/gcp-oneplatform/reached
 cmd/cloudemu:TestServeWireErrors/x17/gcp-oneplatform/shape
 cmd/cloudemu:TestServeWorkers/gcp/pubsub/push-after-reset
+cmd/cloudemu:TestSnapshotListReadsHeaderOnly
 cmd/cloudemu:TestSnapshotSaveDaemonDown
 cmd/cloudemu:TestSnapshotSaveListLoadDelete
+cmd/cloudemu:TestSnapshotSaveRejectsBundleWithoutEnd
 cmd/cloudemu:TestSplitHomeFlag
 cmd/cloudemu:TestStateRoundTrip
 cmd/cloudemu:TestStripFlag
@@ -497,9 +500,11 @@ internal/servetest:TestAzureCLIProxyConcurrent
 internal/servetest:TestCheckErrorsGoldenRoundTrip
 internal/servetest:TestCheckRoutesNeedAuth/open
 internal/servetest:TestCheckRoutesNeedAuth/open_but_missing
+internal/servetest:TestCheckRoutesNeedAuth/open_with_a_JSON_error
 internal/servetest:TestCheckRoutesNeedAuth/placeholder_signature_open
 internal/servetest:TestCheckRoutesNeedAuth/public
 internal/servetest:TestCheckRoutesNeedAuth/refused
+internal/servetest:TestCheckRoutesNeedAuth/refused_in_JSON
 internal/servetest:TestCheckRoutesNeedAuth/stale_public
 internal/servetest:TestCheckRoutesNeedAuth/unsigned_open
 internal/servetest:TestCheckRoutingCoverage
