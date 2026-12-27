@@ -6,35 +6,50 @@ import (
 	"encoding/json"
 	"io"
 	"slices"
-	"sync"
+	"sync/atomic"
 )
 
-// PageChunkSize is the most bytes an edit (WriteAt, Zero, Append) puts in one
-// chunk, so a small write copies one chunk and not the whole object.
+// PageChunkSize is the most bytes NewBody and an edit (WriteAt, Zero, Append) put
+// in one chunk, so a small write copies one chunk and not the whole object.
 const PageChunkSize = 4 << 20
 
 // Chunk is a run of bytes that never changes. Bodies share chunks, and a
 // saved state holds each distinct chunk once, under its digest.
 type Chunk struct {
-	data   []byte
-	digest func() string // hashes data on the first call and keeps the result
+	data []byte
+	hash *atomic.Pointer[string] // points to nil until the first Digest
 }
 
-// newChunk returns a chunk of data, which the caller gives up.
-func newChunk(data []byte) *Chunk {
-	return &Chunk{data: data, digest: sync.OnceValue(func() string {
-		sum := sha256.Sum256(data)
+// NewChunk returns a chunk of data, which the caller gives up.
+func NewChunk(data []byte) *Chunk { return newChunk(data) }
 
-		return hex.EncodeToString(sum[:])
-	})}
-}
+func newChunk(data []byte) *Chunk { return &Chunk{data: data, hash: &atomic.Pointer[string]{}} }
 
 // Len returns the number of bytes.
 func (c *Chunk) Len() int { return len(c.data) }
 
 // Digest returns the hex SHA-256 of the bytes. It is computed on first need
 // and kept.
-func (c *Chunk) Digest() string { return c.digest() }
+func (c *Chunk) Digest() string {
+	if s := c.hash.Load(); s != nil {
+		return *s
+	}
+
+	sum := sha256.Sum256(c.data)
+	s := hex.EncodeToString(sum[:])
+	c.hash.Store(&s)
+
+	return s
+}
+
+// Digested returns the digest when it was computed before. It never hashes.
+func (c *Chunk) Digested() (hash string, ok bool) {
+	if s := c.hash.Load(); s != nil {
+		return *s, true
+	}
+
+	return "", false
+}
 
 // WriteTo writes the bytes of c to w.
 func (c *Chunk) WriteTo(w io.Writer) (int64, error) {
@@ -66,13 +81,19 @@ type Body struct {
 	size   int64
 }
 
-// NewBody returns a Body holding a copy of b in one chunk.
+// NewBody returns a Body holding a copy of b, in chunks of PageChunkSize, so
+// nothing that saves or restores it needs a buffer for a whole large object.
 func NewBody(b []byte) Body {
 	if len(b) == 0 {
 		return Body{}
 	}
 
-	return BodyFromChunks([]*Chunk{newChunk(slices.Clone(b))})
+	cs := make([]*Chunk, 0, (len(b)+PageChunkSize-1)/PageChunkSize)
+	for piece := range slices.Chunk(slices.Clone(b), PageChunkSize) {
+		cs = append(cs, newChunk(piece))
+	}
+
+	return BodyFromChunks(cs)
 }
 
 // BodyFromChunks returns the Body made of cs in order.
@@ -147,7 +168,7 @@ func (b Body) Append(p []byte) Body {
 	if n := len(cs); n > 0 && cs[n-1].Len()+len(p) <= PageChunkSize {
 		cs[n-1] = newChunk(slices.Concat(cs[n-1].data, p))
 	} else {
-		cs = append(cs, newChunk(slices.Clone(p)))
+		cs = append(cs, NewBody(p).chunks...)
 	}
 
 	return Body{chunks: cs, size: b.size + int64(len(p))}
