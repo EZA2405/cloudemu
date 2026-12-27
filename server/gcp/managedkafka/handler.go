@@ -186,7 +186,7 @@ func (rt *route) setRest(rest []string) bool {
 
 // claims accepts Managed Kafka paths. See the package doc for how it shares the
 // clusters path with GKE and AlloyDB in an assembled server.
-func (*Handler) claims(r *http.Request) bool {
+func (h *Handler) claims(r *http.Request) bool {
 	rt, ok := parseRoute(r.URL.Path)
 	if !ok {
 		return false
