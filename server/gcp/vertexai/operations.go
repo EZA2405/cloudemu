@@ -11,6 +11,13 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/vertexai/driver"
 )
 
+// JSON fields of the deploy calls and what they deploy.
+const (
+	idField            = "id"
+	deployedModelField = "deployedModel"
+	deployedIndexField = "deployedIndex"
+)
+
 // OperationRenderer renders the messages of a Vertex AI operation.
 type OperationRenderer struct{}
 
@@ -24,11 +31,11 @@ func (OperationRenderer) RenderOperationResult(op *opdriver.Operation) (response
 		response = gcprest.EmptyAny()
 	case op.Type == "DeployModel":
 		response, err = renderResult(op, op.Type+"Response", func(d *driver.DeployedModel) map[string]any {
-			return map[string]any{"deployedModel": deployedModelJSON(d)}
+			return map[string]any{deployedModelField: deployedModelJSON(d)}
 		})
 	case op.Type == "DeployIndex":
 		response, err = renderResult(op, op.Type+"Response", func(d *driver.DeployedIndex) map[string]any {
-			return map[string]any{"deployedIndex": deployedIndexJSON(d)}
+			return map[string]any{deployedIndexField: deployedIndexJSON(d)}
 		})
 	case op.Result == nil:
 		response, err = gcprest.TypedAny(struct{}{}, typeURLPrefix+op.Type+"Response")
@@ -43,21 +50,21 @@ func (OperationRenderer) RenderOperationResult(op *opdriver.Operation) (response
 // the target's name says which driver type the record's Result is.
 func renderResource(op *opdriver.Operation) (json.RawMessage, error) {
 	render, ok := map[string]func(*opdriver.Operation) (json.RawMessage, error){
-		datasetsColl:               resource("Dataset", datasetJSON),
-		endpointsColl:              resource("Endpoint", endpointJSON),
-		modelsColl:                 resource("Model", modelJSON),
-		"featureGroups":            resource("FeatureGroup", featureGroupJSON),
-		"features":                 resource("Feature", featureJSON),
-		"featureOnlineStores":      resource("FeatureOnlineStore", onlineStoreJSON),
-		"featureViews":             resource("FeatureView", featureViewJSON),
-		"featurestores":            resource("Featurestore", featurestoreJSON),
-		"entityTypes":              resource("EntityType", entityTypeJSON),
-		"indexes":                  resource("Index", indexJSON),
-		"indexEndpoints":           resource("IndexEndpoint", indexEndpointJSON),
-		"metadataStores":           resource("MetadataStore", metadataStoreJSON),
-		"tensorboards":             resource("Tensorboard", tensorboardJSON),
-		"notebookRuntimes":         resource("NotebookRuntime", nbRuntimeJSON),
-		"notebookRuntimeTemplates": resource("NotebookRuntimeTemplate", nbTemplateJSON),
+		datasetsColl:         resource("Dataset", datasetJSON),
+		endpointsColl:        resource("Endpoint", endpointJSON),
+		modelsColl:           resource("Model", modelJSON),
+		featureGroupsColl:    resource("FeatureGroup", featureGroupJSON),
+		featuresColl:         resource("Feature", featureJSON),
+		onlineStoresColl:     resource("FeatureOnlineStore", onlineStoreJSON),
+		featureViewsColl:     resource("FeatureView", featureViewJSON),
+		featurestoresColl:    resource("Featurestore", featurestoreJSON),
+		entityTypesColl:      resource("EntityType", entityTypeJSON),
+		indexesColl:          resource("Index", indexJSON),
+		indexEndpointsColl:   resource("IndexEndpoint", indexEndpointJSON),
+		metadataStoresColl:   resource("MetadataStore", metadataStoreJSON),
+		tensorboardsColl:     resource("Tensorboard", tensorboardJSON),
+		runtimesColl:         resource("NotebookRuntime", nbRuntimeJSON),
+		runtimeTemplatesColl: resource("NotebookRuntimeTemplate", nbTemplateJSON),
 	}[path.Base(path.Dir(op.Target))]
 	if !ok {
 		return nil, cerrors.Newf(cerrors.Internal, "operation %s: no message for %s of %s", op.Name, op.Type, op.Target)

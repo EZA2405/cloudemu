@@ -1585,6 +1585,12 @@ func stsTwoRolesCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, er
 	ref := servetest.Ref{}
 
 	for _, role := range []string{"ra", "rb"} {
+		if _, err := awsIAM(e.Inst).CreateRole(ctx, &iam.CreateRoleInput{
+			RoleName: aws.String(role), AssumeRolePolicyDocument: aws.String(stsRowTrust),
+		}); err != nil {
+			return nil, err
+		}
+
 		out, err := c.AssumeRole(ctx, &sts.AssumeRoleInput{
 			RoleArn: aws.String("arn:aws:iam::" + rowAccount + ":role/" + role), RoleSessionName: aws.String("s-" + role),
 		})
@@ -1608,6 +1614,8 @@ func stsTwoRolesWant() servetest.Observed {
 	}
 }
 
+// stsTwoRolesRead asks who each session is. Without auth a key id that STS does
+// not know is a made-up user, so the session is gone then.
 func stsTwoRolesRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
 	obs := servetest.Observed{}
 
@@ -1615,6 +1623,10 @@ func stsTwoRolesRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (se
 		who, err := stsCallerIdentity(ctx, e, awsRegion, r[role+".id"], r[role+".secret"], r[role+".token"])
 		if err != nil {
 			return nil, err
+		}
+
+		if !strings.Contains(who["arn"], ":assumed-role/") {
+			return nil, fmt.Errorf("%w: the session of %s is %s", servetest.ErrNotFound, role, who["arn"])
 		}
 
 		obs[role] = who["arn"]

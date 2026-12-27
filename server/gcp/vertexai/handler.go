@@ -39,8 +39,23 @@ const (
 	endpointsColl    = "endpoints"
 	datasetsColl     = "datasets"
 	modelsColl       = "models"
-	locationsSeg     = "locations"
-	maxBodyBytes     = 6 << 20
+
+	featureGroupsColl    = "featureGroups"
+	featuresColl         = "features"
+	onlineStoresColl     = "featureOnlineStores"
+	featureViewsColl     = "featureViews"
+	featurestoresColl    = "featurestores"
+	entityTypesColl      = "entityTypes"
+	indexesColl          = "indexes"
+	indexEndpointsColl   = "indexEndpoints"
+	metadataStoresColl   = "metadataStores"
+	tensorboardsColl     = "tensorboards"
+	schedulesColl        = "schedules"
+	runtimesColl         = "notebookRuntimes"
+	runtimeTemplatesColl = "notebookRuntimeTemplates"
+
+	locationsSeg = "locations"
+	maxBodyBytes = 6 << 20
 
 	actionCancel                = "cancel"
 	actionGenerateContent       = "generateContent"
@@ -58,10 +73,10 @@ var vertexCollections = map[string]bool{
 	"customJobs": true, "batchPredictionJobs": true,
 	"hyperparameterTuningJobs": true, "trainingPipelines": true,
 	"pipelineJobs": true, "tuningJobs": true, "cachedContents": true,
-	"featurestores": true, "featureGroups": true, "featureOnlineStores": true,
-	"indexes": true, "indexEndpoints": true, "metadataStores": true,
-	"tensorboards": true, "schedules": true, "notebookRuntimes": true,
-	"notebookRuntimeTemplates": true,
+	featurestoresColl: true, featureGroupsColl: true, onlineStoresColl: true,
+	indexesColl: true, indexEndpointsColl: true, metadataStoresColl: true,
+	tensorboardsColl: true, schedulesColl: true, runtimesColl: true,
+	runtimeTemplatesColl: true,
 }
 
 // collectionHandler serves one Vertex collection's requests.
@@ -87,16 +102,16 @@ func New(svc driver.VertexAI) *Handler {
 		"pipelineJobs":             h.servePipelineJobs,
 		"tuningJobs":               h.serveTuningJobs,
 		"cachedContents":           h.serveCachedContents,
-		"featurestores":            h.serveFeaturestores,
-		"featureGroups":            h.serveFeatureGroups,
-		"featureOnlineStores":      h.serveFeatureOnlineStores,
-		"indexes":                  h.serveIndexes,
-		"indexEndpoints":           h.serveIndexEndpoints,
-		"metadataStores":           h.serveMetadataStores,
-		"tensorboards":             h.serveTensorboards,
-		"schedules":                h.serveSchedules,
-		"notebookRuntimes":         h.serveNotebookRuntimes,
-		"notebookRuntimeTemplates": h.serveNotebookRuntimeTemplates,
+		featurestoresColl:          h.serveFeaturestores,
+		featureGroupsColl:          h.serveFeatureGroups,
+		onlineStoresColl:           h.serveFeatureOnlineStores,
+		indexesColl:                h.serveIndexes,
+		indexEndpointsColl:         h.serveIndexEndpoints,
+		metadataStoresColl:         h.serveMetadataStores,
+		tensorboardsColl:           h.serveTensorboards,
+		schedulesColl:              h.serveSchedules,
+		runtimesColl:               h.serveNotebookRuntimes,
+		runtimeTemplatesColl:       h.serveNotebookRuntimeTemplates,
 	}
 
 	return h

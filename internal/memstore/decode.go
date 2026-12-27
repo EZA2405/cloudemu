@@ -3,6 +3,7 @@ package memstore
 import (
 	"encoding/json"
 	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -39,7 +40,7 @@ func (r rawTypes) dropNulls(v reflect.Value) {
 		return
 	}
 
-	switch v.Kind() {
+	switch v.Kind() { //nolint:exhaustive // no other kind holds a field
 	case reflect.Pointer:
 		r.dropNulls(v.Elem())
 	case reflect.Slice, reflect.Array:
@@ -54,18 +55,21 @@ func (r rawTypes) dropNulls(v reflect.Value) {
 			v.SetMapIndex(it.Key(), e)
 		}
 	case reflect.Struct:
-		for i := range v.NumField() {
-			f := v.Type().Field(i)
+		r.dropFields(v)
+	}
+}
 
-			switch {
-			case !decoded(&f):
-			case f.Type != rawType:
-				r.dropNulls(v.Field(i))
-			case !omitsEmpty(&f) && string(v.Field(i).Bytes()) == jsonNull:
-				v.Field(i).SetZero()
-			}
+func (r rawTypes) dropFields(v reflect.Value) {
+	for i := range v.NumField() {
+		f := v.Type().Field(i)
+
+		switch {
+		case !decoded(&f):
+		case f.Type != rawType:
+			r.dropNulls(v.Field(i))
+		case !omitsEmpty(&f) && string(v.Field(i).Bytes()) == jsonNull:
+			v.Field(i).SetZero()
 		}
-	default:
 	}
 }
 
@@ -80,15 +84,11 @@ func (r rawTypes) holds(t reflect.Type) bool {
 }
 
 func findRaw(t reflect.Type, seen map[reflect.Type]bool) bool {
-	switch t.Kind() {
-	case reflect.Pointer, reflect.Slice, reflect.Array, reflect.Map:
+	if slices.Contains([]reflect.Kind{reflect.Pointer, reflect.Slice, reflect.Array, reflect.Map}, t.Kind()) {
 		return findRaw(t.Elem(), seen)
-	case reflect.Struct:
-	default:
-		return false
 	}
 
-	if seen[t] {
+	if t.Kind() != reflect.Struct || seen[t] {
 		return false
 	}
 

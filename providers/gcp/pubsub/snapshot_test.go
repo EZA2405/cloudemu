@@ -108,7 +108,7 @@ func TestSnapshotRestoreTopicUnsetFields(t *testing.T) {
 	src, _ := newTestMock()
 	dst, _ := newTestMock()
 
-	_, err := src.CreateTopic(t.Context(), "plain", &driver.PubSubTopicSettings{})
+	_, err := src.CreateTopic(t.Context(), "plain", &driver.PubSubTopicSettings{MessageRetentionDuration: "600s"})
 	require.NoError(t, err)
 
 	want, err := src.GetTopic(t.Context(), "plain")

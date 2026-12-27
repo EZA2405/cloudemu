@@ -45,7 +45,7 @@ func TestRestoredResourcesKeepUnsetFieldsAbsent(t *testing.T) {
 		loc   = "projects/p/locations/us-central1"
 	)
 
-	if _, err := ps.Projects.Topics.Create(topic, &pubsub.Topic{}).Do(); err != nil {
+	if _, err := ps.Projects.Topics.Create(topic, &pubsub.Topic{MessageRetentionDuration: "600s"}).Do(); err != nil {
 		t.Fatalf("create topic: %v", err)
 	}
 
