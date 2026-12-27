@@ -73,7 +73,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	awsjson.WriteError(w, http.StatusBadRequest, "UnknownOperationException", "unknown ECR operation: "+op)
+	writeErr(w, cerrors.New(cerrors.Unimplemented, "unknown ECR operation: "+op))
 }
 
 // routeRepositories dispatches repository-management operations.
@@ -182,8 +182,7 @@ func (h *Handler) routeScanning(w http.ResponseWriter, r *http.Request, op strin
 func (h *Handler) getAuthorizationToken(w http.ResponseWriter, r *http.Request) {
 	auth, ok := h.registry.(authTokenProvider)
 	if !ok {
-		awsjson.WriteError(w, http.StatusBadRequest,
-			"ServerException", "authorization token not supported")
+		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "ServerException", "authorization token not supported"))
 		return
 	}
 
@@ -207,7 +206,7 @@ func (h *Handler) getAuthorizationToken(w http.ResponseWriter, r *http.Request) 
 // returns ImageTagAlreadyExistsException (not RepositoryNotEmptyException).
 func writePutImageErr(w http.ResponseWriter, err error) {
 	if cerrors.IsFailedPrecondition(err) {
-		awsjson.WriteError(w, http.StatusBadRequest, "ImageTagAlreadyExistsException", cerrors.Message(err))
+		writeErr(w, wire.WithReason(err, "ImageTagAlreadyExistsException"))
 		return
 	}
 
