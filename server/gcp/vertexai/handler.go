@@ -15,13 +15,9 @@
 // handler claims only its own URLs. It also claims /v1/publishers/ for the
 // Model Garden generateContent surface.
 //
-// LRO polling note: the operations collection
-// (.../locations/{l}/operations/{id}) is intentionally not claimed here. The
-// GKE handler, registered ahead of Vertex on the shared prefix, already owns
-// it. This is safe because every Vertex mutation completes done-on-arrival with
-// its result inlined (above), so a client never needs to poll. If a future
-// non-done Vertex op is introduced, route operations through a shared
-// per-location operations handler before relying on polling.
+// The operations collection (.../locations/{l}/operations/{id}) is not claimed
+// here: the shared location-operations handler (server/gcp/lro) serves it from
+// the provider's records and has OperationRenderer render the Vertex AI ones.
 package vertexai
 
 import (
