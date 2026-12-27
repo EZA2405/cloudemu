@@ -66,6 +66,7 @@ type attrBackend interface {
 	// returns only accounts and never the data-plane SQL containers that share
 	// this driver.
 	AccountTables() []string
+	AccountNameExists(ctx context.Context, name string) (bool, error)
 	// UpdateTableAttributes atomically applies fn to a table's stored
 	// attributes, backing PATCH (partial update: only the submitted fields
 	// change) without a racy read-then-write pair.
@@ -98,7 +99,6 @@ type Handler struct {
 type Store interface {
 	dbdriver.Database
 	Meta() dbdriver.CosmosMeta
-	AccountNameExists(ctx context.Context, name string) (bool, error)
 }
 
 // New returns a Cosmos-account handler backed by db. purger is the cosmos
