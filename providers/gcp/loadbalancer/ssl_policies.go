@@ -20,9 +20,8 @@ const (
 	tls13 = "TLS_1_3"
 )
 
-// SSLPolicyFeatures returns the cipher suites a custom SSL policy may list
-// (compute.sslPolicies.listAvailableFeatures).
-func SSLPolicyFeatures() []string {
+// SSLPolicyFeatures implements driver.GCPSSLPolicyCatalog.
+func (*Mock) SSLPolicyFeatures() []string {
 	return profileFeatures(profileCompatible)
 }
 
@@ -83,7 +82,7 @@ func prepareSSLPolicy(res *driver.GCPResource) error {
 	}
 
 	for _, f := range custom {
-		if s, ok := f.(string); !ok || !slices.Contains(SSLPolicyFeatures(), s) {
+		if s, ok := f.(string); !ok || !slices.Contains(profileFeatures(profileCompatible), s) {
 			return invalidField("customFeatures", f)
 		}
 	}

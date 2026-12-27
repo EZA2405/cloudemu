@@ -4,26 +4,15 @@ import (
 	"encoding/json"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	gkedriver "github.com/stackshy/cloudemu/v2/services/gke/driver"
 )
 
-// Node pool upgrade strategies.
 const (
-	StrategySurge     = "SURGE"
-	StrategyBlueGreen = "BLUE_GREEN"
-
 	// defaultMaxPodsPerNode is GKE's per-node pod limit when none is requested.
 	defaultMaxPodsPerNode = 110
 	// defaultMaxSurge is the surge-upgrade default real GKE reports on a pool.
 	defaultMaxSurge = 1
 )
-
-// UpgradeSettings controls how a node pool is upgraded.
-type UpgradeSettings struct {
-	MaxSurge       int64           `json:"maxSurge,omitempty"`
-	MaxUnavailable int64           `json:"maxUnavailable,omitempty"`
-	Strategy       string          `json:"strategy,omitempty"`
-	BlueGreen      json.RawMessage `json:"blueGreenSettings,omitempty"`
-}
 
 func maxPodsOrDefault(n *int64) int64 {
 	if n == nil || *n == 0 {
@@ -35,23 +24,23 @@ func maxPodsOrDefault(n *int64) int64 {
 
 // upgradeSettingsOrDefault fills the strategy GKE reports and, for a pool that
 // set none, the default surge of one node.
-func upgradeSettingsOrDefault(in *UpgradeSettings) UpgradeSettings {
+func upgradeSettingsOrDefault(in *gkedriver.UpgradeSettings) gkedriver.UpgradeSettings {
 	if in == nil {
-		return UpgradeSettings{MaxSurge: defaultMaxSurge, Strategy: StrategySurge}
+		return gkedriver.UpgradeSettings{MaxSurge: defaultMaxSurge, Strategy: gkedriver.StrategySurge}
 	}
 
 	out := *in
 	if out.Strategy == "" {
-		out.Strategy = StrategySurge
+		out.Strategy = gkedriver.StrategySurge
 		if len(out.BlueGreen) > 0 {
-			out.Strategy = StrategyBlueGreen
+			out.Strategy = gkedriver.StrategyBlueGreen
 		}
 	}
 
 	return out
 }
 
-func validateUpgradeSettings(u *UpgradeSettings) error {
+func validateUpgradeSettings(u *gkedriver.UpgradeSettings) error {
 	if u == nil {
 		return nil
 	}
@@ -78,7 +67,7 @@ func validateUpgradeSettings(u *UpgradeSettings) error {
 }
 
 // validateNodePoolSpec checks a node pool request: name, counts, settings.
-func validateNodePoolSpec(spec *NodePoolSpec) error {
+func validateNodePoolSpec(spec *gkedriver.NodePoolSpec) error {
 	if err := validateName("node_pool.name", spec.Name); err != nil {
 		return err
 	}
@@ -104,7 +93,7 @@ func validateNodePoolSpec(spec *NodePoolSpec) error {
 }
 
 // validatePoolLimits bounds the requested size and autoscaling maximum.
-func validatePoolLimits(spec *NodePoolSpec) error {
+func validatePoolLimits(spec *gkedriver.NodePoolSpec) error {
 	if spec.InitialNodeCount != nil {
 		if err := checkPoolZoneCount("node_pool.initial_node_count", spec.MachineType, *spec.InitialNodeCount); err != nil {
 			return err
@@ -116,7 +105,7 @@ func validatePoolLimits(spec *NodePoolSpec) error {
 
 // validateDefaultPool checks the cluster-level fields that shape the default
 // pool: its count against the zone limit and its node config.
-func validateDefaultPool(in *CreateClusterInput) error {
+func validateDefaultPool(in *gkedriver.CreateClusterInput) error {
 	machineType := ""
 
 	if nc := in.NodeConfig; nc != nil {
@@ -135,7 +124,7 @@ func validateDefaultPool(in *CreateClusterInput) error {
 }
 
 // validateClusterCreate checks a create request before anything is stored.
-func validateClusterCreate(in *CreateClusterInput) error {
+func validateClusterCreate(in *gkedriver.CreateClusterInput) error {
 	if err := validateName("cluster.name", in.Name); err != nil {
 		return err
 	}

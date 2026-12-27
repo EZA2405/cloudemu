@@ -24,18 +24,18 @@ func TestCreateFunctionRequiresRuntime(t *testing.T) {
 }
 
 func TestValidateGen1Trigger(t *testing.T) {
-	event := &EventTrigger{EventType: "google.pubsub.topic.publish", Resource: "projects/p/topics/t"}
+	event := &driver.Gen1EventTrigger{EventType: "google.pubsub.topic.publish", Resource: "projects/p/topics/t"}
 
 	for name, tc := range map[string]struct {
-		in      Gen1Trigger
+		in      driver.Gen1Trigger
 		wantErr bool
 	}{
-		"https":        {in: Gen1Trigger{HTTPS: true}},
-		"event":        {in: Gen1Trigger{Event: event}},
-		"none":         {in: Gen1Trigger{}, wantErr: true},
-		"both":         {in: Gen1Trigger{HTTPS: true, Event: event}, wantErr: true},
-		"no eventType": {in: Gen1Trigger{Event: &EventTrigger{Resource: "r"}}, wantErr: true},
-		"no resource":  {in: Gen1Trigger{Event: &EventTrigger{EventType: "e"}}, wantErr: true},
+		"https":        {in: driver.Gen1Trigger{HTTPS: true}},
+		"event":        {in: driver.Gen1Trigger{Event: event}},
+		"none":         {in: driver.Gen1Trigger{}, wantErr: true},
+		"both":         {in: driver.Gen1Trigger{HTTPS: true, Event: event}, wantErr: true},
+		"no eventType": {in: driver.Gen1Trigger{Event: &driver.Gen1EventTrigger{Resource: "r"}}, wantErr: true},
+		"no resource":  {in: driver.Gen1Trigger{Event: &driver.Gen1EventTrigger{EventType: "e"}}, wantErr: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			err := ValidateGen1Trigger(tc.in)

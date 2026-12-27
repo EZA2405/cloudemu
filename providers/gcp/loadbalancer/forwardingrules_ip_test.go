@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/services/loadbalancer/driver"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
 
@@ -96,7 +97,7 @@ func TestConcurrentRulesOnOneSharedPort(t *testing.T) {
 	for i := range 8 {
 		wg.Go(func() {
 			cfg := internalRule(fmt.Sprintf("fr%d", i), subnet, vip)
-			cfg.Tags[RulePortsTag] = `["443"]`
+			cfg.Tags[driver.GCPRulePortsTag] = `["443"]`
 
 			if _, err := m.CreateLoadBalancer(ctx, cfg); err == nil {
 				stored.Add(1)
