@@ -7,13 +7,14 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/services/kusto/driver"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -27,6 +28,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) CreateOrUpdateCluster(ctx context.Context, arg1 driver.ClusterRef, in driver.ClusterInput) (*driver.Cluster, bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateCluster(ctx, arg1, in)
 	}
@@ -42,6 +46,9 @@ func (a *API) CreateOrUpdateCluster(ctx context.Context, arg1 driver.ClusterRef,
 }
 
 func (a *API) CreateOrUpdateDatabase(ctx context.Context, cluster driver.ClusterRef, name string, in driver.DatabaseInput) (*driver.Database, bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateOrUpdateDatabase(ctx, cluster, name, in)
 	}
@@ -57,6 +64,9 @@ func (a *API) CreateOrUpdateDatabase(ctx context.Context, cluster driver.Cluster
 }
 
 func (a *API) DeleteCluster(ctx context.Context, arg1 driver.ClusterRef) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteCluster(ctx, arg1)
 	}
@@ -70,6 +80,9 @@ func (a *API) DeleteCluster(ctx context.Context, arg1 driver.ClusterRef) (bool, 
 }
 
 func (a *API) DeleteDatabase(ctx context.Context, cluster driver.ClusterRef, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteDatabase(ctx, cluster, name)
 	}
@@ -83,6 +96,9 @@ func (a *API) DeleteDatabase(ctx context.Context, cluster driver.ClusterRef, nam
 }
 
 func (a *API) GetCluster(ctx context.Context, arg1 driver.ClusterRef) (*driver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetCluster(ctx, arg1)
 	}
@@ -93,6 +109,9 @@ func (a *API) GetCluster(ctx context.Context, arg1 driver.ClusterRef) (*driver.C
 }
 
 func (a *API) GetDatabase(ctx context.Context, cluster driver.ClusterRef, name string) (*driver.Database, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetDatabase(ctx, cluster, name)
 	}
@@ -103,6 +122,9 @@ func (a *API) GetDatabase(ctx context.Context, cluster driver.ClusterRef, name s
 }
 
 func (a *API) ListClusters(ctx context.Context, subscription string, resourceGroup string) ([]driver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListClusters(ctx, subscription, resourceGroup)
 	}
@@ -117,6 +139,9 @@ func (a *API) ListClusters(ctx context.Context, subscription string, resourceGro
 }
 
 func (a *API) ListDatabases(ctx context.Context, cluster driver.ClusterRef) ([]driver.Database, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListDatabases(ctx, cluster)
 	}
@@ -127,6 +152,9 @@ func (a *API) ListDatabases(ctx context.Context, cluster driver.ClusterRef) ([]d
 }
 
 func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resourceGroup string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup)
 	}
@@ -139,6 +167,9 @@ func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resou
 }
 
 func (a *API) RunControlCommand(ctx context.Context, db driver.QueryDatabase, command string) ([]driver.Table, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RunControlCommand(ctx, db, command)
 	}
@@ -149,6 +180,9 @@ func (a *API) RunControlCommand(ctx context.Context, db driver.QueryDatabase, co
 }
 
 func (a *API) RunQuery(ctx context.Context, db driver.QueryDatabase, arg2 string) (*driver.Table, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RunQuery(ctx, db, arg2)
 	}
@@ -159,6 +193,9 @@ func (a *API) RunQuery(ctx context.Context, db driver.QueryDatabase, arg2 string
 }
 
 func (a *API) StartCluster(ctx context.Context, arg1 driver.ClusterRef) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StartCluster(ctx, arg1)
 	}
@@ -170,6 +207,9 @@ func (a *API) StartCluster(ctx context.Context, arg1 driver.ClusterRef) error {
 }
 
 func (a *API) StopCluster(ctx context.Context, arg1 driver.ClusterRef) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.StopCluster(ctx, arg1)
 	}
@@ -181,6 +221,9 @@ func (a *API) StopCluster(ctx context.Context, arg1 driver.ClusterRef) error {
 }
 
 func (a *API) UpdateCluster(ctx context.Context, arg1 driver.ClusterRef, in driver.ClusterInput) (*driver.Cluster, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateCluster(ctx, arg1, in)
 	}
@@ -194,6 +237,9 @@ func (a *API) UpdateCluster(ctx context.Context, arg1 driver.ClusterRef, in driv
 }
 
 func (a *API) UpdateDatabase(ctx context.Context, cluster driver.ClusterRef, name string, in driver.DatabaseInput) (*driver.Database, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateDatabase(ctx, cluster, name, in)
 	}

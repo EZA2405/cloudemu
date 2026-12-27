@@ -7,12 +7,13 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -26,6 +27,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) DeleteDeployment(ctx context.Context, sub string, rg string, name string) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteDeployment(ctx, sub, rg, name)
 	}
@@ -39,6 +43,9 @@ func (a *API) DeleteDeployment(ctx context.Context, sub string, rg string, name 
 }
 
 func (a *API) PutDeployment(ctx context.Context, d *Deployment) (bool, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.PutDeployment(ctx, d)
 	}
@@ -52,6 +59,9 @@ func (a *API) PutDeployment(ctx context.Context, d *Deployment) (bool, error) {
 }
 
 func (a *API) RecordWhatIf(ctx context.Context, arg1 string, res WhatIfResult) (*WhatIfResult, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RecordWhatIf(ctx, arg1, res)
 	}

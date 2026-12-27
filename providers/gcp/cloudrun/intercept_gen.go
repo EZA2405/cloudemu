@@ -7,13 +7,14 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/services/cloudrun/driver"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 // API is Mock with every exported ctx-first method sent through the
 // provider's interceptor chain. A call one Mock method makes to another stays
-// on Mock.
+// on Mock. Effects the call defers (lifecycle.Defer) run when it returns.
 type API struct {
 	*Mock
 	chain  *intercept.Chain
@@ -27,6 +28,9 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 }
 
 func (a *API) CancelExecution(ctx context.Context, name string) (*driver.Execution, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CancelExecution(ctx, name)
 	}
@@ -40,6 +44,9 @@ func (a *API) CancelExecution(ctx context.Context, name string) (*driver.Executi
 }
 
 func (a *API) CreateJob(ctx context.Context, cfg driver.JobConfig) (*driver.Job, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateJob(ctx, cfg)
 	}
@@ -53,6 +60,9 @@ func (a *API) CreateJob(ctx context.Context, cfg driver.JobConfig) (*driver.Job,
 }
 
 func (a *API) CreateService(ctx context.Context, cfg driver.ServiceConfig) (*driver.Service, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.CreateService(ctx, cfg)
 	}
@@ -66,6 +76,9 @@ func (a *API) CreateService(ctx context.Context, cfg driver.ServiceConfig) (*dri
 }
 
 func (a *API) DeleteExecution(ctx context.Context, name string) (*driver.Execution, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteExecution(ctx, name)
 	}
@@ -79,6 +92,9 @@ func (a *API) DeleteExecution(ctx context.Context, name string) (*driver.Executi
 }
 
 func (a *API) DeleteJob(ctx context.Context, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteJob(ctx, name)
 	}
@@ -89,6 +105,9 @@ func (a *API) DeleteJob(ctx context.Context, name string) error {
 }
 
 func (a *API) DeleteJobWithOptions(ctx context.Context, name string, opts driver.DeleteOptions) (*driver.Job, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteJobWithOptions(ctx, name, opts)
 	}
@@ -102,6 +121,9 @@ func (a *API) DeleteJobWithOptions(ctx context.Context, name string, opts driver
 }
 
 func (a *API) DeleteRevision(ctx context.Context, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteRevision(ctx, name)
 	}
@@ -112,6 +134,9 @@ func (a *API) DeleteRevision(ctx context.Context, name string) error {
 }
 
 func (a *API) DeleteRevisionWithOptions(ctx context.Context, name string, opts driver.DeleteOptions) (*driver.Revision, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteRevisionWithOptions(ctx, name, opts)
 	}
@@ -127,6 +152,9 @@ func (a *API) DeleteRevisionWithOptions(ctx context.Context, name string, opts d
 }
 
 func (a *API) DeleteService(ctx context.Context, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteService(ctx, name)
 	}
@@ -137,6 +165,9 @@ func (a *API) DeleteService(ctx context.Context, name string) error {
 }
 
 func (a *API) DeleteServiceWithOptions(ctx context.Context, name string, opts driver.DeleteOptions) (*driver.Service, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.DeleteServiceWithOptions(ctx, name, opts)
 	}
@@ -152,6 +183,9 @@ func (a *API) DeleteServiceWithOptions(ctx context.Context, name string, opts dr
 }
 
 func (a *API) GetExecution(ctx context.Context, name string) (*driver.Execution, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetExecution(ctx, name)
 	}
@@ -162,6 +196,9 @@ func (a *API) GetExecution(ctx context.Context, name string) (*driver.Execution,
 }
 
 func (a *API) GetJob(ctx context.Context, name string) (*driver.Job, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetJob(ctx, name)
 	}
@@ -172,6 +209,9 @@ func (a *API) GetJob(ctx context.Context, name string) (*driver.Job, error) {
 }
 
 func (a *API) GetRevision(ctx context.Context, name string) (*driver.Revision, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetRevision(ctx, name)
 	}
@@ -182,6 +222,9 @@ func (a *API) GetRevision(ctx context.Context, name string) (*driver.Revision, e
 }
 
 func (a *API) GetService(ctx context.Context, name string) (*driver.Service, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetService(ctx, name)
 	}
@@ -192,6 +235,9 @@ func (a *API) GetService(ctx context.Context, name string) (*driver.Service, err
 }
 
 func (a *API) GetTask(ctx context.Context, name string) (*driver.Task, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.GetTask(ctx, name)
 	}
@@ -202,6 +248,9 @@ func (a *API) GetTask(ctx context.Context, name string) (*driver.Task, error) {
 }
 
 func (a *API) Invoke(ctx context.Context, name string, req driver.InvokeRequest) (*driver.InvokeResponse, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.Invoke(ctx, name, req)
 	}
@@ -212,6 +261,9 @@ func (a *API) Invoke(ctx context.Context, name string, req driver.InvokeRequest)
 }
 
 func (a *API) ListExecutions(ctx context.Context, jobName string) ([]driver.Execution, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListExecutions(ctx, jobName)
 	}
@@ -222,6 +274,9 @@ func (a *API) ListExecutions(ctx context.Context, jobName string) ([]driver.Exec
 }
 
 func (a *API) ListJobs(ctx context.Context) ([]driver.Job, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListJobs(ctx)
 	}
@@ -232,6 +287,9 @@ func (a *API) ListJobs(ctx context.Context) ([]driver.Job, error) {
 }
 
 func (a *API) ListRevisions(ctx context.Context, serviceName string) ([]driver.Revision, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListRevisions(ctx, serviceName)
 	}
@@ -242,6 +300,9 @@ func (a *API) ListRevisions(ctx context.Context, serviceName string) ([]driver.R
 }
 
 func (a *API) ListServices(ctx context.Context) ([]driver.Service, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListServices(ctx)
 	}
@@ -252,6 +313,9 @@ func (a *API) ListServices(ctx context.Context) ([]driver.Service, error) {
 }
 
 func (a *API) ListTasks(ctx context.Context, executionName string) ([]driver.Task, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.ListTasks(ctx, executionName)
 	}
@@ -262,6 +326,9 @@ func (a *API) ListTasks(ctx context.Context, executionName string) ([]driver.Tas
 }
 
 func (a *API) RunJob(ctx context.Context, name string) (*driver.Execution, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RunJob(ctx, name)
 	}
@@ -275,6 +342,9 @@ func (a *API) RunJob(ctx context.Context, name string) (*driver.Execution, error
 }
 
 func (a *API) RunJobWithOptions(ctx context.Context, name string, opts driver.RunOptions) (*driver.Execution, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.RunJobWithOptions(ctx, name, opts)
 	}
@@ -288,6 +358,9 @@ func (a *API) RunJobWithOptions(ctx context.Context, name string, opts driver.Ru
 }
 
 func (a *API) UpdateJob(ctx context.Context, cfg driver.JobConfig) (*driver.Job, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateJob(ctx, cfg)
 	}
@@ -301,6 +374,9 @@ func (a *API) UpdateJob(ctx context.Context, cfg driver.JobConfig) (*driver.Job,
 }
 
 func (a *API) UpdateService(ctx context.Context, cfg driver.ServiceConfig) (*driver.Service, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
 	if a.chain == nil {
 		return a.Mock.UpdateService(ctx, cfg)
 	}
