@@ -662,7 +662,7 @@ func (a *App) buildProvider(
 		cloud, d := a.newGCP(k8s, k8sVerifiers, opts)
 		set.gcpBigtable = d.Bigtable
 
-		return a.wholeCloud(cloud, Backend{
+		return a.wholeCloud(cloud, &Backend{
 			Handler:   a.k8sOnCloudPort(gcpserver.New(d), k8s, k8sVerifiers),
 			Topology:  topology.New(cloud.GCE, cloud.VPC, cloud.CloudDNS),
 			Inventory: oneInventory(cloud.ResourceDiscovery),
@@ -674,7 +674,7 @@ func (a *App) buildProvider(
 	case providerAzure:
 		cloud, d := a.newAzure(k8s, opts)
 
-		return a.wholeCloud(cloud, Backend{
+		return a.wholeCloud(cloud, &Backend{
 			Handler:   a.k8sOnCloudPort(azureserver.New(d), k8s, k8sVerifiers),
 			Topology:  topology.New(cloud.VirtualMachines, cloud.VNet, cloud.DNS),
 			Inventory: oneInventory(cloud.ResourceDiscovery),
@@ -687,7 +687,7 @@ func (a *App) buildProvider(
 		// The provider is closed like the others, which stops any background work.
 		cloud, d := a.newOCI(k8s, opts)
 
-		return a.wholeCloud(cloud, Backend{
+		return a.wholeCloud(cloud, &Backend{
 			Handler:   a.k8sOnCloudPort(ociserver.New(d), k8s, k8sVerifiers),
 			Topology:  topology.New(cloud.Compute, cloud.VCN, cloud.DNS),
 			Inventory: oneInventory(cloud.ResourceDiscovery),
@@ -710,7 +710,7 @@ type wholeCloudProvider interface {
 
 // wholeCloud adds to b what every single-provider cloud gets the same way: its
 // ticks, its closer and the services a snapshot saves.
-func (a *App) wholeCloud(cloud wholeCloudProvider, b Backend) (builtProvider, error) {
+func (a *App) wholeCloud(cloud wholeCloudProvider, b *Backend) (builtProvider, error) {
 	snap, err := cloud.SnapshotServices()
 	if err != nil {
 		return builtProvider{backend: Backend{Closer: cloud}}, err
@@ -719,7 +719,7 @@ func (a *App) wholeCloud(cloud wholeCloudProvider, b Backend) (builtProvider, er
 	b.Ticks = a.serviceTicks(cloud.Tickables)
 	b.Closer = cloud
 
-	return builtProvider{backend: b, snap: snap}, nil
+	return builtProvider{backend: *b, snap: snap}, nil
 }
 
 // newGCP builds the GCP provider and its drivers on the shared Kubernetes data
