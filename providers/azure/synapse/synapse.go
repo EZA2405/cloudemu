@@ -1,6 +1,6 @@
 // Package synapse is an in-memory Azure Synapse Analytics control plane
 // (Microsoft.Synapse/workspaces). A workspace record holds its SQL pools,
-// Spark pools and integration runtimes, so deleting the workspace deletes
+// Spark pools, integration runtimes and firewall rules, so deleting the workspace deletes
 // them all.
 package synapse
 
@@ -47,6 +47,7 @@ type workspaceData struct {
 	BigDataPools        map[string]driver.BigDataPool        `json:"bigDataPools"`
 	IntegrationRuntimes map[string]driver.IntegrationRuntime `json:"integrationRuntimes"`
 	SQLControl          driver.SettingState                  `json:"sqlControl"`
+	FirewallRules       map[string]driver.FirewallRule       `json:"firewallRules"`
 }
 
 func workspaceKey(ref driver.WorkspaceRef) string {
@@ -184,8 +185,8 @@ func deleteChild[T memstore.Cloner[T]](m *Mock, k childKind[T], ws driver.Worksp
 	return existed, err
 }
 
-// Snapshot saves every workspace with its SQL pools, Spark pools and
-// integration runtimes.
+// Snapshot saves every workspace with its SQL pools, Spark pools, integration
+// runtimes and firewall rules.
 func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen, error) {
 	data, err := m.workspaces.Snapshot()
 	if err != nil {
@@ -225,6 +226,10 @@ func withChildMaps(d *workspaceData) *workspaceData {
 
 	if d.IntegrationRuntimes == nil {
 		d.IntegrationRuntimes = map[string]driver.IntegrationRuntime{}
+	}
+
+	if d.FirewallRules == nil {
+		d.FirewallRules = map[string]driver.FirewallRule{}
 	}
 
 	return d
