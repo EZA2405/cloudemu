@@ -1,0 +1,1 @@
+CLOUDEMU_RATCHET_BASE=34ebe93e592ea29c16cb5c5a9737a0254e8f47d7 go test -count=1 ./internal/archguard ./persist/... ./internal/servetest ./internal/memstore ./internal/snapshot/... ./internal/atomicfile

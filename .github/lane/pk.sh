@@ -1,0 +1,1 @@
+go test -count=1 . ./server/serverkit ./server/serveflags ./server/admin ./features/... ./providers ./providers/aws/ecr ./providers/aws/lambda ./providers/azure/functions ./providers/gcp/cloudfunctions

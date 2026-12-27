@@ -391,23 +391,14 @@ func restoreUnknownAWSRegion(t *testing.T, on servetest.Option) error {
 		return err
 	}
 
-	var doc map[string]json.RawMessage
-	if err := json.Unmarshal(bundle, &doc); err != nil {
+	state, err := persist.ReadBundle(bytes.NewReader(bundle))
+	if err != nil {
 		return err
 	}
 
-	var providers map[string]json.RawMessage
-	if err := json.Unmarshal(doc["providers"], &providers); err != nil {
-		return err
-	}
+	state.Providers["aws@zz-fake-1"] = state.Providers[awsUSEast1]
 
-	providers["aws@zz-fake-1"] = providers["aws@us-east-1"]
-
-	if doc["providers"], err = json.Marshal(providers); err != nil {
-		return err
-	}
-
-	if bundle, err = json.Marshal(doc); err != nil {
+	if bundle, err = persisttest.Bundle(ctx, state); err != nil {
 		return err
 	}
 
