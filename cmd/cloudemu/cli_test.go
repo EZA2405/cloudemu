@@ -206,7 +206,7 @@ func TestCLIRestart(t *testing.T) {
 			// project link; TestServeStateRoundTrip covers the budget.
 			name: "gcloud-billing-project", leg: servetest.LegGCP, tools: []string{"gcloud"},
 			before: [][]string{
-				{"gcloud", "projects", "create", "cli-billing"},
+				{"gcloud", "projects", "create", "cli-billing", "--no-enable-cloud-apis"},
 				{"gcloud", "billing", "projects", "link", "cli-billing", "--billing-account=012345-567890-ABCDEF"},
 			},
 			after: [][]string{{
