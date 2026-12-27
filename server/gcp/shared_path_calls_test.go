@@ -81,8 +81,8 @@ func TestSharedPathCallsOneDriver(t *testing.T) {
 
 	log.restart(cerrors.New(cerrors.FailedPrecondition, "injected"))
 
-	if code := send(http.MethodGet, goldenLoc+"/clusters/c1", ""); code != http.StatusConflict {
-		t.Errorf("get cluster with an injected fault: %d, want 409", code)
+	if code := send(http.MethodGet, goldenLoc+"/clusters/c1", ""); code != http.StatusBadRequest {
+		t.Errorf("get cluster with an injected fault: %d, want 400", code)
 	}
 }
 
