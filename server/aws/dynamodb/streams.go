@@ -76,8 +76,7 @@ func (h *StreamsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "GetRecords":
 		h.getRecords(w, r)
 	default:
-		awsjson.WriteError(w, http.StatusBadRequest,
-			"UnknownOperationException", "unknown operation: "+op)
+		writeErr(w, cerrors.New(cerrors.Unimplemented, "unknown operation: "+op))
 	}
 }
 
@@ -304,8 +303,7 @@ func (h *StreamsHandler) getRecords(w http.ResponseWriter, r *http.Request) {
 
 	cur, err := decodeIterator(req.ShardIterator)
 	if err != nil {
-		awsjson.WriteError(w, http.StatusBadRequest,
-			"ExpiredIteratorException", "invalid shard iterator")
+		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, codeExpiredIterator, "invalid shard iterator"))
 
 		return
 	}
