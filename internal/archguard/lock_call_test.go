@@ -365,12 +365,19 @@ func serviceCalls(n ast.Node, recv string, services, calls map[string]bool, outs
 func lockedServiceCalls(fn *ast.FuncDecl, services, calls map[string]bool, outside outsideNames) []ast.Node {
 	w := lockWalk{recv: recvName(fn), services: services, calls: calls, outside: outside}
 
-	locked := ""
+	locked, unlockDeferred := "", false
 
 	for _, st := range fn.Body.List {
 		if mu, op := lockOp(st); mu != "" {
+			unlockDeferred = unlockDeferred || op == "defer" && mu == locked
 			locked = nextLock(locked, mu, op)
 
+			continue
+		}
+
+		// Deferred calls run in reverse order, so a function deferred before
+		// the unlock runs after it.
+		if !unlockDeferred && defersFunc(st) {
 			continue
 		}
 
@@ -388,6 +395,18 @@ func lockedServiceCalls(fn *ast.FuncDecl, services, calls map[string]bool, outsi
 	}
 
 	return w.out
+}
+
+// defersFunc reports a defer of a function literal.
+func defersFunc(st ast.Stmt) bool {
+	d, ok := st.(*ast.DeferStmt)
+	if !ok {
+		return false
+	}
+
+	_, ok = d.Call.Fun.(*ast.FuncLit)
+
+	return ok
 }
 
 // storeCallbacks returns the bodies of the functions n gives to a memstore
@@ -415,7 +434,9 @@ func storeCallbacks(n ast.Node) []ast.Node {
 	return out
 }
 
-func lockedStoreMethods() []string { return []string{"Update", "UpdateOrDelete", "Mutate", "DeleteWhere"} }
+func lockedStoreMethods() []string {
+	return []string{"Update", "UpdateOrDelete", "Mutate", "DeleteWhere"}
+}
 
 // nextLock returns the mutex held after a lock statement.
 func nextLock(locked, mu, op string) string {

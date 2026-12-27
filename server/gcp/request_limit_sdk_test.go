@@ -120,12 +120,12 @@ func TestRequestTakesOneTokenWithItsAuditEntry(t *testing.T) {
 	runSteps(t, insertSteps(svc))
 	runSteps(t, bodySteps(svc))
 
-	if status, body := do(t, ts, http.MethodPut, "/v1/projects/"+limitProject+"/topics/t1", "{}"); status != http.StatusOK {
+	if status, body := do(t, ts, http.MethodPut, "/v1/projects/"+limitProject+"/topics/topic1", "{}"); status != http.StatusOK {
 		t.Fatalf("topic create = %d %s", status, body)
 	}
 
 	entries, _, err := p.CloudLogging.Mock.ListEntries(context.Background(), &logdriver.ListEntriesRequest{
-		ResourceNames: []string{"projects/" + limitProject}, Filter: `resource.type="pubsub_topic"`,
+		ResourceNames: []string{"projects/" + limitProject}, Filter: `protoPayload.serviceName="pubsub.googleapis.com"`,
 	})
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("audit entries of the topic create = %v, %v; want one", entries, err)

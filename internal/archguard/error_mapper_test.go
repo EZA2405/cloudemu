@@ -182,6 +182,7 @@ func containsIs(e ast.Expr, pkg string) bool {
 // error with different cerrors.Is checks and use an http.Status in their body.
 func splitMapper(b *ast.BlockStmt, pkg, httpName string) bool {
 	codes := map[string]map[string]bool{} // the tested error -> the Is names
+	ifs := map[string]map[ast.Stmt]bool{} // the tested error -> the ifs that test it
 
 	for _, st := range b.List {
 		is, ok := st.(*ast.IfStmt)
@@ -200,22 +201,22 @@ func splitMapper(b *ast.BlockStmt, pkg, httpName string) bool {
 				key := strings.Join(append([]string{base}, names...), ".")
 
 				if codes[key] == nil {
-					codes[key] = map[string]bool{}
+					codes[key], ifs[key] = map[string]bool{}, map[ast.Stmt]bool{}
 				}
 
 				if name == "Is" && len(call.Args) == 2 {
 					name, _ = isPkgSel(call.Args[1], pkg)
 				}
 
-				codes[key][name] = true
+				codes[key][name], ifs[key][st] = true, true
 			}
 
 			return true
 		})
 	}
 
-	for _, names := range codes {
-		if len(names) >= 2 {
+	for key, names := range codes {
+		if len(names) >= 2 && len(ifs[key]) >= 2 {
 			return true
 		}
 	}

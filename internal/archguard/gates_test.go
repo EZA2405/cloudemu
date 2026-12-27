@@ -68,8 +68,13 @@ func serviceKnowledgeSites(fset *token.FileSet, rel string, f *ast.File) []site 
 	})
 }
 
-// isServiceField reports whether e reads a field named Service.
+// isServiceField reports whether e reads a field named Service, or a variable
+// named after it.
 func isServiceField(e ast.Expr) bool {
+	if id, ok := e.(*ast.Ident); ok {
+		return id.Name == "service" || id.Name == "svc"
+	}
+
 	sel, ok := e.(*ast.SelectorExpr)
 
 	return ok && sel.Sel.Name == "Service"

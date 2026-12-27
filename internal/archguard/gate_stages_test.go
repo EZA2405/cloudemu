@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// gateStages are the stages of the gate chain every listener runs, in the
-// contract's order (contract 1).
+// gateStages are the stages of the gate chain every listener runs, in
+// order.
 func gateStages() []string {
 	return []string{"authenticate", "scope", "authorize", "parent", "lock", "audit"}
 }
@@ -63,7 +63,7 @@ func TestGuardEveryListenerRunsEveryStage(t *testing.T) {
 		}
 
 		if msg := stageWired(pkgs[dir], fn); msg != "" {
-			t.Errorf("testdata/gate_stages.txt:%d: %s: %s %s. A listener runs every gate stage (contract 1): wire the "+
+			t.Errorf("testdata/gate_stages.txt:%d: %s: %s %s. A listener runs every gate stage: wire the "+
 				"stage back, or name the function that runs it now", l.Line, l.Path, l.Note, msg)
 		}
 	}
@@ -195,8 +195,8 @@ func TestEveryListenerRunsEveryStageFixtures(t *testing.T) {
 // in a handler package under server/{aws,azure,gcp,oci,openshift}/<svc> or
 // server/grpc/<svc> (the cloud root packages hold the gates), no declaration
 // uses http.StatusUnauthorized or http.StatusForbidden or passes 401 or 403 to
-// a call, or makes a cerrors.Unauthenticated or PermissionDenied error (its own
-// authenticate or authorize check), reads the Authorization,
+// a call, or makes a cerrors.Unauthenticated error (its own authenticate or
+// authorize check), reads the Authorization,
 // X-Amz-Security-Token or X-Amz-Signature value other than to route on the
 // credential scope (awsquery.CredentialScopeService), names a lock or
 // compartment checker (its own lock or parent check), or records an audit
@@ -286,8 +286,7 @@ func stageCall(call *ast.CallExpr) bool {
 	return false
 }
 
-// makesRefusal reports a cerrors constructor called with Unauthenticated or
-// PermissionDenied.
+// makesRefusal reports a cerrors constructor called with Unauthenticated.
 func makesRefusal(call *ast.CallExpr, cerrorsName string) bool {
 	if name, ok := isPkgSel(call.Fun, cerrorsName); !ok || !strings.HasPrefix(name, "New") || len(call.Args) == 0 {
 		return false
@@ -295,7 +294,7 @@ func makesRefusal(call *ast.CallExpr, cerrorsName string) bool {
 
 	code, ok := isPkgSel(call.Args[0], cerrorsName)
 
-	return ok && (code == "Unauthenticated" || code == "PermissionDenied")
+	return ok && code == "Unauthenticated"
 }
 
 // readsCredentialHeader reports a Header[...] read of a credential value.

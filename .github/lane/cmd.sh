@@ -1,1 +1,1 @@
-go test -count=1 -run TestZZProbe\|TestGuardClock\|TestGuardGoroutines\|TestGuardOutbound\|TestGuardGates\|TestGuardHandlersRun\|TestGuardNoServiceCall\|TestGuardOneError\|TestGuardErrorStatus\|Fixtures -v ./internal/archguard
+go test -count=1 ./internal/archguard

@@ -54,20 +54,20 @@ func pathSegments(path string) []string { return strings.Split(strings.Trim(path
 // pathProject splits the segments of an API path at projects/{p}, which follows
 // the version: "/v1/projects/{p}/topics", "/compute/v1/projects/{p}/zones". An
 // object name that holds "projects" is not one.
-func pathProject(segs []string) (project string, rest []string, ok bool) {
+func pathProject(segs []string) (project string, ok bool) {
 	i := slices.Index(segs, projectsSegment)
 	if i < 1 || i+1 >= len(segs) || !isAPIVersion(segs[i-1]) {
-		return "", nil, false
+		return "", false
 	}
 
-	project, rest = segs[i+1], segs[i+2:]
+	project = segs[i+1]
 	// "{p}:{verb}" ends a Resource Manager path. A domain-scoped project id
 	// ("example.com:id") has a dot before its colon.
-	if name, _, found := strings.Cut(project, ":"); found && len(rest) == 0 && !strings.Contains(name, ".") {
+	if name, _, found := strings.Cut(project, ":"); found && i+2 == len(segs) && !strings.Contains(name, ".") {
 		project = name
 	}
 
-	return project, rest, project != ""
+	return project, project != ""
 }
 
 func isAPIVersion(seg string) bool {
