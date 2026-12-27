@@ -186,6 +186,16 @@ formatVersion: 6
 /providers/*/services/*/buckets object
 /providers/*/services/*/buckets/* object
 /providers/*/services/*/buckets/*/createdAt string
+/providers/*/services/*/buckets/*/metrics array
+/providers/*/services/*/buckets/*/metrics/[] object
+/providers/*/services/*/buckets/*/metrics/[]/Filter null
+/providers/*/services/*/buckets/*/metrics/[]/Filter object
+/providers/*/services/*/buckets/*/metrics/[]/Filter/AccessPointARN string
+/providers/*/services/*/buckets/*/metrics/[]/Filter/Prefix string
+/providers/*/services/*/buckets/*/metrics/[]/Filter/Tags object
+/providers/*/services/*/buckets/*/metrics/[]/Filter/Tags/class string
+/providers/*/services/*/buckets/*/metrics/[]/Filter/Tags/env string
+/providers/*/services/*/buckets/*/metrics/[]/ID string
 /providers/*/services/*/buckets/*/multiparts object
 /providers/*/services/*/buckets/*/multiparts/* object
 /providers/*/services/*/buckets/*/multiparts/*/contentType string
@@ -1523,6 +1533,8 @@ formatVersion: 6
 /providers/*/services/cloudtrail/events/[] object
 /providers/*/services/cloudtrail/events/[]/AccessKeyID string
 /providers/*/services/cloudtrail/events/[]/CloudTrailEvent string
+/providers/*/services/cloudtrail/events/[]/ErrorCode string
+/providers/*/services/cloudtrail/events/[]/ErrorMessage string
 /providers/*/services/cloudtrail/events/[]/EventID string
 /providers/*/services/cloudtrail/events/[]/EventName string
 /providers/*/services/cloudtrail/events/[]/EventSource string
@@ -1594,6 +1606,7 @@ formatVersion: 6
 /providers/*/services/cloudwatch/metrics/[]/dimensions/DBInstanceIdentifier string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/EventBusName string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/FileSystemId string
+/providers/*/services/cloudwatch/metrics/[]/dimensions/FilterId string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/IndexId string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/JobFlowId string
 /providers/*/services/cloudwatch/metrics/[]/dimensions/LoadBalancer string
@@ -7750,6 +7763,11 @@ formatVersion: 6
 /providers/azure/services/monitor/activityLog/[]/CorrelationID string
 /providers/azure/services/monitor/activityLog/[]/EventID string
 /providers/azure/services/monitor/activityLog/[]/EventTimestamp string
+/providers/azure/services/monitor/activityLog/[]/HTTPRequest object
+/providers/azure/services/monitor/activityLog/[]/HTTPRequest/ClientIPAddress string
+/providers/azure/services/monitor/activityLog/[]/HTTPRequest/ClientRequestID string
+/providers/azure/services/monitor/activityLog/[]/HTTPRequest/Method string
+/providers/azure/services/monitor/activityLog/[]/HTTPRequest/URI string
 /providers/azure/services/monitor/activityLog/[]/Level string
 /providers/azure/services/monitor/activityLog/[]/OperationName string
 /providers/azure/services/monitor/activityLog/[]/ResourceGroup string
