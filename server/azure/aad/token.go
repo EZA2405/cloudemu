@@ -52,7 +52,7 @@ func (h *TokenHandler) Routes() []server.Route {
 
 // ServeHTTP issues the bearer-token response.
 func (h *TokenHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	grant := iamdriver.AzureTokenGrant{Tenant: h.tenantForRequest(r), Audience: baseURL(r) + "/"}
+	grant := iamdriver.AzureTokenGrant{Tenant: h.tenantForRequest(r), Audience: BaseURL(r) + "/"}
 
 	if r.Body != nil {
 		r.Body = http.MaxBytesReader(w, r.Body, maxFormBytes)

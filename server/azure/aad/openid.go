@@ -87,13 +87,13 @@ func (*OpenIDHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if tenant, ok := tenantBefore(p, oidcConfigSuffixV2); ok {
-		writeJSON(w, http.StatusOK, openIDDocument(baseURL(r), tenant, true))
+		writeJSON(w, http.StatusOK, openIDDocument(BaseURL(r), tenant, true))
 
 		return
 	}
 
 	tenant, _ := tenantBefore(p, oidcConfigSuffixV1)
-	writeJSON(w, http.StatusOK, openIDDocument(baseURL(r), tenant, false))
+	writeJSON(w, http.StatusOK, openIDDocument(BaseURL(r), tenant, false))
 }
 
 // isOpenIDPath reports whether p is a discovery document or keys path.
