@@ -577,6 +577,14 @@
                       "AuthorizationScopes": null
                     }
                   }
+                },
+                "rnpctmnet0": {
+                  "ID": "rnpctmnet0",
+                  "RestAPIID": "wd117rtmne",
+                  "ParentID": "",
+                  "PathPart": "",
+                  "Path": "/",
+                  "Methods": {}
                 }
               },
               "deployments": {
@@ -656,6 +664,14 @@
                         "AuthorizationScopes": null
                       }
                     }
+                  },
+                  "rnpctmnet0": {
+                    "ID": "rnpctmnet0",
+                    "RestAPIID": "wd117rtmne",
+                    "ParentID": "",
+                    "PathPart": "",
+                    "Path": "/",
+                    "Methods": {}
                   }
                 }
               },
@@ -2027,7 +2043,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000014\",\"eventName\":\"CreateBucket\",\"eventSource\":\"s3.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000015",
@@ -2037,7 +2055,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000015\",\"eventName\":\"PutBucketTagging\",\"eventSource\":\"s3.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000016",
@@ -2047,7 +2067,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000016\",\"eventName\":\"PutBucketPolicy\",\"eventSource\":\"s3.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000017",
@@ -2057,127 +2079,189 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000017\",\"eventName\":\"PutBucketEncryption\",\"eventSource\":\"s3.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000018",
+              "EventName": "CreateBucket",
+              "EventTime": "2026-12-27T06:46:00.193769Z",
+              "EventSource": "s3.amazonaws.com",
+              "Username": "",
+              "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000018\",\"eventName\":\"CreateBucket\",\"eventSource\":\"s3.amazonaws.com\",\"eventTime\":\"2026-12-27T06:46:00Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
+              "AccessKeyID": "test",
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
+            },
+            {
+              "EventID": "00000019",
+              "EventName": "PutBucketMetricsConfiguration",
+              "EventTime": "2026-12-27T06:46:00.194123Z",
+              "EventSource": "s3.amazonaws.com",
+              "Username": "",
+              "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000019\",\"eventName\":\"PutBucketMetricsConfiguration\",\"eventSource\":\"s3.amazonaws.com\",\"eventTime\":\"2026-12-27T06:46:00Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
+              "AccessKeyID": "test",
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
+            },
+            {
+              "EventID": "0000001a",
+              "EventName": "PutBucketMetricsConfiguration",
+              "EventTime": "2026-12-27T06:46:00.194338Z",
+              "EventSource": "s3.amazonaws.com",
+              "Username": "",
+              "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000001a\",\"eventName\":\"PutBucketMetricsConfiguration\",\"eventSource\":\"s3.amazonaws.com\",\"eventTime\":\"2026-12-27T06:46:00Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
+              "AccessKeyID": "test",
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
+            },
+            {
+              "EventID": "0000001b",
               "EventName": "CreateRole",
               "EventTime": "2026-12-27T09:29:36.092222Z",
               "EventSource": "iam.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000018\",\"eventName\":\"CreateRole\",\"eventSource\":\"iam.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "00000019",
+              "EventID": "0000001c",
               "EventName": "PutRolePolicy",
               "EventTime": "2026-12-27T09:29:36.092453Z",
               "EventSource": "iam.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000019\",\"eventName\":\"PutRolePolicy\",\"eventSource\":\"iam.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "00000021",
+              "EventID": "00000024",
               "EventName": "CreateVpc",
               "EventTime": "2026-12-27T09:29:36.093228Z",
               "EventSource": "ec2.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000021\",\"eventName\":\"CreateVpc\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "00000024",
+              "EventID": "00000027",
               "EventName": "CreateSubnet",
               "EventTime": "2026-12-27T09:29:36.093492Z",
               "EventSource": "ec2.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000024\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "00000027",
+              "EventID": "0000002a",
               "EventName": "CreateSecurityGroup",
               "EventTime": "2026-12-27T09:29:36.093704Z",
               "EventSource": "ec2.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000027\",\"eventName\":\"CreateSecurityGroup\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "00000029",
+              "EventID": "0000002c",
               "EventName": "AuthorizeSecurityGroupIngress",
               "EventTime": "2026-12-27T09:29:36.093977Z",
               "EventSource": "ec2.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000029\",\"eventName\":\"AuthorizeSecurityGroupIngress\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "0000002a",
+              "EventID": "0000002d",
               "EventName": "CreateTable",
               "EventTime": "2026-12-27T09:29:36.094691Z",
               "EventSource": "dynamodb.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000002a\",\"eventName\":\"CreateTable\",\"eventSource\":\"dynamodb.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "0000002b",
+              "EventID": "0000002e",
               "EventName": "PutItem",
               "EventTime": "2026-12-27T09:29:36.095072Z",
               "EventSource": "dynamodb.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000002b\",\"eventName\":\"PutItem\",\"eventSource\":\"dynamodb.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "0000002c",
+              "EventID": "0000002f",
               "EventName": "CreateTable",
               "EventTime": "2026-12-27T09:29:36.095346Z",
               "EventSource": "dynamodb.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000002c\",\"eventName\":\"CreateTable\",\"eventSource\":\"dynamodb.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "0000002d",
+              "EventID": "00000030",
               "EventName": "TransactWriteItems",
               "EventTime": "2026-12-27T09:29:36.095599Z",
               "EventSource": "dynamodb.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000002d\",\"eventName\":\"TransactWriteItems\",\"eventSource\":\"dynamodb.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "0000002e",
+              "EventID": "00000031",
               "EventName": "CreateQueue",
               "EventTime": "2026-12-27T09:29:36.095984Z",
               "EventSource": "sqs.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000002e\",\"eventName\":\"CreateQueue\",\"eventSource\":\"sqs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "00000031",
+              "EventID": "00000034",
               "EventName": "SendMessage",
               "EventTime": "2026-12-27T09:29:36.096304Z",
               "EventSource": "sqs.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000031\",\"eventName\":\"SendMessage\",\"eventSource\":\"sqs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000033",
@@ -2207,27 +2291,33 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000035\",\"eventName\":\"RequestServiceQuotaIncrease\",\"eventSource\":\"servicequotas.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "00000036",
+              "EventID": "00000039",
               "EventName": "PublishLayerVersion",
               "EventTime": "2026-12-27T09:29:36.102769Z",
               "EventSource": "lambda.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000036\",\"eventName\":\"PublishLayerVersion\",\"eventSource\":\"lambda.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
-              "EventID": "00000037",
+              "EventID": "0000003a",
               "EventName": "CreateFunction",
               "EventTime": "2026-12-27T09:29:36.103204Z",
               "EventSource": "lambda.amazonaws.com",
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000037\",\"eventName\":\"CreateFunction\",\"eventSource\":\"lambda.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000038",
@@ -2307,7 +2397,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000042\",\"eventName\":\"CreateRestApi\",\"eventSource\":\"apigateway.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000043",
@@ -2317,7 +2409,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000043\",\"eventName\":\"CreateResource\",\"eventSource\":\"apigateway.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000044",
@@ -2327,7 +2421,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000044\",\"eventName\":\"PutMethod\",\"eventSource\":\"apigateway.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000045",
@@ -2337,7 +2433,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000045\",\"eventName\":\"PutMethodResponse\",\"eventSource\":\"apigateway.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000046",
@@ -2347,7 +2445,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000046\",\"eventName\":\"PutIntegration\",\"eventSource\":\"apigateway.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000047",
@@ -2357,7 +2457,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000047\",\"eventName\":\"PutIntegrationResponse\",\"eventSource\":\"apigateway.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000048",
@@ -2367,7 +2469,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000048\",\"eventName\":\"CreateDeployment\",\"eventSource\":\"apigateway.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000049",
@@ -2377,7 +2481,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000049\",\"eventName\":\"CreateStage\",\"eventSource\":\"apigateway.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000004a",
@@ -2387,7 +2493,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000004a\",\"eventName\":\"CreateApiKey\",\"eventSource\":\"apigateway.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000004b",
@@ -2397,7 +2505,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000004b\",\"eventName\":\"CreateAutoScalingConfiguration\",\"eventSource\":\"apprunner.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000004c",
@@ -2407,7 +2517,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000004c\",\"eventName\":\"CreateService\",\"eventSource\":\"apprunner.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000004d",
@@ -2417,7 +2529,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000004d\",\"eventName\":\"CreateStack\",\"eventSource\":\"cloudformation.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000004e",
@@ -2427,7 +2541,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000004e\",\"eventName\":\"CreateDomain\",\"eventSource\":\"codeartifact.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000004f",
@@ -2437,7 +2553,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000004f\",\"eventName\":\"CreateRepository\",\"eventSource\":\"codeartifact.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000050",
@@ -2447,7 +2565,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000050\",\"eventName\":\"AssociateExternalConnection\",\"eventSource\":\"codeartifact.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000051",
@@ -2457,7 +2577,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000051\",\"eventName\":\"CreateRepository\",\"eventSource\":\"codeartifact.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000052",
@@ -2467,7 +2589,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000052\",\"eventName\":\"PutConfigurationRecorder\",\"eventSource\":\"config.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000053",
@@ -2477,7 +2601,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000053\",\"eventName\":\"PutDeliveryChannel\",\"eventSource\":\"config.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000054",
@@ -2487,7 +2613,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000054\",\"eventName\":\"StartConfigurationRecorder\",\"eventSource\":\"config.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000057",
@@ -2497,7 +2625,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000057\",\"eventName\":\"PutConfigRule\",\"eventSource\":\"config.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000059",
@@ -2507,7 +2637,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000059\",\"eventName\":\"CreateWorkGroup\",\"eventSource\":\"athena.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000005a",
@@ -2517,7 +2649,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000005a\",\"eventName\":\"CreateNamedQuery\",\"eventSource\":\"athena.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000005b",
@@ -2527,7 +2661,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000005b\",\"eventName\":\"CreatePreparedStatement\",\"eventSource\":\"athena.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000005c",
@@ -2537,7 +2673,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000005c\",\"eventName\":\"RunJobFlow\",\"eventSource\":\"elasticmapreduce.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000005d",
@@ -2547,7 +2685,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000005d\",\"eventName\":\"AddJobFlowSteps\",\"eventSource\":\"elasticmapreduce.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000005e",
@@ -2557,7 +2697,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000005e\",\"eventName\":\"CreateDatabase\",\"eventSource\":\"glue.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000005f",
@@ -2567,7 +2709,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000005f\",\"eventName\":\"CreateTable\",\"eventSource\":\"glue.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000060",
@@ -2577,7 +2721,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000060\",\"eventName\":\"CreatePartition\",\"eventSource\":\"glue.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000061",
@@ -2587,7 +2733,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000061\",\"eventName\":\"CreateJob\",\"eventSource\":\"glue.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000062",
@@ -2597,7 +2745,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000062\",\"eventName\":\"CreateClusterParameterGroup\",\"eventSource\":\"redshift.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000063",
@@ -2607,7 +2757,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000063\",\"eventName\":\"ModifyClusterParameterGroup\",\"eventSource\":\"redshift.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000064",
@@ -2617,7 +2769,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000064\",\"eventName\":\"CreateCluster\",\"eventSource\":\"redshift.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000065",
@@ -2627,7 +2781,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000065\",\"eventName\":\"CreateClusterSnapshot\",\"eventSource\":\"redshift.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000006d",
@@ -2637,7 +2793,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000006d\",\"eventName\":\"CreateVpc\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000070",
@@ -2647,7 +2805,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000070\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000073",
@@ -2657,7 +2817,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000073\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000074",
@@ -2667,7 +2829,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000074\",\"eventName\":\"CreateDBSubnetGroup\",\"eventSource\":\"rds.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000075",
@@ -2677,7 +2841,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000075\",\"eventName\":\"CreateDBParameterGroup\",\"eventSource\":\"rds.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000076",
@@ -2687,7 +2853,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000076\",\"eventName\":\"ModifyDBParameterGroup\",\"eventSource\":\"rds.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000077",
@@ -2697,7 +2865,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000077\",\"eventName\":\"CreateDBInstance\",\"eventSource\":\"rds.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000078",
@@ -2707,7 +2877,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000078\",\"eventName\":\"CreateDBSnapshot\",\"eventSource\":\"rds.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000079",
@@ -2717,7 +2889,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000079\",\"eventName\":\"CreateCacheParameterGroup\",\"eventSource\":\"elasticache.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000007a",
@@ -2727,7 +2901,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000007a\",\"eventName\":\"ModifyCacheParameterGroup\",\"eventSource\":\"elasticache.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000007b",
@@ -2737,7 +2913,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000007b\",\"eventName\":\"CreateReplicationGroup\",\"eventSource\":\"elasticache.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000007c",
@@ -2747,7 +2925,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000007c\",\"eventName\":\"CreateUser\",\"eventSource\":\"memorydb.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000007d",
@@ -2757,7 +2937,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000007d\",\"eventName\":\"CreateACL\",\"eventSource\":\"memorydb.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000007e",
@@ -2767,7 +2949,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000007e\",\"eventName\":\"CreateCluster\",\"eventSource\":\"memorydb.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000007f",
@@ -2777,7 +2961,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000007f\",\"eventName\":\"CreateKeyspace\",\"eventSource\":\"cassandra.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000080",
@@ -2787,7 +2973,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000080\",\"eventName\":\"CreateTable\",\"eventSource\":\"cassandra.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000081",
@@ -2797,7 +2985,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000081\",\"eventName\":\"DescribeEndpoints\",\"eventSource\":\"timestream.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":true,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "true"
+              "ReadOnly": "true",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000082",
@@ -2807,7 +2997,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000082\",\"eventName\":\"CreateDatabase\",\"eventSource\":\"timestream.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000083",
@@ -2817,7 +3009,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000083\",\"eventName\":\"CreateTable\",\"eventSource\":\"timestream.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000085",
@@ -2827,7 +3021,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000085\",\"eventName\":\"CreateSecurityPolicy\",\"eventSource\":\"aoss.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000086",
@@ -2837,7 +3033,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000086\",\"eventName\":\"CreateAccessPolicy\",\"eventSource\":\"aoss.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000087",
@@ -2847,7 +3045,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000087\",\"eventName\":\"CreateCollection\",\"eventSource\":\"aoss.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000008f",
@@ -2857,7 +3057,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000008f\",\"eventName\":\"CreateVpc\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000092",
@@ -2867,7 +3069,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000092\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000095",
@@ -2877,7 +3081,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000095\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000009a",
@@ -2887,7 +3093,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000009a\",\"eventName\":\"CreateDistributionWithTags\",\"eventSource\":\"cloudfront.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000009b",
@@ -2897,7 +3105,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000009b\",\"eventName\":\"CreateInvalidation\",\"eventSource\":\"cloudfront.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000009c",
@@ -2907,7 +3117,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000009c\",\"eventName\":\"CreateAccelerator\",\"eventSource\":\"globalaccelerator.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000009d",
@@ -2917,7 +3129,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000009d\",\"eventName\":\"UpdateAcceleratorAttributes\",\"eventSource\":\"globalaccelerator.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000009e",
@@ -2927,7 +3141,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000009e\",\"eventName\":\"CreateListener\",\"eventSource\":\"globalaccelerator.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000009f",
@@ -2937,7 +3153,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000009f\",\"eventName\":\"CreateEndpointGroup\",\"eventSource\":\"globalaccelerator.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000a0",
@@ -2947,7 +3165,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000a0\",\"eventName\":\"CreateHostedZone\",\"eventSource\":\"route53.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000a2",
@@ -2957,7 +3177,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000a2\",\"eventName\":\"CreateHealthCheck\",\"eventSource\":\"route53.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000a3",
@@ -2967,7 +3189,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000a3\",\"eventName\":\"ChangeResourceRecordSets\",\"eventSource\":\"route53.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000a4",
@@ -2977,7 +3201,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000a4\",\"eventName\":\"ChangeTagsForResource\",\"eventSource\":\"route53.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000ac",
@@ -2987,7 +3213,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000ac\",\"eventName\":\"CreateVpc\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000af",
@@ -2997,7 +3225,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000af\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000b2",
@@ -3007,7 +3237,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000b2\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000b6",
@@ -3017,7 +3249,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000b6\",\"eventName\":\"CreateResolverEndpoint\",\"eventSource\":\"route53resolver.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000b8",
@@ -3027,7 +3261,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000b8\",\"eventName\":\"CreateResolverRule\",\"eventSource\":\"route53resolver.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000ba",
@@ -3037,7 +3273,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000ba\",\"eventName\":\"AssociateResolverRule\",\"eventSource\":\"route53resolver.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000bc",
@@ -3047,7 +3285,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000bc\",\"eventName\":\"RequestCertificate\",\"eventSource\":\"acm.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000bd",
@@ -3057,7 +3297,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000bd\",\"eventName\":\"PutAccountConfiguration\",\"eventSource\":\"acm.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000c5",
@@ -3067,7 +3309,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000c5\",\"eventName\":\"CreateVpc\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000c8",
@@ -3077,7 +3321,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000c8\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000cb",
@@ -3087,7 +3333,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000cb\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000cd",
@@ -3097,7 +3345,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000cd\",\"eventName\":\"CreateLoadBalancer\",\"eventSource\":\"elasticloadbalancing.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000ce",
@@ -3107,7 +3357,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000ce\",\"eventName\":\"ModifyLoadBalancerAttributes\",\"eventSource\":\"elasticloadbalancing.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000d0",
@@ -3117,7 +3369,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000d0\",\"eventName\":\"CreateTargetGroup\",\"eventSource\":\"elasticloadbalancing.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000d1",
@@ -3127,7 +3381,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000d1\",\"eventName\":\"RegisterTargets\",\"eventSource\":\"elasticloadbalancing.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000d2",
@@ -3137,7 +3393,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000d2\",\"eventName\":\"CreateListener\",\"eventSource\":\"elasticloadbalancing.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000d3",
@@ -3147,7 +3405,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000d3\",\"eventName\":\"CreateRule\",\"eventSource\":\"elasticloadbalancing.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000db",
@@ -3157,7 +3417,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000db\",\"eventName\":\"CreateVpc\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000de",
@@ -3167,7 +3429,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000de\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000e1",
@@ -3177,7 +3441,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000e1\",\"eventName\":\"CreateSubnet\",\"eventSource\":\"ec2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000e3",
@@ -3187,7 +3453,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000e3\",\"eventName\":\"CreateRuleGroup\",\"eventSource\":\"network-firewall.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000e5",
@@ -3197,7 +3465,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000e5\",\"eventName\":\"CreateFirewallPolicy\",\"eventSource\":\"network-firewall.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000e7",
@@ -3207,7 +3477,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000e7\",\"eventName\":\"CreateFirewall\",\"eventSource\":\"network-firewall.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000e8",
@@ -3217,7 +3489,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000e8\",\"eventName\":\"UpdateLoggingConfiguration\",\"eventSource\":\"network-firewall.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000e9",
@@ -3227,7 +3501,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000e9\",\"eventName\":\"CreateServiceNetwork\",\"eventSource\":\"vpc-lattice.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000ea",
@@ -3237,7 +3513,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000ea\",\"eventName\":\"CreateService\",\"eventSource\":\"vpc-lattice.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000eb",
@@ -3247,7 +3525,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000eb\",\"eventName\":\"CreateServiceNetworkServiceAssociation\",\"eventSource\":\"vpc-lattice.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000ec",
@@ -3257,7 +3537,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000ec\",\"eventName\":\"CreateListener\",\"eventSource\":\"vpc-lattice.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000ef",
@@ -3267,7 +3549,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000ef\",\"eventName\":\"CreateIPSet\",\"eventSource\":\"wafv2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000f2",
@@ -3277,7 +3561,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000f2\",\"eventName\":\"CreateWebACL\",\"eventSource\":\"wafv2.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000f9",
@@ -3287,7 +3573,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000f9\",\"eventName\":\"CreateStream\",\"eventSource\":\"kinesis.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000fa",
@@ -3297,7 +3585,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000fa\",\"eventName\":\"DescribeStream\",\"eventSource\":\"kinesis.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":true,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "true"
+              "ReadOnly": "true",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000fb",
@@ -3307,7 +3597,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000fb\",\"eventName\":\"RegisterStreamConsumer\",\"eventSource\":\"kinesis.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000fc",
@@ -3317,7 +3609,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000fc\",\"eventName\":\"IncreaseStreamRetentionPeriod\",\"eventSource\":\"kinesis.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000fd",
@@ -3327,7 +3621,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000fd\",\"eventName\":\"EnableEnhancedMonitoring\",\"eventSource\":\"kinesis.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000fe",
@@ -3337,7 +3633,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000fe\",\"eventName\":\"StartStreamEncryption\",\"eventSource\":\"kinesis.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "000000ff",
@@ -3347,7 +3645,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"000000ff\",\"eventName\":\"PutResourcePolicy\",\"eventSource\":\"kinesis.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000100",
@@ -3357,7 +3657,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000100\",\"eventName\":\"PutRecord\",\"eventSource\":\"kinesis.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000102",
@@ -3367,7 +3669,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000102\",\"eventName\":\"CreateTopic\",\"eventSource\":\"sns.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000103",
@@ -3377,7 +3681,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000103\",\"eventName\":\"SetTopicAttributes\",\"eventSource\":\"sns.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000105",
@@ -3387,7 +3693,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000105\",\"eventName\":\"Subscribe\",\"eventSource\":\"sns.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000109",
@@ -3397,7 +3705,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000109\",\"eventName\":\"CreateEventBus\",\"eventSource\":\"events.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000010a",
@@ -3407,7 +3717,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000010a\",\"eventName\":\"PutRule\",\"eventSource\":\"events.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000010b",
@@ -3417,7 +3729,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000010b\",\"eventName\":\"TagResource\",\"eventSource\":\"events.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000010c",
@@ -3427,7 +3741,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000010c\",\"eventName\":\"PutTargets\",\"eventSource\":\"events.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000010d",
@@ -3437,7 +3753,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000010d\",\"eventName\":\"CreateArchive\",\"eventSource\":\"events.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000010e",
@@ -3447,7 +3765,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000010e\",\"eventName\":\"PutPermission\",\"eventSource\":\"events.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000111",
@@ -3457,7 +3777,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000111\",\"eventName\":\"CreateConnection\",\"eventSource\":\"events.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000112",
@@ -3467,7 +3789,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000112\",\"eventName\":\"CreateApiDestination\",\"eventSource\":\"events.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000114",
@@ -3477,7 +3801,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000114\",\"eventName\":\"CreateStateMachine\",\"eventSource\":\"states.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000115",
@@ -3487,7 +3813,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000115\",\"eventName\":\"CreateStateMachineAlias\",\"eventSource\":\"states.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000116",
@@ -3497,7 +3825,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000116\",\"eventName\":\"CreateActivity\",\"eventSource\":\"states.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000117",
@@ -3507,7 +3837,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000117\",\"eventName\":\"StartExecution\",\"eventSource\":\"states.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000118",
@@ -3517,7 +3849,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000118\",\"eventName\":\"DescribeExecution\",\"eventSource\":\"states.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":true,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "true"
+              "ReadOnly": "true",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000119",
@@ -3527,7 +3861,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000119\",\"eventName\":\"CreateServer\",\"eventSource\":\"transfer.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000011a",
@@ -3537,7 +3873,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000011a\",\"eventName\":\"CreateUser\",\"eventSource\":\"transfer.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000011b",
@@ -3547,7 +3885,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000011b\",\"eventName\":\"ImportSshPublicKey\",\"eventSource\":\"transfer.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000011c",
@@ -3557,7 +3897,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000011c\",\"eventName\":\"CreateCluster\",\"eventSource\":\"ecs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000011d",
@@ -3567,7 +3909,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000011d\",\"eventName\":\"RegisterTaskDefinition\",\"eventSource\":\"ecs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000014e",
@@ -3577,7 +3921,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000014e\",\"eventName\":\"CreateService\",\"eventSource\":\"ecs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000014f",
@@ -3587,7 +3933,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000014f\",\"eventName\":\"DescribeServices\",\"eventSource\":\"ecs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":true,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "true"
+              "ReadOnly": "true",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000151",
@@ -3597,7 +3945,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000151\",\"eventName\":\"CreateModel\",\"eventSource\":\"sagemaker.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000152",
@@ -3607,7 +3957,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000152\",\"eventName\":\"CreateEndpointConfig\",\"eventSource\":\"sagemaker.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000153",
@@ -3617,7 +3969,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000153\",\"eventName\":\"CreateEndpoint\",\"eventSource\":\"sagemaker.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000154",
@@ -3627,7 +3981,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000154\",\"eventName\":\"DescribeEndpoint\",\"eventSource\":\"sagemaker.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":true,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "true"
+              "ReadOnly": "true",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000155",
@@ -3637,7 +3993,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000155\",\"eventName\":\"CreateIndex\",\"eventSource\":\"kendra.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000156",
@@ -3647,7 +4005,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000156\",\"eventName\":\"UpdateIndex\",\"eventSource\":\"kendra.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000157",
@@ -3657,7 +4017,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000157\",\"eventName\":\"CreateDataSource\",\"eventSource\":\"kendra.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000158",
@@ -3667,7 +4029,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000158\",\"eventName\":\"BatchPutDocument\",\"eventSource\":\"kendra.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000159",
@@ -3677,7 +4041,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000159\",\"eventName\":\"CreateFHIRDatastore\",\"eventSource\":\"healthlake.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000015f",
@@ -3687,7 +4053,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000015f\",\"eventName\":\"CreateWorkspace\",\"eventSource\":\"grafana.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000160",
@@ -3697,7 +4065,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000160\",\"eventName\":\"DescribeWorkspace\",\"eventSource\":\"grafana.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":true,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "true"
+              "ReadOnly": "true",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000161",
@@ -3707,7 +4077,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000161\",\"eventName\":\"UpdateWorkspaceAuthentication\",\"eventSource\":\"grafana.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000162",
@@ -3717,7 +4089,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000162\",\"eventName\":\"CreateWorkspaceServiceAccount\",\"eventSource\":\"grafana.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000163",
@@ -3727,7 +4101,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000163\",\"eventName\":\"CreateWorkspaceServiceAccountToken\",\"eventSource\":\"grafana.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000164",
@@ -3737,7 +4113,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000164\",\"eventName\":\"CreateLogGroup\",\"eventSource\":\"logs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000165",
@@ -3747,7 +4125,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000165\",\"eventName\":\"CreateLogStream\",\"eventSource\":\"logs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000166",
@@ -3757,7 +4137,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000166\",\"eventName\":\"PutDataProtectionPolicy\",\"eventSource\":\"logs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000167",
@@ -3767,7 +4149,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000167\",\"eventName\":\"PutLogEvents\",\"eventSource\":\"logs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000168",
@@ -3777,7 +4161,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000168\",\"eventName\":\"PutRetentionPolicy\",\"eventSource\":\"logs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000169",
@@ -3787,7 +4173,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000169\",\"eventName\":\"PutMetricFilter\",\"eventSource\":\"logs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000016a",
@@ -3797,7 +4185,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000016a\",\"eventName\":\"PutSubscriptionFilter\",\"eventSource\":\"logs.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000016b",
@@ -3807,7 +4197,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000016b\",\"eventName\":\"CreateUserPool\",\"eventSource\":\"cognito-idp.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000016c",
@@ -3817,7 +4209,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000016c\",\"eventName\":\"CreateUserPoolClient\",\"eventSource\":\"cognito-idp.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000016d",
@@ -3827,7 +4221,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000016d\",\"eventName\":\"CreateUserPoolClient\",\"eventSource\":\"cognito-idp.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000016e",
@@ -3837,7 +4233,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000016e\",\"eventName\":\"AdminCreateUser\",\"eventSource\":\"cognito-idp.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000016f",
@@ -3847,7 +4245,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000016f\",\"eventName\":\"AdminSetUserPassword\",\"eventSource\":\"cognito-idp.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000170",
@@ -3857,7 +4257,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000170\",\"eventName\":\"CreateGroup\",\"eventSource\":\"cognito-idp.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000171",
@@ -3867,7 +4269,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000171\",\"eventName\":\"AdminAddUserToGroup\",\"eventSource\":\"cognito-idp.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000173",
@@ -3877,7 +4281,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000173\",\"eventName\":\"CreateSecret\",\"eventSource\":\"secretsmanager.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000174",
@@ -3887,7 +4293,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000174\",\"eventName\":\"PutSecretValue\",\"eventSource\":\"secretsmanager.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000175",
@@ -3897,7 +4305,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000175\",\"eventName\":\"PutResourcePolicy\",\"eventSource\":\"secretsmanager.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000176",
@@ -3907,7 +4317,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000176\",\"eventName\":\"PutParameter\",\"eventSource\":\"ssm.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000177",
@@ -3917,7 +4329,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000177\",\"eventName\":\"PutParameter\",\"eventSource\":\"ssm.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000178",
@@ -3927,7 +4341,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000178\",\"eventName\":\"LabelParameterVersion\",\"eventSource\":\"ssm.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000017a",
@@ -3937,7 +4353,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000017a\",\"eventName\":\"PutParameter\",\"eventSource\":\"ssm.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "0000017b",
@@ -3947,7 +4365,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"0000017b\",\"eventName\":\"CreateDocument\",\"eventSource\":\"ssm.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"test\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "test",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000260",
@@ -3957,7 +4377,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000260\",\"eventName\":\"CreateCluster\",\"eventSource\":\"eks.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"k\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "k",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000261",
@@ -3977,7 +4399,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000262\",\"eventName\":\"DescribeCluster\",\"eventSource\":\"eks.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":true,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"k\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "k",
-              "ReadOnly": "true"
+              "ReadOnly": "true",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000264",
@@ -3987,7 +4411,9 @@
               "Username": "",
               "CloudTrailEvent": "{\"awsRegion\":\"us-east-1\",\"eventCategory\":\"Management\",\"eventID\":\"00000264\",\"eventName\":\"CreateCluster\",\"eventSource\":\"eks.amazonaws.com\",\"eventTime\":\"2026-12-27T09:29:36Z\",\"eventVersion\":\"1.08\",\"managementEvent\":true,\"readOnly\":false,\"recipientAccountId\":\"000000000000\",\"userIdentity\":{\"accessKeyId\":\"k\",\"accountId\":\"000000000000\",\"type\":\"IAMUser\",\"userName\":\"\"}}",
               "AccessKeyID": "k",
-              "ReadOnly": "false"
+              "ReadOnly": "false",
+              "ErrorCode": "",
+              "ErrorMessage": ""
             },
             {
               "EventID": "00000265",
@@ -7102,9 +7528,42 @@
             },
             {
               "namespace": "AWS/S3",
+              "name": "4xxErrors",
+              "dimensions": {
+                "BucketName": "rt-s3-metrics",
+                "FilterId": "all"
+              },
+              "received": "2026-12-27T12:16:00.194393+05:30",
+              "points": [
+                {
+                  "t": "2026-12-27T06:46:00Z",
+                  "u": "Count",
+                  "v": 0
+                }
+              ]
+            },
+            {
+              "namespace": "AWS/S3",
+              "name": "5xxErrors",
+              "dimensions": {
+                "BucketName": "rt-s3-metrics",
+                "FilterId": "all"
+              },
+              "received": "2026-12-27T12:16:00.194394+05:30",
+              "points": [
+                {
+                  "t": "2026-12-27T06:46:00Z",
+                  "u": "Count",
+                  "v": 0
+                }
+              ]
+            },
+            {
+              "namespace": "AWS/S3",
               "name": "AllRequests",
               "dimensions": {
-                "BucketName": "rt-s3-bucket"
+                "BucketName": "rt-s3-metrics",
+                "FilterId": "all"
               },
               "received": "2026-12-27T14:59:36.091347+05:30",
               "points": [
@@ -7119,22 +7578,70 @@
               "namespace": "AWS/S3",
               "name": "BytesUploaded",
               "dimensions": {
-                "BucketName": "rt-s3-bucket"
+                "BucketName": "rt-s3-metrics",
+                "FilterId": "all"
               },
               "received": "2026-12-27T14:59:36.09139+05:30",
               "points": [
                 {
                   "t": "2026-12-27T09:29:36Z",
                   "u": "Bytes",
-                  "v": 31
+                  "v": 105
                 }
               ]
             },
             {
               "namespace": "AWS/S3",
-              "name": "PutRequests",
+              "name": "FirstByteLatency",
               "dimensions": {
-                "BucketName": "rt-s3-bucket"
+                "BucketName": "rt-s3-metrics",
+                "FilterId": "all"
+              },
+              "received": "2026-12-27T12:16:00.194395+05:30",
+              "points": [
+                {
+                  "t": "2026-12-27T06:46:00Z",
+                  "u": "Milliseconds",
+                  "v": 0.025958
+                }
+              ]
+            },
+            {
+              "namespace": "AWS/S3",
+              "name": "TotalRequestLatency",
+              "dimensions": {
+                "BucketName": "rt-s3-metrics",
+                "FilterId": "all"
+              },
+              "received": "2026-12-27T12:16:00.194396+05:30",
+              "points": [
+                {
+                  "t": "2026-12-27T06:46:00Z",
+                  "u": "Milliseconds",
+                  "v": 0.026167
+                }
+              ]
+            },
+            {
+              "namespace": "AWS/SQS",
+              "name": "ApproximateAgeOfOldestMessage",
+              "dimensions": {
+                "QueueName": "rt-queue"
+              },
+              "received": "2026-12-27T12:16:01.168987+05:30",
+              "points": [
+                {
+                  "t": "2026-12-27T06:46:01Z",
+                  "u": "Seconds",
+                  "v": 0
+                }
+              ]
+            },
+            {
+              "namespace": "AWS/SQS",
+              "name": "ApproximateNumberOfMessagesDelayed",
+              "dimensions": {
+                "QueueName": "rt-queue"
               },
               "received": "2026-12-27T14:59:36.091388+05:30",
               "points": [
@@ -8044,6 +8551,33 @@
               "UserPoolID": "us-east-1_261x4U0xL",
               "ClientSecret": "wrxv4lzt4im60lbyynnk7iy320gkdqn0d7gs2m7aywjnpvhh749",
               "RefreshTokenValidity": 30,
+              "AccessTokenValidity": null,
+              "IDTokenValidity": null,
+              "TokenValidityUnits": null,
+              "ExplicitAuthFlows": [
+                "ALLOW_ADMIN_USER_PASSWORD_AUTH"
+              ],
+              "AuthSessionValidity": 3,
+              "EnableTokenRevocation": true,
+              "PreventUserExistenceErrors": "LEGACY",
+              "CallbackURLs": null,
+              "LogoutURLs": null,
+              "DefaultRedirectURI": "",
+              "AllowedOAuthFlows": null,
+              "AllowedOAuthScopes": null,
+              "AllowedOAuthFlowsUserPoolClient": false,
+              "SupportedIdentityProviders": null,
+              "ReadAttributes": null,
+              "WriteAttributes": null,
+              "CreationDate": "2026-12-27T09:29:36.259692Z",
+              "LastModifiedDate": "2026-12-27T09:29:36.259692Z"
+            },
+            "us-east-1_261x4U0xL/swar0e9ccxkjyuu8b97b6vrhvq": {
+              "ClientID": "swar0e9ccxkjyuu8b97b6vrhvq",
+              "ClientName": "rt-public",
+              "UserPoolID": "us-east-1_261x4U0xL",
+              "ClientSecret": "",
+              "RefreshTokenValidity": 30,
               "AccessTokenValidity": 30,
               "IDTokenValidity": null,
               "TokenValidityUnits": {
@@ -8069,33 +8603,6 @@
               "SupportedIdentityProviders": [
                 "COGNITO"
               ],
-              "ReadAttributes": null,
-              "WriteAttributes": null,
-              "CreationDate": "2026-12-27T09:29:36.259692Z",
-              "LastModifiedDate": "2026-12-27T09:29:36.259692Z"
-            },
-            "us-east-1_261x4U0xL/swar0e9ccxkjyuu8b97b6vrhvq": {
-              "ClientID": "swar0e9ccxkjyuu8b97b6vrhvq",
-              "ClientName": "rt-public",
-              "UserPoolID": "us-east-1_261x4U0xL",
-              "ClientSecret": "",
-              "RefreshTokenValidity": 30,
-              "AccessTokenValidity": null,
-              "IDTokenValidity": null,
-              "TokenValidityUnits": null,
-              "ExplicitAuthFlows": [
-                "ALLOW_ADMIN_USER_PASSWORD_AUTH"
-              ],
-              "AuthSessionValidity": 3,
-              "EnableTokenRevocation": true,
-              "PreventUserExistenceErrors": "LEGACY",
-              "CallbackURLs": null,
-              "LogoutURLs": null,
-              "DefaultRedirectURI": "",
-              "AllowedOAuthFlows": null,
-              "AllowedOAuthScopes": null,
-              "AllowedOAuthFlowsUserPoolClient": false,
-              "SupportedIdentityProviders": null,
               "ReadAttributes": null,
               "WriteAttributes": null,
               "CreationDate": "2026-12-27T09:29:36.25985Z",
@@ -13146,7 +13653,7 @@
               },
               "messages": [
                 {
-                  "id": "msg-0000002f",
+                  "id": "msg-00000032",
                   "body": "message kept across the round trip",
                   "senderId": "AIDA9F86D081884C7D65",
                   "visibleAt": "2026-12-27T14:59:36.096272+05:30",
@@ -13399,8 +13906,8 @@
               "InstanceTenancy": "default",
               "IsDefault": true
             },
-            "vpc-0000001a": {
-              "ID": "vpc-0000001a",
+            "vpc-0000001d": {
+              "ID": "vpc-0000001d",
               "CIDRBlock": "10.20.0.0/16",
               "State": "available",
               "Tags": {
@@ -13499,9 +14006,9 @@
               "MapPublicIPOnLaunch": true,
               "IsDefault": true
             },
-            "subnet-00000022": {
-              "ID": "subnet-00000022",
-              "VPCID": "vpc-0000001a",
+            "subnet-00000025": {
+              "ID": "subnet-00000025",
+              "VPCID": "vpc-0000001d",
               "CIDRBlock": "10.20.1.0/24",
               "AvailabilityZone": "us-east-1a",
               "State": "available",
@@ -13649,11 +14156,11 @@
               "Tags": {},
               "IsDefault": true
             },
-            "sg-0000001d": {
-              "ID": "sg-0000001d",
+            "sg-00000020": {
+              "ID": "sg-00000020",
               "Name": "default",
               "Description": "default VPC security group",
-              "VPCID": "vpc-0000001a",
+              "VPCID": "vpc-0000001d",
               "IngressRules": [
                 {
                   "Protocol": "-1",
@@ -13662,10 +14169,10 @@
                   "CIDR": "",
                   "IPv6CIDR": "",
                   "PrefixListID": "",
-                  "ReferencedGroupID": "sg-0000001d",
+                  "ReferencedGroupID": "sg-00000020",
                   "ReferencedGroupOwnerID": "",
                   "Description": "",
-                  "RuleID": "sgr-0000001e",
+                  "RuleID": "sgr-00000021",
                   "Tags": null
                 }
               ],
@@ -13680,18 +14187,18 @@
                   "ReferencedGroupID": "",
                   "ReferencedGroupOwnerID": "",
                   "Description": "",
-                  "RuleID": "sgr-0000001f",
+                  "RuleID": "sgr-00000022",
                   "Tags": null
                 }
               ],
               "Tags": {},
               "IsDefault": true
             },
-            "sg-00000025": {
-              "ID": "sg-00000025",
+            "sg-00000028": {
+              "ID": "sg-00000028",
               "Name": "rt-sg",
               "Description": "round trip",
-              "VPCID": "vpc-0000001a",
+              "VPCID": "vpc-0000001d",
               "IngressRules": [
                 {
                   "Protocol": "tcp",
@@ -13703,7 +14210,7 @@
                   "ReferencedGroupID": "",
                   "ReferencedGroupOwnerID": "",
                   "Description": "",
-                  "RuleID": "sgr-00000028",
+                  "RuleID": "sgr-0000002b",
                   "Tags": null
                 }
               ],
@@ -13718,7 +14225,7 @@
                   "ReferencedGroupID": "",
                   "ReferencedGroupOwnerID": "",
                   "Description": "",
-                  "RuleID": "sgr-00000026",
+                  "RuleID": "sgr-00000029",
                   "Tags": null
                 }
               ],
@@ -13942,9 +14449,9 @@
               "Tags": null,
               "IsMain": true
             },
-            "rtb-0000001b": {
-              "ID": "rtb-0000001b",
-              "VPCID": "vpc-0000001a",
+            "rtb-0000001e": {
+              "ID": "rtb-0000001e",
+              "VPCID": "vpc-0000001d",
               "Routes": [
                 {
                   "DestinationCIDR": "10.20.0.0/16",
@@ -14078,9 +14585,9 @@
               "Tags": {},
               "IsDefault": true
             },
-            "acl-00000020": {
-              "ID": "acl-00000020",
-              "VPCID": "vpc-0000001a",
+            "acl-00000023": {
+              "ID": "acl-00000023",
+              "VPCID": "vpc-0000001d",
               "Rules": [
                 {
                   "RuleNumber": 100,
@@ -14431,9 +14938,9 @@
               "SubnetID": "",
               "Main": true
             },
-            "rtbassoc-0000001c": {
-              "ID": "rtbassoc-0000001c",
-              "RouteTableID": "rtb-0000001b",
+            "rtbassoc-0000001f": {
+              "ID": "rtbassoc-0000001f",
+              "RouteTableID": "rtb-0000001e",
               "SubnetID": "",
               "Main": true
             },
@@ -18890,7 +19397,7 @@
               "ResourceProvider": "Microsoft.ManagedIdentity",
               "ResourceGroup": "rt-rg-identity",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "5e0aa28d-4d9a-4e32-a4c1-5a9dcd974239",
@@ -18916,7 +19423,7 @@
               "ResourceProvider": "Microsoft.ServiceBus",
               "ResourceGroup": "rt-rg-servicebus",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "59a94a2f-73ba-4b05-99fc-6266ae071066",
@@ -18942,7 +19449,7 @@
               "ResourceProvider": "Microsoft.DocumentDB",
               "ResourceGroup": "rt-rg-cosmos",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "4aa0efda-5e4c-4c57-9393-2286ca25631e",
@@ -18968,7 +19475,7 @@
               "ResourceProvider": "Microsoft.DocumentDB",
               "ResourceGroup": "rt-rg-cosmos",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "d2e2ffff-f0c4-4008-a502-297890b2f364",
@@ -19046,7 +19553,7 @@
               "ResourceProvider": "Microsoft.Storage",
               "ResourceGroup": "rt-rg-eventgrid",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "721ad8bd-6fcc-4838-80e5-1f223a43e9ff",
@@ -19072,7 +19579,7 @@
               "ResourceProvider": "Microsoft.EventGrid",
               "ResourceGroup": "rt-rg-eventgrid",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "97fb149d-97b1-46f4-a977-ff792069e0ad",
@@ -19098,7 +19605,7 @@
               "ResourceProvider": "Microsoft.Kusto",
               "ResourceGroup": "rt-rg-kusto",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "7c089987-90c0-43f9-bf9c-43211f9de3dc",
@@ -19124,7 +19631,7 @@
               "ResourceProvider": "Microsoft.Kusto",
               "ResourceGroup": "rt-rg-kusto-table",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "443553a8-acf4-4b1e-a90b-9a9f63fe3afa",
@@ -19150,7 +19657,7 @@
               "ResourceProvider": "Microsoft.Network",
               "ResourceGroup": "rt-rg-vnet",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "f9def4bb-466f-406a-b596-f10fabde0300",
@@ -19176,7 +19683,7 @@
               "ResourceProvider": "Microsoft.Sql",
               "ResourceGroup": "rt-rg-sql",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "0979a408-0942-4868-bc5c-8d7fbedd79d5",
@@ -19215,7 +19722,7 @@
               "ResourceProvider": "Microsoft.OperationalInsights",
               "ResourceGroup": "rt-rg-diagnostic",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "479bc959-f9a7-4eec-a5a3-60b528c9979c",
@@ -19241,7 +19748,7 @@
               "ResourceProvider": "Microsoft.ManagedIdentity",
               "ResourceGroup": "rt-rg-activity",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "5ecfb4b5-6831-42c7-a3cc-34a195525f11",
@@ -19254,7 +19761,7 @@
               "ResourceProvider": "Microsoft.EventHub",
               "ResourceGroup": "rt-rg-eventhub",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "aa5ec430-8593-4ff6-9089-bf1de9f3a5d2",
@@ -19280,7 +19787,7 @@
               "ResourceProvider": "Microsoft.EventHub",
               "ResourceGroup": "rt-rg-eventhub",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "7b78205e-f7b2-4892-8449-ab1d9ea8195b",
@@ -19306,7 +19813,7 @@
               "ResourceProvider": "Microsoft.EventHub",
               "ResourceGroup": "rt-rg-eventhub",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "672a292a-11be-4cb1-9f8d-3b9236af7468",
@@ -19332,7 +19839,7 @@
               "ResourceProvider": "Microsoft.Synapse",
               "ResourceGroup": "rt-rg-synapse",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "e22e9539-1500-4990-8718-780d7783c664",
@@ -19358,7 +19865,7 @@
               "ResourceProvider": "Microsoft.Synapse",
               "ResourceGroup": "rt-rg-synapse",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "71de52a2-923c-4272-be1a-69185f1ef10a",
@@ -19410,7 +19917,7 @@
               "ResourceProvider": "Microsoft.Resources",
               "ResourceGroup": "rt-rg-whatif",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "f35f9c56-c9db-4f59-84f0-ef65a5df20b4",
@@ -19436,7 +19943,7 @@
               "ResourceProvider": "Microsoft.DocumentDB",
               "ResourceGroup": "rt-rg-invoke",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "ec95f249-7630-4bfa-b356-a83b0d175f9e",
@@ -19462,7 +19969,7 @@
               "ResourceProvider": "Microsoft.Authorization",
               "ResourceGroup": "",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "621aa8b7-e0a1-4d20-8c78-901fab79fdcf",
@@ -19488,7 +19995,7 @@
               "ResourceProvider": "Microsoft.Databricks",
               "ResourceGroup": "rt-rg-databricks",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "bced7b27-7b9a-474f-9ce8-9a36f0d2e9db",
@@ -19514,7 +20021,7 @@
               "ResourceProvider": "Microsoft.Databricks",
               "ResourceGroup": "rt-rg-databricks",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "5c00b38b-256d-4e1f-a915-2addb9a46fb7",
@@ -19540,7 +20047,7 @@
               "ResourceProvider": "Microsoft.Databricks",
               "ResourceGroup": "rt-rg-databricks",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "5c942221-1cef-4d6f-ad0f-71d652ff695d",
@@ -19566,7 +20073,7 @@
               "ResourceProvider": "Microsoft.Databricks",
               "ResourceGroup": "rt-rg-databricks",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "342958d9-583b-47c5-8bc4-6d3c5a419b20",
@@ -19592,7 +20099,7 @@
               "ResourceProvider": "Microsoft.Databricks",
               "ResourceGroup": "rt-rg-databricks",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "e0897d51-58e0-465c-9a8b-cd1bfadfea85",
@@ -19618,7 +20125,7 @@
               "ResourceProvider": "Microsoft.Databricks",
               "ResourceGroup": "rt-rg-databricks",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "e1dee219-3eb6-4bf2-8285-b10a611d0d82",
@@ -19644,7 +20151,7 @@
               "ResourceProvider": "Microsoft.Databricks",
               "ResourceGroup": "rt-rg-databricks",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "0ef8b6d8-3a45-44d9-8c53-bdead86101fb",
@@ -19670,7 +20177,7 @@
               "ResourceProvider": "Microsoft.ContainerRegistry",
               "ResourceGroup": "rt-rg-acr",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "f3384dad-889e-451c-ad8f-40ff4cb273aa",
@@ -19696,7 +20203,7 @@
               "ResourceProvider": "Microsoft.ContainerService",
               "ResourceGroup": "rt-rg-aks",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "79b7d8bb-4707-440f-8684-415b290de8d9",
@@ -19722,7 +20229,7 @@
               "ResourceProvider": "Microsoft.ContainerService",
               "ResourceGroup": "rt-rg-aks",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "738853c1-eaf5-403d-bb14-13b8511e6a32",
@@ -19748,7 +20255,7 @@
               "ResourceProvider": "Microsoft.Batch",
               "ResourceGroup": "rt-rg-batch",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "11fe6f80-b9a3-400a-af00-4e824cfcff02",
@@ -19774,7 +20281,7 @@
               "ResourceProvider": "Microsoft.App",
               "ResourceGroup": "rt-rg-capps",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "5c56c35c-cc6e-4bd4-8211-274f0012592c",
@@ -19800,7 +20307,7 @@
               "ResourceProvider": "Microsoft.App",
               "ResourceGroup": "rt-rg-capps",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "361e7a75-54f4-46a1-9d48-56dd0df59e85",
@@ -19826,7 +20333,7 @@
               "ResourceProvider": "Microsoft.Web",
               "ResourceGroup": "rt-rg-func",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "4df0ee77-739d-4a71-a36b-c28055ab9607",
@@ -19852,7 +20359,7 @@
               "ResourceProvider": "Microsoft.Web",
               "ResourceGroup": "rt-rg-func",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "25485e1e-f999-4a03-87b1-17a2b2c9775a",
@@ -19878,7 +20385,7 @@
               "ResourceProvider": "Microsoft.ElasticSan",
               "ResourceGroup": "rt-rg-esan",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "8425bf3e-051b-4110-849e-c51057c0d7ae",
@@ -19904,7 +20411,7 @@
               "ResourceProvider": "Microsoft.DevCenter",
               "ResourceGroup": "rt-rg-devc",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "2d985c6e-bed3-4e4a-bfc7-accfaf3894fd",
@@ -19930,7 +20437,7 @@
               "ResourceProvider": "Microsoft.Resources",
               "ResourceGroup": "rt-rg-deploy",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "91cc2b2d-fa7a-45a0-b8b1-22b28f9bc55d",
@@ -19956,7 +20463,7 @@
               "ResourceProvider": "Microsoft.Cache",
               "ResourceGroup": "rt-rg-redis",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "34e112b9-5144-4415-a5e4-39640c6ac932",
@@ -19982,7 +20489,7 @@
               "ResourceProvider": "Microsoft.Cache",
               "ResourceGroup": "rt-rg-redisent",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "3fb1a689-63b4-4256-935d-e9518f7d53c9",
@@ -20008,7 +20515,7 @@
               "ResourceProvider": "Microsoft.DBforPostgreSQL",
               "ResourceGroup": "rt-rg-citus",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "299f1fa2-b804-4f1a-9937-c4685a635589",
@@ -20034,7 +20541,7 @@
               "ResourceProvider": "Microsoft.DBforPostgreSQL",
               "ResourceGroup": "rt-rg-citus",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "b2c47cd2-8562-43cb-ba74-b89f5636b581",
@@ -20060,7 +20567,7 @@
               "ResourceProvider": "Microsoft.DocumentDB",
               "ResourceGroup": "rt-rg-mongo",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "c907ffbc-130a-4e7b-835c-63d31960686c",
@@ -20073,8 +20580,8 @@
               "ResourceProvider": "Microsoft.DBforMySQL",
               "ResourceGroup": "rt-rg-mysql",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
-              "Level": "Informational",
+              "Status": "Failed",
+              "Level": "Error",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "f21f2398-5da2-466d-8017-da8848540137",
               "EventTimestamp": "2026-12-27T14:59:36.318753+05:30"
@@ -20086,7 +20593,7 @@
               "ResourceProvider": "Microsoft.DBforMySQL",
               "ResourceGroup": "rt-rg-mysql",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "99836d89-c376-4139-a608-dd3b8c4d31d3",
@@ -20112,7 +20619,7 @@
               "ResourceProvider": "Microsoft.DBforMySQL",
               "ResourceGroup": "rt-rg-mysql",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "37992b7a-e41f-4b4b-8017-d556e0f5a179",
@@ -20138,7 +20645,7 @@
               "ResourceProvider": "Microsoft.DBforPostgreSQL",
               "ResourceGroup": "rt-rg-pgflex",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "95c93ea8-39af-4835-b8b4-a2a50aa941f8",
@@ -20164,7 +20671,7 @@
               "ResourceProvider": "Microsoft.DBforPostgreSQL",
               "ResourceGroup": "rt-rg-pgflex",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "488d280b-9371-434b-9f5e-e2c19e18eb5e",
@@ -20190,7 +20697,7 @@
               "ResourceProvider": "Microsoft.Purview",
               "ResourceGroup": "rt-rg-purview",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "9119bb2d-aa62-446b-afd2-b02eeb37eba6",
@@ -20216,7 +20723,7 @@
               "ResourceProvider": "Microsoft.StreamAnalytics",
               "ResourceGroup": "rt-rg-asa",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "319b6087-df60-4469-9669-b2c2e1712797",
@@ -20242,7 +20749,7 @@
               "ResourceProvider": "Microsoft.StreamAnalytics",
               "ResourceGroup": "rt-rg-asa",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "6cf29e5a-6135-4f96-9428-28fb5de307d8",
@@ -20268,7 +20775,7 @@
               "ResourceProvider": "Microsoft.Search",
               "ResourceGroup": "rt-rg-search",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "42ff0dbe-078b-4312-bc97-b5210c36b420",
@@ -20294,7 +20801,7 @@
               "ResourceProvider": "Microsoft.RecoveryServices",
               "ResourceGroup": "rt-rg-rsv",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "d0e9517f-1c88-4a17-bc95-cd655a0ff4d0",
@@ -20320,7 +20827,7 @@
               "ResourceProvider": "Microsoft.Network",
               "ResourceGroup": "rt-rg-appgw",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "9703e142-58b9-4417-a702-6ed4ea84f348",
@@ -20346,7 +20853,7 @@
               "ResourceProvider": "Microsoft.Network",
               "ResourceGroup": "rt-rg-dns",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "260d847d-32fc-4281-9200-a237c62fcd76",
@@ -20513,7 +21020,26 @@
               "OperationName": "Microsoft.Authorization/locks/write",
               "ResourceID": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rt-rg-locks/providers/Microsoft.Authorization/locks/keep",
               "ResourceProvider": "Microsoft.Authorization",
-              "ResourceGroup": "rt-rg-locks",
+              "ResourceGroup": "",
+              "Caller": "cloudemu@localhost",
+              "Status": "Started",
+              "Level": "Informational",
+              "SubscriptionID": "00000000-0000-0000-0000-000000000000",
+              "CorrelationID": "ed1ab6c6-4422-4083-8493-61cf3942567a",
+              "EventTimestamp": "2026-12-27T12:16:00.319169+05:30",
+              "HTTPRequest": {
+                "ClientRequestID": "",
+                "ClientIPAddress": "127.0.0.1",
+                "Method": "PUT",
+                "URI": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/5e5e5e5e-0000-0000-0000-000000000002?api-version=2022-04-01"
+              }
+            },
+            {
+              "EventID": "5d7845d5-c7ab-4be4-a9a7-c67c15c497c0",
+              "OperationName": "Microsoft.Authorization/roleAssignments/write",
+              "ResourceID": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/roleAssignments/5e5e5e5e-0000-0000-0000-000000000002",
+              "ResourceProvider": "Microsoft.Authorization",
+              "ResourceGroup": "",
               "Caller": "cloudemu@localhost",
               "Status": "Succeeded",
               "Level": "Informational",
@@ -20526,9 +21052,9 @@
               "OperationName": "Microsoft.Resources/tags/write",
               "ResourceID": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rt-rg-stags/providers/Microsoft.Resources/tags/default",
               "ResourceProvider": "Microsoft.Resources",
-              "ResourceGroup": "rt-rg-stags",
+              "ResourceGroup": "rt-rg-databricks",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "0cae3363-f147-4290-9ded-6c76b30ed887",
@@ -20539,7 +21065,7 @@
               "OperationName": "Microsoft.Resources/tags/write",
               "ResourceID": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Resources/tags/default",
               "ResourceProvider": "Microsoft.Resources",
-              "ResourceGroup": "",
+              "ResourceGroup": "rt-rg-databricks",
               "Caller": "cloudemu@localhost",
               "Status": "Succeeded",
               "Level": "Informational",
@@ -20554,7 +21080,7 @@
               "ResourceProvider": "Microsoft.Dashboard",
               "ResourceGroup": "rt-rg-grafana",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "e6798b2d-fb64-4389-b872-bfb252f84a06",
@@ -20580,7 +21106,7 @@
               "ResourceProvider": "Microsoft.LoadTestService",
               "ResourceGroup": "rt-rg-lt",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "e4021f9f-c69b-4e82-8d51-3a44f167afc3",
@@ -20606,7 +21132,7 @@
               "ResourceProvider": "Microsoft.CognitiveServices",
               "ResourceGroup": "rt-rg-ai",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "fee5ac87-eb04-45ce-ab3f-21508c8fc7b8",
@@ -20632,7 +21158,7 @@
               "ResourceProvider": "Microsoft.ApiManagement",
               "ResourceGroup": "rt-rg-apim",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "bcc2410c-23d3-4f67-bd2d-4e1d60a0c003",
@@ -20658,7 +21184,7 @@
               "ResourceProvider": "Microsoft.ApiManagement",
               "ResourceGroup": "rt-rg-apim",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "9de54429-7afd-4e70-a758-b406331b5eb7",
@@ -20684,7 +21210,7 @@
               "ResourceProvider": "Microsoft.Communication",
               "ResourceGroup": "rt-rg-acs",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "061596af-fbfc-4924-9cf7-8df77f46c3e2",
@@ -20710,7 +21236,7 @@
               "ResourceProvider": "Microsoft.HealthcareApis",
               "ResourceGroup": "rt-rg-health",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "6561aa14-01ee-47f0-b37d-9a834b7c12cf",
@@ -20736,7 +21262,7 @@
               "ResourceProvider": "Microsoft.HealthcareApis",
               "ResourceGroup": "rt-rg-health",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "83863e61-9b8c-4bf3-9c2e-1e2c36ebb3c7",
@@ -20762,7 +21288,7 @@
               "ResourceProvider": "Microsoft.Devices",
               "ResourceGroup": "rt-rg-iot",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "b02f2214-bc17-4e4a-a309-be270f385152",
@@ -20788,7 +21314,7 @@
               "ResourceProvider": "Microsoft.NotificationHubs",
               "ResourceGroup": "rt-rg-nh",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "d084982e-d288-4750-961f-f369dc0d7565",
@@ -20814,7 +21340,7 @@
               "ResourceProvider": "Microsoft.NotificationHubs",
               "ResourceGroup": "rt-rg-nh",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "1f12e74d-e1ba-4b19-83e4-311b69e4d56e",
@@ -20840,7 +21366,7 @@
               "ResourceProvider": "Microsoft.SignalRService",
               "ResourceGroup": "rt-rg-wps",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "a5641e58-d6d5-444a-bfd5-c67f500c40a8",
@@ -20918,7 +21444,7 @@
               "ResourceProvider": "Microsoft.RedHatOpenShift",
               "ResourceGroup": "rt-rg-aro",
               "Caller": "cloudemu@localhost",
-              "Status": "Succeeded",
+              "Status": "Started",
               "Level": "Informational",
               "SubscriptionID": "00000000-0000-0000-0000-000000000000",
               "CorrelationID": "699179a3-c3f1-437d-ad36-0e5902cee825",

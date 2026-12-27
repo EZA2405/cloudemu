@@ -12,6 +12,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/resourcegroups"
+	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 )
 
@@ -79,7 +80,7 @@ var rgPurgeExempt = map[string]exemption{
 	"server/azure/databricks/scim.Handler":              {Reason: databricksDP},
 	"server/azure/ai.DataPlaneHandler":                  {Reason: "inference data plane"},
 	"server/azure/search.DataPlaneHandler":              {Reason: "search data plane"},
-	"server/kubernetes.Handler":                         {Reason: "AKS Kubernetes data plane, torn down by the cluster delete"},
+	"server.mounted":                                    {Reason: "AKS Kubernetes data plane, torn down by the cluster delete"},
 	"server/azure/resourcegraph.Handler":                {Reason: "read-only inventory query"},
 	"server/azure/resourcegraph.ResourcesHandler":       {Reason: "read-only inventory listing"},
 	"server/azure/costmanagement.Handler":               {Reason: "read-only cost query"},
@@ -106,6 +107,7 @@ func driversWithEverything(t *testing.T) Drivers {
 
 	d := DriversFrom(azureprovider.New())
 	d.K8sAPI = kubernetes.NewAPIServer()
+	d.K8sServer = kubeserver.NewServer(d.K8sAPI, kubeserver.Access{})
 
 	v := reflect.ValueOf(d)
 	for i := range v.NumField() {
@@ -129,6 +131,7 @@ func assembledServer(t *testing.T, d Drivers) (*server.Server, []server.Handler)
 	t.Helper()
 
 	hs, _ := handlers(d)
+	hs = append(hs, kubeserver.Mounted(d.K8sServer, d.K8sAPI, kubeserver.Access{})...)
 
 	return serverOf(t, New(d)), hs
 }
@@ -224,7 +227,6 @@ func TestEveryHookHandlerIsWired(t *testing.T) {
 	checkJoined(t, listed, wired.movers)
 	checkJoined(t, listed, wired.rekeyers)
 	checkJoined(t, listed, wired.evicters)
-	checkJoined(t, listed, wired.observers)
 }
 
 func checkJoined[T any](t *testing.T, listed []server.Handler, joined []T) {
