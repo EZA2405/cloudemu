@@ -5,8 +5,6 @@ package elasticache
 import (
 	"maps"
 	"slices"
-
-	cachedriver "github.com/stackshy/cloudemu/v2/services/cache/driver"
 )
 
 // Clone returns a deep copy of x.
@@ -44,11 +42,4 @@ func (x *cacheData) Clone() *cacheData {
 	}
 
 	return &c
-}
-
-// Clone returns a deep copy of x.
-func (x cachedriver.ElastiCacheParameterGroup) Clone() cachedriver.ElastiCacheParameterGroup {
-	x.Overrides = maps.Clone(x.Overrides)
-
-	return x
 }
