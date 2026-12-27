@@ -35,6 +35,16 @@ func goldenAssemble(t *testing.T) (*server.Server, http.Handler, []server.Handle
 	return dispatcherOf(t, h), h, hs
 }
 
+// TestGuardRoutesDeclaredAzure is TestGuardRoutesDeclared for Azure: New wraps
+// its dispatcher, so only this package can list the handlers.
+func TestGuardRoutesDeclaredAzure(t *testing.T) {
+	_, _, hs := goldenAssemble(t)
+
+	if _, err := server.NewRouter(hs); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // TestRoutingGolden pins which handler type the Azure dispatcher picks for each
 // request shape. [empty] rows run on a fresh server. [storage] rows run on a
 // server where the storage account same1 and a default-namespace container,
