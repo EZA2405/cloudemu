@@ -1,1 +1,1 @@
-go test -count=1 -run Request\|Audit\|RouterAndRoute\|TestRequestContext\|TestGuardHandlers\|TestGuardDocs ./server/gcp ./internal/archguard
+go test -count=1 ./server/oci/... ./server/wire/ocirest ./server/gcp/vpc ./server/azure/cosmosdb ./server/aws/apigatewayv2
