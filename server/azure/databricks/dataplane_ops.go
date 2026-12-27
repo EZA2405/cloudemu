@@ -53,6 +53,8 @@ type clusterJSON struct {
 	InstancePoolID  string               `json:"instance_pool_id,omitempty"`
 	AzureAttributes *azureAttributesJSON `json:"azure_attributes,omitempty"`
 	ClusterSource   string               `json:"cluster_source,omitempty"`
+
+	AutoterminationMinutes int32 `json:"autotermination_minutes"`
 }
 
 type clusterID struct {
@@ -280,8 +282,14 @@ func (h *DataPlaneHandler) listClusters(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	pinnedOnly := r.URL.Query().Get("filter_by.is_pinned") == "true"
 	out := make([]clusterJSON, 0, len(clusters))
+
 	for i := range clusters {
+		if pinnedOnly && !clusters[i].Pinned {
+			continue
+		}
+
 		out = append(out, toClusterJSON(&clusters[i]))
 	}
 
@@ -537,6 +545,7 @@ func clusterConfig(in *clusterJSON) dbxdriver.ClusterConfig {
 		NodeTypeID: in.NodeTypeID, NumWorkers: in.NumWorkers,
 		RuntimeEngine: in.RuntimeEngine, CustomTags: in.CustomTags,
 		PolicyID: in.PolicyID, InstancePoolID: in.InstancePoolID,
+		AutoterminationMinutes: in.AutoterminationMinutes,
 	}
 	if in.Autoscale != nil {
 		cfg.AutoscaleMin = in.Autoscale.MinWorkers
@@ -556,6 +565,7 @@ func toClusterJSON(c *dbxdriver.Cluster) clusterJSON {
 		NodeTypeID: c.NodeTypeID, State: c.State, NumWorkers: c.NumWorkers,
 		RuntimeEngine: c.RuntimeEngine, CustomTags: c.CustomTags,
 		PolicyID: c.PolicyID, InstancePoolID: c.InstancePoolID, ClusterSource: c.ClusterSource,
+		AutoterminationMinutes: c.AutoterminationMinutes,
 	}
 	if c.AutoscaleMax > 0 {
 		out.Autoscale = &autoscaleJSON{MinWorkers: c.AutoscaleMin, MaxWorkers: c.AutoscaleMax}

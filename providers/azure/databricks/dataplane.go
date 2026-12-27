@@ -122,6 +122,8 @@ func (m *Mock) CreateCluster(_ context.Context, cfg driver.ClusterConfig) (*driv
 		InstancePoolID:    cfg.InstancePoolID,
 		AzureAvailability: cfg.AzureAvailability,
 		ClusterSource:     driver.ClusterSourceAPI,
+
+		AutoterminationMinutes: cfg.AutoterminationMinutes,
 	}
 	m.clusters.Set(id, cluster)
 
@@ -177,6 +179,7 @@ func (m *Mock) EditCluster(_ context.Context, id string, cfg driver.ClusterConfi
 	updated.PolicyID = cfg.PolicyID
 	updated.InstancePoolID = cfg.InstancePoolID
 	updated.AzureAvailability = cfg.AzureAvailability
+	updated.AutoterminationMinutes = cfg.AutoterminationMinutes
 	m.clusters.Set(id, &updated)
 
 	return nil
