@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
@@ -60,6 +61,22 @@ type Route struct {
 	// go through that server's stages, and through none of this one: neither
 	// its normalizers nor its gates see them. See Mounted.
 	Mount *Server
+	// MissingProject words the refusal of a request in a GCP project that does
+	// not exist or is pending deletion. The codec writes it. Nil uses the words
+	// most Google APIs share.
+	MissingProject *ProjectRefusal
+}
+
+// ProjectRefusal is how an API words the refusal of a missing project.
+type ProjectRefusal struct {
+	Code cerrors.Code
+	// Message is the text. "{project}" in it stands for the project id.
+	Message string
+	// HidesDeleted is set when a project pending deletion gets the same answer.
+	HidesDeleted bool
+	// Answers reports a path whose handler answers for the project itself. Nil
+	// is none.
+	Answers func(path string) bool
 }
 
 // APIVersionRule says what the api-version query parameter of a request must
@@ -96,6 +113,15 @@ func WithCodec(c Codec, routes []Route) []Route {
 		if routes[i].Codec == nil {
 			routes[i].Codec = c
 		}
+	}
+
+	return routes
+}
+
+// WithProjectRefusal gives refusal to each of routes, and returns routes.
+func WithProjectRefusal(refusal *ProjectRefusal, routes []Route) []Route {
+	for i := range routes {
+		routes[i].MissingProject = refusal
 	}
 
 	return routes

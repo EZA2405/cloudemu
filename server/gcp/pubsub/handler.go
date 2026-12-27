@@ -74,9 +74,17 @@ func (*Handler) claims(r *http.Request) bool {
 
 // Routes declares the topics, subscriptions, snapshots and schemas.
 func (h *Handler) Routes() []server.Route {
-	return server.WithCodec(gcprest.OnePlatform,
+	// https://cloud.google.com/pubsub/docs/reference/error-codes
+	refusal := &server.ProjectRefusal{
+		Code: cerrors.NotFound,
+		Message: "Requested project not found or user does not have access to it (project={project}). " +
+			"Make sure to specify the unique project identifier and not the Google Cloud Console display name.",
+		HidesDeleted: true,
+	}
+
+	return server.WithProjectRefusal(refusal, server.WithCodec(gcprest.OnePlatform,
 		sharedpath.ProjectRoutes("pubsub", h.claims, resTopics, resSubscriptions, resSnapshots, resSchemas,
-			resSchemas+":"+verbValidate, resSchemas+":validateMessage"))
+			resSchemas+":"+verbValidate, resSchemas+":validateMessage")))
 }
 
 // ServeHTTP routes by URL shape.
