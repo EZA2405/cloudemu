@@ -76,10 +76,10 @@ func TestRouteCodecs(t *testing.T) {
 	servetest.CheckCodecs(t, hs)
 }
 
-// TestGuardRoutesDeclared checks that every ARM route asks for an api-version:
+// TestGuardARMRoutesAskForVersion checks that every ARM route asks for an api-version:
 // each route with an ARM resource type, and the route of each golden row whose
 // path is under an ARM root.
-func TestGuardRoutesDeclared(t *testing.T) {
+func TestGuardARMRoutesAskForVersion(t *testing.T) {
 	srv, _, hs := goldenAssemble(t)
 
 	for _, h := range hs {
