@@ -8,6 +8,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 	stssrv "github.com/stackshy/cloudemu/v2/server/aws/sts"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsauthz"
+	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
 )
 
 // serviceCloudTrail is the IAM service prefix of CloudTrail.
@@ -54,12 +55,12 @@ type authzPlan struct {
 
 // resolvePlan picks the plan from the handler that will serve probe and the
 // route that picked it. parsed=false means the request did not parse.
-func (a *authorizer) resolvePlan(probe *http.Request, route *server.Route, h server.Handler, parsed bool) authzPlan {
+func (e *Entry) resolvePlan(probe *http.Request, route *server.Route, h server.Handler, parsed bool) authzPlan {
 	if !parsed {
 		return authzPlan{kind: planUnmapped}
 	}
 
-	if plan, ok := a.resolverPlan(probe, h); ok {
+	if plan, ok := e.resolverPlan(probe, h); ok {
 		return plan
 	}
 
@@ -73,7 +74,7 @@ func (a *authorizer) resolvePlan(probe *http.Request, route *server.Route, h ser
 		return authzPlan{kind: planServiceWide, action: svc + ":*"}
 	}
 
-	if a.authnOnly[h] {
+	if e.authnOnly[h] {
 		return authzPlan{kind: planAuthnOnly}
 	}
 
@@ -83,7 +84,7 @@ func (a *authorizer) resolvePlan(probe *http.Request, route *server.Route, h ser
 // resolverPlan is the plan of a handler that names its own checks (a
 // Resolver, or a ContextResolver that also returns condition keys). ok=false
 // when h is neither.
-func (a *authorizer) resolverPlan(probe *http.Request, h server.Handler) (authzPlan, bool) {
+func (e *Entry) resolverPlan(probe *http.Request, h server.Handler) (authzPlan, bool) {
 	var (
 		checks []awsauthz.Check
 		cond   map[string]string
@@ -92,9 +93,9 @@ func (a *authorizer) resolverPlan(probe *http.Request, h server.Handler) (authzP
 
 	switch res := h.(type) {
 	case awsauthz.ContextResolver:
-		checks, cond, known = res.IAMChecksWithContext(probe, a.scope)
+		checks, cond, known = res.IAMChecksWithContext(probe, e.scope)
 	case awsauthz.Resolver:
-		checks, known = res.IAMChecks(probe, a.scope)
+		checks, known = res.IAMChecks(probe, e.scope)
 	default:
 		return authzPlan{}, false
 	}
