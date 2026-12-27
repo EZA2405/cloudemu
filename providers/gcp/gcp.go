@@ -62,6 +62,7 @@ import (
 	securesourcemanagerprov "github.com/stackshy/cloudemu/v2/providers/gcp/securesourcemanager"
 	"github.com/stackshy/cloudemu/v2/providers/gcp/servicedirectory"
 	servicenetworkingprov "github.com/stackshy/cloudemu/v2/providers/gcp/servicenetworking"
+	"github.com/stackshy/cloudemu/v2/providers/gcp/serviceusage"
 	spannerprov "github.com/stackshy/cloudemu/v2/providers/gcp/spanner"
 	"github.com/stackshy/cloudemu/v2/providers/gcp/vertexai"
 	"github.com/stackshy/cloudemu/v2/providers/gcp/vpc"
@@ -158,6 +159,7 @@ type Provider struct {
 	CloudBilling         *cloudbillingprov.API        `snapshot:"cloudbilling"`
 	OAuth                *oauthprov.API               `snapshot:"oauth"`
 	ServiceNetworking    *servicenetworkingprov.API   `snapshot:"servicenetworking"`
+	ServiceUsage         *serviceusage.API            `snapshot:"serviceusage"`
 	// CloudAsset holds the Cloud Asset Inventory feeds; asset search reads
 	// the other services through ResourceDiscovery.
 	CloudAsset *cloudassetprov.API `snapshot:"cloudasset"`
@@ -252,6 +254,7 @@ func New(opts ...config.Option) *Provider {
 		CloudBilling:         cloudbillingprov.NewAPI(cloudbillingprov.New(), chain, "cloudbilling"),
 		OAuth:                oauthprov.NewAPI(oauthprov.New(o), chain, "oauth"),
 		ServiceNetworking:    servicenetworkingprov.NewAPI(servicenetworkingprov.New(o), chain, "servicenetworking"),
+		ServiceUsage:         serviceusage.NewAPI(serviceusage.New(o), chain, "serviceusage"),
 		CloudAsset:           cloudassetprov.NewAPI(cloudassetprov.New(o), chain, "cloudasset"),
 		ResourceIAM:          resourceiam.NewAPI(resourceiam.New(), chain, "resourceiam"),
 		ResourceManager:      resourcemanagerprov.NewAPI(resourcemanagerprov.New(o.Clock, ops), chain, "resourcemanager"),
@@ -262,6 +265,7 @@ func New(opts ...config.Option) *Provider {
 		EnforceAuth:          o.EnforceAuth,
 	}
 	p.NetworkConnectivity.SetProjectNumberResolver(p.ResourceManager.Mock.IDForNumber)
+	p.ServiceUsage.SetProjects(p.ResourceManager.Mock)
 	p.GCE.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 	// Instances and internal forwarding rules lease their IPs in the VPC's
 	// subnetworks, the same store internal addresses lease from.
