@@ -25,7 +25,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `apprunner` | [AppRunner](./aws/apprunner.md) | - | - | - | 27 |
 | `appsync` | [AppSync](./aws/appsync.md) | - | - | - | 49 |
 | `aps` | [APS](./aws/aps.md) | - | - | - | 21 |
-| `armdeployments` | - | [ARMDeployments](./azure/armdeployments.md) | - | - | 5 |
+| `armdeployments` | - | [ARMDeployments](./azure/armdeployments.md) | - | - | 6 |
 | `aro` | - | [ARO](./azure/aro.md) | - | - | 9 |
 | `athena` | [Athena](./aws/athena.md) | - | - | - | 38 |
 | `azureai` | - | [AI](./azure/ai.md) | - | - | 92 |
@@ -66,8 +66,8 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `containerregistry` | [ECR](./aws/ecr.md) | [ACR](./azure/acr.md) | [ArtifactRegistry](./gcp/artifactregistry.md) | - | 15 |
 | `cosmosaccount` | - | [Cosmosaccount](./azure/cosmosaccount.md) | - | - | 10 |
 | `cosmospostgresql` | - | [CosmosPostgreSQL](./azure/cosmospostgresql.md) | - | - | 34 |
+| `cost` | - | [CostManagement](./azure/costmanagement.md) | - | - | 1 |
 | `costexplorer` | [CostExplorer](./aws/costexplorer.md) | - | - | - | 7 |
-| `costmanagement` | - | [Costmanagement](./azure/costmanagement.md) | - | - | 1 |
 | `database` | [DynamoDB](./aws/dynamodb.md) | [CosmosDB](./azure/cosmosdb.md) | [Firestore](./gcp/firestore.md) | [NoSQL](./oci/nosql.md) | 24 |
 | `databricks` | - | [Databricks](./azure/databricks.md) | - | - | 46 |
 | `datacatalog` | - | - | [DataCatalog](./gcp/datacatalog.md) | - | 21 |
@@ -90,10 +90,10 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `eventbridgescheduler` | [Scheduler](./aws/scheduler.md) | - | - | - | 12 |
 | `eventbus` | [EventBridge](./aws/eventbridge.md) | [EventGrid](./azure/eventgrid.md) | [Eventarc](./gcp/eventarc.md) | - | 16 |
 | `eventhub` | - | [EventHub](./azure/eventhub.md) | - | - | 23 |
-| `filestore` | - | - | [Filestore](./gcp/filestore.md) | - | 5 |
+| `filestore` | - | - | [Filestore](./gcp/filestore.md) | - | 8 |
 | `fis` | [FIS](./aws/fis.md) | - | - | - | 12 |
 | `frontdoor` | - | [FrontDoor](./azure/frontdoor.md) | - | - | 12 |
-| `gke` | - | - | [GKE](./gcp/gke.md) | - | 32 |
+| `gke` | - | - | [GKE](./gcp/gke.md) | - | 33 |
 | `gkebackup` | - | - | [GKEBackup](./gcp/gkebackup.md) | - | 11 |
 | `gkehub` | - | - | [GKEHub](./gcp/gkehub.md) | - | 16 |
 | `globalaccelerator` | [GlobalAccelerator](./aws/globalaccelerator.md) | - | - | - | 20 |
@@ -140,8 +140,10 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `networking` | [VPC](./aws/vpc.md) | [VNet](./azure/vnet.md) | [VPC](./gcp/vpc.md) | [VCN](./oci/vcn.md) | 57 |
 | `notification` | [SNS](./aws/sns.md) | [NotificationHubs](./azure/notificationhubs.md) | [FCM](./gcp/fcm.md) | [Notifications](./oci/notifications.md) | 9 |
 | `oauth` | - | - | [OAuth](./gcp/oauth.md) | - | 1 |
+| `ocm` | - | - | - | - | 6 |
 | `opensearch` | [OpenSearch](./aws/opensearch.md) | - | - | - | 96 |
 | `operations` | - | - | - | - | 4 |
+| `operations-azure` | - | [Operations](./azure/operations.md) | - | - | 2 |
 | `parameterstore` | [SSM](./aws/ssm.md) | - | - | - | 9 |
 | `postgresflex` | - | [PostgresFlex](./azure/postgresflex.md) | - | - | 21 |
 | `predefinedtags` | - | [PredefinedTags](./azure/predefinedtags.md) | - | - | 5 |
@@ -156,7 +158,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `relationaldb` | [Redshift](./aws/redshift.md) | [MySQLFlex](./azure/mysqlflex.md) | [AlloyDB](./gcp/alloydb.md) | - | 21 |
 | `resourceexplorer2` | [ResourceExplorer](./aws/resourceexplorer.md) | - | - | - | 15 |
 | `resourcegraph` | - | [Resourcegraph](./azure/resourcegraph.md) | - | - | 3 |
-| `resourcegroups` | - | [ResourceGroups](./azure/resourcegroups.md) | - | - | 6 |
+| `resourcegroups` | - | [ResourceGroups](./azure/resourcegroups.md) | - | - | 7 |
 | `resourcegroupstaggingapi` | [Resourcegroupstaggingapi](./aws/resourcegroupstaggingapi.md) | - | - | - | 5 |
 | `resourceiam` | - | - | [ResourceIAM](./gcp/resourceiam.md) | - | 4 |
 | `resourcemanager` | - | - | [ResourceManager](./gcp/resourcemanager.md) | - | 11 |

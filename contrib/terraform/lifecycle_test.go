@@ -135,10 +135,14 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "azure-containers-events", Leg: legAzure, Backends: serve},
 		{Name: "azure-core", Leg: legAzure, Backends: serve},
 		{Name: "azure-cosmosdb", Leg: legAzure, Backends: serve},
+		{Name: "azure-deployment", Leg: legAzure, Backends: serve},
+		{Name: "azure-disk", Leg: legAzure, Backends: serve, Steps: stepsWithoutImport()},
+		{Name: "azure-eventgrid", Leg: legAzure, Backends: serve},
 		{Name: "azure-eventhub", Leg: legAzure, Backends: serve},
 		{Name: "azure-vm-network", Leg: legAzure, Backends: serve},
 		{Name: "azure-synapse", Leg: legAzure, Backends: serve},
 		{Name: "azure-kusto", Leg: legAzure, Backends: serve},
+		{Name: "azure-tablestorage", Leg: legAzure, Backends: serve},
 		{Name: "basic", Leg: legAWS, Backends: both},
 		{Name: "cloudwatch-alarms", Leg: legAWS, Backends: both},
 		{Name: "cloudwatch-logs", Leg: legAWS, Backends: both},
@@ -161,7 +165,7 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "gcp-services", Leg: legGCP, Backends: serve},
 		{Name: "gcp-pubsub", Leg: legGCP, Backends: serve},
 		{Name: "gcp-servicenetworking", Leg: legGCP, Backends: serve},
-		{Name: "k8s-core", Leg: legK8s, Backends: serve, Gaps: caChangesOnRestart()},
+		{Name: "k8s-core", Leg: legK8s, Backends: serve},
 		{Name: "networking", Leg: legAWS, Backends: both},
 		{Name: "oci-core", Leg: legOCI, Backends: serve},
 	}
@@ -189,15 +193,6 @@ func externalKeySteps() []step {
 // an import after it finds the quota. All three are the same on real AWS.
 func quotaSteps() []step {
 	return []step{stepInit, stepApply, stepPlan, stepSnapshotRestore, stepPersistRestart, stepDestroy}
-}
-
-// caChangesOnRestart is A12: serve makes a new Kubernetes serving CA on every
-// start, so after a --persist restart the CA in the provider block no longer
-// verifies the cluster, and every later step fails the same way.
-func caChangesOnRestart() map[step]*servetest.Gap {
-	gap := &servetest.Gap{Issues: []string{"A12"}, Symptom: `x509: certificate signed by unknown authority`}
-
-	return map[step]*servetest.Gap{stepPersistRestart: gap, stepDestroy: gap, stepImportMissing: gap}
 }
 
 // specialFixtures are fixture directories another test runs, by test name.
@@ -852,8 +847,12 @@ func importID(typ string, values map[string]any) (string, error) {
 	return id, nil
 }
 
-// reimport forgets every managed resource and imports it again; the plan
-// after it must be empty.
+// notImportable lists the resource types whose provider has no importer:
+// "tofu import" refuses them on the real cloud too.
+func notImportable() []string { return []string{"google_workflows_workflow"} }
+
+// reimport forgets every managed resource its provider can import and imports
+// it again; the plan after it must be empty.
 func (w *workdir) reimport(ctx context.Context) error {
 	rs, err := w.managed(ctx)
 	if err != nil {
@@ -865,6 +864,10 @@ func (w *workdir) reimport(ctx context.Context) error {
 	}
 
 	for _, r := range rs {
+		if slices.Contains(notImportable(), r.Type) {
+			continue
+		}
+
 		if err := w.tf.StateRm(ctx, r.Address); err != nil {
 			return fmt.Errorf("state rm %s: %w", r.Address, err)
 		}
@@ -1132,6 +1135,8 @@ func importMissingErrors() map[string]string {
 		// The importer waits for the cluster to be at rest before the read and
 		// reports the API's error.
 		"google_container_cluster": "googleapi: Error 404: cluster",
+		// The provider has no importer for it (see notImportable).
+		"google_workflows_workflow": "doesn't support import",
 	}
 }
 

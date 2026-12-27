@@ -9,7 +9,7 @@ Services cloudemu emulates for Azure, by native name. Back to the [cross-provide
 | [AI](./ai.md) | `azureai` | 92 |
 | [AKS](./aks.md) | (provider-native) | 19 |
 | [APIManagement](./apimanagement.md) | (provider-native) | 32 |
-| [ARMDeployments](./armdeployments.md) | `armdeployments` | 5 |
+| [ARMDeployments](./armdeployments.md) | `armdeployments` | 6 |
 | [ARO](./aro.md) | (provider-native) | 9 |
 | [Aad](./aad.md) | (provider-native) | 2 |
 | [AppConfiguration](./appconfiguration.md) | (provider-native) | 7 |
@@ -26,7 +26,7 @@ Services cloudemu emulates for Azure, by native name. Back to the [cross-provide
 | [CosmosDB](./cosmosdb.md) | `database` | 24 |
 | [CosmosPostgreSQL](./cosmospostgresql.md) | `cosmospostgresql` | 34 |
 | [Cosmosaccount](./cosmosaccount.md) | (provider-native) | 10 |
-| [Costmanagement](./costmanagement.md) | (provider-native) | 1 |
+| [CostManagement](./costmanagement.md) | `cost` | 1 |
 | [DNS](./dns.md) | `dns` | 16 |
 | [DataFactory](./datafactory.md) | `datafactory` | 6 |
 | [Databricks](./databricks.md) | `databricks` | 46 |
@@ -61,6 +61,7 @@ Services cloudemu emulates for Azure, by native name. Back to the [cross-provide
 | [Monitor](./monitor.md) | `monitoring` | 12 |
 | [MySQLFlex](./mysqlflex.md) | `relationaldb` | 21 |
 | [NotificationHubs](./notificationhubs.md) | `notification` | 9 |
+| [Operations](./operations.md) | (provider-native) | 2 |
 | [PostgresFlex](./postgresflex.md) | (provider-native) | 21 |
 | [PredefinedTags](./predefinedtags.md) | `predefinedtags` | 5 |
 | [PrivateDNS](./privatedns.md) | `privatedns` | 13 |
@@ -71,7 +72,7 @@ Services cloudemu emulates for Azure, by native name. Back to the [cross-provide
 | [RPRegistration](./rpregistration.md) | `rpregistration` | 4 |
 | [RecoveryServices](./recoveryservices.md) | `recoveryservices` | 15 |
 | [RedisEnterprise](./redisenterprise.md) | `redisenterprise` | 10 |
-| [ResourceGroups](./resourcegroups.md) | `resourcegroups` | 6 |
+| [ResourceGroups](./resourcegroups.md) | `resourcegroups` | 7 |
 | [Resourcegraph](./resourcegraph.md) | (provider-native) | 3 |
 | [SQL](./sql.md) | (provider-native) | 21 |
 | [SQLVirtualMachine](./sqlvirtualmachine.md) | `sqlvirtualmachine` | 7 |

@@ -123,6 +123,7 @@ azure/mongocluster
 azure/monitor
 azure/mysqlflex
 azure/notificationhubs
+azure/operations
 azure/postgresflex
 azure/predefinedtags
 azure/privatedns
@@ -141,6 +142,7 @@ azure/sql
 azure/sqlvirtualmachine
 azure/streamanalytics
 azure/synapse
+azure/tablestorage
 azure/virtualmachines
 azure/vnet
 azure/webpubsub
@@ -205,6 +207,7 @@ gcp/vpc
 gcp/vpcaccess
 gcp/workflows
 kubernetes/dataplane
+kubernetes/pki
 oci/compute
 oci/identity
 oci/logging
@@ -212,5 +215,6 @@ oci/monitoring
 oci/nosql
 oci/notifications
 oci/objectstorage
+oci/operations
 oci/vault
 oci/vcn

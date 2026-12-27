@@ -37,9 +37,7 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	notifprovider "github.com/stackshy/cloudemu/v2/providers/oci/notifications"
 	"github.com/stackshy/cloudemu/v2/server"
-	"github.com/stackshy/cloudemu/v2/server/oci/workrequest"
 	"github.com/stackshy/cloudemu/v2/server/wire/ocirest"
 	notifdriver "github.com/stackshy/cloudemu/v2/services/notification/driver"
 )
@@ -83,39 +81,38 @@ const maxPathSegments = 5
 // *providers/oci/notifications.Mock satisfies it; any driver that does not is
 // served 501 for every path this handler claims.
 type Extras interface {
-	TopicDetails(id string) (notifprovider.TopicDetails, bool)
+	TopicDetails(id string) (notifdriver.OCITopicDetails, bool)
 	UpdateTopicIfMatch(
 		ctx context.Context, cfg notifdriver.TopicConfig, ifMatch string,
 	) (*notifdriver.TopicInfo, error)
 	UpdateTopicAttributes(
 		ctx context.Context, id string, description *string, tags map[string]string, ifMatch string,
 	) (*notifdriver.TopicInfo, error)
-	DeleteTopicIfMatch(ctx context.Context, id, ifMatch string) error
+	DeleteTopicIfMatch(ctx context.Context, id, ifMatch string) (*notifdriver.TopicInfo, error)
 
 	CreateSubscription(
-		ctx context.Context, spec notifprovider.SubscriptionSpec,
-	) (*notifprovider.Subscription, error)
-	GetSubscription(ctx context.Context, id string) (*notifprovider.Subscription, error)
-	ListOCISubscriptions(ctx context.Context, compartmentID, topicID string) ([]notifprovider.Subscription, error)
+		ctx context.Context, spec notifdriver.OCISubscriptionSpec,
+	) (*notifdriver.OCISubscription, error)
+	GetSubscription(ctx context.Context, id string) (*notifdriver.OCISubscription, error)
+	ListOCISubscriptions(ctx context.Context, compartmentID, topicID string) ([]notifdriver.OCISubscription, error)
 	UpdateSubscription(
-		ctx context.Context, id string, patch notifprovider.SubscriptionPatch,
-	) (*notifprovider.Subscription, error)
-	ConfirmSubscription(ctx context.Context, id, token, protocol string) (*notifprovider.ConfirmationResult, error)
+		ctx context.Context, id string, patch notifdriver.OCISubscriptionPatch,
+	) (*notifdriver.OCISubscription, error)
+	ConfirmSubscription(ctx context.Context, id, token, protocol string) (*notifdriver.OCIConfirmationResult, error)
 	UnsubscribeByToken(ctx context.Context, id, token, protocol string) error
-	ResendSubscriptionConfirmation(ctx context.Context, id string) (*notifprovider.Subscription, error)
+	ResendSubscriptionConfirmation(ctx context.Context, id string) (*notifdriver.OCISubscription, error)
 	ChangeSubscriptionCompartment(ctx context.Context, id, compartmentID, ifMatch string) error
 	DeleteSubscription(ctx context.Context, id, ifMatch string) error
 
 	PublishMessage(
-		ctx context.Context, topicID string, spec notifprovider.MessageSpec,
-	) (*notifprovider.Message, error)
+		ctx context.Context, topicID string, spec notifdriver.OCIMessageSpec,
+	) (*notifdriver.OCIMessage, error)
 }
 
 // Handler serves OCI Notifications against a notification driver.
 type Handler struct {
 	notif  notifdriver.Notification
 	extras Extras
-	work   *workrequest.Store
 	// compartmentExists reports whether a compartment OCID exists. It is nil
 	// unless SetCompartmentChecker wires it from Identity; a nil checker skips
 	// the check so handlers built without identity keep working.
@@ -124,10 +121,10 @@ type Handler struct {
 
 // New returns a Notifications handler. work records the asynchronous topic
 // delete; a nil store leaves that path unserved.
-func New(n notifdriver.Notification, work *workrequest.Store) *Handler {
+func New(n notifdriver.Notification) *Handler {
 	extras, _ := n.(Extras)
 
-	return &Handler{notif: n, extras: extras, work: work}
+	return &Handler{notif: n, extras: extras}
 }
 
 // SetCompartmentChecker wires a compartment-existence check so a create or move
@@ -257,7 +254,7 @@ func refuseDefinedTags(w http.ResponseWriter, r *http.Request, tags definedTags)
 // into ONS's 412 NoEtagMatch. The provider compares the etag under the same
 // lock as the write, so exactly one of several racing writers wins.
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
-	if errors.Is(err, notifprovider.ErrNoEtagMatch) {
+	if errors.Is(err, notifdriver.ErrOCINoEtagMatch) {
 		ocirest.WriteError(w, r, http.StatusPreconditionFailed, codeNoEtagMatch, cerrors.Message(err))
 		return
 	}

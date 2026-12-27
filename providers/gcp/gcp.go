@@ -153,7 +153,7 @@ type Provider struct {
 	GKEBackup            *gkebackupprov.API           `snapshot:"gkebackup"`
 	GKEHub               *gkehubprov.API              `snapshot:"gkehub"`
 	DataFusion           *datafusionprov.API          `snapshot:"datafusion"`
-	Filestore            *filestoreprov.Mock          `snapshot:"filestore"`
+	Filestore            *filestoreprov.API           `snapshot:"filestore"`
 	CloudBilling         *cloudbillingprov.API        `snapshot:"cloudbilling"`
 	OAuth                *oauthprov.API               `snapshot:"oauth"`
 	ServiceNetworking    *servicenetworkingprov.API   `snapshot:"servicenetworking"`
@@ -225,19 +225,19 @@ func New(opts ...config.Option) *Provider {
 		Datastream:           datastream.NewAPI(datastream.New(o, ops), chain, "datastream"),
 		CertificateManager:   certmanagerprov.NewAPI(certmanagerprov.New(o, ops), chain, "certificatemanager"),
 		AccessContextManager: acmprov.NewAPI(acmprov.New(o, ops), chain, "accesscontextmanager"),
-		PrivateCA:            privatecaprov.NewAPI(privatecaprov.New(o), chain, "privateca"),
+		PrivateCA:            privatecaprov.NewAPI(privatecaprov.New(o, ops), chain, "privateca"),
 		KMS:                  kmsprov.NewAPI(kmsprov.New(o), chain, "kms"),
 		Dataplex:             dataplexprov.NewAPI(dataplexprov.New(o, ops), chain, "dataplex"),
-		Metastore:            metastoreprov.NewAPI(metastoreprov.New(o), chain, "metastore"),
-		VPCAccess:            vpcaccessprov.NewAPI(vpcaccessprov.New(o), chain, "vpcaccess"),
+		Metastore:            metastoreprov.NewAPI(metastoreprov.New(o, ops), chain, "metastore"),
+		VPCAccess:            vpcaccessprov.NewAPI(vpcaccessprov.New(o, ops), chain, "vpcaccess"),
 		CloudIDS:             cloudidsprov.NewAPI(cloudidsprov.New(o, ops), chain, "cloudids"),
-		ManagedKafka:         managedkafkaprov.NewAPI(managedkafkaprov.New(o), chain, "managedkafka"),
+		ManagedKafka:         managedkafkaprov.NewAPI(managedkafkaprov.New(o, ops), chain, "managedkafka"),
 		BackupDR:             backupdrprov.NewAPI(backupdrprov.New(o, ops), chain, "backupdr"),
-		SecureSourceManager:  securesourcemanagerprov.NewAPI(securesourcemanagerprov.New(o), chain, "securesourcemanager"),
-		NetworkConnectivity:  networkconnectivity.NewAPI(networkconnectivity.New(o), chain, "networkconnectivity"),
+		SecureSourceManager:  securesourcemanagerprov.NewAPI(securesourcemanagerprov.New(o, ops), chain, "securesourcemanager"),
+		NetworkConnectivity:  networkconnectivity.NewAPI(networkconnectivity.New(o, ops), chain, "networkconnectivity"),
 		Composer:             composer.NewAPI(composer.New(o, ops), chain, "composer"),
 		CloudDeploy:          clouddeploy.NewAPI(clouddeploy.New(o, ops), chain, "clouddeploy"),
-		Workflows:            workflows.NewAPI(workflows.New(o), chain, "workflows"),
+		Workflows:            workflows.NewAPI(workflows.New(o, ops), chain, "workflows"),
 		Scheduler:            scheduler.NewAPI(scheduler.New(o), chain, "scheduler"),
 		CloudTasks:           cloudtasks.NewAPI(cloudtasks.New(o), chain, "cloudtasks"),
 		BinaryAuthorization:  binaryauthorization.NewAPI(binaryauthorization.New(o), chain, "binaryauthorization"),
@@ -245,10 +245,10 @@ func New(opts ...config.Option) *Provider {
 		Dataform:             dataform.NewAPI(dataform.New(o), chain, "dataform"),
 		APIGateway:           apigatewayprov.NewAPI(apigatewayprov.New(o, ops), chain, "apigateway"),
 		DataCatalog:          datacatalog.NewAPI(datacatalog.New(o), chain, "datacatalog"),
-		GKEBackup:            gkebackupprov.NewAPI(gkebackupprov.New(o), chain, "gkebackup"),
-		GKEHub:               gkehubprov.NewAPI(gkehubprov.New(o), chain, "gkehub"),
+		GKEBackup:            gkebackupprov.NewAPI(gkebackupprov.New(o, ops), chain, "gkebackup"),
+		GKEHub:               gkehubprov.NewAPI(gkehubprov.New(o, ops), chain, "gkehub"),
 		DataFusion:           datafusionprov.NewAPI(datafusionprov.New(o, ops), chain, "datafusion"),
-		Filestore:            filestoreprov.New(o),
+		Filestore:            filestoreprov.NewAPI(filestoreprov.New(o), chain, "filestore"),
 		CloudBilling:         cloudbillingprov.NewAPI(cloudbillingprov.New(), chain, "cloudbilling"),
 		OAuth:                oauthprov.NewAPI(oauthprov.New(o), chain, "oauth"),
 		ServiceNetworking:    servicenetworkingprov.NewAPI(servicenetworkingprov.New(o), chain, "servicenetworking"),

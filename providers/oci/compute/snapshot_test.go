@@ -10,7 +10,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
 	ocicompute "github.com/stackshy/cloudemu/v2/providers/oci/compute"
 	driver "github.com/stackshy/cloudemu/v2/services/compute/driver"
-	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // TestSnapshotRestoreRoundTrip fills every one of the mock's sixteen stores,
@@ -39,7 +38,7 @@ func TestSnapshotRestoreRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 
 	// volGroups.
-	group, err := src.compute.CreateVolumeGroup(ctx, ocicompute.VolumeGroup{
+	group, err := src.compute.CreateVolumeGroup(ctx, driver.OCIVolumeGroup{
 		DisplayName:        "grp",
 		AvailabilityDomain: details.AvailabilityDomain,
 		VolumeIDs:          []string{vol.ID},
@@ -79,7 +78,7 @@ func TestSnapshotRestoreRoundTrip(t *testing.T) {
 
 	// A non-default compartment, so the scopes store is exercised beyond the
 	// create-time default.
-	src.compute.SetScope(vol.ID, scope.Scope{Compartment: otherCompartment})
+	require.NoError(t, src.compute.ChangeCompartment(src.ctx, vol.ID, otherCompartment))
 
 	data, err := snapshottest.Take(ctx, src.compute, snapshot.Options{})
 	require.NoError(t, err)
@@ -206,7 +205,7 @@ func TestSnapshotCarriesEngineBackedInstances(t *testing.T) {
 	assert.Equal(t, []string{out[0].ID}, eng.deprovisioned)
 }
 
-func idsOfBootVolumes(vols []ocicompute.BootVolume) []string {
+func idsOfBootVolumes(vols []driver.OCIBootVolume) []string {
 	out := make([]string, 0, len(vols))
 	for i := range vols {
 		out = append(out, vols[i].ID)
@@ -229,7 +228,7 @@ func TestISCSICounterSnapshot(t *testing.T) {
 		vol, err := m.CreateVolume(src.ctx, driver.VolumeConfig{Size: 50})
 		require.NoError(t, err)
 
-		att, err := m.AttachVolumeToInstance(src.ctx, ocicompute.VolumeAttachment{
+		att, err := m.AttachVolumeToInstance(src.ctx, driver.OCIVolumeAttachment{
 			InstanceID: inst[0].ID, VolumeID: vol.ID, AttachmentType: ocicompute.AttachmentISCSI,
 		})
 		require.NoError(t, err)

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
@@ -34,8 +35,8 @@ func (h *Handler) switchToCustomMode(w http.ResponseWriter, r *http.Request, rp 
 	}
 
 	if v.Tags[autoSubnetTag] != trueValue {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid",
-			"Invalid value for field 'network': '"+rp.ResourceName+"'. The network is not an auto mode network.")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument,
+			"Invalid value for field 'network': '"+rp.ResourceName+"'. The network is not an auto mode network."))
 
 		return
 	}

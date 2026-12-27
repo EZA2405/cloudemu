@@ -22,7 +22,9 @@ func TestInstanceViewTimeFollowsClock(t *testing.T) {
 	cloudP := cloudemu.NewAzure(config.WithClock(fc))
 	seedNICs(t, cloudP.VNet, "nic-clockvm")
 
-	ts := httptest.NewTLSServer(azureserver.New(azureserver.Drivers{VirtualMachines: cloudP.VirtualMachines, Clock: fc}))
+	ts := httptest.NewTLSServer(azureserver.New(azureserver.Drivers{
+		VirtualMachines: cloudP.VirtualMachines, Operations: cloudP.Operations, Clock: fc,
+	}))
 	t.Cleanup(ts.Close)
 	ensureRG(t, ts, "sub-1", "rg-1")
 

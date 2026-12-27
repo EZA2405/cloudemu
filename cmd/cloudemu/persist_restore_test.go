@@ -24,6 +24,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
 
 	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
@@ -419,12 +420,12 @@ func dataPlaneIsARegularTarget(t *testing.T) error {
 
 	inst := servetest.Start(t, servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.AWS, servetest.K8s))
 
-	endpoint, err := eksCluster(ctx, inst, "data-plane-target")
+	cfg, err := eksCluster(ctx, inst, "data-plane-target")
 	if err != nil {
 		return err
 	}
 
-	cs, err := k8sClientset(ctx, inst, endpoint, "")
+	cs, err := kubernetes.NewForConfig(cfg)
 	if err != nil {
 		return err
 	}
@@ -470,6 +471,57 @@ func dataPlaneIsARegularTarget(t *testing.T) error {
 	}
 
 	return nil
+}
+
+// TestRestoreInstallsClusterCA: a bundle exported from one server and loaded
+// into another takes the cluster CA along, so client-go with the CA from the
+// first server connects to the second.
+func TestRestoreInstallsClusterCA(t *testing.T) {
+	servetest.SkipInShort(t, "builds and execs a binary")
+
+	servetest.Expect(t, nil, "restore-installs-cluster-ca", func() error {
+		return restoreInstallsClusterCA(t)
+	})
+}
+
+func restoreInstallsClusterCA(t *testing.T) error {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+
+	on := []servetest.Option{servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.AWS, servetest.K8s)}
+	src, dst := servetest.Start(t, on...), servetest.Start(t, on...)
+
+	if err := caEKSCreate(ctx, src); err != nil {
+		return err
+	}
+
+	was, err := caEKSAccess(ctx, src)
+	if err != nil {
+		return err
+	}
+
+	bundle, err := src.Admin().Export(ctx)
+	if err != nil {
+		return err
+	}
+
+	code, body, err := dst.Admin().Restore(ctx, bundle)
+	if err != nil {
+		return err
+	}
+
+	if code != http.StatusOK {
+		return fmt.Errorf("%w: restore into the second server = %d: %s, want 200", errStatus, code, body)
+	}
+
+	is, err := caEKSAccess(ctx, dst)
+	if err != nil {
+		return err
+	}
+
+	return verifyDataPlane(is.Host, was.CAData)
 }
 
 const (

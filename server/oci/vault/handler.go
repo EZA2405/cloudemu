@@ -47,15 +47,13 @@
 package vault
 
 import (
-	"errors"
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	vaultprovider "github.com/stackshy/cloudemu/v2/providers/oci/vault"
 	"github.com/stackshy/cloudemu/v2/server"
-	"github.com/stackshy/cloudemu/v2/server/oci/workrequest"
 	"github.com/stackshy/cloudemu/v2/server/wire/ocirest"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 )
@@ -137,7 +135,6 @@ const (
 // Handler serves OCI Vault against a secrets driver.
 type Handler struct {
 	extras            Extras
-	work              *workrequest.Store
 	compartmentExists func(id string) bool
 	endpointDomain    string
 }
@@ -172,10 +169,10 @@ func (h *Handler) requireCompartment(w http.ResponseWriter, r *http.Request, com
 // through Extras and answers 501 when the driver does not satisfy it. work
 // records the mutations real OCI runs asynchronously; a nil store leaves the
 // compartment moves unserved and the rest unstamped.
-func New(s secretsdriver.Secrets, work *workrequest.Store) *Handler {
+func New(s secretsdriver.Secrets) *Handler {
 	extras, _ := s.(Extras)
 
-	return &Handler{extras: extras, work: work}
+	return &Handler{extras: extras}
 }
 
 // route is a parsed Vault path: the API version, and the segments after it.
@@ -303,7 +300,7 @@ func isAction(rt route) bool {
 // writeDriverError writes a provider error, turning a failed if-match into 412
 // NoEtagMatch.
 func writeDriverError(w http.ResponseWriter, r *http.Request, err error) {
-	if errors.Is(err, vaultprovider.ErrNoEtagMatch) {
+	if cerrors.ReasonOf(err) == secretsdriver.OCINoEtagMatch {
 		ocirest.WriteError(w, r, http.StatusPreconditionFailed, codeNoEtagMatch, cerrors.Message(err))
 		return
 	}
@@ -332,22 +329,6 @@ func unknownAction(w http.ResponseWriter, r *http.Request, action string) {
 	ocirest.WriteError(w, r, http.StatusNotFound, codeNotFound, "unknown action "+action)
 }
 
-// accept records a work request for a mutation real OCI runs asynchronously
-// and stamps the header an SDK waiter polls on.
-func (h *Handler) accept(w http.ResponseWriter, operation, compartmentID, entityType, actionType, id string) {
-	if h.work == nil {
-		return
-	}
-
-	wrID := h.work.Accept(operation, compartmentID, workrequest.Resource{
-		EntityType: entityType,
-		ActionType: actionType,
-		Identifier: id,
-	})
-
-	ocirest.SetWorkRequestID(w, wrID)
-}
-
 // decodeDeletion reads a scheduleDeletion body, which OCI allows to be absent.
 func decodeDeletion(w http.ResponseWriter, r *http.Request) (string, bool) {
 	if r.ContentLength == 0 {
@@ -366,27 +347,22 @@ func decodeDeletion(w http.ResponseWriter, r *http.Request) (string, bool) {
 // changeCompartment moves a resource between compartments. OCI runs it
 // asynchronously and answers with nothing but the work request a waiter polls.
 func (h *Handler) changeCompartment(
-	w http.ResponseWriter, r *http.Request, id, operation, entity string,
-	move func(id, compartmentID, ifMatch string) (string, error),
+	w http.ResponseWriter, r *http.Request, id string,
+	move func(ctx context.Context, id, compartmentID, ifMatch string) (string, error),
 ) {
-	if h.work == nil {
-		ocirest.WriteError(w, r, http.StatusNotImplemented, codeNotImplemented, "work requests are not configured")
-		return
-	}
-
 	compartmentID, ok := decodeCompartmentMove(w, r)
 	if !ok || !h.requireCompartment(w, r, compartmentID) {
 		return
 	}
 
-	etag, err := move(id, compartmentID, ifMatch(r))
+	etag, err := move(r.Context(), id, compartmentID, ifMatch(r))
 	if err != nil {
 		writeDriverError(w, r, err)
 		return
 	}
 
 	setEtag(w, etag)
-	h.accept(w, operation, compartmentID, entity, workrequest.ActionUpdated, id)
+	ocirest.AcceptWorkRequest(w, r)
 	ocirest.WriteJSON(w, r, http.StatusAccepted, nil)
 }
 

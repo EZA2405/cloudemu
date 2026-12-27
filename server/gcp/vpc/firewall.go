@@ -3,6 +3,7 @@ package vpc
 import (
 	"net/http"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcplist"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
@@ -11,7 +12,7 @@ import (
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) insertFirewall(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
 	if rp.Scope != gcprest.ScopeGlobal {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "firewalls are global")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "firewalls are global"))
 		return
 	}
 

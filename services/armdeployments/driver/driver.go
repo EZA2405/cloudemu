@@ -24,9 +24,8 @@ type Output struct {
 
 // Operation records what a deployment did to one resource.
 type Operation struct {
-	// ProvisioningOperation is what was done: Create (also when empty, as in
-	// records saved before the field existed) or Delete, for a resource a
-	// Complete-mode deployment removed.
+	// ProvisioningOperation is what was done: Create (also when empty) or
+	// Delete, for a resource a Complete-mode deployment removed.
 	ProvisioningOperation string
 	OperationID           string
 	ResourceID            string
@@ -103,6 +102,9 @@ type Deployments interface {
 	DeleteDeployment(ctx context.Context, subscription, resourceGroup, name string) (bool, error)
 	// ListDeployments lists the deployments of one scope, newest first.
 	ListDeployments(ctx context.Context, subscription, resourceGroup string) ([]Deployment, error)
+	// WhatIf predicts what a deployment would change, without changing
+	// anything, and starts the operation that keeps the result.
+	WhatIf(ctx context.Context, in *WhatIfInput) (*WhatIfResult, error)
 	// PurgeResourceGroup deletes every deployment of a resource group.
 	PurgeResourceGroup(ctx context.Context, subscription, resourceGroup string) error
 }

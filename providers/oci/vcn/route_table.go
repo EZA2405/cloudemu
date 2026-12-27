@@ -35,7 +35,7 @@ type rtAssocData struct {
 }
 
 // CreateRouteTable creates a route table in a VCN.
-func (m *Mock) CreateRouteTable(_ context.Context, cfg driver.RouteTableConfig) (*driver.RouteTable, error) {
+func (m *Mock) CreateRouteTable(ctx context.Context, cfg driver.RouteTableConfig) (*driver.RouteTable, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -48,18 +48,18 @@ func (m *Mock) CreateRouteTable(_ context.Context, cfg driver.RouteTableConfig) 
 		return nil, cerrors.Newf(cerrors.NotFound, "VCN %q not found", cfg.VPCID)
 	}
 
-	return m.addRouteTable(v, cfg.Tags, false), nil
+	return m.addRouteTable(ctx, v, cfg.Tags, false), nil
 }
 
 // newDefaultRouteTable creates the route table OCI attaches to a new VCN.
-func (m *Mock) newDefaultRouteTable(v *vcnData) string {
-	rt := m.addRouteTable(v, nil, true)
+func (m *Mock) newDefaultRouteTable(ctx context.Context, v *vcnData) string {
+	rt := m.addRouteTable(ctx, v, nil, true)
 
 	return rt.ID
 }
 
 // addRouteTable stores a route table seeded with the VCN's local route.
-func (m *Mock) addRouteTable(v *vcnData, tags map[string]string, isDefault bool) *driver.RouteTable {
+func (m *Mock) addRouteTable(ctx context.Context, v *vcnData, tags map[string]string, isDefault bool) *driver.RouteTable {
 	id := m.newOCID(typeRouteTable)
 	rt := &routeTableData{
 		ID:    id,
@@ -75,7 +75,7 @@ func (m *Mock) addRouteTable(v *vcnData, tags map[string]string, isDefault bool)
 	}
 
 	m.routeTables.Set(id, rt)
-	m.record(id)
+	m.record(ctx, id)
 
 	info := m.toRouteTableInfo(rt)
 
@@ -124,7 +124,7 @@ func (m *Mock) CreateRoute(_ context.Context, routeTableID, destinationCIDR, tar
 	defer m.mu.Unlock()
 
 	if targetType == "" {
-		targetType = TargetTypeOf(targetID)
+		targetType = targetTypeOf(targetID)
 	}
 
 	return mutate(m.routeTables, routeTableID, routeTableNotFound(routeTableID), func(rt *routeTableData) error {
@@ -174,7 +174,8 @@ func routeTableNotFound(id string) error {
 
 // ReplaceRoutes swaps a route table's whole rule set, which is how OCI's
 // UpdateRouteTable behaves. Every rule is checked before any is stored, so a
-// rejected set leaves the table as it was.
+// rejected set leaves the table as it was. A rule without a target type gets
+// the one its target OCID names.
 func (m *Mock) ReplaceRoutes(_ context.Context, routeTableID string, routes []driver.Route) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -187,6 +188,12 @@ func (m *Mock) ReplaceRoutes(_ context.Context, routeTableID string, routes []dr
 		}
 
 		rt.Routes = append([]driver.Route(nil), routes...)
+
+		for i := range rt.Routes {
+			if rt.Routes[i].TargetType == "" {
+				rt.Routes[i].TargetType = targetTypeOf(rt.Routes[i].TargetID)
+			}
+		}
 
 		return nil
 	})
@@ -294,10 +301,10 @@ func (m *Mock) DisassociateRouteTable(_ context.Context, associationID string) e
 	return nil
 }
 
-// TargetTypeOf classifies the network entity a route rule points at from its
+// targetTypeOf classifies the network entity a route rule points at from its
 // OCID. OCI names the entity but not its kind, and the portable route carries
 // the kind separately.
-func TargetTypeOf(targetID string) string {
+func targetTypeOf(targetID string) string {
 	switch {
 	case strings.Contains(targetID, "."+typeInternetGW+"."):
 		return targetGateway

@@ -1820,6 +1820,10 @@
       {
         "name": "PurgeResourceGroup",
         "doc": "PurgeResourceGroup deletes every deployment of a resource group."
+      },
+      {
+        "name": "WhatIf",
+        "doc": "WhatIf predicts what a deployment would change, without changing"
       }
     ],
     "optionalCapabilities": [
@@ -4808,7 +4812,7 @@
   },
   {
     "service": "cloudformation",
-    "interface": "provider-native",
+    "interface": "API",
     "operations": [
       {
         "name": "CancelUpdateStack"
@@ -7620,6 +7624,19 @@
     }
   },
   {
+    "service": "cost",
+    "interface": "CostManagement",
+    "operations": [
+      {
+        "name": "QueryUsage",
+        "doc": "QueryUsage prices the resources that exist. scope is the ARM id the query"
+      }
+    ],
+    "providers": {
+      "azure": "CostManagement"
+    }
+  },
+  {
     "service": "costexplorer",
     "interface": "provider-native",
     "operations": [
@@ -7647,18 +7664,6 @@
     ],
     "providers": {
       "aws": "CostExplorer"
-    }
-  },
-  {
-    "service": "costmanagement",
-    "interface": "provider-native",
-    "operations": [
-      {
-        "name": "Usage"
-      }
-    ],
-    "providers": {
-      "azure": "Costmanagement"
     }
   },
   {
@@ -9667,6 +9672,286 @@
     ],
     "optionalCapabilities": [
       {
+        "name": "EventGrid",
+        "doc": "EventGrid is what Azure Event Grid adds to the portable driver: the resources",
+        "operations": [
+          {
+            "name": "CreateOrUpdateDomain",
+            "doc": "CreateOrUpdateDomain creates or replaces a domain."
+          },
+          {
+            "name": "CreateOrUpdateSystemTopic",
+            "doc": "CreateOrUpdateSystemTopic creates or replaces a system topic."
+          },
+          {
+            "name": "DeleteDomain",
+            "doc": "DeleteDomain deletes a domain with its topics."
+          },
+          {
+            "name": "DeleteDomainTopic",
+            "doc": "DeleteDomainTopic deletes a topic of a domain."
+          },
+          {
+            "name": "DeleteScopedSubscription",
+            "doc": "DeleteScopedSubscription deletes an event subscription."
+          },
+          {
+            "name": "DeleteScopedSubscriptionsUnder",
+            "doc": "DeleteScopedSubscriptionsUnder deletes the event subscriptions of a deleted"
+          },
+          {
+            "name": "DeleteSystemTopic",
+            "doc": "DeleteSystemTopic deletes a system topic with its event subscriptions."
+          },
+          {
+            "name": "DeleteSystemTopicSubscription",
+            "doc": "DeleteSystemTopicSubscription deletes an event subscription."
+          },
+          {
+            "name": "DomainKeys",
+            "doc": "DomainKeys returns the shared access keys of a domain."
+          },
+          {
+            "name": "GetDomain",
+            "doc": "GetDomain returns one domain."
+          },
+          {
+            "name": "GetDomainTopic",
+            "doc": "GetDomainTopic returns NotFound when the domain or its topic is absent."
+          },
+          {
+            "name": "GetScopedSubscription",
+            "doc": "GetScopedSubscription returns one event subscription."
+          },
+          {
+            "name": "GetSystemTopic",
+            "doc": "GetSystemTopic returns one system topic."
+          },
+          {
+            "name": "GetSystemTopicSubscription",
+            "doc": "GetSystemTopicSubscription returns one event subscription."
+          },
+          {
+            "name": "ListDomainTopics",
+            "doc": "ListDomainTopics returns the names of a domain's topics in order."
+          },
+          {
+            "name": "ListDomains",
+            "doc": "ListDomains returns a resource group's domains, or a subscription's when"
+          },
+          {
+            "name": "ListScopedSubscriptions",
+            "doc": "ListScopedSubscriptions returns the event subscriptions of a resource. For"
+          },
+          {
+            "name": "ListSystemTopicSubscriptions",
+            "doc": "ListSystemTopicSubscriptions returns a system topic's event subscriptions,"
+          },
+          {
+            "name": "ListSystemTopics",
+            "doc": "ListSystemTopics returns a resource group's system topics, or a"
+          },
+          {
+            "name": "MoveScopedSubscriptions",
+            "doc": "MoveScopedSubscriptions moves the event subscriptions of a resource that"
+          },
+          {
+            "name": "PublishResourceEvents",
+            "doc": "PublishResourceEvents raises the event of a completed Resource Manager"
+          },
+          {
+            "name": "PurgeResourceGroup",
+            "doc": "PurgeResourceGroup deletes everything a resource group holds."
+          },
+          {
+            "name": "PutDomainTopic",
+            "doc": "PutDomainTopic makes sure the domain has a topic of that name."
+          },
+          {
+            "name": "PutScopedSubscription",
+            "doc": "PutScopedSubscription creates or replaces an event subscription."
+          },
+          {
+            "name": "PutSystemTopicSubscription",
+            "doc": "PutSystemTopicSubscription creates or replaces an event subscription. From"
+          },
+          {
+            "name": "RegenerateDomainKey",
+            "doc": "RegenerateDomainKey rotates key1 or key2 and returns both keys."
+          },
+          {
+            "name": "RegenerateTopicKey",
+            "doc": "RegenerateTopicKey rotates key1 or key2 and returns both keys."
+          },
+          {
+            "name": "SetSystemTopicTags",
+            "doc": "SetSystemTopicTags replaces the tags of a system topic."
+          },
+          {
+            "name": "TopicKeys",
+            "doc": "TopicKeys returns the shared access keys of a topic."
+          },
+          {
+            "name": "UpdateDomain",
+            "doc": "UpdateDomain changes only the fields the input sets."
+          },
+          {
+            "name": "UpdateScopedSubscription",
+            "doc": "UpdateScopedSubscription merges patch into the properties."
+          }
+        ]
+      },
+      {
+        "name": "EventGridDomains",
+        "doc": "EventGridDomains manages Azure Event Grid domains and their topics. Domains",
+        "operations": [
+          {
+            "name": "CreateOrUpdateDomain",
+            "doc": "CreateOrUpdateDomain creates or replaces a domain."
+          },
+          {
+            "name": "DeleteDomain",
+            "doc": "DeleteDomain deletes a domain with its topics."
+          },
+          {
+            "name": "DeleteDomainTopic",
+            "doc": "DeleteDomainTopic deletes a topic of a domain."
+          },
+          {
+            "name": "DomainKeys",
+            "doc": "DomainKeys returns the shared access keys of a domain."
+          },
+          {
+            "name": "GetDomain",
+            "doc": "GetDomain returns one domain."
+          },
+          {
+            "name": "GetDomainTopic",
+            "doc": "GetDomainTopic returns NotFound when the domain or its topic is absent."
+          },
+          {
+            "name": "ListDomainTopics",
+            "doc": "ListDomainTopics returns the names of a domain's topics in order."
+          },
+          {
+            "name": "ListDomains",
+            "doc": "ListDomains returns a resource group's domains, or a subscription's when"
+          },
+          {
+            "name": "PutDomainTopic",
+            "doc": "PutDomainTopic makes sure the domain has a topic of that name."
+          },
+          {
+            "name": "RegenerateDomainKey",
+            "doc": "RegenerateDomainKey rotates key1 or key2 and returns both keys."
+          },
+          {
+            "name": "UpdateDomain",
+            "doc": "UpdateDomain changes only the fields the input sets."
+          }
+        ]
+      },
+      {
+        "name": "EventGridResourceEvents",
+        "doc": "EventGridResourceEvents publishes the events Azure Resource Manager raises.",
+        "operations": [
+          {
+            "name": "PublishResourceEvents",
+            "doc": "PublishResourceEvents raises the event of a completed Resource Manager"
+          }
+        ]
+      },
+      {
+        "name": "EventGridScopedSubscriptions",
+        "doc": "EventGridScopedSubscriptions manages Azure event subscriptions created as an",
+        "operations": [
+          {
+            "name": "DeleteScopedSubscription",
+            "doc": "DeleteScopedSubscription deletes an event subscription."
+          },
+          {
+            "name": "DeleteScopedSubscriptionsUnder",
+            "doc": "DeleteScopedSubscriptionsUnder deletes the event subscriptions of a deleted"
+          },
+          {
+            "name": "GetScopedSubscription",
+            "doc": "GetScopedSubscription returns one event subscription."
+          },
+          {
+            "name": "ListScopedSubscriptions",
+            "doc": "ListScopedSubscriptions returns the event subscriptions of a resource. For"
+          },
+          {
+            "name": "MoveScopedSubscriptions",
+            "doc": "MoveScopedSubscriptions moves the event subscriptions of a resource that"
+          },
+          {
+            "name": "PutScopedSubscription",
+            "doc": "PutScopedSubscription creates or replaces an event subscription."
+          },
+          {
+            "name": "UpdateScopedSubscription",
+            "doc": "UpdateScopedSubscription merges patch into the properties."
+          }
+        ]
+      },
+      {
+        "name": "EventGridSystemTopics",
+        "doc": "EventGridSystemTopics manages Azure Event Grid system topics, which stand for",
+        "operations": [
+          {
+            "name": "CreateOrUpdateSystemTopic",
+            "doc": "CreateOrUpdateSystemTopic creates or replaces a system topic."
+          },
+          {
+            "name": "DeleteSystemTopic",
+            "doc": "DeleteSystemTopic deletes a system topic with its event subscriptions."
+          },
+          {
+            "name": "DeleteSystemTopicSubscription",
+            "doc": "DeleteSystemTopicSubscription deletes an event subscription."
+          },
+          {
+            "name": "GetSystemTopic",
+            "doc": "GetSystemTopic returns one system topic."
+          },
+          {
+            "name": "GetSystemTopicSubscription",
+            "doc": "GetSystemTopicSubscription returns one event subscription."
+          },
+          {
+            "name": "ListSystemTopicSubscriptions",
+            "doc": "ListSystemTopicSubscriptions returns a system topic's event subscriptions,"
+          },
+          {
+            "name": "ListSystemTopics",
+            "doc": "ListSystemTopics returns a resource group's system topics, or a"
+          },
+          {
+            "name": "PutSystemTopicSubscription",
+            "doc": "PutSystemTopicSubscription creates or replaces an event subscription. From"
+          },
+          {
+            "name": "SetSystemTopicTags",
+            "doc": "SetSystemTopicTags replaces the tags of a system topic."
+          }
+        ]
+      },
+      {
+        "name": "EventGridTopicKeys",
+        "doc": "EventGridTopicKeys reads and rotates the shared access keys of an Azure Event",
+        "operations": [
+          {
+            "name": "RegenerateTopicKey",
+            "doc": "RegenerateTopicKey rotates key1 or key2 and returns both keys."
+          },
+          {
+            "name": "TopicKeys",
+            "doc": "TopicKeys returns the shared access keys of a topic."
+          }
+        ]
+      },
+      {
         "name": "EventarcResources",
         "doc": "EventarcResources serves GCP Eventarc's channels and Advanced resources.",
         "operations": [
@@ -9942,10 +10227,11 @@
   },
   {
     "service": "filestore",
-    "interface": "provider-native",
+    "interface": "Filestore",
     "operations": [
       {
-        "name": "CreateInstance"
+        "name": "CreateInstance",
+        "doc": "CreateInstance stores a READY instance with its create time and addresses."
       },
       {
         "name": "DeleteInstance"
@@ -9954,7 +10240,20 @@
         "name": "GetInstance"
       },
       {
-        "name": "ListInstances"
+        "name": "ListInstances",
+        "doc": "ListInstances returns the instances of parent by name."
+      },
+      {
+        "name": "Owns",
+        "doc": "Owns reports whether the instance exists. Memorystore, Data Fusion and"
+      },
+      {
+        "name": "OwnsAnyIn",
+        "doc": "OwnsAnyIn reports whether parent holds an instance, so the handler claims"
+      },
+      {
+        "name": "RestoreInstance",
+        "doc": "RestoreInstance records the backup as the source of the file share. The"
       },
       {
         "name": "UpdateInstance"
@@ -10072,6 +10371,9 @@
     "operations": [
       {
         "name": "CancelOperation"
+      },
+      {
+        "name": "ClusterCA"
       },
       {
         "name": "CompleteIPRotation"
@@ -17702,6 +18004,31 @@
     }
   },
   {
+    "service": "ocm",
+    "interface": "OCM",
+    "operations": [
+      {
+        "name": "CreateCluster"
+      },
+      {
+        "name": "DeleteCluster"
+      },
+      {
+        "name": "GetCluster"
+      },
+      {
+        "name": "Kubeconfig"
+      },
+      {
+        "name": "ListClusters"
+      },
+      {
+        "name": "MintToken"
+      }
+    ],
+    "providers": {}
+  },
+  {
     "service": "opensearch",
     "interface": "OpenSearch",
     "operations": [
@@ -18077,6 +18404,21 @@
       }
     ],
     "providers": {}
+  },
+  {
+    "service": "operations-azure",
+    "interface": "provider-native",
+    "operations": [
+      {
+        "name": "GetOperationResult"
+      },
+      {
+        "name": "GetOperationStatus"
+      }
+    ],
+    "providers": {
+      "azure": "Operations"
+    }
   },
   {
     "service": "parameterstore",
@@ -19659,6 +20001,10 @@
       {
         "name": "ListResourceGroups",
         "doc": "ListResourceGroups lists a subscription's groups, ordered by name."
+      },
+      {
+        "name": "RecordMove",
+        "doc": "RecordMove is called once resources of the group moved, or were checked for a"
       },
       {
         "name": "UpdateResourceGroup",
@@ -22043,6 +22389,165 @@
           {
             "name": "UpdateVaultAccessPolicies",
             "doc": "UpdateVaultAccessPolicies atomically adds, replaces or removes access"
+          }
+        ]
+      },
+      {
+        "name": "OCICrypto",
+        "doc": "OCICrypto is an optional capability: the crypto endpoint of an OCI vault.",
+        "operations": [
+          {
+            "name": "Decrypt"
+          },
+          {
+            "name": "Encrypt"
+          },
+          {
+            "name": "GenerateDataKey"
+          },
+          {
+            "name": "Sign"
+          },
+          {
+            "name": "Verify",
+            "doc": "Verify reports whether signature is valid; a mismatch is not an error."
+          }
+        ]
+      },
+      {
+        "name": "OCIKeys",
+        "doc": "OCIKeys is an optional capability: the master encryption keys of an OCI",
+        "operations": [
+          {
+            "name": "CancelKeyDeletion"
+          },
+          {
+            "name": "CancelKeyVersionDeletion"
+          },
+          {
+            "name": "ChangeKeyCompartment"
+          },
+          {
+            "name": "CreateKey"
+          },
+          {
+            "name": "CreateKeyVersion",
+            "doc": "CreateKeyVersion rotates a key: the new version becomes its current one."
+          },
+          {
+            "name": "DisableKey"
+          },
+          {
+            "name": "EnableKey"
+          },
+          {
+            "name": "GetKey"
+          },
+          {
+            "name": "GetKeyVersion"
+          },
+          {
+            "name": "KeyVaultID",
+            "doc": "KeyVaultID returns the vault that holds a key. The wire layer uses it to"
+          },
+          {
+            "name": "ListKeyVersions"
+          },
+          {
+            "name": "ListKeys"
+          },
+          {
+            "name": "ScheduleKeyDeletion",
+            "doc": "ScheduleKeyDeletion schedules a key for deletion at the RFC 3339 time"
+          },
+          {
+            "name": "ScheduleKeyVersionDeletion"
+          },
+          {
+            "name": "UpdateKey"
+          }
+        ]
+      },
+      {
+        "name": "OCISecrets",
+        "doc": "OCISecrets is an optional capability: secrets as OCI Vault models them. The",
+        "operations": [
+          {
+            "name": "CancelOCISecretDeletion"
+          },
+          {
+            "name": "CancelSecretVersionDeletion"
+          },
+          {
+            "name": "ChangeSecretCompartment"
+          },
+          {
+            "name": "CreateOCISecret"
+          },
+          {
+            "name": "GetOCISecret"
+          },
+          {
+            "name": "GetOCISecretVersion"
+          },
+          {
+            "name": "GetSecretBundle",
+            "doc": "The secret-retrieval data plane, which reads secret values."
+          },
+          {
+            "name": "GetSecretBundleByName"
+          },
+          {
+            "name": "ListOCISecretVersions"
+          },
+          {
+            "name": "ListOCISecrets",
+            "doc": "ListOCISecrets lists the secrets of a compartment. An empty vaultID or"
+          },
+          {
+            "name": "ListSecretBundleVersions"
+          },
+          {
+            "name": "ScheduleOCISecretDeletion",
+            "doc": "ScheduleOCISecretDeletion schedules a secret for deletion at the RFC"
+          },
+          {
+            "name": "ScheduleSecretVersionDeletion"
+          },
+          {
+            "name": "UpdateOCISecret"
+          }
+        ]
+      },
+      {
+        "name": "OCIVaults",
+        "doc": "OCIVaults is an optional capability: the vaults of OCI Vault, which the",
+        "operations": [
+          {
+            "name": "CancelVaultDeletion"
+          },
+          {
+            "name": "ChangeVaultCompartment"
+          },
+          {
+            "name": "CreateVault"
+          },
+          {
+            "name": "GetVault"
+          },
+          {
+            "name": "ListVaults"
+          },
+          {
+            "name": "ScheduleVaultDeletion",
+            "doc": "ScheduleVaultDeletion schedules the vault and its keys for deletion at"
+          },
+          {
+            "name": "UpdateVault"
+          },
+          {
+            "name": "VaultIDByLabel",
+            "doc": "VaultIDByLabel returns the vault whose OCIVaultInfo.EndpointLabel is"
           }
         ]
       }

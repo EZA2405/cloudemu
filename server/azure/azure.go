@@ -80,6 +80,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/azure/monitor"
 	"github.com/stackshy/cloudemu/v2/server/azure/mysqlflex"
 	notificationhubssrv "github.com/stackshy/cloudemu/v2/server/azure/notificationhubs"
+	operationssrv "github.com/stackshy/cloudemu/v2/server/azure/operations"
 	"github.com/stackshy/cloudemu/v2/server/azure/postgresflex"
 	privatednssrv "github.com/stackshy/cloudemu/v2/server/azure/privatedns"
 	providerssrv "github.com/stackshy/cloudemu/v2/server/azure/providers"
@@ -118,6 +119,7 @@ import (
 	acidriver "github.com/stackshy/cloudemu/v2/services/containerinstances/driver"
 	crdriver "github.com/stackshy/cloudemu/v2/services/containerregistry/driver"
 	cpgdriver "github.com/stackshy/cloudemu/v2/services/cosmospostgresql/driver"
+	costdriver "github.com/stackshy/cloudemu/v2/services/cost/driver"
 	dbdriver "github.com/stackshy/cloudemu/v2/services/database/driver"
 	dbxdriver "github.com/stackshy/cloudemu/v2/services/databricks/driver"
 	dfdriver "github.com/stackshy/cloudemu/v2/services/datafactory/driver"
@@ -147,6 +149,7 @@ import (
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 	notifdriver "github.com/stackshy/cloudemu/v2/services/notification/driver"
+	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 	predefinedtagsdriver "github.com/stackshy/cloudemu/v2/services/predefinedtags/driver"
 	pddriver "github.com/stackshy/cloudemu/v2/services/privatedns/driver"
 	purviewdriver "github.com/stackshy/cloudemu/v2/services/purview/driver"
@@ -241,6 +244,9 @@ type Drivers struct {
 	HandlerState HandlerStateStore
 	// ARMDeployments serves Microsoft.Resources/deployments.
 	ARMDeployments deploymentssrv.Backend
+	// Operations are the records of the long-running operations the drivers
+	// started. Without them every poll reports success and no result.
+	Operations opdriver.Operations
 	// DevCenter serves Microsoft.DevCenter/devcenters.
 	DevCenter dcdriver.DevCenters
 	// Purview serves Microsoft.Purview/accounts.
@@ -375,7 +381,10 @@ type Drivers struct {
 	// omit the handler. SubscriptionID is needed for the subscription-scoping
 	// check on incoming queries.
 	ResourceDiscovery *resourcediscovery.Engine
-	SubscriptionID    string
+	// CostManagement answers Cost Management queries. Leave nil to omit the
+	// handler.
+	CostManagement costdriver.CostManagement
+	SubscriptionID string
 	// TenantID is the Azure AD tenant reported by the subscriptions Get/List and
 	// the global tenants list. Empty falls back to defaultTenantID.
 	TenantID string
@@ -469,13 +478,9 @@ func assemble(d Drivers) http.Handler {
 		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented",
 			"cloudemu does not implement "+r.Method+" "+r.URL.Path+".")
 	})
-
-	ops := newAsyncOps(srv, d.Clock)
-	persistHandlerState(d.HandlerState, "azure/asyncops", ops)
-
-	srv.SetPreDispatch(composePreDispatch(authGate, ops.poll, newAPIVersionGate(d.Clock),
+	srv.SetPreDispatch(composePreDispatch(authGate, newAPIVersionGate(d.Clock),
 		newRegistrationGate(wired.providers), newResourceGroupGate(rgHandler),
-		newLockGate(locksHandler)))
+		newLockGate(locksHandler), stampSubscription))
 
 	// When the monitoring backend can record Activity Log events, observe every
 	// served ARM request and log a management event so the Activity Log API
@@ -504,7 +509,7 @@ func assemble(d Drivers) http.Handler {
 		}
 	})
 
-	router := echoUnmodeledProperties(ops, overlay, wired.evicters, wired.observers)
+	router := echoUnmodeledProperties(srv, overlay, wired.evicters, wired.observers)
 
 	wireRouter(&wired, router)
 
@@ -971,8 +976,14 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// the purgers (complete once every handler is listed) cascade a group
 	// delete into its resources.
 	rgHandler := resourcegroups.NewWithStore(d.ResourceGroups, d.ResourceDiscovery)
-	persistHandlerState(d.HandlerState, "azure/resourcegroup-operations", rgHandler)
 	hs = append(hs, rgHandler)
+
+	// The poll URLs of every service's operations.
+	hs = append(hs, operationssrv.New(d.Operations, map[string]azurearm.ResultRenderer{
+		"Microsoft.Compute":    virtualmachines.OperationResults{},
+		"Microsoft.DocumentDB": managedcassandra.OperationResults{},
+		"Microsoft.Resources":  deploymentssrv.OperationResults{},
+	}))
 
 	// Tags resource provider (Microsoft.Resources/tags/default). Resource-group
 	// and resource scopes read and write the resource's own tags through the
@@ -994,7 +1005,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// purge cascade so a group delete drops its deployment history.
 	var deploymentsHandler *deploymentssrv.Handler
 	if d.ARMDeployments != nil {
-		deploymentsHandler = deploymentssrv.New(d.ARMDeployments, tenantID)
+		deploymentsHandler = deploymentssrv.New(d.ARMDeployments, tenantID, d.Clock)
 		hs = append(hs, joined.purging(deploymentsHandler))
 	}
 
@@ -1146,7 +1157,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// unconstrained. Registered before the BlobStorage fallback.
 	if d.EventGrid != nil {
 		egHandler := eventgridsrv.New(d.EventGrid)
-		persistHandlerState(d.HandlerState, "azure/eventgrid", egHandler)
 		hs = append(hs, joined.purging(egHandler))
 		routed = append(routed, egHandler)
 		joined.rekeyers = append(joined.rekeyers, egHandler)
@@ -1154,9 +1164,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		joined.observers = append(joined.observers, egHandler)
 		// Data-plane publish endpoint (POST /api/events, topic taken from the
 		// request Host). Registered before the BlobStorage fallback.
-		publish := eventgridsrv.NewPublishHandler(d.EventGrid)
-		publish.SetKeySource(egHandler)
-		hs = append(hs, publish)
+		hs = append(hs, eventgridsrv.NewPublishHandler(d.EventGrid))
 		// Namespace (v2) data plane: publish to a namespace topic and pull from
 		// its queue subscriptions, addressed by the namespace host.
 		if nsData := eventgridsrv.NewNamespaceDataPlaneHandler(d.EventGrid); nsData != nil {
@@ -1336,12 +1344,13 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		if providersHandler != nil {
 			providersHandler.SetInventory(resourcesHandler.HasNamespace)
 		}
+	}
 
-		// Cost Management query matches any scope ending in
-		// /providers/Microsoft.CostManagement/query: a distinct ARM provider
-		// name from every other handler, so registration order is unconstrained.
-		// Backed by the same discovery engine, priced through services/cost.
-		hs = append(hs, costmanagement.New(d.ResourceDiscovery, d.Clock))
+	// Cost Management query matches any scope ending in
+	// /providers/Microsoft.CostManagement/query: a distinct ARM provider name
+	// from every other handler, so registration order is unconstrained.
+	if d.CostManagement != nil {
+		hs = append(hs, costmanagement.New(d.CostManagement))
 	}
 
 	// Managed identities claim Microsoft.ManagedIdentity/userAssignedIdentities:

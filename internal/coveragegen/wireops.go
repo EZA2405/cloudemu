@@ -83,8 +83,8 @@ var nativeWireOperations = map[string][]string{ //nolint:gochecknoglobals // gen
 	"azure/resourcegraph": {
 		"Operations", "Resources", "ResourcesHistory",
 	},
-	"azure/costmanagement": {
-		"Usage",
+	"azure/operations": {
+		"GetOperationResult", "GetOperationStatus",
 	},
 	"azure/locks": {
 		"CreateOrUpdate", "Delete", "Get", "List",
@@ -98,9 +98,6 @@ var nativeWireOperations = map[string][]string{ //nolint:gochecknoglobals // gen
 	},
 
 	// GCP: REST handlers, routed on method + resource path / custom verb.
-	"gcp/filestore": {
-		"CreateInstance", "DeleteInstance", "GetInstance", "ListInstances", "UpdateInstance",
-	},
 	"gcp/lro": {
 		"GetOperation",
 	},

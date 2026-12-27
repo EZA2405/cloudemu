@@ -29,6 +29,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/providers/azure/containerinstances"
 	"github.com/stackshy/cloudemu/v2/providers/azure/cosmosdb"
 	"github.com/stackshy/cloudemu/v2/providers/azure/cosmospostgresql"
+	"github.com/stackshy/cloudemu/v2/providers/azure/costmanagement"
 	"github.com/stackshy/cloudemu/v2/providers/azure/databricks"
 	"github.com/stackshy/cloudemu/v2/providers/azure/datafactory"
 	"github.com/stackshy/cloudemu/v2/providers/azure/devcenter"
@@ -81,6 +82,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/providers/azure/virtualmachines"
 	"github.com/stackshy/cloudemu/v2/providers/azure/vnet"
 	"github.com/stackshy/cloudemu/v2/providers/azure/webpubsub"
+	"github.com/stackshy/cloudemu/v2/providers/operations"
 	aksdriver "github.com/stackshy/cloudemu/v2/services/aks/driver"
 	rdsdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
@@ -197,7 +199,7 @@ type Provider struct {
 	// the two services keep separate queue namespaces.
 	QueueStorage *servicebus.API `snapshot:"queuestorage"`
 	// TableStorage backs the Azure Table Storage data-plane handler.
-	TableStorage       *tablestorage.API
+	TableStorage       *tablestorage.API       `snapshot:"tablestorage"`
 	Cache              *cache.API              `snapshot:"cache"`
 	KeyVault           *keyvault.API           `snapshot:"keyvault"`
 	LogAnalytics       *loganalytics.API       `snapshot:"loganalytics"`
@@ -250,9 +252,13 @@ type Provider struct {
 	HealthcareApis     *healthcareapis.API     `snapshot:"healthcareapis"`
 	APIManagement      *apimanagement.API      `snapshot:"apimanagement"`
 	ResourceGroups     *resourcegroups.API     `snapshot:"resourcegroups"`
+	Operations         *operations.API         `snapshot:"operations"`
 	PropertyOverlay    *armoverlay.Mock        `snapshot:"propertyoverlay"`
 
 	ResourceDiscovery *resourcediscovery.Engine
+	// CostManagement prices the resources of ResourceDiscovery. It holds no
+	// state, so it has no snapshot key.
+	CostManagement *costmanagement.API
 
 	// SubscriptionID is the Azure subscription id this provider serves. Azure
 	// uses the account id as the subscription id (see the resourcediscovery.New
@@ -272,10 +278,15 @@ type Provider struct {
 	Clock config.Clock
 }
 
+// maxOperations caps the operation records of the provider; the oldest go
+// first.
+const maxOperations = 50000
+
 // New creates a new Azure provider with all mock services.
 func New(opts ...config.Option) *Provider {
 	o := config.NewOptions(opts...)
-	chain := intercept.New(o, "azure")
+	ops := operations.New(o.Clock, operations.Limits{Total: maxOperations})
+	chain := intercept.New(o, "azure", intercept.WithOperations(ops))
 	p := &Provider{
 		BlobStorage:        blobstorage.NewAPI(blobstorage.New(o), chain, "blobstorage"),
 		VirtualMachines:    virtualmachines.NewAPI(virtualmachines.New(o), chain, "virtualmachines"),
@@ -348,6 +359,7 @@ func New(opts ...config.Option) *Provider {
 		HealthcareApis:     healthcareapis.NewAPI(healthcareapis.New(o), chain, "healthcareapis"),
 		APIManagement:      apimanagement.NewAPI(apimanagement.New(o), chain, "apimanagement"),
 		ResourceGroups:     resourcegroups.NewAPI(resourcegroups.New(o), chain, "resourcegroups"),
+		Operations:         operations.NewAPI(ops, chain, "operations"),
 		PropertyOverlay:    armoverlay.New(o),
 		SubscriptionID:     o.AccountID,
 		Region:             o.Region,
@@ -412,6 +424,7 @@ func New(opts ...config.Option) *Provider {
 			},
 		},
 	)
+	p.CostManagement = costmanagement.NewAPI(costmanagement.New(p.ResourceDiscovery, o.Clock), chain, "costmanagement")
 
 	return p
 }

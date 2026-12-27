@@ -8,14 +8,16 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/services/database/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // CreateOCITable creates a table from a CREATE TABLE statement. The compartment
 // the caller names is recorded on the table and every list filters by it.
 //
+//cloudemu:operation workrequest
 //nolint:gocritic // hugeParam: TableSpec mirrors OCI's CreateTableDetails and is passed by value like it.
-func (m *Mock) CreateOCITable(_ context.Context, spec TableSpec) (*Table, error) {
+func (m *Mock) CreateOCITable(_ context.Context, spec driver.OCITableSpec) (*driver.OCITable, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -67,7 +69,7 @@ func (m *Mock) CreateOCITable(_ context.Context, spec TableSpec) (*Table, error)
 
 // normaliseLimits validates a table's capacity against its mode: an on-demand
 // table sets no read or write units, a provisioned one must set both.
-func normaliseLimits(l TableLimits) (TableLimits, error) {
+func normaliseLimits(l driver.OCITableLimits) (driver.OCITableLimits, error) {
 	if l.CapacityMode == "" {
 		l.CapacityMode = CapacityProvisioned
 	}
@@ -101,7 +103,7 @@ func normaliseLimits(l TableLimits) (TableLimits, error) {
 }
 
 // GetOCITable returns a table by name or OCID.
-func (m *Mock) GetOCITable(_ context.Context, compartmentID, nameOrID string) (*Table, error) {
+func (m *Mock) GetOCITable(_ context.Context, compartmentID, nameOrID string) (*driver.OCITable, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
@@ -116,13 +118,13 @@ func (m *Mock) GetOCITable(_ context.Context, compartmentID, nameOrID string) (*
 // ListOCITables returns the tables in a compartment, ordered by name. A
 // non-empty name narrows the listing to that one table, as OCI's name query
 // parameter does.
-func (m *Mock) ListOCITables(_ context.Context, compartmentID, name string) ([]Table, error) {
+func (m *Mock) ListOCITables(_ context.Context, compartmentID, name string) ([]driver.OCITable, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
 	filter := scope.Scope{Compartment: compartmentID}
 	keys := m.tables.Keys()
-	out := make([]Table, 0, len(keys))
+	out := make([]driver.OCITable, 0, len(keys))
 
 	for _, k := range keys {
 		t, ok := m.tables.Get(k)
@@ -144,7 +146,9 @@ func (m *Mock) ListOCITables(_ context.Context, compartmentID, name string) ([]T
 
 // UpdateOCITable applies an ALTER TABLE statement, new limits, tags and the
 // auto-reclaim flag. Every field is optional, as UpdateTable's are.
-func (m *Mock) UpdateOCITable(_ context.Context, compartmentID, nameOrID string, upd TableUpdate) (*Table, error) {
+//
+//cloudemu:operation workrequest
+func (m *Mock) UpdateOCITable(_ context.Context, compartmentID, nameOrID string, upd driver.OCITableUpdate) (*driver.OCITable, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -163,7 +167,7 @@ func (m *Mock) UpdateOCITable(_ context.Context, compartmentID, nameOrID string,
 
 // applyUpdate edits t, the clone a store edit hands out. The rows, which every
 // clone shares, change only once every other part of the update has held.
-func applyUpdate(t *tableData, upd *TableUpdate) error {
+func applyUpdate(t *tableData, upd *driver.OCITableUpdate) error {
 	var added, dropped []string
 
 	if upd.DDLStatement != "" {
@@ -346,44 +350,58 @@ func isKeyColumn(t *tableData, name string) bool {
 	return false
 }
 
-// DeleteOCITable drops a table addressed by name or OCID.
-func (m *Mock) DeleteOCITable(_ context.Context, compartmentID, nameOrID string) error {
+// DeleteOCITable drops a table addressed by name or OCID and returns it.
+// ifExists makes dropping a missing table a no-op, which names the table as
+// the caller did.
+//
+//cloudemu:operation workrequest
+func (m *Mock) DeleteOCITable(_ context.Context, compartmentID, nameOrID string, ifExists bool) (*driver.OCITable, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	t, err := m.resolve(compartmentID, nameOrID)
+	if err == nil && compartmentID != "" && t.Scope.Compartment != compartmentID {
+		err = cerrors.Newf(cerrors.NotFound, "table %q not found", nameOrID)
+	}
+
 	if err != nil {
-		return err
+		if ifExists && cerrors.IsNotFound(err) {
+			return &driver.OCITable{ID: nameOrID, CompartmentID: compartmentID}, nil
+		}
+
+		return nil, err
 	}
 
 	m.dropTable(t)
 
-	return nil
+	return ptr(toTable(t)), nil
 }
 
 // ChangeOCITableCompartment moves a table into another compartment, which
 // re-keys it: the destination refuses the move when it already holds a table
 // of that name.
-func (m *Mock) ChangeOCITableCompartment(_ context.Context, compartmentID, nameOrID, toCompartmentID string) error {
+//
+//cloudemu:operation workrequest
+func (m *Mock) ChangeOCITableCompartment(_ context.Context, compartmentID, nameOrID, toCompartmentID string) (*driver.OCITable, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	if toCompartmentID == "" {
-		return cerrors.New(cerrors.InvalidArgument, "toCompartmentId is required")
+		return nil, cerrors.New(cerrors.InvalidArgument, "toCompartmentId is required")
 	}
 
 	t, err := m.resolve(compartmentID, nameOrID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if toCompartmentID == t.Scope.Compartment {
-		return nil
+		return ptr(toTable(t)), nil
 	}
 
 	key := tableKey(toCompartmentID, t.Name)
 	if m.tables.Has(key) {
-		return cerrors.Newf(cerrors.AlreadyExists,
+		return nil, cerrors.Newf(cerrors.AlreadyExists,
 			"table %q already exists in compartment %q", t.Name, toCompartmentID)
 	}
 
@@ -394,7 +412,7 @@ func (m *Mock) ChangeOCITableCompartment(_ context.Context, compartmentID, nameO
 	m.tables.Delete(tableKey(t.Scope.Compartment, t.Name))
 	m.storeTable(moved)
 
-	return nil
+	return ptr(toTable(t)), nil
 }
 
 func ptr[T any](v T) *T {

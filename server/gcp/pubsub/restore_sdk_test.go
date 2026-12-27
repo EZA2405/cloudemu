@@ -196,7 +196,7 @@ func TestPubSubSeekAfterRestore(t *testing.T) {
 	)
 
 	ctx := context.Background()
-	src := cloudemu.NewGCP()
+	src := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	svc := sdkServiceFor(t, src)
 
 	mustTopic(t, svc, topicRes)
@@ -217,7 +217,7 @@ func TestPubSubSeekAfterRestore(t *testing.T) {
 		t.Fatalf("snapshot: %v", err)
 	}
 
-	dst := cloudemu.NewGCP()
+	dst := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	if err = dst.PubSub.Restore(ctx, seg); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
@@ -253,7 +253,7 @@ func TestPubSubDeadLetterAfterRestore(t *testing.T) {
 	)
 
 	ctx := context.Background()
-	src := cloudemu.NewGCP()
+	src := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	svc := sdkServiceFor(t, src)
 
 	pushed := make(chan []byte, 10)
@@ -297,7 +297,7 @@ func TestPubSubDeadLetterAfterRestore(t *testing.T) {
 		t.Fatalf("snapshot: %v", err)
 	}
 
-	dst := cloudemu.NewGCP()
+	dst := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	svc = sdkServiceFor(t, dst)
 
 	if err = dst.PubSub.Restore(ctx, seg); err != nil {
@@ -326,7 +326,7 @@ func TestPubSubPushAfterRestore(t *testing.T) {
 	const topicRes = "projects/demo/topics/orders"
 
 	ctx := context.Background()
-	src := cloudemu.NewGCP()
+	src := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	svc := sdkServiceFor(t, src)
 
 	got := make(chan string, 1)
@@ -348,7 +348,7 @@ func TestPubSubPushAfterRestore(t *testing.T) {
 		t.Fatalf("snapshot: %v", err)
 	}
 
-	dst := cloudemu.NewGCP()
+	dst := cloudemu.NewGCP(config.WithGCPProjects("demo"))
 	t.Cleanup(func() { _ = dst.Close() })
 
 	if err := dst.PubSub.Restore(ctx, seg); err != nil {

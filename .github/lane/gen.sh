@@ -1,11 +1,12 @@
-set +e +o pipefail; mkdir -p /tmp/e; git show 514798545361eee9ca6a88dc6be305dc176b73c1 --stat >/dev/null 2>&1
-git show 514798545361eee9ca6a88dc6be305dc176b73c1:persist/testdata/format_keys.golden > /tmp/e/fk-base.txt
+set +e +o pipefail; mkdir -p /tmp/e; git show 6e73eec75e275ee4c941f82559accd856ab97f47 --stat >/dev/null 2>&1
+git show 6e73eec75e275ee4c941f82559accd856ab97f47:persist/testdata/format_keys.golden > /tmp/e/fk-base.txt
 E=/tmp/e; R=$PWD; F=persist/testdata/format_keys.golden
 go build ./... || exit 1
-go vet ./... 2>&1 | grep -v '^#' | head -40
+
 go test -count=1 -run . ./internal/archguard -update 2>&1 | grep -v 'lower the count\|stale line' | cut -c1-600 | tail -30
 go test -count=1 -run TestMarkersGolden ./internal/interceptgen -update 2>&1 | tail -2
 go test -count=1 -run TestFailedPreconditionSitesGolden ./server/wire/gcprest -update 2>&1 | tail -2
+go build -o /tmp/e/c0 ./cmd/cloudemu && CLOUDEMU_BIN=/tmp/e/c0 go test -count=1 -run "TestServeWireErrors/gcp/error/bigquery-stale-etag" ./cmd/cloudemu -update 2>&1 | tail -3
 go generate ./... && go run ./internal/compatgen; echo "gen exit $?"
 go build -o $E/cloudemu ./cmd/cloudemu && go test -c -o $E/cmd.test ./cmd/cloudemu && go test -c -o $E/persist.test ./persist || exit 1
 export CLOUDEMU_BIN=$E/cloudemu

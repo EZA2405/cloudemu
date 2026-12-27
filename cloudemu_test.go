@@ -24,13 +24,18 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/providers/gcp"
 	gcpcompute "github.com/stackshy/cloudemu/v2/providers/gcp/compute"
+	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
+	ociserver "github.com/stackshy/cloudemu/v2/server/oci"
+	armdeploydriver "github.com/stackshy/cloudemu/v2/services/armdeployments/driver"
 	assetdriver "github.com/stackshy/cloudemu/v2/services/cloudasset/driver"
 	rundriver "github.com/stackshy/cloudemu/v2/services/cloudrun/driver"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 	"github.com/stackshy/cloudemu/v2/services/cost"
+	costdriver "github.com/stackshy/cloudemu/v2/services/cost/driver"
 	"github.com/stackshy/cloudemu/v2/services/database/driver"
 	dnsdriver "github.com/stackshy/cloudemu/v2/services/dns/driver"
+	filestoredriver "github.com/stackshy/cloudemu/v2/services/filestore/driver"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
 	mqdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
@@ -9679,6 +9684,47 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			want: `"name":"projects/p/locations/l/functions/f"`,
 		},
 		{
+			name: "filestore",
+			start: func(t *testing.T) (http.Handler, string) {
+				t.Helper()
+
+				p := NewGCP()
+				if _, err := p.Filestore.CreateInstance(t.Context(), &filestoredriver.InstanceConfig{
+					Name: "projects/p/locations/l/instances/nfs", Tier: filestoredriver.TierBasicHDD,
+				}); err != nil {
+					t.Fatal(err)
+				}
+
+				return gcpserver.NewFromProvider(p), "/v1/" + onlyOperation(t, p)
+			},
+			want: `"name":"projects/p/locations/l/instances/nfs"`,
+		},
+		{
+			name: "oci-vcn",
+			start: func(t *testing.T) (http.Handler, string) {
+				t.Helper()
+
+				p := NewOCI()
+
+				vcn, err := p.VCN.CreateVPC(t.Context(), netdriver.VPCConfig{CIDRBlock: "10.0.0.0/16"})
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				if err := p.VCN.AddVCNCIDR(t.Context(), vcn.ID, "10.1.0.0/16"); err != nil {
+					t.Fatal(err)
+				}
+
+				ops, err := p.Operations.ListOperations(t.Context(), config.DefaultTenancyOCID, opdriver.Filter{})
+				if err != nil || len(ops) != 1 {
+					t.Fatalf("operations = %+v, %v; want one", ops, err)
+				}
+
+				return ociserver.New(ociserver.DriversFrom(p)), "/20160918/workRequests/" + ops[0].Name
+			},
+			want: `"operationType":"ADD_VCN_CIDR","status":"SUCCEEDED"`,
+		},
+		{
 			name: "servicenetworking",
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
@@ -9813,6 +9859,54 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 				return gcpserver.NewFromProvider(p), "/v1/" + onlyOperation(t, p)
 			},
 			want: `"name":"projects/p/locations/l/instances/i"`,
+		},
+		{
+			name: "azure-disk",
+			start: func(t *testing.T) (http.Handler, string) {
+				t.Helper()
+
+				p := NewAzure()
+				ctx := scope.WithSubscription(t.Context(), "sub-1")
+
+				if _, err := p.VirtualMachines.CreateVolume(ctx, computedriver.VolumeConfig{Size: 8}); err != nil {
+					t.Fatal(err)
+				}
+
+				ops, err := p.Operations.ListOperations(ctx, "sub-1", opdriver.Filter{})
+				if err != nil || len(ops) != 1 {
+					t.Fatalf("operations = %+v, %v; want one", ops, err)
+				}
+
+				return azureserver.NewFromProvider(p), ops[0].ResultPath
+			},
+			want: `"status":"Succeeded"`,
+		},
+		{
+			name: "azure-what-if",
+			start: func(t *testing.T) (http.Handler, string) {
+				t.Helper()
+
+				p := NewAzure()
+				ctx := scope.WithSubscription(t.Context(), "sub-1")
+
+				out, err := p.ARMDeployments.WhatIf(ctx, &armdeploydriver.WhatIfInput{
+					Scope: "/subscriptions/sub-1/providers/Microsoft.Resources/deployments/d",
+					Planned: []armdeploydriver.PlannedResource{{
+						ID: "/subscriptions/sub-1/resourceGroups/rg", ReadErr: cerrors.New(cerrors.NotFound, "not found"),
+					}},
+				})
+				if err != nil || len(out.Properties.Changes) != 1 || out.Properties.Changes[0].ChangeType != "Create" {
+					t.Fatalf("WhatIf = %+v, %v; want one Create", out, err)
+				}
+
+				ops, err := p.Operations.ListOperations(ctx, "sub-1", opdriver.Filter{})
+				if err != nil || len(ops) != 1 {
+					t.Fatalf("operations = %+v, %v; want one", ops, err)
+				}
+
+				return azureserver.NewFromProvider(p), ops[0].ResultPath
+			},
+			want: `"changes":[{"resourceId":"/subscriptions/sub-1/resourceGroups/rg","changeType":"Create",`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -10022,6 +10116,28 @@ func TestIPAMMetricsFromLibrary(t *testing.T) {
 	alarms, err := p.CloudWatch.DescribeAlarms(ctx, []string{"vpc-full"})
 	if err != nil || len(alarms) != 1 || alarms[0].State != "ALARM" {
 		t.Errorf("DescribeAlarms = %+v, %v, want vpc-full in ALARM", alarms, err)
+	}
+}
+
+func TestAzureCostQueryFromLibrary(t *testing.T) {
+	ctx := context.Background()
+	p := NewAzure(config.WithClock(config.NewFakeClock(time.Date(2026, 3, 4, 0, 0, 0, 0, time.UTC))))
+
+	if _, err := p.VirtualMachines.RunInstances(ctx, computedriver.InstanceConfig{
+		InstanceType: "Standard_D2s_v3", OSType: "Linux",
+	}, 1); err != nil {
+		t.Fatalf("RunInstances: %v", err)
+	}
+
+	res, err := p.CostManagement.QueryUsage(ctx, "/subscriptions/"+p.SubscriptionID, &costdriver.QueryDefinition{
+		Granularity: "Daily", Grouping: []costdriver.Grouping{{Type: "Dimension", Name: "ServiceName"}},
+	})
+	if err != nil {
+		t.Fatalf("QueryUsage: %v", err)
+	}
+
+	if len(res.Rows) != 4 || res.Rows[3][1] != "Virtual Machines" || res.Rows[3][2] != 20260304 {
+		t.Errorf("rows = %v, want one Virtual Machines row for each day up to 2026-03-04", res.Rows)
 	}
 }
 

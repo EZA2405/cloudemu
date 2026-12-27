@@ -178,14 +178,14 @@ func writeProjectError(w http.ResponseWriter, service, project, number string, e
 
 	switch service {
 	case computeService:
-		gcprest.WriteError(gcprest.Legacy(w), http.StatusNotFound, "notFound", "The resource 'projects/"+project+"' was not found")
+		gcprest.WriteCErr(gcprest.Legacy(w), cerrors.New(cerrors.NotFound, "The resource 'projects/"+project+"' was not found"))
 	case storageService:
-		gcprest.WriteError(gcprest.Legacy(w), http.StatusBadRequest, "invalid", "Unknown project id: "+project)
+		gcprest.WriteCErr(gcprest.Legacy(w), cerrors.New(cerrors.InvalidArgument, "Unknown project id: "+project))
 	case pubsubService:
-		gcprest.WriteError(w, http.StatusNotFound, "notFound", "Requested project not found or user does not have access to it (project="+
-			project+"). Make sure to specify the unique project identifier and not the Google Cloud Console display name.")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "Requested project not found or user does not have access to it (project="+
+			project+"). Make sure to specify the unique project identifier and not the Google Cloud Console display name."))
 	case crmService:
-		gcprest.WriteError(w, http.StatusForbidden, "forbidden", "The caller does not have permission")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.PermissionDenied, "The caller does not have permission"))
 	default:
 		gcprest.WriteProjectDenied(w, service, project, "Permission denied on resource project "+project+".")
 	}

@@ -1,8 +1,8 @@
 // Package armdeployments holds Azure Resource Manager deployment records
 // (Microsoft.Resources/deployments) in a persisted store, so serve --persist
 // keeps a deployment's history, outputs and operations across a restart. The
-// ARM wire handler in server/azure/deployments owns request semantics and
-// template evaluation.
+// ARM wire handler in server/azure/deployments owns request semantics, runs the
+// deployments and reads what a What-If preview compares; the comparison is here.
 package armdeployments
 
 import (
@@ -38,6 +38,8 @@ func key(sub, rg, name string) string {
 }
 
 // CreateOrUpdateDeployment stores a deployment, reporting whether it replaced one.
+//
+//cloudemu:operation arm
 func (m *Mock) CreateOrUpdateDeployment(_ context.Context, d *driver.Deployment) (existed bool, err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -74,6 +76,8 @@ func (m *Mock) Recorded(sub, rg, name string) (*driver.Deployment, bool) {
 }
 
 // DeleteDeployment removes a deployment, reporting whether it existed.
+//
+//cloudemu:operation arm
 func (m *Mock) DeleteDeployment(_ context.Context, sub, rg, name string) (bool, error) {
 	return m.store.Delete(key(sub, rg, name)), nil
 }

@@ -1754,10 +1754,10 @@ a source cluster and detach on promote; clone-on-read on every path.
 
 ### OCI Vault
 
-**Optional capability:** `server/oci/vault.Extras` — OCI keeps secret storage
-and key management in one service, addresses everything by OCID, scopes it to a
-compartment and a vault, and only ever *schedules* a deletion. None of that fits
-the portable seven. Its value types live in `providers/oci/vault`.
+**Optional capabilities:** `OCIVaults`, `OCIKeys`, `OCICrypto` and `OCISecrets`
+in `services/secrets/driver`. OCI keeps secret storage and key management in one
+service, addresses everything by OCID, scopes it to a compartment and a vault,
+and only ever *schedules* a deletion. None of that fits the portable seven.
 **Provider:** `providers/oci/vault` | **Wire:** `server/oci/vault`
 
 OCI publishes Vault under two API versions and CloudEmu claims both, because one
@@ -2227,7 +2227,7 @@ ONS's 64 KB.
 
 `DeleteTopic` answers `204` and `ChangeTopicCompartment` answers `202`. Real
 ONS returns only an `opc-request-id` for both; CloudEmu additionally records a
-work request for each, resolvable through `server/oci/workrequest`, and returns
+work request for each, which the shared poller serves, and returns
 its `opc-work-request-id`, which SDK clients ignore. Every subscription
 mutation is synchronous.
 
