@@ -338,6 +338,7 @@ func New(cfg *Config) (*App, error) {
 	}
 	if cfg.Persist {
 		a.flusher = a.newFlusher()
+		gate.OnOwnedDone(a.markDirty)
 	}
 
 	if err := a.setupAdminToken(); err != nil {
