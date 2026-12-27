@@ -23029,11 +23029,12 @@
         "doc": "MetricsBucket is an OPTIONAL S3-specific capability (discovered by type",
         "operations": [
           {
-            "name": "DeleteBucketMetricsConfiguration"
+            "name": "DeleteBucketMetricsConfiguration",
+            "doc": "DeleteBucketMetricsConfiguration returns ErrNoMetricsConfiguration for an unknown id."
           },
           {
             "name": "GetBucketMetricsConfiguration",
-            "doc": "GetBucketMetricsConfiguration and DeleteBucketMetricsConfiguration"
+            "doc": "GetBucketMetricsConfiguration returns ErrNoMetricsConfiguration for an unknown id."
           },
           {
             "name": "ListBucketMetricsConfigurations",
@@ -23286,7 +23287,8 @@
         "doc": "RequestMetricsRecorder is an OPTIONAL S3-specific capability (discovered by",
         "operations": [
           {
-            "name": "RecordRequestMetrics"
+            "name": "RecordRequestMetrics",
+            "doc": "RecordRequestMetrics takes the result of one request, a refused one included."
           }
         ]
       },

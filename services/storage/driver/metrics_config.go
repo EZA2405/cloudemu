@@ -39,9 +39,9 @@ type MetricsFilter struct {
 type MetricsBucket interface {
 	// PutBucketMetricsConfiguration adds cfg, or replaces the one with its ID.
 	PutBucketMetricsConfiguration(ctx context.Context, bucket string, cfg MetricsConfiguration) error
-	// GetBucketMetricsConfiguration and DeleteBucketMetricsConfiguration
-	// return ErrNoMetricsConfiguration for an unknown id.
+	// GetBucketMetricsConfiguration returns ErrNoMetricsConfiguration for an unknown id.
 	GetBucketMetricsConfiguration(ctx context.Context, bucket, id string) (*MetricsConfiguration, error)
+	// DeleteBucketMetricsConfiguration returns ErrNoMetricsConfiguration for an unknown id.
 	DeleteBucketMetricsConfiguration(ctx context.Context, bucket, id string) error
 	// ListBucketMetricsConfigurations returns the configurations by ID.
 	ListBucketMetricsConfigurations(ctx context.Context, bucket string) ([]MetricsConfiguration, error)
@@ -59,9 +59,9 @@ type RequestResult struct {
 }
 
 // RequestMetricsRecorder is an OPTIONAL S3-specific capability (discovered by
-// type assertion): it takes how every request to a bucket ended, the refused
-// ones included. op is the S3 API operation, key is empty for a bucket-level
-// one.
+// type assertion): it takes how every request to a bucket ended.
 type RequestMetricsRecorder interface {
+	// RecordRequestMetrics takes the result of one request, a refused one included.
+	// op is the S3 API operation, and key is empty for a bucket-level one.
 	RecordRequestMetrics(ctx context.Context, bucket, key, op string, res RequestResult)
 }
