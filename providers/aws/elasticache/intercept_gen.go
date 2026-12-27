@@ -41,17 +41,17 @@ func (a *API) AddTags(ctx context.Context, arn string, tags map[string]string) e
 		func(ctx context.Context) error { return a.Mock.AddTags(ctx, arn, tags) })
 }
 
-func (a *API) CheckSecurityGroups(ctx context.Context, ids []string) error {
+func (a *API) CheckReplicationGroupSettings(ctx context.Context, s cachedriver.ReplicationGroupSettings) error {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
 
 	if a.chain == nil {
-		return a.Mock.CheckSecurityGroups(ctx, ids)
+		return a.Mock.CheckReplicationGroupSettings(ctx, s)
 	}
 
-	return intercept.CallE(ctx, a.chain, config.Op{Service: "cache", Native: a.native, Operation: "CheckSecurityGroups", CanFail: true},
-		func() map[string]any { return map[string]any{"ids": ids} },
-		func(ctx context.Context) error { return a.Mock.CheckSecurityGroups(ctx, ids) })
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "cache", Native: a.native, Operation: "CheckReplicationGroupSettings", CanFail: true},
+		func() map[string]any { return map[string]any{"s": s} },
+		func(ctx context.Context) error { return a.Mock.CheckReplicationGroupSettings(ctx, s) })
 }
 
 func (a *API) CopyServerlessCacheSnapshot(ctx context.Context, source string, target string, kmsKeyID string, tags map[string]string) (*cachedriver.ServerlessCacheSnapshot, error) {

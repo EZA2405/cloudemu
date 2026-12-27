@@ -136,15 +136,15 @@ func (m *Mock) deliver(callerCtx context.Context, n *driver.BucketNotification, 
 	ctx := recursionguard.WithDepth(context.Background(), recursionguard.Depth(callerCtx))
 
 	switch n.Target {
-	case NotifyQueue:
+	case driver.NotifyQueue:
 		if m.sqs != nil {
 			_ = m.sqs.DeliverExternal(ctx, n.ARN, body)
 		}
-	case NotifyTopic:
+	case driver.NotifyTopic:
 		if m.sns != nil {
 			_ = m.sns.PublishExternal(ctx, n.ARN, body)
 		}
-	case NotifyLambda:
+	case driver.NotifyLambda:
 		if m.lambda != nil {
 			_ = m.lambda.InvokeExternal(ctx, n.ARN, []byte(body))
 		}
