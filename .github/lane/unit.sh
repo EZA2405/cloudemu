@@ -1,0 +1,6 @@
+go test -count=1 ./providers/aws/ecs ./providers/aws/glue ./server ./server/serverkit ./server/azure ./internal/coveragegen ./internal/servetest/... ./services/databricks/... ./services/relationaldb/... ./services/armdeployments/...
+go test -count=1 -timeout 25m ./internal/archguard/... 
+go test -count=1 ./persist ./providers -run 'TestGuard|Bod'
+go run ./internal/compatgen
+git diff --stat --exit-code -- docs
+go test -count=1 -v -run "^TestCLI$/^CL2$" ./cmd/cloudemu
