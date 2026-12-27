@@ -1,1 +1,1 @@
-CLOUDEMU_RATCHET_BASE=5e499e703b15430c41d51b4e4313041a556e97bf go test -count=1 ./internal/archguard
+CLOUDEMU_RATCHET_BASE=e82225190becd81f22a7202b32a4b079612d6d2e go test -count=1 ./internal/archguard ./internal/servetest
