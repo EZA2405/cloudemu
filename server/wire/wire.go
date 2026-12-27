@@ -66,12 +66,8 @@ const (
 // X-Forwarded-Proto value wins when it names http or https.
 func RequestScheme(r *http.Request) string {
 	forwarded, _, _ := strings.Cut(r.Header.Get("X-Forwarded-Proto"), ",")
-
-	switch strings.ToLower(strings.TrimSpace(forwarded)) {
-	case schemeHTTP:
-		return schemeHTTP
-	case schemeHTTPS:
-		return schemeHTTPS
+	if proto := strings.ToLower(strings.TrimSpace(forwarded)); proto == schemeHTTP || proto == schemeHTTPS {
+		return proto
 	}
 
 	if r.TLS != nil {

@@ -54,16 +54,13 @@ func AcceptAsync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The scheme and host come first, so p can never name another host.
 	pollURL := func(p string) string {
-		u := url.URL{Path: p}
-		poll := requestScheme(r) + "://" + r.Host + u.EscapedPath()
-
+		u := url.URL{Scheme: requestScheme(r), Host: r.Host, Path: p}
 		if v := r.URL.Query().Get("api-version"); v != "" {
-			poll += "?" + url.Values{"api-version": {v}}.Encode()
+			u.RawQuery = url.Values{"api-version": {v}}.Encode()
 		}
 
-		return poll
+		return u.String()
 	}
 
 	header := asyncOperationHeader

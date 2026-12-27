@@ -639,17 +639,18 @@ func paginate(total int, r *http.Request) (indices []int, next string) {
 		start = total
 	}
 
-	// The size is cut to what is left before it is added to the start, so a
-	// huge pageSize cannot overflow.
-	size = min(size, total-start)
-
-	indices = make([]int, size)
-	for i := range indices {
-		indices[i] = start + i
+	end := start + size
+	if end > total {
+		end = total
 	}
 
-	if size < total-start {
-		next = strconv.Itoa(start + size)
+	indices = make([]int, 0, end-start)
+	for i := start; i < end; i++ {
+		indices = append(indices, i)
+	}
+
+	if end < total {
+		next = strconv.Itoa(end)
 	}
 
 	return indices, next

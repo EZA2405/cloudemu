@@ -861,10 +861,7 @@ func (h *Handler) serveInvoke(w http.ResponseWriter, r *http.Request) {
 
 	if out.Error != "" {
 		// Real Azure Functions return 500 + plain-text error body when the
-		// handler throws. The text can repeat the request, so it is named as
-		// text and never sniffed as HTML.
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
+		// handler throws.
 		w.WriteHeader(http.StatusInternalServerError)
 		_, _ = w.Write([]byte(out.Error))
 

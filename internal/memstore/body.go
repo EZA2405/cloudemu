@@ -88,7 +88,7 @@ func NewBody(b []byte) Body {
 		return Body{}
 	}
 
-	var cs []*Chunk
+	cs := make([]*Chunk, 0, (len(b)+PageChunkSize-1)/PageChunkSize)
 	for piece := range slices.Chunk(slices.Clone(b), PageChunkSize) {
 		cs = append(cs, newChunk(piece))
 	}
