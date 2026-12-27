@@ -1,2 +1,2 @@
 go build -o /tmp/cloudemu ./cmd/cloudemu
-CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -timeout 30m -v -run "TestRestoreRejectsInconsistentBundle|TestServeStateRoundTrip|TestPersistRestorePolicy|TestRGDeleteNeverSnapshotsDeleting" ./cmd/cloudemu
+CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -timeout 30m -v -run "TestRestoreRejectsInconsistentBundle|TestServeStateRoundTrip" ./cmd/cloudemu

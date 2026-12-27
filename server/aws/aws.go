@@ -477,8 +477,8 @@ type Drivers struct {
 	// uses the default clock of config.NewOptions.
 	Clock config.Clock
 	// Authorizer is the IAM backend the EnforceAuth gate resolves access keys
-	// and evaluates policies with, and identity lookups read. serve passes the
-	// raw IAM mock, so a gate check is never a recorded, injected or throttled IAM call. Nil uses IAM.
+	// and evaluates policies with, and identity lookups read. Nil uses IAM,
+	// whose lookups for the gate the interceptors do not see.
 	Authorizer iamdriver.IAM
 	// ResourceExplorerLister overrides the inventory the Resource Explorer 2
 	// handler queries. The RegionSet sets it to a cross-region aggregator so
@@ -829,7 +829,7 @@ func handlers(d Drivers) []server.Handler {
 	}
 
 	if d.EMR != nil {
-		hs = append(hs, emrsrv.NewWithDriver(d.EMR))
+		hs = append(hs, emrsrv.New(d.EMR))
 	}
 
 	// Kinesis Video Streams is a REST-JSON service dispatched on POST to
