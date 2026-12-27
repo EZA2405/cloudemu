@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
@@ -20,23 +21,17 @@ func checkedName(urlPath string) (string, bool) {
 // name is taken, 404 when it is free, no body either way.
 func (h *Handler) checkNameExists(w http.ResponseWriter, r *http.Request, name string) {
 	if r.Method != http.MethodHead {
-		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
+		methodNotAllowed(w)
 		return
 	}
 
 	if h.attrs == nil {
-		w.WriteHeader(http.StatusNotFound)
+		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "the driver holds no accounts"))
 		return
 	}
 
-	exists, err := h.attrs.AccountNameExists(r.Context(), name)
-	if err != nil {
+	if err := h.attrs.AccountNameExists(r.Context(), name); err != nil {
 		azurearm.WriteCErr(w, err)
-		return
-	}
-
-	if !exists {
-		w.WriteHeader(http.StatusNotFound)
 		return
 	}
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/database/driver"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,11 +22,15 @@ func TestAccountNameExists(t *testing.T) {
 	}
 
 	require.NoError(t, m.CreateTable(ctx, driver.TableConfig{Name: "acct1/db1/coll1", PartitionKey: "pk"}))
-	m.PurgeAccount("acct2")
+	m.PurgeAccount(ctx, "acct2")
 
 	for name, want := range map[string]bool{"acct1": true, "ACCT1": true, "acct2": false, "acct": false, "acct1/db1/coll1": false} {
-		got, err := m.AccountNameExists(ctx, name)
-		require.NoError(t, err)
-		assert.Equal(t, want, got, name)
+		err := m.AccountNameExists(ctx, name)
+		if want {
+			require.NoError(t, err, name)
+			continue
+		}
+
+		assert.True(t, cerrors.IsNotFound(err), "%s: %v", name, err)
 	}
 }

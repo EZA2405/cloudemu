@@ -66,7 +66,7 @@ type attrBackend interface {
 	// returns only accounts and never the data-plane SQL containers that share
 	// this driver.
 	AccountTables() []string
-	AccountNameExists(ctx context.Context, name string) (bool, error)
+	AccountNameExists(ctx context.Context, name string) error
 	// UpdateTableAttributes atomically applies fn to a table's stored
 	// attributes, backing PATCH (partial update: only the submitted fields
 	// change) without a racy read-then-write pair.
@@ -114,8 +114,8 @@ func New(db Store, purger AccountPurger) *Handler {
 }
 
 // claims accepts only the ARM management path for database accounts and the
-// name check. It never claims the cosmos data-plane path (/dbs/... URLs), so data-plane routing is
-// undisturbed. It is disjoint from managedcassandra (cassandraClusters) and
+// name check. It never claims the cosmos data-plane path (/dbs/... URLs), so
+// data-plane routing is undisturbed. It is disjoint from managedcassandra (cassandraClusters) and
 // cosmospostgresql (Microsoft.DBforPostgreSQL) too.
 func (*Handler) claims(r *http.Request) bool {
 	if _, ok := checkedName(r.URL.Path); ok {
@@ -176,8 +176,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		h.deleteAccount(w, r, &rp)
 	default:
-		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
+		methodNotAllowed(w)
 	}
+}
+
+func methodNotAllowed(w http.ResponseWriter) {
+	azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
 }
 
 // serveAction dispatches the POST action sub-resources hung off an account.
@@ -187,7 +191,7 @@ func (h *Handler) serveAction(w http.ResponseWriter, r *http.Request, rp *azurea
 	// readonlykeys is the one action real Azure serves on GET as well
 	// (GetReadOnlyKeys); every other action is POST only.
 	if r.Method != http.MethodPost && (r.Method != http.MethodGet || action != actionReadOnlyKeys) {
-		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
+		methodNotAllowed(w)
 		return
 	}
 
@@ -402,7 +406,7 @@ func applyAccountUpdate(cur *dbdriver.AccountAttributes, body *armAccountUpdate)
 // GET .../resourceGroups/{rg}/.../databaseAccounts (resource group).
 func (h *Handler) list(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if r.Method != http.MethodGet {
-		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
+		methodNotAllowed(w)
 		return
 	}
 

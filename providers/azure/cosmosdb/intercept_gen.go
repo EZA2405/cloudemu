@@ -26,7 +26,7 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 	return &API{Mock: m, chain: chain, native: native}
 }
 
-func (a *API) AccountNameExists(ctx context.Context, name string) (bool, error) {
+func (a *API) AccountNameExists(ctx context.Context, name string) error {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
 
@@ -34,9 +34,9 @@ func (a *API) AccountNameExists(ctx context.Context, name string) (bool, error) 
 		return a.Mock.AccountNameExists(ctx, name)
 	}
 
-	return intercept.Call1(ctx, a.chain, config.Op{Service: "database", Native: a.native, Operation: "AccountNameExists", CanFail: true},
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "database", Native: a.native, Operation: "AccountNameExists", CanFail: true},
 		func() map[string]any { return map[string]any{"name": name} },
-		func(ctx context.Context) (bool, error) { return a.Mock.AccountNameExists(ctx, name) })
+		func(ctx context.Context) error { return a.Mock.AccountNameExists(ctx, name) })
 }
 
 func (a *API) BatchGetItems(ctx context.Context, table string, keys []map[string]any) ([]map[string]any, error) {
