@@ -1,0 +1,3 @@
+go test -count=1 ./internal/archguard/... ./persist -run TestGuard
+go test -count=1 ./server/serverkit/... -run 'TestErrorsGolden|TestGuard'
+golangci-lint run --timeout=9m --new-from-rev=origin/arch/pr3 ./server/aws/... ./server/azure/... ./server/gcp/... ./server/wire/...
