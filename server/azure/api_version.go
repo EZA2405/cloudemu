@@ -2,6 +2,7 @@ package azure
 
 import (
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -12,29 +13,13 @@ const (
 	segUnregister = "unregister"
 )
 
-const (
-	// firstAPIVersion is the date of the oldest api-version of any resource
-	// type, 2014-01-01 of Microsoft.Sql.
-	firstAPIVersion = "2014-01-01"
-	// firstResourcesAPIVersion is the date of the oldest Microsoft.Resources
-	// api-version, 2014-04-01-preview.
-	firstResourcesAPIVersion = "2014-04-01"
-)
+// firstAPIVersion is the date of the oldest api-version of any resource type,
+// 2014-01-01 of Microsoft.Sql.
+const firstAPIVersion = "2014-01-01"
 
 // reAPIVersion matches an ARM api-version: a date with an optional preview
 // style suffix, which older types write in upper case (2014-07-31-Preview).
 var reAPIVersion = regexp.MustCompile(`(?i)^(\d{4}-\d{2}-\d{2})(-(preview|alpha|beta|privatepreview))?$`)
-
-// apiVersionRange returns the oldest and newest date an api-version of service
-// can have; an empty last means any newer date is taken. The Resource Manager's
-// own APIs take no date after now.
-func apiVersionRange(service string, now time.Time) (first, last string) {
-	if isRegistrationFree(service) {
-		return firstResourcesAPIVersion, now.UTC().Format(time.DateOnly)
-	}
-
-	return firstAPIVersion, ""
-}
 
 // apiVersionDate returns the date of version, which compares as a string, and
 // false when version is malformed.
@@ -47,4 +32,45 @@ func apiVersionDate(version string) (date string, ok bool) {
 	_, err := time.Parse(time.DateOnly, m[1])
 
 	return m[1], err == nil
+}
+
+// typeOfPath returns the resource type an ARM path addresses: that of an
+// extension resource, not of the resource it hangs on. An action counts as a
+// nested type, which the catalog looks up as its parent.
+func typeOfPath(urlPath string) (namespace, typ string) {
+	segs, own := strings.Split(strings.Trim(urlPath, "/"), "/"), ""
+
+	if strings.EqualFold(segs[0], "subscriptions") {
+		own, segs = segs[0], segs[min(pairLen, len(segs)):]
+
+		switch {
+		case len(segs) > 0 && strings.EqualFold(segs[0], "resourceGroups"):
+			own, segs = "resourceGroups", segs[min(pairLen, len(segs)):]
+		case len(segs) > 0:
+			own += "/" + segs[0]
+		}
+	}
+
+	namespace, types := innermostType(segs)
+
+	switch {
+	case namespace == "" && own != "":
+		return providerResources, own
+	case namespace == "":
+		return providerResources, strings.Join(types, "/")
+	case len(types) == 0 || len(types) == 1 && isProviderAction(types[0]):
+		return providerResources, segProviders
+	case strings.EqualFold(segs[1], "Microsoft.Features"):
+		// Microsoft.Features/providers/{namespace}/features asks about the
+		// namespace; it is no extension of it.
+		return segs[1], types[0]
+	}
+
+	return namespace, strings.Join(types, "/")
+}
+
+// isProviderAction reports what the providers API of Microsoft.Resources asks
+// about a namespace.
+func isProviderAction(seg string) bool {
+	return strings.EqualFold(seg, segRegister) || strings.EqualFold(seg, segUnregister) || strings.EqualFold(seg, "resourceTypes")
 }

@@ -4,18 +4,21 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
+	rpdriver "github.com/stackshy/cloudemu/v2/services/rpregistration/driver"
 )
 
 // versionAdmitter checks the api-version of a request before its resource
 // provider sees it, as ARM does. The route says what the version must look
-// like; a path under an ARM root that nothing serves needs one too.
-type versionAdmitter struct{ clock config.Clock }
+// like; a path under an ARM root that nothing serves needs one too. Without a
+// catalog every version of the right form passes.
+type versionAdmitter struct{ catalog rpdriver.Catalog }
 
-func newVersionAdmitter(clock config.Clock) versionAdmitter { return versionAdmitter{clock: clock} }
+func newVersionAdmitter(catalog rpdriver.Catalog) versionAdmitter {
+	return versionAdmitter{catalog: catalog}
+}
 
 // Admit implements server.Admitter.
 func (a versionAdmitter) Admit(r *http.Request, c *server.Call) error {
@@ -23,7 +26,7 @@ func (a versionAdmitter) Admit(r *http.Request, c *server.Call) error {
 
 	switch versionRule(r.URL.Path, c.Route) {
 	case server.APIVersionDated:
-		return a.checkDated(version, c.Route)
+		return a.checkDated(version, r.URL.Path)
 	case server.APIVersionPresent:
 		// A caller without a token gets the bearer challenge of the vault first.
 		if version == "" && r.Header.Get("Authorization") != "" {
@@ -47,31 +50,25 @@ func versionRule(urlPath string, route *server.Route) server.APIVersionRule {
 	return server.APIVersionUnchecked
 }
 
-// checkDated refuses a missing api-version, and one that is malformed or outside
-// the range of the service.
-func (a versionAdmitter) checkDated(version string, route *server.Route) error {
+// checkDated refuses a missing or malformed api-version, one from before the
+// first of Azure, and one the resource type of urlPath never had.
+func (a versionAdmitter) checkDated(version, urlPath string) error {
 	if version == "" {
 		return cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonMissingAPIVersion,
 			"The api-version query parameter (?api-version=) is required for all requests.")
 	}
 
-	service := ""
-	if route != nil {
-		service = route.Service
+	if date, ok := apiVersionDate(version); !ok || date < firstAPIVersion {
+		return cerrors.NewReasonf(cerrors.InvalidArgument, azurearm.ReasonInvalidAPIVersion,
+			"The api-version '%s' is invalid. The supported versions are dated from '%s'.", version, firstAPIVersion)
 	}
 
-	first, last := apiVersionRange(service, a.clock.Now())
-	if date, ok := apiVersionDate(version); ok && date >= first && (last == "" || date <= last) {
+	namespace, typ := typeOfPath(urlPath)
+	if a.catalog == nil || typ == "" {
 		return nil
 	}
 
-	supported := "The supported versions are dated from '" + first + "'"
-	if last != "" {
-		supported += " to the current date"
-	}
-
-	return cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidAPIVersion,
-		"The api-version '"+version+"' is invalid. "+supported+".")
+	return a.catalog.CheckAPIVersion(namespace, typ, version)
 }
 
 // isARMPath reports whether urlPath is under a root of the Resource Manager.

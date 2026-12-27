@@ -1,1 +1,1 @@
-go test -count=1 ./server/azure/synapse
+go test -count=1 ./internal/azurespecgen

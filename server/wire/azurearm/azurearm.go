@@ -200,6 +200,10 @@ const (
 	ReasonInvalidAPIVersion     = "InvalidApiVersionParameter"
 	ReasonResourceGroupNotFound = "ResourceGroupNotFound"
 	ReasonNotRegistered         = "MissingSubscriptionRegistration"
+
+	reasonNoRegisteredProvider = "NoRegisteredProviderFound"
+	reasonInvalidNamespace     = "InvalidResourceNamespace"
+	reasonInvalidResourceType  = "InvalidResourceType"
 )
 
 // Errors holds the ARM answer of every cerrors code. A service replaces the
@@ -229,6 +233,9 @@ func Errors() wire.Table[Entry] {
 			ReasonInvalidAPIVersion:     {Status: http.StatusBadRequest, Code: ReasonInvalidAPIVersion},
 			ReasonResourceGroupNotFound: {Status: http.StatusNotFound, Code: ReasonResourceGroupNotFound},
 			ReasonNotRegistered:         {Status: http.StatusConflict, Code: ReasonNotRegistered},
+			reasonNoRegisteredProvider:  {Status: http.StatusBadRequest, Code: reasonNoRegisteredProvider},
+			reasonInvalidNamespace:      {Status: http.StatusNotFound, Code: reasonInvalidNamespace},
+			reasonInvalidResourceType:   {Status: http.StatusNotFound, Code: reasonInvalidResourceType},
 			codeGroupBeingDeleted:       {Status: http.StatusConflict, Code: codeGroupBeingDeleted},
 			codeGroupBeingMoved:         {Status: http.StatusConflict, Code: codeGroupBeingMoved},
 			codeNoSubscription:          {Status: http.StatusNotFound, Code: codeNoSubscription},
