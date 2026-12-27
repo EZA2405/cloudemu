@@ -111,7 +111,7 @@ func TestGateKill(t *testing.T) {
 				if lane%2 == 1 {
 					strategy, flags = "scheduled", []string{"--persist-interval", "120ms"}
 				}
-				inst := servetest.Start(t, servetest.WithProviders(servetest.AWS, servetest.GCP), servetest.WithPersist(strategy), servetest.WithFlags(flags...))
+				inst := servetest.Start(t, servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.AWS, servetest.GCP), servetest.WithPersist(strategy), servetest.WithFlags(flags...))
 				rnd := rand.New(rand.NewSource(int64(lane) + 77))
 				ctx := context.Background()
 				n := 0
@@ -128,7 +128,7 @@ func TestGateKill(t *testing.T) {
 								AttributeDefinitions: []ddbtypes.AttributeDefinition{{AttributeName: aws.String("id"), AttributeType: ddbtypes.ScalarAttributeTypeS}},
 								KeySchema:            []ddbtypes.KeySchemaElement{{AttributeName: aws.String("id"), KeyType: ddbtypes.KeyTypeHash}}})
 							_, _ = s3c.CreateBucket(wctx, &s3.CreateBucketInput{Bucket: aws.String("gate")})
-							_, _, _ = gateHTTP(wctx, "POST", inst.URL[servetest.GCP]+"/storage/v1/b?project=p", `{"name":"gate"}`)
+							_, _, _ = gateHTTP(wctx, "POST", inst.URL[servetest.GCP]+"/storage/v1/b?project=mock-project", `{"name":"gate"}`)
 						}
 						for i := start + 1; wctx.Err() == nil; i++ {
 							n = i
@@ -206,7 +206,7 @@ func TestGateStopWithOpenRequest(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			inst := servetest.Start(t, servetest.WithProviders(servetest.AWS, servetest.K8s), servetest.WithPersist("on-shutdown"))
+			inst := servetest.Start(t, servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.AWS, servetest.K8s), servetest.WithPersist("on-shutdown"))
 			ctx, cancel := context.WithCancel(context.Background())
 			var wg sync.WaitGroup
 			defer wg.Wait()
@@ -245,8 +245,8 @@ func TestGateBackgroundWorkIsSaved(t *testing.T) {
 			}))
 			defer sink.Close()
 			ctx := context.Background()
-			inst := servetest.Start(t, servetest.WithProviders(servetest.GCP), servetest.WithPersist("on-request"))
-			base := inst.URL[servetest.GCP] + "/v1/projects/p/"
+			inst := servetest.Start(t, servetest.WithLeg(servetest.LegOther), servetest.WithProviders(servetest.GCP), servetest.WithPersist("on-request"))
+			base := inst.URL[servetest.GCP] + "/v1/projects/mock-project/"
 			do := func(m, p, b string) string {
 				code, body, err := gateHTTP(ctx, m, base+p, b)
 				if err != nil || code != 200 {
@@ -255,7 +255,7 @@ func TestGateBackgroundWorkIsSaved(t *testing.T) {
 				return body
 			}
 			do("PUT", "topics/t", `{}`)
-			do("PUT", "subscriptions/s", `{"topic":"projects/p/topics/t","ackDeadlineSeconds":30,"pushConfig":{"pushEndpoint":"`+sink.URL+`"}}`)
+			do("PUT", "subscriptions/s", `{"topic":"projects/mock-project/topics/t","ackDeadlineSeconds":30,"pushConfig":{"pushEndpoint":"`+sink.URL+`"}}`)
 			do("POST", "topics/t:publish", `{"messages":[{"data":"aGk="}]}`)
 			time.Sleep(8 * time.Second) // delivered after 2 s, then 6 s of rest
 			before := got.Load()

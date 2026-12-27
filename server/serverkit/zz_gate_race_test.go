@@ -117,8 +117,8 @@ func TestGateChaosRace(t *testing.T) {
 		})
 	}
 	loop("gcp", 0, func(n int) (int, []byte, error) {
-		_, _, _ = gateCall(ctx, h, "PUT", urls["gcp"]+fmt.Sprintf("/v1/projects/p/topics/t%d", n%50), []byte(`{}`))
-		return gateCall(ctx, h, "POST", urls["gcp"]+"/storage/v1/b?project=p", []byte(fmt.Sprintf(`{"name":"b%d"}`, n%50)))
+		_, _, _ = gateCall(ctx, h, "PUT", urls["gcp"]+fmt.Sprintf("/v1/projects/mock-project/topics/t%d", n%50), []byte(`{}`))
+		return gateCall(ctx, h, "POST", urls["gcp"]+"/storage/v1/b?project=mock-project", []byte(fmt.Sprintf(`{"name":"b%d"}`, n%50)))
 	})
 	loop("azure", 0, func(n int) (int, []byte, error) {
 		return gateCall(ctx, h, "PUT", urls["azure"]+fmt.Sprintf("/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg%d?api-version=2021-04-01", n%50), []byte(`{"location":"eastus"}`))
