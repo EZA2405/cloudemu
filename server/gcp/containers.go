@@ -2,7 +2,6 @@ package gcp
 
 import (
 	"context"
-	"net/http"
 	"slices"
 	"strings"
 
@@ -18,73 +17,43 @@ const (
 	crmService    = "cloudresourcemanager"
 )
 
-// projectChecker refuses a request in a project that does not exist or is
+// containerChecker refuses a call in a project that does not exist or is
 // pending deletion, before any service looks at the resource.
-type projectChecker struct {
-	projects scope.Containers
-	buckets  bucketProjects // nil without Cloud Storage
-	// srv finds the handler of a refused request, which tells the API whose
-	// answer it gets.
-	srv *server.Server
+type containerChecker struct {
+	projects scope.Containers // nil accepts every project id
 }
 
-// newProjectChecker returns the checker of the projects in d. ok is false when d
-// has none, and then every project id is accepted.
-func newProjectChecker(d *Drivers, srv *server.Server) (*projectChecker, bool) {
-	projects, ok := d.ResourceManager.(scope.Containers)
-	if !ok {
-		return nil, false
-	}
+func newContainerChecker(d *Drivers) containerChecker {
+	projects, _ := d.ResourceManager.(scope.Containers)
 
-	buckets, _ := d.Storage.(bucketProjects)
-
-	return &projectChecker{projects: projects, buckets: buckets, srv: srv}, true
+	return containerChecker{projects: projects}
 }
 
-func (c *projectChecker) admit(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
-	in := NormalizeAlias(r) // the router normalizes only after this check
-
-	project := c.projectOf(in)
-	if project == "" {
-		return r, true
+// Check implements server.ContainerChecker.
+func (k containerChecker) Check(ctx context.Context, c *server.Call) error {
+	project := c.Scope.Scope.Project
+	if k.projects == nil || project == "" || project == "-" || project == "_" || answersForProject(c.Resource) {
+		return nil
 	}
 
-	err := crmdriver.CheckProject(r.Context(), c.projects, project)
+	err := crmdriver.CheckProject(ctx, k.projects, project)
 	if err == nil {
-		return r, true
+		return nil
 	}
 
-	_, _, h := c.srv.Resolve(r)
-	if h == nil { // an unknown API answers that it is not implemented
-		return r, true
-	}
-
-	writeProjectError(w, auditService(h, in.URL.Path), project, c.number(r.Context(), project), err)
-
-	return r, false
+	return projectError(auditService(c.Handler, c.Resource), project, k.number(ctx, project), err)
 }
 
-// projectOf returns the project the request acts in: the one in its path, the
-// one a bucket is created or listed in, or the owner of the bucket it names. It
-// is "" for the wildcard "-", for a request in no project and for the Resource
-// Manager calls that answer for a missing or deleted project themselves.
-func (c *projectChecker) projectOf(r *http.Request) string {
-	segs := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+// answersForProject reports whether path is a Resource Manager call that answers
+// for a missing or deleted project itself, such as get and undelete.
+func answersForProject(path string) bool {
+	segs := pathSegments(path)
+	_, rest, ok := pathProject(segs)
 
-	if project, rest, ok := pathProject(segs); ok {
-		if len(rest) == 0 && segs[0] != computeService && !isPolicyVerb(customVerb(r.URL.Path)) {
-			return ""
-		}
-
-		if project == "-" || project == "_" {
-			return ""
-		}
-
-		return project
-	}
-
-	return c.bucketProject(r, segs)
+	return ok && len(rest) == 0 && segs[0] != computeService && !isPolicyVerb(customVerb(path))
 }
+
+func pathSegments(path string) []string { return strings.Split(strings.Trim(path, "/"), "/") }
 
 // pathProject splits the segments of an API path at projects/{p}, which follows
 // the version: "/v1/projects/{p}/topics", "/compute/v1/projects/{p}/zones". An
@@ -115,36 +84,9 @@ func isPolicyVerb(verb string) bool {
 	return verb == "getIamPolicy" || verb == "setIamPolicy" || verb == "testIamPermissions"
 }
 
-// bucketProject is the project of a Cloud Storage request.
-func (c *projectChecker) bucketProject(r *http.Request, segs []string) string {
-	if c.buckets == nil {
-		return ""
-	}
-
-	i := slices.Index(segs, "b")
-	if i < 1 || !isAPIVersion(segs[i-1]) { // the XML API: /{bucket}/{object}
-		return c.ownerOf(r.Context(), segs[0])
-	}
-
-	if i+1 == len(segs) {
-		return r.URL.Query().Get("project")
-	}
-
-	return c.ownerOf(r.Context(), segs[i+1])
-}
-
-func (c *projectChecker) ownerOf(ctx context.Context, bucket string) string {
-	project, err := c.buckets.BucketProject(ctx, bucket)
-	if err != nil {
-		return ""
-	}
-
-	return project
-}
-
 // number is the number of project, or its id when it does not exist.
-func (c *projectChecker) number(ctx context.Context, project string) string {
-	if crm, ok := c.projects.(crmdriver.ResourceManager); ok {
+func (k containerChecker) number(ctx context.Context, project string) string {
+	if crm, ok := k.projects.(crmdriver.ResourceManager); ok {
 		if p, err := crm.GetProject(ctx, project); err == nil {
 			return p.Number
 		}
@@ -153,7 +95,8 @@ func (c *projectChecker) number(ctx context.Context, project string) string {
 	return project
 }
 
-// writeProjectError answers for a project the way the API of service does.
+// projectError is the refusal of a project as the API of service words it. The
+// codec of the route writes it.
 //
 //   - Compute Engine: 404 notFound
 //     https://cloud.google.com/compute/docs/reference/rest/v1/errors
@@ -167,28 +110,26 @@ func (c *projectChecker) number(ctx context.Context, project string) string {
 //
 // A project pending deletion is a 403 for every API but Pub/Sub, whose 404 covers
 // it.
-func writeProjectError(w http.ResponseWriter, service, project, number string, err error) {
+func projectError(service, project, number string, err error) error {
 	if cerrors.ReasonOf(err) == crmdriver.ReasonProjectPendingDeletion && service != pubsubService {
-		if service == computeService || service == storageService {
-			w = gcprest.Legacy(w)
-		}
-
-		gcprest.WriteProjectDenied(w, service, project, "Project #"+number+" has been deleted.")
-
-		return
+		return projectDenied(service, project, "Project #"+number+" has been deleted.")
 	}
 
 	switch service {
 	case computeService:
-		gcprest.WriteCErr(gcprest.Legacy(w), cerrors.New(cerrors.NotFound, "The resource 'projects/"+project+"' was not found"))
+		return cerrors.New(cerrors.NotFound, "The resource 'projects/"+project+"' was not found")
 	case storageService:
-		gcprest.WriteCErr(gcprest.Legacy(w), cerrors.New(cerrors.InvalidArgument, "Unknown project id: "+project))
+		return cerrors.New(cerrors.InvalidArgument, "Unknown project id: "+project)
 	case pubsubService:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "Requested project not found or user does not have access to it (project="+
-			project+"). Make sure to specify the unique project identifier and not the Google Cloud Console display name."))
+		return cerrors.New(cerrors.NotFound, "Requested project not found or user does not have access to it (project="+
+			project+"). Make sure to specify the unique project identifier and not the Google Cloud Console display name.")
 	case crmService:
-		gcprest.WriteCErr(w, cerrors.New(cerrors.PermissionDenied, "The caller does not have permission"))
+		return cerrors.New(cerrors.PermissionDenied, "The caller does not have permission")
 	default:
-		gcprest.WriteProjectDenied(w, service, project, "Permission denied on resource project "+project+".")
+		return projectDenied(service, project, "Permission denied on resource project "+project+".")
 	}
+}
+
+func projectDenied(service, project, msg string) error {
+	return cerrors.New(cerrors.PermissionDenied, msg).WithDetails(gcprest.DeniedConsumer{Project: project, Service: service})
 }

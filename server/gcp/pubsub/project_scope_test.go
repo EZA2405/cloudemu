@@ -13,6 +13,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/config"
+	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/pubsub"
 )
@@ -31,7 +32,7 @@ func newScopedService(t *testing.T) (*pubsubv1.Service, *pubsub.Handler) {
 	cloud := cloudemu.NewGCP(config.WithGCPProjects(project, projA, projB))
 	h := pubsub.New(cloud.PubSub, projA)
 
-	ts := httptest.NewServer(server.MustNew(server.Gates{Cloud: "gcp"}, h))
+	ts := httptest.NewServer(server.MustNew(servetest.OpenGates("gcp"), h))
 	t.Cleanup(ts.Close)
 
 	svc, err := pubsubv1.NewService(context.Background(),

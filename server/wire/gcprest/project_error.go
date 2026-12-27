@@ -6,10 +6,16 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/wire"
 )
 
-// WriteProjectDenied writes the 403 of a call whose project cannot be used, with
-// the ErrorInfo that names the project and the API.
+// DeniedConsumer is the detail of the 403 of a call whose project cannot be
+// used. Codec.WriteError answers it with the ErrorInfo that names both.
+type DeniedConsumer struct {
+	Project string
+	Service string // the API, such as "run"
+}
+
+// writeProjectDenied writes the answer of a denied project.
 // https://github.com/googleapis/googleapis/blob/master/google/api/error_reason.proto
-func WriteProjectDenied(w http.ResponseWriter, service, project, msg string) {
+func writeProjectDenied(w http.ResponseWriter, c DeniedConsumer, msg string) {
 	e := Entry{HTTP: http.StatusForbidden, Status: codePermissionDenied, Reason: reasonForbidden}
 	if _, ok := w.(legacyWriter); ok {
 		writeLegacyEntry(w, e, msg)
@@ -28,8 +34,8 @@ func WriteProjectDenied(w http.ResponseWriter, service, project, msg string) {
 				"reason": "CONSUMER_INVALID",
 				"domain": "googleapis.com",
 				"metadata": map[string]string{
-					"consumer": "projects/" + project,
-					"service":  service + ".googleapis.com",
+					"consumer": "projects/" + c.Project,
+					"service":  c.Service + ".googleapis.com",
 				},
 			}},
 		},

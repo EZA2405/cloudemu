@@ -41,12 +41,11 @@ import (
 	cloudemu "github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
-	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 	ociserver "github.com/stackshy/cloudemu/v2/server/oci"
-	databricksdriver "github.com/stackshy/cloudemu/v2/services/databricks/driver"
+	dbxdriver "github.com/stackshy/cloudemu/v2/services/databricks/driver"
 	kustodriver "github.com/stackshy/cloudemu/v2/services/kusto/driver"
 )
 
@@ -325,38 +324,12 @@ func testK8sVersion(t *testing.T) {
 	}
 }
 
-// newAzureHosts returns an Azure provider with the Kusto cluster of clusterHost,
-// and the host of a Databricks workspace.
-func newAzureHosts(t *testing.T) (cloud *azureprovider.Provider, workspaceHost string) {
-	t.Helper()
-
-	ctx := testContext(t)
-	cloud = cloudemu.NewAzure()
-
-	ws, err := cloud.Databricks.CreateWorkspace(ctx, databricksdriver.WorkspaceConfig{
-		Name: "ws", ResourceGroup: "rg", Location: "eastus", ManagedResourceGroupID: "/subscriptions/sub/resourceGroups/managed",
-	})
-	if err != nil {
-		t.Fatalf("CreateWorkspace: %v", err)
-	}
-
-	ref := kustodriver.ClusterRef{Subscription: "sub", ResourceGroup: "rg", Name: "testcluster"}
-
-	if _, _, err := cloud.Kusto.CreateOrUpdateCluster(ctx, ref, kustodriver.ClusterInput{Location: "eastus"}); err != nil {
-		t.Fatalf("CreateOrUpdateCluster: %v", err)
-	}
-
-	if _, _, err := cloud.Kusto.CreateOrUpdateDatabase(ctx, ref, "telemetry", kustodriver.DatabaseInput{}); err != nil {
-		t.Fatalf("CreateOrUpdateDatabase: %v", err)
-	}
-
-	return cloud, ws.WorkspaceURL
-}
-
 // hostRecorder serves the Azure server over TLS with a certificate for the
 // workspace and cluster hosts, and records the Host header and TLS server
 // name of every request.
 type hostRecorder struct {
+	workspaceHost string // of the one Databricks workspace
+
 	mu    sync.Mutex
 	hosts map[string]string // Host header -> TLS server name
 }
@@ -370,10 +343,29 @@ func (h *hostRecorder) seen(host string) (string, bool) {
 	return sni, ok
 }
 
-func newAzureHostServer(t *testing.T, cloud *azureprovider.Provider, hosts ...string) (*httptest.Server, []byte, *hostRecorder) {
+func newAzureHostServer(t *testing.T) (*httptest.Server, []byte, *hostRecorder) {
 	t.Helper()
 
-	rec := &hostRecorder{hosts: map[string]string{}}
+	ctx := testContext(t)
+	cloud := cloudemu.NewAzure()
+
+	ws, err := cloud.Databricks.CreateWorkspace(ctx, dbxdriver.WorkspaceConfig{
+		Name: "ws", ResourceGroup: "rg", Location: "eastus", ManagedResourceGroupID: "/subscriptions/s/resourceGroups/m",
+	})
+	if err != nil {
+		t.Fatalf("create workspace: %v", err)
+	}
+
+	cluster := kustodriver.ClusterRef{Subscription: "s", ResourceGroup: "rg", Name: "testcluster"}
+	if _, _, err := cloud.Kusto.CreateOrUpdateCluster(ctx, cluster, kustodriver.ClusterInput{Location: "eastus"}); err != nil {
+		t.Fatalf("create cluster: %v", err)
+	}
+
+	if _, _, err := cloud.Kusto.CreateOrUpdateDatabase(ctx, cluster, "telemetry", kustodriver.DatabaseInput{}); err != nil {
+		t.Fatalf("create database: %v", err)
+	}
+
+	rec := &hostRecorder{workspaceHost: ws.WorkspaceURL, hosts: map[string]string{}}
 	azure := azureserver.NewFromProvider(cloud)
 
 	ts := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -384,7 +376,7 @@ func newAzureHostServer(t *testing.T, cloud *azureprovider.Provider, hosts ...st
 		azure.ServeHTTP(w, r)
 	}))
 
-	cert, caPEM := selfSignedCert(t, append(hosts, "127.0.0.1")...)
+	cert, caPEM := selfSignedCert(t, "127.0.0.1", ws.WorkspaceURL, "*.eastus.kusto.windows.net")
 	ts.TLS = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
 	ts.StartTLS()
 	t.Cleanup(ts.Close)
@@ -394,10 +386,9 @@ func newAzureHostServer(t *testing.T, cloud *azureprovider.Provider, hosts ...st
 
 func testDatabricksHost(t *testing.T) {
 	ctx := testContext(t)
-	cloud, workspaceHost := newAzureHosts(t)
-	ts, caPEM, rec := newAzureHostServer(t, cloud, workspaceHost)
+	ts, caPEM, rec := newAzureHostServer(t)
 
-	w, err := databricks.NewWorkspaceClient(sdkconfig.Databricks(ts.Listener.Addr().String(), workspaceHost, testToken, caPEM))
+	w, err := databricks.NewWorkspaceClient(sdkconfig.Databricks(ts.Listener.Addr().String(), rec.workspaceHost, testToken, caPEM))
 	if err != nil {
 		t.Fatalf("NewWorkspaceClient: %v", err)
 	}
@@ -406,15 +397,14 @@ func testDatabricksHost(t *testing.T) {
 		t.Fatalf("list clusters: %v", err)
 	}
 
-	if sni, ok := rec.seen(workspaceHost); !ok || sni != workspaceHost {
-		t.Fatalf("request for %s: seen=%v server name=%q", workspaceHost, ok, sni)
+	if sni, ok := rec.seen(rec.workspaceHost); !ok || sni != rec.workspaceHost {
+		t.Fatalf("request for %s: seen=%v server name=%q", rec.workspaceHost, ok, sni)
 	}
 }
 
 func testKustoHost(t *testing.T) {
 	ctx := testContext(t)
-	cloud, _ := newAzureHosts(t)
-	ts, caPEM, rec := newAzureHostServer(t, cloud, clusterHost)
+	ts, caPEM, rec := newAzureHostServer(t)
 
 	client := sdkconfig.Kusto("https://"+ts.Listener.Addr().String(), clusterHost, caPEM)
 
@@ -704,5 +694,23 @@ func TestEnsureAzureSubscriptionSeedsOn404(t *testing.T) {
 
 	if f.auth[0] != "Bearer admin-token" {
 		t.Fatalf("seed Authorization = %q, want Bearer admin-token", f.auth[0])
+	}
+}
+
+// TestWithAPIVersion: a raw Azure request gets the api-version the test names,
+// and a URL that carries one stays as it is.
+func TestWithAPIVersion(t *testing.T) {
+	const v = "2021-04-01"
+
+	for in, want := range map[string]string{
+		"/subscriptions/s":                            "/subscriptions/s?api-version=" + v,
+		"https://127.0.0.1:1/providers?$expand=x":     "https://127.0.0.1:1/providers?$expand=x&api-version=" + v,
+		"/subscriptions/s?api-version=1999-01-01":     "/subscriptions/s?api-version=1999-01-01",
+		"/subscriptions/s?$top=1&api-version=7.4":     "/subscriptions/s?$top=1&api-version=7.4",
+		"/subscriptions/s?old-api-version=1999-01-01": "/subscriptions/s?old-api-version=1999-01-01&api-version=" + v,
+	} {
+		if got := sdkconfig.WithAPIVersion(in, v); got != want {
+			t.Errorf("WithAPIVersion(%q) = %q, want %q", in, got, want)
+		}
 	}
 }

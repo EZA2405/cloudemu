@@ -10,6 +10,7 @@ import (
 	"github.com/databricks/databricks-sdk-go/service/sql"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/databricks/queryhistory"
 	"github.com/stackshy/cloudemu/v2/services/databricks/driver"
@@ -18,7 +19,7 @@ import (
 func newClient(t *testing.T, dp driver.QueryHistory) *databricks.WorkspaceClient {
 	t.Helper()
 
-	srv := server.MustNew(server.Gates{Cloud: "azure"}, queryhistory.New(dp))
+	srv := server.MustNew(servetest.OpenGates("azure"), queryhistory.New(dp))
 
 	ts := httptest.NewServer(srv)
 	t.Cleanup(ts.Close)
