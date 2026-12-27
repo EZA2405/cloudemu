@@ -39,6 +39,17 @@ type Snapshottable interface {
 	Restore(ctx context.Context, seg Segment) error
 }
 
+// Versioned is a Snapshottable that can tell whether its state changed. A save
+// does not encode it again while Generation returns what it did before, so a
+// change that does not move it is lost: only a service whose whole state is in
+// memstore stores and cells of one memstore.Counter, and in metric stores, has
+// the method. A pointer type implements it.
+type Versioned interface {
+	Snapshottable
+	// Generation returns a number that every change of the state raises.
+	Generation() uint64
+}
+
 // Segment is the encoded state of one service.
 type Segment struct {
 	State json.RawMessage
