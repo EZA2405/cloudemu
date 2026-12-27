@@ -1,2 +1,1 @@
-server/azure/databricks/sqlwarehouses.warehouse	debt	A5	WS2-33	14
 server/gcp/pubsub.triggerJob	debt	I1	WS2-52	2
