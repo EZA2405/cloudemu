@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -229,7 +228,9 @@ func TestAzureHandlerStateSurvivesRestore(t *testing.T) {
 		"billing features": func(ctx context.Context, p *azure.Provider) (any, error) {
 			return p.AppInsights.GetBillingFeatures(ctx, ref)
 		},
-		"lock": func(ctx context.Context, p *azure.Provider) (any, error) { return p.ManagementLocks.GetLock(ctx, rg, "lk1") },
+		"lock": func(ctx context.Context, p *azure.Provider) (any, error) {
+			return p.ManagementLocks.GetLock(ctx, rg, "lk1")
+		},
 	})
 
 	dstSrv := azureserver.NewFromProvider(dst)
@@ -403,7 +404,8 @@ func TestAzureDriverlessHandlerStateSurvivesRestore(t *testing.T) {
 type providerRead func(ctx context.Context, p *azure.Provider) (any, error)
 
 // assertProviderReads checks that dst answers every read as src does, without a
-// server in between.
+// server in between. The answers are compared as JSON: a number in an untyped
+// property map is an int before a restore and a float64 after it.
 func assertProviderReads(t *testing.T, src, dst *azure.Provider, reads map[string]providerRead) {
 	t.Helper()
 
@@ -419,10 +421,21 @@ func assertProviderReads(t *testing.T, src, dst *azure.Provider, reads map[strin
 			continue
 		}
 
-		if !reflect.DeepEqual(got, want) {
-			t.Errorf("%s after restore = %+v, want %+v", name, got, want)
+		if g, w := asJSON(t, got), asJSON(t, want); g != w {
+			t.Errorf("%s after restore = %s, want %s", name, g, w)
 		}
 	}
+}
+
+func asJSON(t *testing.T, v any) string {
+	t.Helper()
+
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(raw)
 }
 
 // driverlessReads reads the resources TestAzureDriverlessHandlerStateSurvivesRestore
@@ -435,8 +448,10 @@ func driverlessReads(sub, rg string) map[string]providerRead {
 	)
 
 	return map[string]providerRead{
-		"cluster":  func(ctx context.Context, p *azure.Provider) (any, error) { return p.Kusto.GetCluster(ctx, cluster) },
-		"database": func(ctx context.Context, p *azure.Provider) (any, error) { return p.Kusto.GetDatabase(ctx, cluster, "db1") },
+		"cluster": func(ctx context.Context, p *azure.Provider) (any, error) { return p.Kusto.GetCluster(ctx, cluster) },
+		"database": func(ctx context.Context, p *azure.Provider) (any, error) {
+			return p.Kusto.GetDatabase(ctx, cluster, "db1")
+		},
 		"diagnostic setting": func(ctx context.Context, p *azure.Provider) (any, error) {
 			return p.Insights.GetDiagnosticSetting(ctx, account, "ds1")
 		},
