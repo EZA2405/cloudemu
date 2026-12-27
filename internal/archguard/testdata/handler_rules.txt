@@ -6,7 +6,7 @@ server/aws/bedrock	debt	G1	G1-def-server-rules	3
 server/aws/bedrockagent	debt	G1	G1-def-server-rules
 server/aws/bedrockagentruntime	debt	G1	G1-def-server-rules	2
 server/aws/cloudfront	debt	G1	G1-def-server-rules	13
-server/aws/cloudwatch	debt	G1	G1-def-server-rules	79
+server/aws/cloudwatch	debt	G1	G1-def-server-rules	78
 server/aws/cloudwatchlogs	debt	G1	G1-def-server-rules	14
 server/aws/codeartifact	debt	G1	G1-def-server-rules	2
 server/aws/configservice	debt	G1	G1-def-server-rules	5
@@ -89,7 +89,7 @@ server/azure/streamanalytics	debt	G1	G1-def-server-rules
 server/azure/synapse	debt	G1	G1-def-server-rules
 server/azure/tablestorage	debt	G1	G1-def-server-rules	9
 server/azure/tags	debt	G1	G1-def-server-rules	2
-server/azure/virtualmachines	debt	G1	G1-def-server-rules	61
+server/azure/virtualmachines	debt	G1	G1-def-server-rules	60
 server/azure/vnet	debt	G1	G1-def-server-rules	74
 server/gcp/accesscontextmanager	debt	G1	G1-def-server-rules	2
 server/gcp/alloydb	debt	G1	G1-def-server-rules	4
@@ -109,7 +109,7 @@ server/gcp/cloudrun	debt	G1	G1-def-server-rules	7
 server/gcp/cloudsql	debt	G1	G1-def-server-rules	5
 server/gcp/cloudtasks	debt	G1	G1-def-server-rules	2
 server/gcp/composer	debt	G1	G1-def-server-rules
-server/gcp/compute	debt	G1	G1-def-server-rules	103
+server/gcp/compute	debt	G1	G1-def-server-rules	98
 server/gcp/datafusion	debt	G1	G1-def-server-rules
 server/gcp/dataplex	debt	G1	G1-def-server-rules	4
 server/gcp/dataproc	debt	G1	G1-def-server-rules
@@ -139,7 +139,7 @@ server/gcp/secretmanager	debt	G1	G1-def-server-rules	10
 server/gcp/securesourcemanager	debt	G1	G1-def-server-rules	5
 server/gcp/servicenetworking	debt	G1	G1-def-server-rules
 server/gcp/spanner	debt	G1	G1-def-server-rules	4
-server/gcp/vpc	debt	G1	G1-def-server-rules	70
+server/gcp/vpc	debt	G1	G1-def-server-rules	65
 server/gcp/vpcaccess	debt	G1	G1-def-server-rules
 server/gcp/workflows	debt	G1	G1-def-server-rules
 server/oci/compute	debt	G1	G1-def-server-rules	37

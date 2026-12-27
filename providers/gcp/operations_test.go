@@ -175,7 +175,9 @@ func TestComputeInsertOperation(t *testing.T) {
 					return err
 				}
 
-				_, err = p.VPC.CreateSecurityGroup(t.Context(), netdriver.SecurityGroupConfig{Name: "fw", VPCID: vpc.ID})
+				_, err = p.VPC.InsertGCPFirewall(t.Context(), &netdriver.GCPFirewallConfig{
+					Name: "fw", Network: vpc.ID, Allowed: []netdriver.GCPFirewallRule{{Protocol: "tcp"}},
+				})
 
 				return err
 			},
@@ -242,7 +244,7 @@ func TestGCPOperationCapPerParent(t *testing.T) {
 	)
 
 	clock := config.NewFakeClock(time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC))
-	p := gcp.New(config.WithClock(clock))
+	p := gcp.New(config.WithClock(clock), config.WithGCPProjects("p"))
 	srv := gcpserver.NewFromProvider(p)
 
 	record := func(parent string, n int) string {
