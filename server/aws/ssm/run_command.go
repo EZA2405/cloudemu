@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"time"
 
-	ssmnative "github.com/stackshy/cloudemu/v2/providers/aws/ssm/driver"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
+	ssmnative "github.com/stackshy/cloudemu/v2/services/ssm/driver"
 )
 
 // Run Command page sizes.

@@ -4,10 +4,12 @@ package redshift
 
 import (
 	"maps"
+
+	rdbdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 )
 
 // Clone returns a deep copy of x.
-func (x ParameterGroup) Clone() ParameterGroup {
+func (x rdbdriver.RedshiftParameterGroup) Clone() rdbdriver.RedshiftParameterGroup {
 	x.Parameters = maps.Clone(x.Parameters)
 	x.Tags = maps.Clone(x.Tags)
 
