@@ -1625,6 +1625,19 @@ func (a *API) ListRuns(ctx context.Context, arg1 string, jobID int64) ([]driver.
 		func(ctx context.Context) ([]driver.Run, error) { return a.Mock.ListRuns(ctx, arg1, jobID) })
 }
 
+func (a *API) ListSQLQueries(ctx context.Context, arg1 string) ([]driver.SQLQuery, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.ListSQLQueries(ctx, arg1)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListSQLQueries", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1} },
+		func(ctx context.Context) ([]driver.SQLQuery, error) { return a.Mock.ListSQLQueries(ctx, arg1) })
+}
+
 func (a *API) ListSQLWarehouses(ctx context.Context, arg1 string) ([]driver.SQLWarehouse, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
@@ -1963,21 +1976,6 @@ func (a *API) PinCluster(ctx context.Context, arg1 string, id string) error {
 	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "PinCluster", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id} },
 		func(ctx context.Context) error { return a.Mock.PinCluster(ctx, arg1, id) })
-}
-
-func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resourceGroup string) error {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup)
-	}
-
-	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "PurgeResourceGroup", CanFail: true},
-		func() map[string]any {
-			return map[string]any{"subscription": subscription, "resourceGroup": resourceGroup}
-		},
-		func(ctx context.Context) error { return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup) })
 }
 
 func (a *API) PutDBFSFile(ctx context.Context, arg1 string, p string, data []byte, overwrite bool) error {

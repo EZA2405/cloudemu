@@ -20,6 +20,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/cosmos/armcosmos/v3"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources"
 
+	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/persist"
 	"github.com/stackshy/cloudemu/v2/persist/persisttest"
@@ -50,7 +51,7 @@ func newRestartable(t *testing.T) *restartable {
 	t.Helper()
 
 	s := &restartable{t: t}
-	s.use(azureprovider.New())
+	s.use(azureprovider.New(config.WithAzureSubscriptions(sub, "s")))
 
 	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { (*s.handler.Load()).ServeHTTP(w, r) }))
 	t.Cleanup(ts.Close)
@@ -78,7 +79,7 @@ func (s *restartable) use(p *azureprovider.Provider) {
 func (s *restartable) restart() {
 	s.t.Helper()
 
-	next := azureprovider.New()
+	next := azureprovider.New(config.WithAzureSubscriptions(sub, "s"))
 
 	src, err := s.cur.SnapshotServices()
 	if err != nil {

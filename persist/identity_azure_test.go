@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	cloudemu "github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/persist"
 	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
@@ -207,7 +208,7 @@ func TestResourceGroupsSurviveRestoreAzure(t *testing.T) {
 			"Microsoft.Network/virtualNetworks/vnet-durable?api-version=2024-05-01"
 	)
 
-	src := cloudemu.NewAzure()
+	src := cloudemu.NewAzure(config.WithAzureSubscriptions(sub))
 	srcSrv := httptest.NewServer(azureserver.NewFromProvider(src))
 	t.Cleanup(srcSrv.Close)
 

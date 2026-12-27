@@ -17,13 +17,17 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/managedidentity/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // Mock is the in-memory backend for user-assigned managed identities.
 type Mock struct {
+	containers.Reporter
+
 	mu    sync.RWMutex
 	store *memstore.Store[driver.Identity]
 	// fics holds federated identity credentials keyed by ficKey.
@@ -97,7 +101,9 @@ func (m *Mock) Get(_ context.Context, sub, rg, name string) (driver.Identity, er
 }
 
 // Delete removes the identity, reporting whether it existed.
-func (m *Mock) Delete(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) Delete(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.ManagedIdentity/userAssignedIdentities", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -127,14 +133,14 @@ func (m *Mock) DiscoverIdentities(_ context.Context) ([]driver.Identity, error) 
 	return m.filter(func(driver.Identity) bool { return true }), nil
 }
 
-// PurgeResourceGroup deletes every identity under sub/rg, so a resource-group
+// Purge deletes every identity under sub/rg, so a resource-group
 // delete cascades into its identities.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for k, id := range m.store.All() {
-		if strings.EqualFold(id.Subscription, sub) && strings.EqualFold(id.ResourceGroup, rg) {
+		if strings.EqualFold(id.Subscription, in.Subscription) && strings.EqualFold(id.ResourceGroup, in.ResourceGroup) {
 			m.deleteFICsUnder(k)
 			m.store.Delete(k)
 		}

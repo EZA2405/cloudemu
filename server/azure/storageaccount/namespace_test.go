@@ -23,6 +23,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
@@ -38,13 +39,13 @@ type nsEnv struct {
 func newNSEnv(t *testing.T) *nsEnv {
 	t.Helper()
 
-	return newNSEnvFor(t, cloudemu.NewAzure())
+	return newNSEnvFor(t, cloudemu.NewAzure(config.WithAzureSubscriptions("sub-1", "sub-2")))
 }
 
 func newNSEnvFor(t *testing.T, p *azureprovider.Provider) *nsEnv {
 	t.Helper()
 
-	srv := azureserver.New(azureserver.Drivers{BlobStorage: p.BlobStorage})
+	srv := azureserver.New(azureserver.Drivers{BlobStorage: p.BlobStorage, ResourceGroups: p.ResourceGroups})
 	ts := httptest.NewTLSServer(srv)
 	t.Cleanup(ts.Close)
 
