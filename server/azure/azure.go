@@ -107,7 +107,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/azure/virtualmachines"
 	"github.com/stackshy/cloudemu/v2/server/azure/vnet"
 	webpubsubsrv "github.com/stackshy/cloudemu/v2/server/azure/webpubsub"
-	k8sserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
+	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	agdriver "github.com/stackshy/cloudemu/v2/services/applicationgateway/driver"
 	azureaidriver "github.com/stackshy/cloudemu/v2/services/azureai/driver"
@@ -368,7 +368,11 @@ type Drivers struct {
 	// shared with awsserver.Drivers.K8sAPI and gcpserver.Drivers.K8sAPI so a
 	// kubeconfig issued by any provider's control plane (EKS/AKS/GKE) reaches
 	// the same backend. Leave nil to disable Kubernetes data-plane support.
-	K8sAPI k8sserver.API
+	K8sAPI kubeserver.API
+	// K8sServer is the Kubernetes server mounted at /k8s/, with its own gates
+	// (kubeserver.NewServer). serve gives every cloud the same one. Leave nil to
+	// get one over K8sAPI that follows EnforceAuth.
+	K8sServer *server.Server
 	// ResourceGroups stores ARM resource groups. Leave nil for a private
 	// in-memory store that is not part of any snapshot.
 	ResourceGroups resourcegroups.Backend
@@ -479,6 +483,8 @@ func assemble(d Drivers) http.Handler {
 	for i, h := range hs {
 		hs[i] = &overlayHandler{Handler: h, overlay: overlay, evicters: wired.evicters}
 	}
+
+	hs = append(hs, kubeserver.Mounted(d.K8sServer, d.K8sAPI, kubeserver.Access{EnforceAuth: d.EnforceAuth})...)
 
 	srv := server.MustNew(newGates(&d, &wired), hs...)
 	wired.internal.Set(srv)
@@ -1137,10 +1143,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 
 	if vmHandler != nil {
 		hs = append(hs, joined.purging(vmHandler))
-	}
-
-	if d.K8sAPI != nil {
-		hs = append(hs, k8sserver.New(d.K8sAPI))
 	}
 
 	if d.ResourceDiscovery != nil {
