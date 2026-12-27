@@ -41,7 +41,7 @@ func IsAuthMetadataRequest(r *http.Request) bool {
 // serveAuthMetadata names the emulator as the sign-in endpoint, so that a
 // client never sends its credentials to the real one.
 func serveAuthMetadata(w http.ResponseWriter, r *http.Request) {
-	login := aad.BaseURL(r)
+	login := aad.LoginEndpoint(r)
 
 	azurearm.WriteJSON(w, http.StatusOK, authMetadata{AzureAD: azureADMetadata{
 		LoginEndpoint:          login,

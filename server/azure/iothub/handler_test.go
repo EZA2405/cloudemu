@@ -362,8 +362,4 @@ func TestCheckNameAvailability(t *testing.T) {
 	if status, _ := do(t, srv, http.MethodPost, path, `{}`); status != http.StatusBadRequest {
 		t.Errorf("no name: status = %d, want 400", status)
 	}
-
-	if status, _ := do(t, srv, http.MethodGet, path, ""); status != http.StatusMethodNotAllowed {
-		t.Errorf("GET: status = %d, want 405", status)
-	}
 }

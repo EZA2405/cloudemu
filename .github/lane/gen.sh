@@ -1,0 +1,3 @@
+go generate ./...
+go run ./internal/compatgen
+test -z "$(git status --porcelain | grep -v lane | tee /dev/stderr)"

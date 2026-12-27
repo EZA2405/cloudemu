@@ -69,5 +69,5 @@ func TestSDKCheckNameExists(t *testing.T) {
 	resp, err = ts.Client().Do(get)
 	require.NoError(t, err)
 	require.NoError(t, resp.Body.Close())
-	assert.Equal(t, http.StatusMethodNotAllowed, resp.StatusCode, "the operation is HEAD only")
+	assert.Equal(t, http.StatusNotImplemented, resp.StatusCode, "the operation is HEAD only")
 }

@@ -66,7 +66,8 @@ type attrBackend interface {
 	// returns only accounts and never the data-plane SQL containers that share
 	// this driver.
 	AccountTables() []string
-	AccountNameExists(ctx context.Context, name string) (bool, error)
+	// CheckAccountName returns a NotFound error for a name no account has.
+	CheckAccountName(ctx context.Context, name string) error
 	// UpdateTableAttributes atomically applies fn to a table's stored
 	// attributes, backing PATCH (partial update: only the submitted fields
 	// change) without a racy read-then-write pair.
@@ -133,7 +134,15 @@ func (*Handler) claims(r *http.Request) bool {
 
 // Routes declares the ARM resource types the handler serves.
 func (h *Handler) Routes() []server.Route {
-	return server.ARMRoutes(providerName, h.claims, resourceType, typeNames)
+	routes := server.ARMRoutes(providerName, h.claims, resourceType)
+	if h.attrs == nil {
+		return routes
+	}
+
+	names := server.ARMRoutes(providerName, h.claims, typeNames)
+	names[0].Match.Methods = []string{http.MethodHead}
+
+	return append(routes, names...)
 }
 
 // ServeHTTP routes the request based on path shape and method.

@@ -80,7 +80,10 @@ func isNameCheck(rp *azurearm.ResourcePath) bool {
 
 // Routes declares the ARM resource types the handler serves.
 func (h *Handler) Routes() []server.Route {
-	return server.ARMRoutes(providerName, h.claims, hubType, typeName)
+	names := server.ARMRoutes(providerName, h.claims, typeName)
+	names[0].Match.Methods = []string{http.MethodPost}
+
+	return append(server.ARMRoutes(providerName, h.claims, hubType), names...)
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -111,11 +114,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // checkNameAvailability answers whether a new hub can take the name.
 func (h *Handler) checkNameAvailability(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
-		return
-	}
-
 	var req nameRequest
 	if !azurearm.DecodeJSON(w, r, &req) {
 		return

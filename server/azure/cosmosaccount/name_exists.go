@@ -17,26 +17,10 @@ func checkedName(urlPath string) (string, bool) {
 }
 
 // checkNameExists answers DatabaseAccountsClient.CheckNameExists: 200 when the
-// name is taken, 404 when it is free, no body either way.
+// name is taken, 404 when it is free.
 func (h *Handler) checkNameExists(w http.ResponseWriter, r *http.Request, name string) {
-	if r.Method != http.MethodHead {
-		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
-		return
-	}
-
-	if h.attrs == nil {
-		w.WriteHeader(http.StatusNotFound)
-		return
-	}
-
-	exists, err := h.attrs.AccountNameExists(r.Context(), name)
-	if err != nil {
+	if err := h.attrs.CheckAccountName(r.Context(), name); err != nil {
 		azurearm.WriteCErr(w, err)
-		return
-	}
-
-	if !exists {
-		w.WriteHeader(http.StatusNotFound)
 		return
 	}
 

@@ -78,7 +78,7 @@ func (h *MetadataHandler) Routes() []server.Route {
 // ServeHTTP writes the environment-discovery document, self-referential to the
 // host the request arrived on.
 func (*MetadataHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	base := BaseURL(r)
+	base := baseURL(r)
 	baseSlash := base + "/"
 
 	doc := metadataDocument{
@@ -161,16 +161,22 @@ type suffixesBlock struct {
 	Storage           string `json:"storage"`
 }
 
-// BaseURL reconstructs the emulator's own base URL (scheme + host) from the
+// baseURL reconstructs the emulator's own base URL (scheme + host) from the
 // incoming request, so the metadata document self-references whatever address
 // the client reached it on.
-func BaseURL(r *http.Request) string {
+func baseURL(r *http.Request) string {
 	scheme := "http"
 	if r.TLS != nil {
 		scheme = "https"
 	}
 
 	return scheme + "://" + r.Host
+}
+
+// LoginEndpoint is the sign-in endpoint for a client that reached the emulator
+// with r.
+func LoginEndpoint(r *http.Request) string {
+	return baseURL(r)
 }
 
 // writeJSON marshals v and writes it as a JSON response with the given status.
