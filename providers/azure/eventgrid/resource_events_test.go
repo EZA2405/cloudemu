@@ -204,11 +204,11 @@ func TestPublishInBackgroundStopsOnClose(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	for range 20 {
+	for range maxDeliveries + 20 {
 		require.NoError(t, m.PublishResourceEvents(ctx, accountOperation("write")))
 	}
 
-	require.Eventually(t, func() bool { return calls.Load() == resourceEventWorkers }, 5*time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return calls.Load() == maxDeliveries }, 5*time.Second, 5*time.Millisecond)
 
 	closed := make(chan struct{})
 

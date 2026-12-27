@@ -50,7 +50,7 @@ func serveGroups(t *testing.T, purgers ...resourcegroups.ResourceGroupPurger) *g
 	store := azrg.NewAPI(azrg.New(o), intercept.New(o, "azure", intercept.WithOperations(records)), "resourcegroups")
 	h := resourcegroups.NewWithStore(store, nil, purgers...)
 
-	srv, err := server.New(server.Gates{Cloud: "azure"}, operationssrv.New(records, nil), h)
+	srv, err := server.New(server.Gates{Cloud: "azure"}, h, operationssrv.New(records, nil))
 	if err != nil {
 		t.Fatal(err)
 	}

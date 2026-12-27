@@ -1,1 +1,0 @@
-go test -count=1 ./internal/k8spki ./internal/armtemplate ./providers/aws/eks ./providers/azure/eventgrid ./providers/gcp/managedkafka ./server/azure ./server/azure/eventgrid ./server/azure/resourcegroups ./server/azure/deployments ./server/gcp/... ./server/oci/... ./services/resourcediscovery

@@ -28,6 +28,7 @@ const (
 	keyDependsOn  = "dependsOn"
 
 	keyProvisioningState = "provisioningState"
+	stateSucceeded       = "Succeeded"
 )
 
 // paramTypes maps a declared (lower-case) type to the name ARM reports.

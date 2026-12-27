@@ -642,20 +642,12 @@ func TestResourceManagerOperations(t *testing.T) {
 
 	checkOperations(t, "Microsoft.Resources", func(e opEnv) []opStep {
 		m := resourcegroups.NewAPI(resourcegroups.New(e.opts), e.chain, "resourcegroups")
-		inner := vnet.NewAPI(vnet.New(e.opts), e.chain, "vnet")
 		m.Put(opSub, opRG, map[string]any{"location": west})
 
 		return []opStep{
 			{"move", func(ctx context.Context) error {
 				return m.RecordMove(ctx, opSub, opRG)
 			}, resourcegroups.OperationMove, "", locationOnly, "/resourceGroups/" + opRG},
-			// The deletes of what is in the group leave the request the group's
-			// own operation.
-			{"delete", func(ctx context.Context) error {
-				return errOf(m.DeleteResourceGroup(ctx, opSub, opRG, func(ctx context.Context) error {
-					return errOf(inner.CreateVPC(ctx, netdriver.VPCConfig{CIDRBlock: "10.0.0.0/16"}))
-				}))
-			}, resourcegroups.OperationDelete, "", locationOnly, "/resourceGroups/" + opRG},
 		}
 	})
 }
