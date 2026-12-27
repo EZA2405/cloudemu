@@ -164,7 +164,8 @@ func lifecycleRows() []lifecycleRow {
 // that an import cannot read back and that forces a new resource, so the plan
 // after an import is never empty, on the real cloud too: the filename of a
 // Lambda layer version, the feed_id and billing_project of an asset feed, the
-// source of an Azure snapshot, the lifetime_seconds of a Databricks token.
+// source of an Azure snapshot, the lifetime_seconds of a Databricks token, the
+// content_base64 of a DBFS file.
 func stepsWithoutImport() []step {
 	return slices.DeleteFunc(allSteps(), func(s step) bool { return s == stepImport })
 }
