@@ -16,9 +16,9 @@ data "databricks_current_user" "me" {
   depends_on = [azurerm_databricks_workspace.ws]
 }
 
-resource "databricks_cluster" "shared" {
+resource "databricks_cluster" "cluster" {
   cluster_name            = "cloudemu-tf-cluster"
-  num_workers             = 2
+  num_workers             = 1
   spark_version           = "15.4.x-scala2.12"
   node_type_id            = "Standard_DS3_v2"
   autotermination_minutes = 20

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
-	"net/url"
 	"strconv"
 
 	dbxdriver "github.com/stackshy/cloudemu/v2/services/databricks/driver"
@@ -56,7 +55,7 @@ type clusterJSON struct {
 	AzureAttributes *azureAttributesJSON `json:"azure_attributes,omitempty"`
 	ClusterSource   string               `json:"cluster_source,omitempty"`
 
-	AutoterminationMinutes int32 `json:"autotermination_minutes,omitempty"`
+	AutoterminationMinutes int32 `json:"autotermination_minutes"`
 }
 
 type clusterID struct {
@@ -277,32 +276,25 @@ func (h *DataPlaneHandler) getCluster(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *DataPlaneHandler) listClusters(w http.ResponseWriter, r *http.Request) {
-	clusters, err := h.dp.FilterClusters(r.Context(), scope.DataPlaneID(r.Context()), clusterFilter(r.URL.Query()))
+	clusters, err := h.dp.ListClusters(r.Context(), scope.DataPlaneID(r.Context()))
 	if err != nil {
 		dpWriteErr(w, err)
 
 		return
 	}
 
+	pinnedOnly := queryIsTrue(r, "filter_by.is_pinned")
 	out := make([]clusterJSON, 0, len(clusters))
+
 	for i := range clusters {
+		if pinnedOnly && !clusters[i].Pinned {
+			continue
+		}
+
 		out = append(out, toClusterJSON(&clusters[i]))
 	}
 
 	dpJSON(w, listClustersResponse{Clusters: out})
-}
-
-// clusterFilter reads the filter_by.* query parameters of clusters/list.
-func clusterFilter(q url.Values) dbxdriver.ClusterFilter {
-	f := dbxdriver.ClusterFilter{
-		States: q["filter_by.cluster_states"], Sources: q["filter_by.cluster_sources"], PolicyID: q.Get("filter_by.policy_id"),
-	}
-
-	if pinned, err := strconv.ParseBool(q.Get("filter_by.is_pinned")); err == nil {
-		f.Pinned = &pinned
-	}
-
-	return f
 }
 
 func (h *DataPlaneHandler) editCluster(w http.ResponseWriter, r *http.Request) {

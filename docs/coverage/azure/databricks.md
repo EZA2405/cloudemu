@@ -3,7 +3,7 @@
 
 Azure's `databricks` service · portable interface `driver.DataPlane` · [Azure index](./README.md)
 
-## Operations (47)
+## Operations (46)
 
 | Operation | Description |
 | --- | --- |
@@ -23,7 +23,6 @@ Azure's `databricks` service · portable interface `driver.DataPlane` · [Azure 
 | `EditCluster` |  |
 | `EditClusterPolicy` |  |
 | `EditInstancePool` |  |
-| `FilterClusters` | FilterClusters lists the clusters that match every set field of filter. |
 | `GetCluster` |  |
 | `GetClusterPolicy` |  |
 | `GetInstancePool` |  |
@@ -193,6 +192,14 @@ Pipelines holds the Delta Live Tables pipelines of a workspace.
 | `ListPipelines` |  |
 | `StartPipelineUpdate` |  |
 | `StopPipeline` |  |
+
+### QueryHistory
+
+QueryHistory is the SQL statements that ran in a workspace.
+
+| Operation | Description |
+| --- | --- |
+| `ListSQLQueries` |  |
 
 ### Repos
 

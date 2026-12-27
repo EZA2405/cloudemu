@@ -40,7 +40,8 @@ func testFilters() map[string][]string {
 		raceJobName: {
 			"TestConcurrent", "^TestServeLoad$", "^TestTerraformLifecycle$", "TestEngineIntercepted",
 			"TestCreateDeleteDataCatalogRaceLeavesNoTags|TestCatalogSeamReentrantConcurrent",
-			"TestFailedSaveIsLoud|TestRebuildStopsBackgroundWork|TestEnginesKeptOnResetAndRestore",
+			"TestFailedSaveIsLoud|TestRebuildStopsBackgroundWork|" +
+				"TestEnginesKeptOnResetAndRestore|TestInjectRace|TestBackendRebuildWhileInUse",
 		},
 		realUserLegName: {
 			"TestRDSEmbeddedPostgresRoundTrip", "^(TestKubectl.*|TestOpenShift_OcLoginE2E)$",

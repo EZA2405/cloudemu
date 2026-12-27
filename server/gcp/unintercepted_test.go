@@ -31,7 +31,7 @@ func TestAuditEntriesAreNoCallOfTheUser(t *testing.T) {
 	ts := httptest.NewServer(gcpserver.New(gcpserver.DriversFrom(p)))
 	t.Cleanup(ts.Close)
 
-	if code, body := do(t, ts, http.MethodPut, "/v1/projects/demo/topics/spied", `{}`); code != http.StatusOK {
+	if code, body := do(t, ts, http.MethodPut, "/v1/projects/mock-project/topics/spied", `{}`); code != http.StatusOK {
 		t.Fatalf("create topic: %d %s", code, body)
 	}
 
@@ -39,7 +39,7 @@ func TestAuditEntriesAreNoCallOfTheUser(t *testing.T) {
 		t.Errorf("the interceptors saw %v, want the topic calls and no WriteEntries", calls)
 	}
 
-	events, err := p.CloudLogging.Mock.GetLogEvents(scope.WithProject(t.Context(), "demo"), &logdriver.LogQueryInput{LogGroup: auditLogName})
+	events, err := p.CloudLogging.Mock.GetLogEvents(scope.WithProject(t.Context(), "mock-project"), &logdriver.LogQueryInput{LogGroup: auditLogName})
 	if err != nil {
 		t.Fatal(err)
 	}

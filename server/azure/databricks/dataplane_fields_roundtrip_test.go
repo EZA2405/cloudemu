@@ -140,53 +140,47 @@ func TestSDKClusterPolicyPoolAzureSource(t *testing.T) {
 	}
 }
 
-// TestSDKClusterAutoterminationAndPinnedFilter: Terraform reads both on every
-// refresh, the pin from a list with filter_by.is_pinned.
+// TestSDKClusterAutoterminationAndPinnedFilter does what the Terraform
+// provider does for databricks_cluster: it reads autotermination_minutes back
+// and lists the pinned clusters to learn is_pinned.
 func TestSDKClusterAutoterminationAndPinnedFilter(t *testing.T) {
 	w := newWorkspace(t)
 	ctx := context.Background()
 
-	ids := map[string]string{}
+	create := func(name string) string {
+		t.Helper()
 
-	for _, name := range []string{"pinned", "loose"} {
-		wait, err := w.Clusters.Create(ctx, compute.CreateCluster{
-			ClusterName: name, SparkVersion: "13.3.x-scala2.12", NodeTypeId: "Standard_DS3_v2", NumWorkers: 1, AutoterminationMinutes: 20,
+		c, err := w.Clusters.Create(ctx, compute.CreateCluster{
+			ClusterName: name, SparkVersion: "15.4.x-scala2.12", NodeTypeId: "Standard_DS3_v2", NumWorkers: 1, AutoterminationMinutes: 20,
 		})
 		if err != nil {
 			t.Fatalf("Create %s: %v", name, err)
 		}
 
-		ids[name] = wait.ClusterId
+		return c.ClusterId
 	}
 
-	if _, err := w.Clusters.Edit(ctx, compute.EditCluster{
-		ClusterId: ids["loose"], ClusterName: "loose", SparkVersion: "13.3.x-scala2.12", NodeTypeId: "Standard_DS3_v2",
-		NumWorkers: 1, AutoterminationMinutes: 45,
-	}); err != nil {
-		t.Fatalf("Edit: %v", err)
+	plain, pinned := create("plain"), create("pinned")
+
+	got, err := w.Clusters.Get(ctx, compute.GetClusterRequest{ClusterId: plain})
+	if err != nil {
+		t.Fatalf("Get: %v", err)
 	}
 
-	if err := w.Clusters.PinByClusterId(ctx, ids["pinned"]); err != nil {
+	if got.AutoterminationMinutes != 20 {
+		t.Errorf("autotermination_minutes = %d, want 20", got.AutoterminationMinutes)
+	}
+
+	if err := w.Clusters.PinByClusterId(ctx, pinned); err != nil {
 		t.Fatalf("Pin: %v", err)
 	}
 
-	for name, want := range map[string]int{"pinned": 20, "loose": 45} {
-		got, err := w.Clusters.GetByClusterId(ctx, ids[name])
-		if err != nil {
-			t.Fatalf("Get %s: %v", name, err)
-		}
-
-		if got.AutoterminationMinutes != want {
-			t.Errorf("autotermination_minutes of %s = %d, want %d", name, got.AutoterminationMinutes, want)
-		}
-	}
-
-	pinned, err := w.Clusters.ListAll(ctx, compute.ListClustersRequest{FilterBy: &compute.ListClustersFilterBy{IsPinned: true}})
+	list, err := w.Clusters.ListAll(ctx, compute.ListClustersRequest{FilterBy: &compute.ListClustersFilterBy{IsPinned: true}})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
 
-	if len(pinned) != 1 || pinned[0].ClusterId != ids["pinned"] {
-		t.Errorf("list of pinned clusters = %+v, want only %s", pinned, ids["pinned"])
+	if len(list) != 1 || list[0].ClusterId != pinned {
+		t.Errorf("pinned clusters %+v, want only %s", list, pinned)
 	}
 }

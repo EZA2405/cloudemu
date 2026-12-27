@@ -17,14 +17,13 @@ services/cloudrun/driver.CloudRun.RegisterHandler	allow	-	a Go function as the f
 services/cloudrun/driver.CloudRun.RunJob	allow	-	the server runs a job with RunJobWithOptions
 services/composer/driver.Composer.GetOperation	allow	-	the shared operations poll of the GCP server answers it
 services/compute/driver.InstanceResolver.ResolveInstance	allow	-	features/topology looks an instance up with it
-services/containerregistry/driver.ContainerRegistry.EvaluateLifecyclePolicy	drift	-	no image expires by its lifecycle policy; the server only previews one
+services/containerregistry/driver.ContainerRegistry.EvaluateLifecyclePolicy	drift	-	no image expires by its lifecycle policy; the server only previews one (no unit yet: reported with DR-serve-parity-guards)
 services/containerregistry/driver.ContainerRegistry.TagImage	allow	-	the cloud tags an image by pushing its manifest again, which the server does with PutImage
 services/database/driver.Database.BatchPutItems	allow	-	the server writes batches through the conditional writer, one put at a time
 services/database/driver.Database.DescribeIndex	allow	-	the cloud reports an index in its table, which the server reads
 services/database/driver.Database.ListIndexes	allow	-	the cloud reports the indexes in their table, which the server reads
 services/database/driver.Database.TransactWriteItems	allow	-	the server writes transactions with TransactWrite, which has conditions and a client token
 services/database/driver.Database.UpdateItem	allow	-	the server updates with UpdateItemConditional
-services/databricks/driver.DataPlane.ListClusters	allow	-	the server lists with FilterClusters
 services/datafusion/driver.DataFusion.GetOperation	allow	-	the shared operations poll of the GCP server answers it
 services/dataplex/driver.Dataplex.GetOperation	allow	-	the shared operations poll of the GCP server answers it
 services/datastream/driver.Datastream.GetOperation	allow	-	the shared operations poll of the GCP server answers it
@@ -70,8 +69,9 @@ services/networking/driver.AzureNetworkTagReplacer.ReplaceNATGatewayTags	allow	-
 services/networking/driver.AzureNetworkTagReplacer.ReplaceNetworkInterfaceTags	allow	-	the server replaces tags with ReplaceTags, which takes the kind
 services/networking/driver.AzureNetworkTagReplacer.ReplaceSecurityGroupTags	allow	-	the server replaces tags with ReplaceTags, which takes the kind
 services/networking/driver.AzureNetworkTagReplacer.ReplaceVPCTags	allow	-	the server replaces tags with ReplaceTags, which takes the kind
+services/networking/driver.GCPNetworkLookup.ResolveGCPInterface	allow	-	the compute provider resolves the network of an interface with it
 services/networking/driver.IPAMMetrics.IpamMetrics	allow	-	the CloudWatch provider reads the pool metrics with it
-services/networking/driver.Networking.GetFlowLogRecords	drift	-	serve does not deliver flow log records to the log group or bucket of the flow log
+services/networking/driver.Networking.GetFlowLogRecords	drift	-	serve does not deliver flow log records to the log group or bucket of the flow log (no unit yet: reported with DR-serve-parity-guards)
 services/networking/driver.NetworkingUnwrapper.UnwrapNetworking	allow	-	finds the capabilities of a driver a Go user wraps
 services/networking/driver.SubnetIPs.ReleaseSubnetIP	allow	-	the compute and load balancer providers lease subnet addresses with it
 services/networking/driver.SubnetIPs.ReserveSubnetIP	allow	-	the compute and load balancer providers lease subnet addresses with it
@@ -92,7 +92,7 @@ services/storage/driver.AzureSoftDeleteBlob.SoftDeleteEnabled	allow	-	the blob p
 services/storage/driver.AzureStorageAccountMover.MoveStorageAccount	allow	-	the resource move calls it inside the provider
 services/storage/driver.AzureVersionedBlob.VersioningEnabled	allow	-	the blob provider asks it; the server reads the blob service properties
 services/storage/driver.Bucket.DeleteBucketPolicy	allow	-	the server keeps the policy document with the bucket configuration calls
-services/storage/driver.Bucket.EvaluateLifecycle	drift	-	only Cloud Storage objects expire by their lifecycle rules (ApplyLifecycleGCS); S3, Blob and OCI objects do not
+services/storage/driver.Bucket.EvaluateLifecycle	drift	-	only Cloud Storage objects expire by their lifecycle rules (ApplyLifecycleGCS); S3, Blob and OCI objects do not (no unit yet: reported with DR-serve-parity-guards)
 services/storage/driver.Bucket.GeneratePresignedURL	allow	-	every SDK and CLI signs the URL itself
 services/storage/driver.Bucket.GetBucketPolicy	allow	-	the server keeps the policy document with the bucket configuration calls
 services/storage/driver.Bucket.GetEncryptionConfig	allow	-	the server keeps the encryption document with the bucket configuration calls

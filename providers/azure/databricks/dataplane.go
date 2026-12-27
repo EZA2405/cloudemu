@@ -2,7 +2,6 @@ package databricks
 
 import (
 	"context"
-	"slices"
 	"sort"
 	"strconv"
 
@@ -187,21 +186,6 @@ func (m *Mock) ListClusters(_ context.Context, workspaceID string) ([]driver.Clu
 	defer done()
 
 	return listWorkspace(m.clusters, ws), nil
-}
-
-// FilterClusters lists the clusters that match every set field of filter.
-func (m *Mock) FilterClusters(ctx context.Context, workspaceID string, filter driver.ClusterFilter) ([]driver.Cluster, error) {
-	all, err := m.ListClusters(ctx, workspaceID)
-	if err != nil {
-		return nil, err
-	}
-
-	return slices.DeleteFunc(all, func(c driver.Cluster) bool {
-		return filter.Pinned != nil && c.Pinned != *filter.Pinned ||
-			len(filter.States) > 0 && !slices.Contains(filter.States, c.State) ||
-			len(filter.Sources) > 0 && !slices.Contains(filter.Sources, c.ClusterSource) ||
-			filter.PolicyID != "" && c.PolicyID != filter.PolicyID
-	}), nil
 }
 
 // EditCluster updates a cluster's mutable fields.

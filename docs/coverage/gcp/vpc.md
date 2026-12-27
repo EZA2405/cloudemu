@@ -82,6 +82,19 @@ GCPAddressStore is the GCP-only reserved-address surface.
 | `ListGCPAddresses` | ListGCPAddresses returns every address of a project in scope, or in every |
 | `SetGCPAddressLabels` | SetGCPAddressLabels replaces the address's whole label set (an empty set |
 
+### GCPFirewalls
+
+GCPFirewalls is implemented by the GCP networking provider. A rule belongs to
+
+| Operation | Description |
+| --- | --- |
+| `DeleteGCPFirewall` |  |
+| `GetGCPFirewall` |  |
+| `InsertGCPFirewall` |  |
+| `ListGCPFirewalls` |  |
+| `PatchGCPFirewall` | PatchGCPFirewall changes the fields cfg carries. |
+| `UpdateGCPFirewall` | UpdateGCPFirewall replaces the rule; it keeps its network when cfg has none. |
+
 ### GCPNetResourceStore
 
 GCPNetResourceStore is the GCP-only networking resource surface.
@@ -108,6 +121,16 @@ GCPNetResourceStore is the GCP-only networking resource surface.
 | `RemoveGCPPolicyAssociation` |  |
 | `RemoveGCPPolicyRule` |  |
 | `SetGCPNetResourceLabels` |  |
+
+### GCPNetworkLookup
+
+GCPNetworkLookup is implemented by the GCP networking provider: it resolves
+
+| Operation | Description |
+| --- | --- |
+| `ReleaseSubnetIP` | ReleaseSubnetIP drops holder's lease; a RESERVED address it used returns to RESERVED with no users. |
+| `ReserveSubnetIP` | ReserveSubnetIP leases want (or, when empty, the first free host address) in subnet to holder. |
+| `ResolveGCPInterface` |  |
 
 ### GCPPeerings
 

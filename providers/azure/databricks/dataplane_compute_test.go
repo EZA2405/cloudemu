@@ -2,7 +2,6 @@ package databricks
 
 import (
 	"context"
-	"slices"
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2/services/databricks/driver"
@@ -106,42 +105,19 @@ func TestCancelAllRuns(t *testing.T) {
 	assertEqual(t, driver.ResultCanceled, got.ResultState)
 }
 
-func TestFilterClusters(t *testing.T) {
-	m := newTestMock()
+func TestClusterAutotermination(t *testing.T) {
 	ctx := context.Background()
+	m := newTestMock()
 
-	a, err := m.CreateCluster(ctx, "", driver.ClusterConfig{Name: "a", SparkVersion: "13.3", NodeTypeID: "nt", PolicyID: "p1"})
+	cfg := driver.ClusterConfig{Name: "c", SparkVersion: "15.4.x-scala2.12", NodeTypeID: "Standard_DS3_v2", AutoterminationMinutes: 20}
+	c, err := m.CreateCluster(ctx, "", cfg)
 	requireNoError(t, err)
-	b, err := m.CreateCluster(ctx, "", driver.ClusterConfig{Name: "b", SparkVersion: "13.3", NodeTypeID: "nt"})
+	assertEqual(t, int32(20), c.AutoterminationMinutes)
+
+	cfg.AutoterminationMinutes = 0
+	requireNoError(t, m.EditCluster(ctx, "", c.ID, cfg))
+
+	got, err := m.GetCluster(ctx, "", c.ID)
 	requireNoError(t, err)
-	requireNoError(t, m.PinCluster(ctx, "", a.ID))
-	requireNoError(t, m.DeleteCluster(ctx, "", b.ID))
-
-	yes, no := true, false
-
-	for name, tc := range map[string]struct {
-		filter driver.ClusterFilter
-		want   []string
-	}{
-		"none":     {driver.ClusterFilter{}, []string{"a", "b"}},
-		"pinned":   {driver.ClusterFilter{Pinned: &yes}, []string{"a"}},
-		"unpinned": {driver.ClusterFilter{Pinned: &no}, []string{"b"}},
-		"state":    {driver.ClusterFilter{States: []string{driver.ClusterTerminated}}, []string{"b"}},
-		"source":   {driver.ClusterFilter{Sources: []string{"JOB"}}, nil},
-		"policy":   {driver.ClusterFilter{PolicyID: "p1"}, []string{"a"}},
-		"two":      {driver.ClusterFilter{Pinned: &yes, States: []string{driver.ClusterTerminated}}, nil},
-	} {
-		t.Run(name, func(t *testing.T) {
-			got, err := m.FilterClusters(ctx, "", tc.filter)
-			requireNoError(t, err)
-
-			var names []string
-			for _, c := range got {
-				names = append(names, c.Name)
-			}
-
-			slices.Sort(names)
-			assertEqual(t, true, slices.Equal(tc.want, names))
-		})
-	}
+	assertEqual(t, int32(0), got.AutoterminationMinutes)
 }

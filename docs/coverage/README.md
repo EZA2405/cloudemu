@@ -69,7 +69,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `cost` | - | [CostManagement](./azure/costmanagement.md) | - | - | 1 |
 | `costexplorer` | [CostExplorer](./aws/costexplorer.md) | - | - | - | 7 |
 | `database` | [DynamoDB](./aws/dynamodb.md) | [CosmosDB](./azure/cosmosdb.md) | [Firestore](./gcp/firestore.md) | [NoSQL](./oci/nosql.md) | 24 |
-| `databricks` | - | [Databricks](./azure/databricks.md) | - | - | 47 |
+| `databricks` | - | [Databricks](./azure/databricks.md) | - | - | 46 |
 | `datacatalog` | - | - | [DataCatalog](./gcp/datacatalog.md) | - | 21 |
 | `datafactory` | - | [DataFactory](./azure/datafactory.md) | - | - | 6 |
 | `dataform` | - | - | [Dataform](./gcp/dataform.md) | - | 7 |
