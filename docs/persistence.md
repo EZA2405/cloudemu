@@ -153,13 +153,32 @@ Details:
   parent it lacks because of a write that was half done.
 - A save that cannot pause the writers within 1 s is skipped, so no half-done
   write reaches the disk. The next save tries again. `/_cloudemu/health`
-  counts these saves in `skippedSaves`. On shutdown, the final save tries again
-  until `--shutdown-timeout`.
+  counts these saves in `skippedSaves`. On a stop, the final save tries again
+  for up to 3 s.
 - Every save (background, on-request and shutdown) includes object bodies by
   default, so an S3 object survives a crash with its contents instead of coming
   back as an empty key. LocalStack behaves the same way. Pass
   `--persist-metadata-only` to write no new bodies, for a smaller and faster save;
   objects without a saved body come back empty until re-uploaded.
+
+### What happens on stop
+
+Ctrl-C, SIGTERM, `cloudemu stop` and `docker stop` all stop serve the same way:
+
+1. It takes no new connections. SQS long polls, Step Functions `GetActivityTask`
+   polls, Kubernetes watches, Kinesis subscriptions and Live Tail sessions end at
+   once, as if their time was over. An upload that sends nothing for 2 s fails.
+2. Other open requests may finish. With `--persist` they have
+   `--shutdown-timeout` less 4 s (at most half of it is taken), so 6 s with the
+   default of 10 s. Without a final save they have all of it. What is open then
+   is cut off and serve exits non-zero.
+3. It saves the state, also when requests were cut off. The save waits up to 3 s
+   for writes that are still running. Once it writes, no timeout ends it.
+
+With the defaults the save starts early enough for the 10 s that `docker stop`
+gives a container. With a state so large that writing it takes longer than about
+4 s, or with a larger `--shutdown-timeout`, give Docker more time too:
+`docker stop -t 60`, or `stop_grace_period: 60s` in Compose.
 
 ### What a snapshot keeps
 
