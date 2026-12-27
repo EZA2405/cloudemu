@@ -256,13 +256,13 @@ def cli():
         r=subprocess.run('aws '+cmd,shell=True,env=env,capture_output=True,text=True); out('cli/'+id,r.returncode,(r.stdout+r.stderr).strip())
     for r in ('us-east-1','eu-west-1','ap-south-1','us-nowhere-9'): q('ssm-'+r,f'ssm get-parameter --name /same --query Parameter.ARN --output text --region {r}'); q('q-'+r,f'sqs get-queue-url --queue-name same --output text --region {r}'); q('s3ls-'+r,f's3 ls s3://b-eu-west-1 --region {r}'); q('vpc-'+r,f'ec2 describe-vpcs --query Vpcs[].CidrBlock --output text --region {r}')
 def s3metrics():
-    s=c('s3','test','test'); s.create_bucket(Bucket='mm'); s.create_bucket(Bucket='nn')
-    s.put_bucket_metrics_configuration(Bucket='mm',Id='all',MetricsConfiguration={'Id':'all'}); s.put_bucket_metrics_configuration(Bucket='mm',Id='pre',MetricsConfiguration={'Id':'pre','Filter':{'Prefix':'a/'}})
+    s=c('s3','test','test'); s.create_bucket(Bucket='gate-mm'); s.create_bucket(Bucket='gate-nn')
+    s.put_bucket_metrics_configuration(Bucket='gate-mm',Id='all',MetricsConfiguration={'Id':'all'}); s.put_bucket_metrics_configuration(Bucket='gate-mm',Id='pre',MetricsConfiguration={'Id':'pre','Filter':{'Prefix':'a/'}})
     cw=c('cloudwatch','test','test')
-    cw.put_metric_alarm(AlarmName='al4',Namespace='AWS/S3',MetricName='4xxErrors',Dimensions=[{'Name':'BucketName','Value':'mm'},{'Name':'FilterId','Value':'all'}],Statistic='Sum',Period=60,EvaluationPeriods=1,Threshold=0,ComparisonOperator='GreaterThanThreshold')
-    s.put_object(Bucket='mm',Key='a/1',Body=b'x'*100); s.put_object(Bucket='mm',Key='b/1',Body=b'x'*10); s.get_object(Bucket='mm',Key='a/1')['Body'].read(); s.list_objects_v2(Bucket='mm'); s.head_object(Bucket='mm',Key='a/1'); s.delete_object(Bucket='mm',Key='b/1'); s.put_object(Bucket='nn',Key='q',Body=b'1')
-    for k in ('zz','a/zz'): T('s3m/404',lambda:s.get_object(Bucket='mm',Key=k))
-    requests.get(s.generate_presigned_url('get_object',Params={'Bucket':'mm','Key':'a/1'}),headers={'Range':'bytes=0-9'}); s.delete_objects(Bucket='mm',Delete={'Objects':[{'Key':'zzz'}]}); s.copy_object(Bucket='mm',Key='a/2',CopySource='mm/a/1')
+    cw.put_metric_alarm(AlarmName='al4',Namespace='AWS/S3',MetricName='4xxErrors',Dimensions=[{'Name':'BucketName','Value':'gate-mm'},{'Name':'FilterId','Value':'all'}],Statistic='Sum',Period=60,EvaluationPeriods=1,Threshold=0,ComparisonOperator='GreaterThanThreshold')
+    s.put_object(Bucket='gate-mm',Key='a/1',Body=b'x'*100); s.put_object(Bucket='gate-mm',Key='b/1',Body=b'x'*10); s.get_object(Bucket='gate-mm',Key='a/1')['Body'].read(); s.list_objects_v2(Bucket='gate-mm'); s.head_object(Bucket='gate-mm',Key='a/1'); s.delete_object(Bucket='gate-mm',Key='b/1'); s.put_object(Bucket='gate-nn',Key='q',Body=b'1')
+    for k in ('zz','a/zz'): T('s3m/404',lambda:s.get_object(Bucket='gate-mm',Key=k))
+    requests.get(s.generate_presigned_url('get_object',Params={'Bucket':'gate-mm','Key':'a/1'}),headers={'Range':'bytes=0-9'}); s.delete_objects(Bucket='gate-mm',Delete={'Objects':[{'Key':'zzz'}]}); s.copy_object(Bucket='gate-mm',Key='a/2',CopySource='gate-mm/a/1')
     now=datetime.datetime.utcnow(); 
     for m in sorted(cw.list_metrics(Namespace='AWS/S3')['Metrics'],key=str):
         st=cw.get_metric_statistics(Namespace='AWS/S3',MetricName=m['MetricName'],Dimensions=m['Dimensions'],StartTime=now-datetime.timedelta(minutes=10),EndTime=now+datetime.timedelta(minutes=5),Period=3600,Statistics=['Sum','SampleCount','Average'])['Datapoints']
@@ -273,13 +273,33 @@ def sec(n,f):
     try: return f()
     except Exception as e:
         import traceback; out('CRASH/'+n,type(e).__name__,e,traceback.format_exc()[-300:])
-start('--enforce-auth','--providers','aws,azure,gcp','--k8s-port','4570'); seed()
-sec('aws',aws_auth); seed(); sec('cross',crosshost); sec('az',lambda:azure(True)); t=sec('gcp',lambda:gcp(True)); sec('k8s',lambda:k8sall(True,t[0])); stop()
-start(); sec('off',noauth_aws); sec('reg0',regions); sec('regc',lambda:regcheck('regc')); sec('cross',crosshost); sec('cli',cli); sec('m',s3metrics); sec('az',lambda:azure(False)); t=sec('gcp',lambda:gcp(False)); sec('k8s',lambda:k8sall(False,t[0])); stop()
-sf=f'/tmp/{TAG}-state.json'
-start('--persist','--state-file',sf,'--region','eu-west-1'); sec('r1',regions); sec('r2',lambda:regcheck('p-before')); T('serve-region/vpc-default',lambda:c('sts','t','t').get_caller_identity()['Arn'],str); r=requests.post(A+'/',data={'Action':'CreateTopic','Version':'2010-03-31','Name':'unsigned'}); out('serve-region/unsigned',r.status_code,r.text[:300]); stop()
-start('--persist','--state-file',sf,'--region','eu-west-1'); sec('r3',lambda:regcheck('p-after')); stop()
-start('--region','us-nowhere-9'); 
-if P.poll() is None: stop()
+def two():
+    iam=c('iam'); acct=c('sts').get_caller_identity()['Account']
+    iam.create_role(RoleName='r1',AssumeRolePolicyDocument=json.dumps({"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":f"arn:aws:iam::{acct}:root"},"Action":"sts:AssumeRole"}]}))
+    iam.put_role_policy(RoleName='r1',PolicyName='p',PolicyDocument=json.dumps({"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"*","Resource":"*"}]}))
+    c('s3').create_bucket(Bucket='gate-a'); c('s3').put_object(Bucket='gate-a',Key='x/1',Body=b'one')
+    a=c('sts').assume_role(RoleArn=f'arn:aws:iam::{acct}:role/r1',RoleSessionName='short',DurationSeconds=900 if TAG=='x' else 2)['Credentials']; R=dict(k=a['AccessKeyId'],s=a['SecretAccessKey'],t=a['SessionToken'])
+    T('exp/before',lambda:c('sts',**R).get_caller_identity()['Arn'],str); u=c('s3',**R,signature_version='s3v4').generate_presigned_url('get_object',Params={'Bucket':'gate-a','Key':'x/1'}); time.sleep(3)
+    matrix('expired',**R); r=requests.get(u); out('exp/presigned',r.status_code,r.text[:200])
+    iam.create_user(UserName='bob'); k=iam.create_access_key(UserName='bob')['AccessKey']; B=dict(k=k['AccessKeyId'],s=k['SecretAccessKey'])
+    c('sns',**B).create_topic(Name='by-bob')
+    iam.update_access_key(UserName='bob',AccessKeyId=k['AccessKeyId'],Status='Inactive'); out('inactive/list',[(x['Status']) for x in iam.list_access_keys(UserName='bob')['AccessKeyMetadata']])
+    T('inactive/sqs-create',lambda:c('sqs',**B).create_queue(QueueName='made-with-inactive-key')['QueueUrl'],str)
+    sp=c('sts').assume_role(RoleArn=f'arn:aws:iam::{acct}:role/r1',RoleSessionName='sp',Policy=json.dumps({"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"s3:GetObject","Resource":"*"}]}))
+    SP=sp['Credentials']; SP=dict(k=SP['AccessKeyId'],s=SP['SecretAccessKey'],t=SP['SessionToken'])
+    T('sesspol/iam-create-user',lambda:c('iam',**SP).create_user(UserName='evil')['User']['Arn'],str)
+    T('ct/by-bob',lambda:[(e['EventName'],e.get('Username')) for e in c('cloudtrail').lookup_events(LookupAttributes=[{'AttributeKey':'Username','AttributeValue':'bob'}])['Events']],str)
+    for n in ('CreateTopic','CreateUser'): T('ct/'+n,lambda:[(e.get('Username'),json.dumps(json.loads(e['CloudTrailEvent']).get('userIdentity'))) for e in c('cloudtrail').lookup_events(LookupAttributes=[{'AttributeKey':'EventName','AttributeValue':n}])['Events'][:1]],str)
+    pp=c('s3',signature_version='s3v4').generate_presigned_post('gate-a','form/1',ExpiresIn=60); r=requests.post(pp['url'],data=pp['fields'],files={'file':b'z'}); out('post/right',r.status_code,r.text)
+def s3reg():
+    for r in ('eu-west-1',): 
+        s=c('s3','t','t',r=r); s.create_bucket(Bucket='b-eu',CreateBucketConfiguration={'LocationConstraint':r}); s.put_object(Bucket='b-eu',Key='k',Body=b'1')
+    u=c('s3','t','t')
+    T('s3reg/us-head',lambda:u.head_bucket(Bucket='b-eu')); T('s3reg/us-loc',lambda:u.get_bucket_location(Bucket='b-eu')['LocationConstraint'],str); T('s3reg/us-get',lambda:u.get_object(Bucket='b-eu',Key='k')); T('s3reg/us-create-again',lambda:u.create_bucket(Bucket='b-eu')); T('s3reg/us-listbuckets',lambda:[(b['Name'],b.get('BucketRegion')) for b in u.list_buckets()['Buckets']],str)
+    r=requests.head(A+'/b-eu'); out('s3reg/raw-head',r.status_code,r.headers.get('x-amz-bucket-region'))
+    u.create_bucket(Bucket='b-west',CreateBucketConfiguration={'LocationConstraint':'us-west-2'}); T('s3reg/west-from-east',lambda:u.get_bucket_location(Bucket='b-west')['LocationConstraint'],str); T('s3reg/west-from-west',lambda:c('s3','t','t',r='us-west-2').list_objects_v2(Bucket='b-west')['KeyCount'],str)
+    T('s3reg/eu-constraint-west',lambda:c('s3','t','t',r='eu-west-1').create_bucket(Bucket='b-ill',CreateBucketConfiguration={'LocationConstraint':'us-west-2'})); T('s3reg/eu-none',lambda:c('s3','t','t',r='eu-west-1').create_bucket(Bucket='b-ill2'))
+start('--enforce-auth'); seed(); sec('two',two); stop()
+start(); sec('m',s3metrics); sec('s3reg',s3reg); stop()
 EOP
 for t in base head; do timeout 900 /tmp/v/bin/python /tmp/p.py $t /tmp/ce-$t 2>&1 | grep -vE 'Deprecat|utcnow' ; tail -3 /tmp/$t.log | cut -c1-300; done
