@@ -2,6 +2,7 @@ package databricks
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2/services/databricks/driver"
@@ -103,4 +104,44 @@ func TestCancelAllRuns(t *testing.T) {
 	got, err := m.GetRun(ctx, "", r1)
 	requireNoError(t, err)
 	assertEqual(t, driver.ResultCanceled, got.ResultState)
+}
+
+func TestFilterClusters(t *testing.T) {
+	m := newTestMock()
+	ctx := context.Background()
+
+	a, err := m.CreateCluster(ctx, "", driver.ClusterConfig{Name: "a", SparkVersion: "13.3", NodeTypeID: "nt", PolicyID: "p1"})
+	requireNoError(t, err)
+	b, err := m.CreateCluster(ctx, "", driver.ClusterConfig{Name: "b", SparkVersion: "13.3", NodeTypeID: "nt"})
+	requireNoError(t, err)
+	requireNoError(t, m.PinCluster(ctx, "", a.ID))
+	requireNoError(t, m.DeleteCluster(ctx, "", b.ID))
+
+	yes, no := true, false
+
+	for name, tc := range map[string]struct {
+		filter driver.ClusterFilter
+		want   []string
+	}{
+		"none":     {driver.ClusterFilter{}, []string{"a", "b"}},
+		"pinned":   {driver.ClusterFilter{Pinned: &yes}, []string{"a"}},
+		"unpinned": {driver.ClusterFilter{Pinned: &no}, []string{"b"}},
+		"state":    {driver.ClusterFilter{States: []string{driver.ClusterTerminated}}, []string{"b"}},
+		"source":   {driver.ClusterFilter{Sources: []string{"JOB"}}, nil},
+		"policy":   {driver.ClusterFilter{PolicyID: "p1"}, []string{"a"}},
+		"two":      {driver.ClusterFilter{Pinned: &yes, States: []string{driver.ClusterTerminated}}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := m.FilterClusters(ctx, "", tc.filter)
+			requireNoError(t, err)
+
+			var names []string
+			for _, c := range got {
+				names = append(names, c.Name)
+			}
+
+			slices.Sort(names)
+			assertEqual(t, true, slices.Equal(tc.want, names))
+		})
+	}
 }
