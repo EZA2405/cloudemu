@@ -42,6 +42,10 @@ const (
 	opGetBucketConfig        opID = "GetBucketConfig"
 	opPutBucketConfig        opID = "PutBucketConfig"
 	opDeleteBucketConfig     opID = "DeleteBucketConfig"
+	opGetBucketMetrics       opID = "GetBucketMetricsConfiguration"
+	opPutBucketMetrics       opID = "PutBucketMetricsConfiguration"
+	opDeleteBucketMetrics    opID = "DeleteBucketMetricsConfiguration"
+	opListBucketMetrics      opID = "ListBucketMetricsConfigurations"
 
 	opPutObject             opID = "PutObject"
 	opCopyObject            opID = "CopyObject"
@@ -109,8 +113,11 @@ var (
 		http.MethodPut: opPutBucketTagging, http.MethodGet: opGetBucketTagging, http.MethodDelete: opDeleteBucketTagging,
 	}
 	notificationMethods = byMethod{http.MethodPut: opPutBucketNotification, http.MethodGet: opGetBucketNotification}
-	versioningMethods   = byMethod{http.MethodPut: opPutBucketVersioning, http.MethodGet: opGetBucketVersioning}
-	objectMethods       = byMethod{
+	metricsMethods      = byMethod{
+		http.MethodPut: opPutBucketMetrics, http.MethodGet: opGetBucketMetrics, http.MethodDelete: opDeleteBucketMetrics,
+	}
+	versioningMethods = byMethod{http.MethodPut: opPutBucketVersioning, http.MethodGet: opGetBucketVersioning}
+	objectMethods     = byMethod{
 		http.MethodPut: opPutObject, http.MethodGet: opGetObject,
 		http.MethodHead: opHeadObject, http.MethodDelete: opDeleteObject,
 	}
@@ -261,6 +268,12 @@ func bucketSubresourceOp(method string, q url.Values, a *opArgs) (opID, bool) {
 		}
 
 		return opNotificationNotAllowed, true
+	case q.Has("metrics"):
+		if method == http.MethodGet && !q.Has("id") {
+			return opListBucketMetrics, true
+		}
+
+		return metricsMethods.pick(method), true
 	case q.Has("versioning"):
 		return versioningMethods.pick(method), true
 	case q.Has("uploads"):
@@ -373,6 +386,10 @@ var dispatchTable = map[opID]opHandler{
 	opDeleteBucketTagging:  bucketOp((*Handler).deleteBucketTagging),
 	opGetBucketVersioning:  bucketOp((*Handler).getBucketVersioning),
 	opPutBucketVersioning:  bucketOp((*Handler).putBucketVersioning),
+	opGetBucketMetrics:     metricsOp((*Handler).getMetricsConfiguration),
+	opPutBucketMetrics:     metricsOp((*Handler).putMetricsConfiguration),
+	opDeleteBucketMetrics:  metricsOp((*Handler).deleteMetricsConfiguration),
+	opListBucketMetrics:    metricsOp((*Handler).listMetricsConfigurations),
 
 	opGetBucketNotification:  notificationOp((*Handler).getBucketNotification),
 	opPutBucketNotification:  notificationOp((*Handler).putBucketNotification),
