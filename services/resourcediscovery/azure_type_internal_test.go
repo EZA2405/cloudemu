@@ -6,7 +6,7 @@ import "testing"
 // row, so a client filtering by the real ARM type must get the exact string
 // back. The kubernetes mappings were previously only exercised in the reverse
 // (mapAzureType) direction.
-func TestAzureType(t *testing.T) {
+func TestPortableToAzureType(t *testing.T) {
 	cases := []struct {
 		svc, typ, want string
 	}{

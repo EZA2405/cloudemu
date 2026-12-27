@@ -168,9 +168,9 @@ func TestMatchesForeignSpaces(t *testing.T) {
 	}
 }
 
-// TestMatchesLeavesOperationsToPoller: server/gcp/lro answers every operation
+// TestMatchesOperationsYieldToPoller: server/gcp/lro answers every operation
 // poll, also with 404 for a name nobody made, so this handler claims none.
-func TestMatchesLeavesOperationsToPoller(t *testing.T) {
+func TestMatchesOperationsYieldToPoller(t *testing.T) {
 	h, _ := newHandler(t)
 	if h.Matches(request(t, http.MethodGet, scope+"/operations/op-1", "")) {
 		t.Fatal("handler claims an operation poll")

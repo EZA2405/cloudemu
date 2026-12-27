@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,10 +12,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/stackshy/cloudemu/v2/config"
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/ociwork"
 	"github.com/stackshy/cloudemu/v2/providers/operations"
 	"github.com/stackshy/cloudemu/v2/server/oci/workrequest"
 	"github.com/stackshy/cloudemu/v2/server/wire/ocirest"
+	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
 
 func newStore() *operations.Mock {
@@ -155,4 +158,70 @@ func TestHandlerEchoesRequestID(t *testing.T) {
 	h.ServeHTTP(rec, req)
 
 	assert.Equal(t, "caller-supplied-id", rec.Header().Get(ocirest.HeaderRequestID))
+}
+
+// list is ListWorkRequests of a compartment over the handler.
+func list(t *testing.T, s *operations.Mock, compartmentID string) []ocirest.WorkRequestBody {
+	t.Helper()
+
+	rec := httptest.NewRecorder()
+	workrequest.NewHandler(s).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/20160918/workRequests?compartmentId="+compartmentID, nil))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	var got []ocirest.WorkRequestBody
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
+
+	return got
+}
+
+func TestAcceptRecordsSucceededRequest(t *testing.T) {
+	s := newStore()
+
+	op, err := s.Record(ociwork.Request(config.NewOptions(config.WithRegion("us-ashburn-1")), "compute", "ocid1.compartment.oc1..abc",
+		"CREATE_INSTANCE", opdriver.Resource{Type: "instance", Action: ociwork.Created, ID: "ocid1.instance.oc1.iad.xyz"}))
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(op.Name, "ocid1.workrequest.oc1.iad."), "got %q", op.Name)
+
+	got, err := s.GetOperation(t.Context(), op.Name)
+	require.NoError(t, err)
+
+	// Mutations complete synchronously, so a waiter's first poll is terminal.
+	wr := ocirest.WorkRequest(got)
+	assert.Equal(t, "SUCCEEDED", wr.Status)
+	assert.InDelta(t, float32(100), wr.PercentComplete, 0.001)
+	assert.Equal(t, "CREATE_INSTANCE", wr.OperationType)
+	assert.Equal(t, "ocid1.compartment.oc1..abc", wr.CompartmentID)
+	assert.NotEmpty(t, wr.TimeFinished)
+	require.Len(t, wr.Resources, 1)
+	assert.Equal(t, "ocid1.instance.oc1.iad.xyz", wr.Resources[0].Identifier)
+}
+
+func TestGetMissingRequest(t *testing.T) {
+	_, err := newStore().GetOperation(t.Context(), "ocid1.workrequest.oc1.iad.missing")
+	assert.True(t, cerrors.IsNotFound(err), "%v", err)
+}
+
+func TestListFiltersByCompartment(t *testing.T) {
+	s := newStore()
+	accept(t, s, "CREATE_INSTANCE", "compartment-a")
+	accept(t, s, "CREATE_VCN", "compartment-b")
+	accept(t, s, "DELETE_INSTANCE", "compartment-a")
+
+	for compartment, want := range map[string]int{"compartment-a": 2, "compartment-b": 1, "compartment-z": 0} {
+		t.Run(compartment, func(t *testing.T) {
+			assert.Len(t, list(t, s, compartment), want)
+		})
+	}
+}
+
+func TestListPreservesCreationOrder(t *testing.T) {
+	s := newStore()
+	first := accept(t, s, "CREATE_INSTANCE", "c")
+	second := accept(t, s, "CREATE_VCN", "c")
+
+	got := list(t, s, "c")
+
+	require.Len(t, got, 2)
+	assert.Equal(t, first, got[0].ID)
+	assert.Equal(t, second, got[1].ID)
 }

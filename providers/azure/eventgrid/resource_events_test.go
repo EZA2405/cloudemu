@@ -3,6 +3,8 @@ package eventgrid
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -170,4 +172,61 @@ func TestResourceEventsFullQueueCountsDrops(t *testing.T) {
 
 	m.SetMonitoring(nil)
 	require.NoError(t, m.Close())
+}
+
+// TestPublishInBackgroundStopsOnClose: a publish returns at once and is
+// delivered on the provider's pool; closing the provider, as a shutdown does,
+// cancels a delivery in flight, and nothing is delivered or queued afterwards.
+func TestPublishInBackgroundStopsOnClose(t *testing.T) {
+	var calls atomic.Int32
+
+	done := make(chan struct{})
+	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+
+		select {
+		case <-r.Context().Done():
+		case <-done:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+
+	t.Cleanup(func() {
+		close(done)
+		hook.Close()
+	})
+
+	ctx := context.Background()
+	m, _ := newTestMock()
+
+	_, err := m.PutScopedSubscription(ctx, groupID, driver.EventGridSubscription{
+		Name: "hook", Properties: json.RawMessage(destinationJSON(hook.URL)),
+	})
+	require.NoError(t, err)
+
+	for range 20 {
+		require.NoError(t, m.PublishResourceEvents(ctx, accountOperation("write")))
+	}
+
+	require.Eventually(t, func() bool { return calls.Load() == resourceEventWorkers }, 5*time.Second, 5*time.Millisecond)
+
+	closed := make(chan struct{})
+
+	go func() {
+		_ = m.Close()
+
+		close(closed)
+	}()
+
+	select {
+	case <-closed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Close did not return: a delivery outlived it")
+	}
+
+	got := calls.Load()
+	require.NoError(t, m.PublishResourceEvents(ctx, accountOperation("write")))
+	time.Sleep(100 * time.Millisecond)
+
+	assert.Equal(t, got, calls.Load(), "no delivery after Close")
 }

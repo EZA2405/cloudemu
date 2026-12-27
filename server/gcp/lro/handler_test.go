@@ -38,26 +38,108 @@ func do(t *testing.T, h *lro.Handler, method, path string) (int, string) {
 	return w.Code, w.Body.String()
 }
 
-// TestUnknownOperationIs404: a name nobody made is NOT_FOUND on every verb, with
-// and without a registry, never a done operation or an empty success.
-func TestUnknownOperationIs404(t *testing.T) {
+// assertUnknown: a name nobody made is NOT_FOUND, with and without a registry,
+// never a done operation or an empty success.
+func assertUnknown(t *testing.T, method, path string) {
+	t.Helper()
+
 	for name, h := range map[string]*lro.Handler{
 		"registry":    lro.New(operations.New(config.RealClock{}, operations.Limits{}), nil),
 		"no registry": lro.New(nil, nil),
 	} {
-		for _, v := range []struct{ method, path string }{
-			{http.MethodGet, opPath}, {http.MethodPost, cancelPath}, {http.MethodDelete, opPath},
-		} {
-			if code, body := do(t, h, v.method, v.path); code != http.StatusNotFound || !strings.Contains(body, opName+" not found") {
-				t.Errorf("%s: %s = %d %s, want 404", name, v.method, code, body)
-			}
+		if code, body := do(t, h, method, path); code != http.StatusNotFound || !strings.Contains(body, opName+" not found") {
+			t.Errorf("%s: %s = %d %s, want 404", name, method, code, body)
 		}
 	}
 }
 
-// TestCancelMarksCanceled: a cancel succeeds and a later Get reports the error
+func TestUnknownOperationIs404(t *testing.T) { assertUnknown(t, http.MethodGet, opPath) }
+
+func TestUnknownOperationCancelIs404(t *testing.T) { assertUnknown(t, http.MethodPost, cancelPath) }
+
+func TestUnknownOperationDeleteIs404(t *testing.T) { assertUnknown(t, http.MethodDelete, opPath) }
+
+// TestRegisteredOperationReturnsResponse: a recorded operation is done and
+// carries its typed response.
+func TestRegisteredOperationReturnsResponse(t *testing.T) {
+	ops := operations.New(config.RealClock{}, operations.Limits{})
+	recordOp(t, ops, opdriver.Start{Service: "widgets", Result: json.RawMessage(`{"name":"widget-1","state":"READY"}`)})
+
+	code, body := get(t, lro.New(ops, map[string]gcprest.ResultRenderer{"widgets": widgetRenderer{}}), opPath)
+	if code != http.StatusOK {
+		t.Fatalf("code=%d body=%s (want 200)", code, body)
+	}
+
+	for _, want := range []string{`"done":true`, `"response"`, "widget-1", "READY"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("body %s missing %q", body, want)
+		}
+	}
+}
+
+// TestRegisteredOperationReplaysMetadata: an operation recorded with metadata
+// replays it beside the response; one recorded without has none.
+func TestRegisteredOperationReplaysMetadata(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		op   opdriver.Start
+		want string
+	}{
+		{
+			name: "with", want: `"metadata":{"@type":"t/OperationMetadata","verb":"create"}`,
+			op: opdriver.Start{
+				Service: "widgets", Result: json.RawMessage(`{"@type":"t/Resource"}`),
+				Detail: json.RawMessage(`{"@type":"t/OperationMetadata","verb":"create"}`),
+			},
+		},
+		{name: "without", op: opdriver.Start{Service: "widgets", Result: json.RawMessage(`{"@type":"t/Resource"}`)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ops := operations.New(config.RealClock{}, operations.Limits{})
+			recordOp(t, ops, tc.op)
+
+			code, body := get(t, lro.New(ops, map[string]gcprest.ResultRenderer{"widgets": widgetRenderer{}}), opPath)
+			if code != http.StatusOK || !strings.Contains(body, `"response":{"@type":"t/Resource"}`) || !strings.Contains(body, tc.want) {
+				t.Fatalf("%d %s, want the response and %s", code, body, tc.want)
+			}
+
+			if tc.want == "" && strings.Contains(body, "metadata") {
+				t.Fatalf("metadata nobody recorded: %s", body)
+			}
+		})
+	}
+}
+
+// TestServeGet: a poll replays the typed response of a recorded operation and
+// is 404 for a name that was never recorded, or any name without a registry.
+func TestServeGet(t *testing.T) {
+	ops := operations.New(config.RealClock{}, operations.Limits{})
+	recordOp(t, ops, opdriver.Start{Service: "widgets", Result: json.RawMessage(`{"@type":"t/Resource"}`)})
+
+	renderers := map[string]gcprest.ResultRenderer{"widgets": widgetRenderer{}}
+
+	for _, tt := range []struct {
+		name     string
+		h        *lro.Handler
+		path     string
+		wantCode int
+		wantBody string
+	}{
+		{"known", lro.New(ops, renderers), opPath, http.StatusOK, `"response":{"@type":"t/Resource"}`},
+		{"unknown", lro.New(ops, renderers), opPath + "-nope", http.StatusNotFound, "not found"},
+		{"nil registry", lro.New(nil, renderers), opPath, http.StatusNotFound, "not found"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if code, body := get(t, tt.h, tt.path); code != tt.wantCode || !strings.Contains(body, tt.wantBody) {
+				t.Fatalf("GET %s = %d %s, want %d containing %s", tt.path, code, body, tt.wantCode, tt.wantBody)
+			}
+		})
+	}
+}
+
+// TestCancelRegisteredOperationMarksCanceled: a cancel succeeds and a later Get reports the error
 // and no response.
-func TestCancelMarksCanceled(t *testing.T) {
+func TestCancelRegisteredOperationMarksCanceled(t *testing.T) {
 	ops := operations.New(config.RealClock{}, operations.Limits{})
 	recordOp(t, ops, opdriver.Start{Service: "widgets", Result: json.RawMessage(`{"ok":true}`)})
 
@@ -73,8 +155,8 @@ func TestCancelMarksCanceled(t *testing.T) {
 	}
 }
 
-// TestDeleteRemovesOperation: a deleted operation is gone.
-func TestDeleteRemovesOperation(t *testing.T) {
+// TestDeleteRegisteredOperationRemovesIt: a deleted operation is gone.
+func TestDeleteRegisteredOperationRemovesIt(t *testing.T) {
 	ops := operations.New(config.RealClock{}, operations.Limits{})
 	recordOp(t, ops, opdriver.Start{Service: "widgets"})
 
@@ -89,8 +171,8 @@ func TestDeleteRemovesOperation(t *testing.T) {
 	}
 }
 
-// TestConcurrentPolls polls while operations are recorded.
-func TestConcurrentPolls(t *testing.T) {
+// TestRegistryConcurrentAccess polls while operations are recorded.
+func TestRegistryConcurrentAccess(t *testing.T) {
 	ops := operations.New(config.RealClock{}, operations.Limits{})
 	h := lro.New(ops, nil)
 

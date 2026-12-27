@@ -114,9 +114,9 @@ func TestMatchesListByOwnership(t *testing.T) {
 	}
 }
 
-// TestMatchesLeavesOperations guards that operation polls are left to the
+// TestMatchesDefersOperations guards that operation polls are left to the
 // shared lro.Handler, which reads the provider's records.
-func TestMatchesLeavesOperations(t *testing.T) {
+func TestMatchesDefersOperations(t *testing.T) {
 	if newHandler().Matches(req(t, http.MethodGet, "/v1/projects/p/locations/us/operations/op-1", "")) {
 		t.Error("Matches(operations) = true, want false")
 	}
