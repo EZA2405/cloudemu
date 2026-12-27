@@ -69,7 +69,8 @@ its contents). `--persist-metadata-only` writes no new bodies, for a smaller
 state; the objects without one come back empty until re-uploaded: size 0, with
 the ETag and checksums of an empty object, in HEAD, GET and lists alike.
 Databricks DBFS files and workspace notebooks and files come back empty the same way.
-Bodies that an earlier run saved stay, as long as their objects are unchanged.
+Bodies that an earlier run saved stay, as long as their objects are unchanged. The
+parts of unfinished uploads do not.
 
 ### State directory
 
