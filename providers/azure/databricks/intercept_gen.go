@@ -38,6 +38,16 @@ func (a *API) AllClusterLibraryStatuses(ctx context.Context, arg1 string) ([]dri
 		})
 }
 
+func (a *API) AppendDBFSStream(ctx context.Context, arg1 string, handle int64, data []byte) error {
+	if a.chain == nil {
+		return a.Mock.AppendDBFSStream(ctx, arg1, handle, data)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "AppendDBFSStream", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "handle": handle, "data": data} },
+		func(ctx context.Context) error { return a.Mock.AppendDBFSStream(ctx, arg1, handle, data) })
+}
+
 func (a *API) CancelAllRuns(ctx context.Context, arg1 string, jobID int64) error {
 	if a.chain == nil {
 		return a.Mock.CancelAllRuns(ctx, arg1, jobID)
@@ -56,6 +66,16 @@ func (a *API) CancelRun(ctx context.Context, arg1 string, runID int64) error {
 	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "CancelRun", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1, "runID": runID} },
 		func(ctx context.Context) error { return a.Mock.CancelRun(ctx, arg1, runID) })
+}
+
+func (a *API) CloseDBFSStream(ctx context.Context, arg1 string, handle int64) error {
+	if a.chain == nil {
+		return a.Mock.CloseDBFSStream(ctx, arg1, handle)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "CloseDBFSStream", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "handle": handle} },
+		func(ctx context.Context) error { return a.Mock.CloseDBFSStream(ctx, arg1, handle) })
 }
 
 func (a *API) ClusterLibraryStatuses(ctx context.Context, arg1 string, clusterID string) ([]driver.LibraryStatus, error) {
@@ -152,6 +172,16 @@ func (a *API) CreateOrUpdateVNetPeering(ctx context.Context, resourceGroup strin
 		})
 }
 
+func (a *API) CreateRepo(ctx context.Context, arg1 string, cfg driver.RepoConfig) (*driver.Repo, error) {
+	if a.chain == nil {
+		return a.Mock.CreateRepo(ctx, arg1, cfg)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "CreateRepo", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "cfg": cfg} },
+		func(ctx context.Context) (*driver.Repo, error) { return a.Mock.CreateRepo(ctx, arg1, cfg) })
+}
+
 func (a *API) CreateSecretScope(ctx context.Context, arg1 string, scope driver.SecretScope) error {
 	if a.chain == nil {
 		return a.Mock.CreateSecretScope(ctx, arg1, scope)
@@ -226,6 +256,16 @@ func (a *API) DeleteClusterPolicy(ctx context.Context, arg1 string, policyID str
 		func(ctx context.Context) error { return a.Mock.DeleteClusterPolicy(ctx, arg1, policyID) })
 }
 
+func (a *API) DeleteDBFS(ctx context.Context, arg1 string, p string, recursive bool) error {
+	if a.chain == nil {
+		return a.Mock.DeleteDBFS(ctx, arg1, p, recursive)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "DeleteDBFS", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "p": p, "recursive": recursive} },
+		func(ctx context.Context) error { return a.Mock.DeleteDBFS(ctx, arg1, p, recursive) })
+}
+
 func (a *API) DeleteGitCredential(ctx context.Context, arg1 string, id int64) error {
 	if a.chain == nil {
 		return a.Mock.DeleteGitCredential(ctx, arg1, id)
@@ -268,6 +308,16 @@ func (a *API) DeletePrivateEndpointConnection(ctx context.Context, resourceGroup
 		func(ctx context.Context) error {
 			return a.Mock.DeletePrivateEndpointConnection(ctx, resourceGroup, workspace, name)
 		})
+}
+
+func (a *API) DeleteRepo(ctx context.Context, arg1 string, id int64) error {
+	if a.chain == nil {
+		return a.Mock.DeleteRepo(ctx, arg1, id)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "DeleteRepo", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id} },
+		func(ctx context.Context) error { return a.Mock.DeleteRepo(ctx, arg1, id) })
 }
 
 func (a *API) DeleteRun(ctx context.Context, arg1 string, runID int64) error {
@@ -344,6 +394,16 @@ func (a *API) DeleteWorkspace(ctx context.Context, resourceGroup string, name st
 		func(ctx context.Context) error { return a.Mock.DeleteWorkspace(ctx, resourceGroup, name) })
 }
 
+func (a *API) DeleteWorkspaceObject(ctx context.Context, arg1 string, p string, recursive bool) error {
+	if a.chain == nil {
+		return a.Mock.DeleteWorkspaceObject(ctx, arg1, p, recursive)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "DeleteWorkspaceObject", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "p": p, "recursive": recursive} },
+		func(ctx context.Context) error { return a.Mock.DeleteWorkspaceObject(ctx, arg1, p, recursive) })
+}
+
 func (a *API) EditCluster(ctx context.Context, arg1 string, id string, cfg driver.ClusterConfig) error {
 	if a.chain == nil {
 		return a.Mock.EditCluster(ctx, arg1, id, cfg)
@@ -372,6 +432,16 @@ func (a *API) EditInstancePool(ctx context.Context, arg1 string, id string, cfg 
 	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "EditInstancePool", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id, "cfg": cfg} },
 		func(ctx context.Context) error { return a.Mock.EditInstancePool(ctx, arg1, id, cfg) })
+}
+
+func (a *API) ExportWorkspaceObject(ctx context.Context, arg1 string, p string) ([]byte, error) {
+	if a.chain == nil {
+		return a.Mock.ExportWorkspaceObject(ctx, arg1, p)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ExportWorkspaceObject", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "p": p} },
+		func(ctx context.Context) ([]byte, error) { return a.Mock.ExportWorkspaceObject(ctx, arg1, p) })
 }
 
 func (a *API) GetAccessConnector(ctx context.Context, resourceGroup string, name string) (*driver.AccessConnector, error) {
@@ -406,6 +476,16 @@ func (a *API) GetClusterPolicy(ctx context.Context, arg1 string, policyID string
 		func(ctx context.Context) (*driver.ClusterPolicy, error) {
 			return a.Mock.GetClusterPolicy(ctx, arg1, policyID)
 		})
+}
+
+func (a *API) GetDBFSStatus(ctx context.Context, arg1 string, p string) (*driver.DBFSEntry, error) {
+	if a.chain == nil {
+		return a.Mock.GetDBFSStatus(ctx, arg1, p)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "GetDBFSStatus", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "p": p} },
+		func(ctx context.Context) (*driver.DBFSEntry, error) { return a.Mock.GetDBFSStatus(ctx, arg1, p) })
 }
 
 func (a *API) GetGitCredential(ctx context.Context, arg1 string, id int64) (*driver.GitCredential, error) {
@@ -482,6 +562,16 @@ func (a *API) GetPrivateLinkResource(ctx context.Context, resourceGroup string, 
 		})
 }
 
+func (a *API) GetRepo(ctx context.Context, arg1 string, id int64) (*driver.Repo, error) {
+	if a.chain == nil {
+		return a.Mock.GetRepo(ctx, arg1, id)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "GetRepo", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id} },
+		func(ctx context.Context) (*driver.Repo, error) { return a.Mock.GetRepo(ctx, arg1, id) })
+}
+
 func (a *API) GetRun(ctx context.Context, arg1 string, runID int64) (*driver.Run, error) {
 	if a.chain == nil {
 		return a.Mock.GetRun(ctx, arg1, runID)
@@ -552,6 +642,28 @@ func (a *API) GetWorkspace(ctx context.Context, resourceGroup string, name strin
 		})
 }
 
+func (a *API) GetWorkspaceObject(ctx context.Context, arg1 string, p string) (*driver.WorkspaceObject, error) {
+	if a.chain == nil {
+		return a.Mock.GetWorkspaceObject(ctx, arg1, p)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "GetWorkspaceObject", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "p": p} },
+		func(ctx context.Context) (*driver.WorkspaceObject, error) {
+			return a.Mock.GetWorkspaceObject(ctx, arg1, p)
+		})
+}
+
+func (a *API) ImportWorkspaceObject(ctx context.Context, arg1 string, in *driver.WorkspaceImport) error {
+	if a.chain == nil {
+		return a.Mock.ImportWorkspaceObject(ctx, arg1, in)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ImportWorkspaceObject", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "in": in} },
+		func(ctx context.Context) error { return a.Mock.ImportWorkspaceObject(ctx, arg1, in) })
+}
+
 func (a *API) InstallLibraries(ctx context.Context, arg1 string, clusterID string, libs []driver.LibrarySpec) error {
 	if a.chain == nil {
 		return a.Mock.InstallLibraries(ctx, arg1, clusterID, libs)
@@ -606,6 +718,16 @@ func (a *API) ListClusters(ctx context.Context, arg1 string) ([]driver.Cluster, 
 	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListClusters", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1} },
 		func(ctx context.Context) ([]driver.Cluster, error) { return a.Mock.ListClusters(ctx, arg1) })
+}
+
+func (a *API) ListDBFS(ctx context.Context, arg1 string, p string) ([]driver.DBFSEntry, error) {
+	if a.chain == nil {
+		return a.Mock.ListDBFS(ctx, arg1, p)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListDBFS", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "p": p} },
+		func(ctx context.Context) ([]driver.DBFSEntry, error) { return a.Mock.ListDBFS(ctx, arg1, p) })
 }
 
 func (a *API) ListGitCredentials(ctx context.Context, arg1 string) ([]driver.GitCredential, error) {
@@ -694,6 +816,16 @@ func (a *API) ListPrivateLinkResources(ctx context.Context, resourceGroup string
 		})
 }
 
+func (a *API) ListRepos(ctx context.Context, arg1 string) ([]driver.Repo, error) {
+	if a.chain == nil {
+		return a.Mock.ListRepos(ctx, arg1)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListRepos", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1} },
+		func(ctx context.Context) ([]driver.Repo, error) { return a.Mock.ListRepos(ctx, arg1) })
+}
+
 func (a *API) ListRuns(ctx context.Context, arg1 string, jobID int64) ([]driver.Run, error) {
 	if a.chain == nil {
 		return a.Mock.ListRuns(ctx, arg1, jobID)
@@ -768,6 +900,18 @@ func (a *API) ListVNetPeerings(ctx context.Context, resourceGroup string, worksp
 		})
 }
 
+func (a *API) ListWorkspaceObjects(ctx context.Context, arg1 string, p string) ([]driver.WorkspaceObject, error) {
+	if a.chain == nil {
+		return a.Mock.ListWorkspaceObjects(ctx, arg1, p)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ListWorkspaceObjects", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "p": p} },
+		func(ctx context.Context) ([]driver.WorkspaceObject, error) {
+			return a.Mock.ListWorkspaceObjects(ctx, arg1, p)
+		})
+}
+
 func (a *API) ListWorkspaces(ctx context.Context) ([]driver.Workspace, error) {
 	if a.chain == nil {
 		return a.Mock.ListWorkspaces(ctx)
@@ -800,6 +944,36 @@ func (a *API) ListZones(ctx context.Context, arg1 string) ([]string, string, err
 		func(ctx context.Context) ([]string, string, error) { return a.Mock.ListZones(ctx, arg1) })
 }
 
+func (a *API) MakeDBFSDirs(ctx context.Context, arg1 string, p string) error {
+	if a.chain == nil {
+		return a.Mock.MakeDBFSDirs(ctx, arg1, p)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "MakeDBFSDirs", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "p": p} },
+		func(ctx context.Context) error { return a.Mock.MakeDBFSDirs(ctx, arg1, p) })
+}
+
+func (a *API) MakeWorkspaceDirs(ctx context.Context, arg1 string, p string) error {
+	if a.chain == nil {
+		return a.Mock.MakeWorkspaceDirs(ctx, arg1, p)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "MakeWorkspaceDirs", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "p": p} },
+		func(ctx context.Context) error { return a.Mock.MakeWorkspaceDirs(ctx, arg1, p) })
+}
+
+func (a *API) OpenDBFSStream(ctx context.Context, arg1 string, p string, overwrite bool) (int64, error) {
+	if a.chain == nil {
+		return a.Mock.OpenDBFSStream(ctx, arg1, p, overwrite)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "OpenDBFSStream", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "p": p, "overwrite": overwrite} },
+		func(ctx context.Context) (int64, error) { return a.Mock.OpenDBFSStream(ctx, arg1, p, overwrite) })
+}
+
 func (a *API) PermanentDeleteCluster(ctx context.Context, arg1 string, id string) error {
 	if a.chain == nil {
 		return a.Mock.PermanentDeleteCluster(ctx, arg1, id)
@@ -830,6 +1004,18 @@ func (a *API) PurgeResourceGroup(ctx context.Context, subscription string, resou
 			return map[string]any{"subscription": subscription, "resourceGroup": resourceGroup}
 		},
 		func(ctx context.Context) error { return a.Mock.PurgeResourceGroup(ctx, subscription, resourceGroup) })
+}
+
+func (a *API) PutDBFSFile(ctx context.Context, arg1 string, p string, data []byte, overwrite bool) error {
+	if a.chain == nil {
+		return a.Mock.PutDBFSFile(ctx, arg1, p, data, overwrite)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "PutDBFSFile", CanFail: true},
+		func() map[string]any {
+			return map[string]any{"workspaceID": arg1, "p": p, "data": data, "overwrite": overwrite}
+		},
+		func(ctx context.Context) error { return a.Mock.PutDBFSFile(ctx, arg1, p, data, overwrite) })
 }
 
 func (a *API) PutPrivateEndpointConnection(ctx context.Context, resourceGroup string, workspace string, name string, status string, description string) (*driver.PrivateEndpointConnection, error) {
@@ -866,6 +1052,18 @@ func (a *API) PutSecretACL(ctx context.Context, arg1 string, scope string, acl d
 	return intercept.CallE(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "PutSecretACL", CanFail: true},
 		func() map[string]any { return map[string]any{"workspaceID": arg1, "scope": scope, "acl": acl} },
 		func(ctx context.Context) error { return a.Mock.PutSecretACL(ctx, arg1, scope, acl) })
+}
+
+func (a *API) ReadDBFSFile(ctx context.Context, arg1 string, p string, offset int64, length int64) ([]byte, error) {
+	if a.chain == nil {
+		return a.Mock.ReadDBFSFile(ctx, arg1, p, offset, length)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "ReadDBFSFile", CanFail: true},
+		func() map[string]any {
+			return map[string]any{"workspaceID": arg1, "p": p, "offset": offset, "length": length}
+		},
+		func(ctx context.Context) ([]byte, error) { return a.Mock.ReadDBFSFile(ctx, arg1, p, offset, length) })
 }
 
 func (a *API) RepairRun(ctx context.Context, arg1 string, runID int64) (int64, error) {
@@ -1024,6 +1222,16 @@ func (a *API) UpdatePermissions(ctx context.Context, arg1 string, objectType str
 		func(ctx context.Context) (*driver.ObjectPermissions, error) {
 			return a.Mock.UpdatePermissions(ctx, arg1, objectType, objectID, acl)
 		})
+}
+
+func (a *API) UpdateRepo(ctx context.Context, arg1 string, id int64, ref driver.RepoRef) (*driver.Repo, error) {
+	if a.chain == nil {
+		return a.Mock.UpdateRepo(ctx, arg1, id, ref)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "databricks", Native: a.native, Operation: "UpdateRepo", CanFail: true},
+		func() map[string]any { return map[string]any{"workspaceID": arg1, "id": id, "ref": ref} },
+		func(ctx context.Context) (*driver.Repo, error) { return a.Mock.UpdateRepo(ctx, arg1, id, ref) })
 }
 
 func (a *API) UpdateWorkspaceTags(ctx context.Context, resourceGroup string, name string, tags map[string]string) (*driver.Workspace, error) {
