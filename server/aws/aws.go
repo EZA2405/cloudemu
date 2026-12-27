@@ -610,7 +610,7 @@ func NewFromProvider(p *awsprovider.Provider) *server.Server {
 //
 //nolint:gocritic // by-value Drivers for ergonomics.
 func New(d Drivers) *server.Server {
-	d.setClock()
+	d.assemble()
 
 	return newServer(d, handlers(d))
 }

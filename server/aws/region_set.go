@@ -81,7 +81,7 @@ func NewRegionSet(base *awsprovider.Provider, wire func(*awsprovider.Provider) D
 
 	home := wire(base)
 	home.CostExplorer, home.ResourceExplorerLister = inventory, inventory
-	home.setClock()
+	home.assemble()
 
 	hs := handlers(home)
 
@@ -109,9 +109,9 @@ func NewRegionSet(base *awsprovider.Provider, wire func(*awsprovider.Provider) D
 	return s
 }
 
-// setClock gives hand-made Drivers without a clock the default one. The
+// assemble gives hand-made Drivers without a clock the default one. The
 // default clock of a server is set here and nowhere else.
-func (d *Drivers) setClock() {
+func (d *Drivers) assemble() {
 	if d.Clock == nil {
 		d.Clock = config.NewOptions().Clock
 	}
