@@ -1095,13 +1095,7 @@ func importMissingErrors() map[string]string {
 		"aws_kinesis_stream": "couldn't find resource",
 		// The databricks provider drops a missing object on a refresh only; an
 		// import reports the API's error, "job 1 not found".
-		"databricks_job":               "not found",
-		"databricks_pipeline":          "not found",
-		"databricks_model_serving":     "does not exist",
-		"databricks_user":              "does not exist",
-		"databricks_group":             "does not exist",
-		"databricks_group_member":      "does not exist",
-		"databricks_service_principal": "does not exist",
+		"databricks_job": "not found",
 	}
 }
 
