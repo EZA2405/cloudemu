@@ -53,7 +53,10 @@ func TestTagsAPIRecordsOneOperation(t *testing.T) {
 		t.Fatalf("create vnet: %v", err)
 	}
 
-	before := len(p.Monitor.ListActivityLogEvents(mondriver.ActivityLogQuery{}))
+	earlier, err := p.Monitor.ListActivityLogEvents(ctx, mondriver.ActivityLogQuery{})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	tags, err := armresources.NewTagsClient(sub, sdkconfig.AzureCredential(), opts)
 	if err != nil {
@@ -69,11 +72,13 @@ func TestTagsAPIRecordsOneOperation(t *testing.T) {
 		t.Fatalf("update tags at scope: %v", err)
 	}
 
-	gap := &servetest.Gap{Issues: []string{"D1"}, Symptom: "Microsoft.Network"}
+	servetest.Expect(t, nil, "tags operation", func() error {
+		events, err := p.Monitor.ListActivityLogEvents(ctx, mondriver.ActivityLogQuery{})
+		if err != nil {
+			return err
+		}
 
-	servetest.Expect(t, gap, "tags operation", func() error {
-		events := p.Monitor.ListActivityLogEvents(mondriver.ActivityLogQuery{})
-		events = events[:len(events)-before]
+		events = events[:len(events)-len(earlier)]
 
 		var got []string
 		for i := range events {
