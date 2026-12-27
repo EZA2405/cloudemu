@@ -11,7 +11,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
 	"github.com/stackshy/cloudemu/v2/providers/aws/ssm"
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
-	ssmdriver "github.com/stackshy/cloudemu/v2/services/ssm/driver"
+	ssmdriver "github.com/stackshy/cloudemu/v2/services/parameterstore/driver"
 )
 
 // fakeFleet answers DescribeInstances from a fixed instance list.
