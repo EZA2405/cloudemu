@@ -49,6 +49,7 @@ import (
 	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	gcpprovider "github.com/stackshy/cloudemu/v2/providers/gcp"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
+	ociprovider "github.com/stackshy/cloudemu/v2/providers/oci"
 	"github.com/stackshy/cloudemu/v2/seed"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/admin"
@@ -137,7 +138,7 @@ type Config struct {
 	AdminTokenFile string
 
 	Persist             bool          // save/restore state around the process lifetime
-	StateFile           string        // path to the JSON state snapshot
+	StateFile           string        // the manifest of the saved state, which is in <StateFile>.d
 	PersistMetadataOnly bool          // omit object bodies from the snapshot
 	PersistStrategy     string        // when/how to save: scheduled|on-request|on-shutdown|manual (default scheduled)
 	PersistInterval     time.Duration // ticker cadence for the scheduled strategy (default 15s)
@@ -220,6 +221,9 @@ type App struct {
 	// dirty flag is flipped by the request-boundary seam and the mutating admin
 	// ops.
 	flusher *flusher
+	// state is what the flusher saves to (nil unless --persist). It is open, and
+	// closed to other servers, until the final save is done.
+	state *persist.StateDir
 
 	// timetravel holds named in-memory state snapshots for rewind/fork, layered
 	// on the same whole-emulator capture/restore the snapshot endpoint uses. It
@@ -356,10 +360,19 @@ func New(cfg *Config) (*App, error) {
 	// A rewind installs its state like the snapshot endpoint does.
 	a.timetravel = timetravel.New(a.clock, a.checkpoint, a.restoreState)
 
+	if cfg.Persist {
+		state, err := a.openState()
+		if err != nil {
+			return nil, err
+		}
+
+		a.state = state
+	}
+
 	// Build the providers before serving. A provider struct that
 	// snapshot.Discover refuses fails here, not at the first save.
 	if err := a.applyBootState(); err != nil {
-		return nil, err
+		return nil, errors.Join(err, a.state.Close())
 	}
 
 	a.ticker = a.newTicker()
@@ -491,7 +504,7 @@ func (a *App) newBackend(label string) (chain, current *admin.Backend) {
 func (a *App) applyBootState() error {
 	var fill func(context.Context, *providerSet) error
 	if a.cfg.Persist {
-		fill = a.fillFromStateFile
+		fill = a.fillFromStateDir
 	}
 
 	if _, err := a.install(fill); err != nil {
@@ -652,77 +665,64 @@ func (a *App) buildProvider(
 		cloud, d := a.newGCP(k8s, opts)
 		set.gcpBigtable = d.Bigtable
 
-		snap, err := cloud.SnapshotServices()
-		if err != nil {
-			return builtProvider{backend: Backend{Closer: cloud}}, err
-		}
-
-		return builtProvider{
-			backend: Backend{
-				Handler:   gcpserver.New(d),
-				Topology:  topology.New(cloud.GCE, cloud.VPC, cloud.CloudDNS),
-				Inventory: oneInventory(cloud.ResourceDiscovery),
-				Ticks:     a.serviceTicks(cloud.Tickables),
-				Closer:    cloud,
-				Seed: &seed.Target{
-					Storage: cloud.GCS.Mock, Database: cloud.Firestore.Mock, Secrets: cloud.SecretManager.Mock, Compute: cloud.GCE.Mock,
-				},
+		return a.wholeCloud(cloud, &Backend{
+			Handler:   gcpserver.New(d),
+			Topology:  topology.New(cloud.GCE, cloud.VPC, cloud.CloudDNS),
+			Inventory: oneInventory(cloud.ResourceDiscovery),
+			Seed: &seed.Target{
+				Storage: cloud.GCS.Mock, Database: cloud.Firestore.Mock, Secrets: cloud.SecretManager.Mock, Compute: cloud.GCE.Mock,
+				Projects: cloud.ResourceManager,
 			},
-			snap: snap,
-		}, nil
+		})
 	case providerAzure:
 		cloud, d := a.newAzure(k8s, opts)
 
-		snap, err := cloud.SnapshotServices()
-		if err != nil {
-			return builtProvider{backend: Backend{Closer: cloud}}, err
-		}
-
-		return builtProvider{
-			backend: Backend{
-				Handler:   azureserver.New(d),
-				Topology:  topology.New(cloud.VirtualMachines, cloud.VNet, cloud.DNS),
-				Inventory: oneInventory(cloud.ResourceDiscovery),
-				Ticks:     a.serviceTicks(cloud.Tickables),
-				Closer:    cloud,
-				Seed: &seed.Target{
-					Storage: cloud.BlobStorage.Mock, Database: cloud.CosmosDB.Mock, Secrets: cloud.KeyVault.Mock,
-					Compute: cloud.VirtualMachines.Mock, Subscriptions: cloud.Subscriptions,
-				},
+		return a.wholeCloud(cloud, &Backend{
+			Handler:   azureserver.New(d),
+			Topology:  topology.New(cloud.VirtualMachines, cloud.VNet, cloud.DNS),
+			Inventory: oneInventory(cloud.ResourceDiscovery),
+			Seed: &seed.Target{
+				Storage: cloud.BlobStorage.Mock, Database: cloud.CosmosDB.Mock, Secrets: cloud.KeyVault.Mock,
+				Compute: cloud.VirtualMachines.Mock, Subscriptions: cloud.Subscriptions,
 			},
-			snap: snap,
-		}, nil
+		})
 	case providerOCI:
-		cloud := cloudemu.NewOCI(opts...)
-		d := ociserver.DriversFrom(cloud)
-		d.K8sServer = k8s.server
+		// The provider is closed like the others, which stops any background work.
+		cloud, d := a.newOCI(k8s, opts)
 
-		d.KMSEndpointDomain = a.cfg.OCIKMSEndpointDomain
-		d.AdminToken = a.adminToken
-		// OCI has no managed-Kubernetes service, so no SetK8sAPI here. Its
-		// provider is closed like the others, which stops any background work.
-		snap, err := cloud.SnapshotServices()
-		if err != nil {
-			return builtProvider{backend: Backend{Closer: cloud}}, err
-		}
-
-		return builtProvider{
-			backend: Backend{
-				Handler:   ociserver.New(d),
-				Topology:  topology.New(cloud.Compute, cloud.VCN, cloud.DNS),
-				Inventory: oneInventory(cloud.ResourceDiscovery),
-				Ticks:     a.serviceTicks(cloud.Tickables),
-				Closer:    cloud,
-				Seed: &seed.Target{
-					Storage: cloud.ObjectStorage.Mock, Database: cloud.NoSQL.Mock,
-					Secrets: cloud.Vault.Mock, Compute: cloud.Compute.Mock,
-				},
+		return a.wholeCloud(cloud, &Backend{
+			Handler:   ociserver.New(d),
+			Topology:  topology.New(cloud.Compute, cloud.VCN, cloud.DNS),
+			Inventory: oneInventory(cloud.ResourceDiscovery),
+			Seed: &seed.Target{
+				Storage: cloud.ObjectStorage.Mock, Database: cloud.NoSQL.Mock,
+				Secrets: cloud.Vault.Mock, Compute: cloud.Compute.Mock,
 			},
-			snap: snap,
-		}, nil
+		})
 	}
 
 	return builtProvider{}, nil
+}
+
+// wholeCloudProvider is a cloud with one provider for all its regions.
+type wholeCloudProvider interface {
+	io.Closer
+	SnapshotServices() (snapshot.Services, error)
+	Tickables() []config.Tickable
+}
+
+// wholeCloud adds to b what every single-provider cloud gets the same way: its
+// ticks, its closer and the services a snapshot saves.
+func (a *App) wholeCloud(cloud wholeCloudProvider, b *Backend) (builtProvider, error) {
+	snap, err := cloud.SnapshotServices()
+	if err != nil {
+		return builtProvider{backend: Backend{Closer: cloud}}, err
+	}
+
+	b.Ticks = a.serviceTicks(cloud.Tickables)
+	b.Closer = cloud
+
+	return builtProvider{backend: *b, snap: snap}, nil
 }
 
 // newGCP builds the GCP provider and its drivers on the shared Kubernetes data
@@ -758,6 +758,19 @@ func (a *App) newAzure(k8s kubeFront, opts []config.Option) (*azureprovider.Prov
 
 	d := azureserver.DriversFrom(cloud)
 	d.K8sServer = k8s.server
+
+	return cloud, d
+}
+
+// newOCI builds the OCI provider and its server drivers. OCI has no
+// managed-Kubernetes service, so only the server gets the Kubernetes data plane.
+func (a *App) newOCI(k8s kubeFront, opts []config.Option) (*ociprovider.Provider, ociserver.Drivers) {
+	cloud := cloudemu.NewOCI(opts...)
+
+	d := ociserver.DriversFrom(cloud)
+	d.K8sServer = k8s.server
+	d.KMSEndpointDomain = a.cfg.OCIKMSEndpointDomain
+	d.AdminToken = a.adminToken
 
 	return cloud, d
 }
@@ -957,7 +970,7 @@ func (a *App) restore(bundle io.Reader) (warnings []string, err error) {
 // not load. A section of a provider that is not running is an error unless it is
 // empty.
 func (a *App) restoreState(state *persist.Capture) (warnings []string, err error) {
-	kept, dropped := a.dropStopped(state)
+	kept, dropped := dropStopped(a.currentBackends(), state)
 
 	warnings, err = a.install(func(ctx context.Context, set *providerSet) error {
 		failures := a.stoppedFailures(ctx, dropped)
@@ -1056,6 +1069,8 @@ func (a *App) handlerFor(b *admin.Backend, seedFn func(context.Context, []byte) 
 // down, writes the persistence snapshot (if enabled), then closes the live
 // providers.
 func (a *App) Serve(ctx context.Context) error {
+	defer a.state.Close() // for a return before shutdown
+
 	servers, eps, err := a.buildServers()
 	if err != nil {
 		return err
@@ -1283,7 +1298,7 @@ func (a *App) shutdown(servers []listenerServer) error {
 	// Stop the ticks first so none can change state after the final save.
 	a.ticker.stop()
 
-	if err := a.flusher.Stop(ctx); err != nil && shutErr == nil {
+	if err := errors.Join(a.flusher.Stop(ctx), a.state.Close()); err != nil && shutErr == nil {
 		shutErr = err
 	}
 

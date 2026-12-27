@@ -25,6 +25,7 @@ import (
 	rdsdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 	fndriver "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 	sndriver "github.com/stackshy/cloudemu/v2/services/servicenetworking/driver"
+	sudriver "github.com/stackshy/cloudemu/v2/services/serviceusage/driver"
 )
 
 // TestFactoryBuildsOperations: the factory gives the registry the provider's
@@ -78,6 +79,10 @@ func TestFactoryRecordsMarkedOperations(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if _, err := p.ServiceUsage.EnableService(t.Context(), "p", "iap.googleapis.com"); err != nil {
+		t.Fatal(err)
+	}
+
 	if _, err := p.CloudAsset.ExportAssets(t.Context(), &assetdriver.ExportRequest{Parent: "projects/p"}); err != nil {
 		t.Fatal(err)
 	}
@@ -108,6 +113,7 @@ func TestFactoryRecordsMarkedOperations(t *testing.T) {
 	for service, target := range map[string]string{
 		assetdriver.OperationService:      "projects/p",
 		sndriver.OperationService:         network,
+		sudriver.OperationService:         "projects/p/services/iap.googleapis.com",
 		rundriver.OperationService:        parent + "/services/web",
 		fndriver.FunctionOperationService: parent + "/functions/f",
 		filestoredriver.OperationService:  parent + "/instances/nfs",
@@ -175,7 +181,9 @@ func TestComputeInsertOperation(t *testing.T) {
 					return err
 				}
 
-				_, err = p.VPC.CreateSecurityGroup(t.Context(), netdriver.SecurityGroupConfig{Name: "fw", VPCID: vpc.ID})
+				_, err = p.VPC.InsertGCPFirewall(t.Context(), &netdriver.GCPFirewallConfig{
+					Name: "fw", Network: vpc.ID, Allowed: []netdriver.GCPFirewallRule{{Protocol: "tcp"}},
+				})
 
 				return err
 			},
@@ -242,7 +250,7 @@ func TestGCPOperationCapPerParent(t *testing.T) {
 	)
 
 	clock := config.NewFakeClock(time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC))
-	p := gcp.New(config.WithClock(clock))
+	p := gcp.New(config.WithClock(clock), config.WithGCPProjects("p"))
 	srv := gcpserver.NewFromProvider(p)
 
 	record := func(parent string, n int) string {

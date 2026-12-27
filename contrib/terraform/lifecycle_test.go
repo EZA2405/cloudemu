@@ -32,12 +32,14 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-exec/tfexec"
 	"github.com/stretchr/testify/require"
 
 	cloudemu "github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
+	"github.com/stackshy/cloudemu/v2/persist/persisttest"
 	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 )
 
@@ -142,6 +144,7 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "azure-disk", Leg: legAzure, Backends: serve, Steps: stepsWithoutImport()},
 		{Name: "azure-eventgrid", Leg: legAzure, Backends: serve},
 		{Name: "azure-eventhub", Leg: legAzure, Backends: serve},
+		{Name: "azure-vm-network", Leg: legAzure, Backends: serve},
 		{Name: "azure-synapse", Leg: legAzure, Backends: serve},
 		{Name: "azure-kusto", Leg: legAzure, Backends: serve},
 		{Name: "azure-tablestorage", Leg: legAzure, Backends: serve},
@@ -162,6 +165,7 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "gcp-cloudbilling", Leg: legGCP, Backends: serve},
 		{Name: "gcp-cloudasset", Leg: legGCP, Backends: serve, Steps: stepsWithoutImport()},
 		{Name: "gcp-compute", Leg: legGCP, Backends: serve},
+		{Name: "gcp-compute-network", Leg: legGCP, Backends: serve},
 		{Name: "gcp-conflicts", Leg: legGCP, Backends: serve},
 		{Name: "gcp-core", Leg: legGCP, Backends: serve},
 		{Name: "gcp-filestore", Leg: legGCP, Backends: serve},
@@ -173,6 +177,7 @@ func lifecycleRows() []lifecycleRow {
 		{Name: "gcp-services", Leg: legGCP, Backends: serve},
 		{Name: "gcp-pubsub", Leg: legGCP, Backends: serve},
 		{Name: "gcp-servicenetworking", Leg: legGCP, Backends: serve},
+		{Name: "gcp-serviceusage", Leg: legGCP, Backends: serve},
 		{Name: "k8s-core", Leg: legK8s, Backends: serve},
 		{Name: "networking", Leg: legAWS, Backends: both},
 		{Name: "oci-core", Leg: legOCI, Backends: serve},
@@ -664,6 +669,10 @@ func (w *workdir) run(t *testing.T, s step) error {
 	case stepPersistRestart:
 		w.tg.inst.Restart(servetest.StopGraceful)
 
+		if err := checkSavedState(w.tg.inst.StateFile); err != nil {
+			return err
+		}
+
 		return w.planNoChanges(ctx)
 	case stepDestroy:
 		return w.destroy(ctx)
@@ -672,6 +681,24 @@ func (w *workdir) run(t *testing.T, s step) error {
 	}
 
 	return fmt.Errorf("unknown step %q", s)
+}
+
+// savedStateTries is how often checkSavedState reads: a save that runs
+// meanwhile removes files the manifest it read first still names.
+const savedStateTries = 5
+
+// checkSavedState checks that the state directory of serve is whole and holds
+// no file the state does not use.
+func checkSavedState(file string) (err error) {
+	for range savedStateTries {
+		if _, err = persisttest.ReadState(file); err == nil {
+			return nil
+		}
+
+		time.Sleep(200 * time.Millisecond)
+	}
+
+	return fmt.Errorf("saved state: %w", err)
 }
 
 // init runs tofu init with internet access, to download the providers the
@@ -938,6 +965,7 @@ func importIgnore() map[string][]string {
 		"google_cloud_run_v2_service":      {"deletion_protection"},
 		"google_container_cluster":         {"deletion_protection", "resource_labels"}, // its labels argument has another name
 		"google_project":                   {"auto_create_network", "deletion_policy"},
+		"google_project_service":           {"disable_dependent_services", "disable_on_destroy"},
 		"google_firestore_database":        {"deletion_policy"},
 		"google_sql_database_instance":     {"deletion_protection"},
 		"google_storage_bucket":            {"force_destroy"},
@@ -1171,6 +1199,9 @@ func importMissingErrors() map[string]string {
 		// The importer reads the cluster's SKU first and reports the API's
 		// error. The resource group is destroyed too, and ARM checks it first.
 		"azurerm_kubernetes_cluster": "unexpected status 404 (404 Not Found) with error: ResourceGroupNotFound",
+		// The importer reads the VM first to check its operating system, with
+		// the same API error.
+		"azurerm_linux_virtual_machine": "unexpected status 404 (404 Not Found) with error: ResourceGroupNotFound",
 		// The importer waits for the cluster to be at rest before the read and
 		// reports the API's error.
 		"google_container_cluster": "googleapi: Error 404: cluster",

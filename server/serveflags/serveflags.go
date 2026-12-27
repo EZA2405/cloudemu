@@ -139,6 +139,7 @@ type CommonConfig struct {
 	OCITenancy         string
 	Region             string
 	ProjectID          string
+	GCPProjects        StringList
 
 	OCIKMSEndpointDomain string
 
@@ -211,6 +212,9 @@ func RegisterCommon(fs *flag.FlagSet, c *CommonConfig, getenv func(string) strin
 			"the Object Storage namespace is derived from it")
 	fs.StringVar(&c.Region, "region", "us-east-1", "default region reported by the emulator")
 	fs.StringVar(&c.ProjectID, "project-id", "cloudemu-local", "GCP project ID reported by the emulator")
+	fs.Var(&c.GCPProjects, "gcp-project",
+		"GCP project id that exists next to --project-id, repeatable. Requests in any other project are refused "+
+			"until Cloud Resource Manager creates it")
 	fs.DurationVar(&c.Latency, "latency", 0, "artificial latency added to every emulated call (e.g. 20ms)")
 	fs.StringVar(&c.TLSCert, "tls-cert", "", "PEM cert file for the Azure HTTPS endpoint (default: a self-signed cert generated in memory)")
 	fs.StringVar(&c.TLSKey, "tls-key", "", "PEM key file matching --tls-cert")
@@ -278,7 +282,7 @@ func registerVCRFlags(fs *flag.FlagSet, c *CommonConfig) {
 // matter with --persist.
 func registerPersistFlags(fs *flag.FlagSet, c *CommonConfig, getenv func(string) string) {
 	fs.BoolVar(&c.Persist, "persist", false, "save state to --state-file on shutdown and restore it on startup (includes object bodies)")
-	fs.StringVar(&c.StateFile, "state-file", "", "path to the JSON state snapshot (required with --persist)")
+	fs.StringVar(&c.StateFile, "state-file", "", "path to the state file; the state is in <state-file>.d next to it (required with --persist)")
 	fs.BoolVar(&c.PersistMetadataOnly, "persist-metadata-only", false, "persist resource structure but omit object bodies (smaller snapshot)")
 	fs.StringVar(&c.PersistStrategy, "persist-strategy", envStrOr(getenv, "CLOUDEMU_PERSIST_STRATEGY", serverkit.DefaultPersistStrategy),
 		"when to save with --persist: scheduled|on-request|on-shutdown|manual (env CLOUDEMU_PERSIST_STRATEGY)")
@@ -418,6 +422,7 @@ func (c *CommonConfig) ToServerkitConfig(providers []string) serverkit.Config {
 			config.WithAccountID(c.AccountID),
 			config.WithRegion(c.Region),
 			config.WithProjectID(c.ProjectID),
+			config.WithGCPProjects(c.GCPProjects...),
 			config.WithTenancyOCID(c.OCITenancy),
 		},
 		Out: os.Stdout,

@@ -1761,6 +1761,7 @@ services/databricks/driver.Pipelines.GetPipeline(context.Context, string, string
 services/databricks/driver.Pipelines.ListPipelines(context.Context, string) ([]Pipeline, error)
 services/databricks/driver.Pipelines.StartPipelineUpdate(context.Context, string, string) (*PipelineUpdate, error)
 services/databricks/driver.Pipelines.StopPipeline(context.Context, string, string) error
+services/databricks/driver.QueryHistory.ListSQLQueries(context.Context, string) ([]SQLQuery, error)
 services/databricks/driver.Repos.CreateRepo(context.Context, string, RepoConfig) (*Repo, error)
 services/databricks/driver.Repos.DeleteRepo(context.Context, string, int64) error
 services/databricks/driver.Repos.GetRepo(context.Context, string, int64) (*Repo, error)
@@ -2497,6 +2498,7 @@ services/insightscomponents/driver.Components.ListAPIKeys(context.Context, Compo
 services/insightscomponents/driver.Components.ListComponents(context.Context, string, string) ([]Component, error)
 services/insightscomponents/driver.Components.UpdateBillingFeatures(context.Context, ComponentRef, *BillingFeaturesInput) (map[string]any, error)
 services/insightscomponents/driver.Components.UpdateComponent(context.Context, ComponentRef, *ComponentInput) (*Component, error)
+services/iothub/driver.IoTHubs.CheckNameAvailability(context.Context, string) (NameAvailability, error)
 services/iothub/driver.IoTHubs.CreateOrUpdateConsumerGroup(context.Context, string, string, string, string) (ConsumerGroup, bool, error)
 services/iothub/driver.IoTHubs.CreateOrUpdateHub(context.Context, string, string, string, string, *HubInput) (Hub, bool, error)
 services/iothub/driver.IoTHubs.DeleteConsumerGroup(context.Context, string, string, string, string) (bool, error)
@@ -3452,6 +3454,12 @@ services/networking/driver.GCPAddressStore.GetGCPAddress(context.Context, string
 services/networking/driver.GCPAddressStore.InsertGCPAddress(context.Context, GCPAddress) error
 services/networking/driver.GCPAddressStore.ListGCPAddresses(context.Context, string, string) ([]GCPAddress, error)
 services/networking/driver.GCPAddressStore.SetGCPAddressLabels(context.Context, string, string, string, map[string]string, string) error
+services/networking/driver.GCPFirewalls.DeleteGCPFirewall(context.Context, string) error
+services/networking/driver.GCPFirewalls.GetGCPFirewall(context.Context, string) (*GCPFirewall, error)
+services/networking/driver.GCPFirewalls.InsertGCPFirewall(context.Context, *GCPFirewallConfig) (*GCPFirewall, error)
+services/networking/driver.GCPFirewalls.ListGCPFirewalls(context.Context) ([]GCPFirewall, error)
+services/networking/driver.GCPFirewalls.PatchGCPFirewall(context.Context, string, *GCPFirewallConfig) (*GCPFirewall, error)
+services/networking/driver.GCPFirewalls.UpdateGCPFirewall(context.Context, string, *GCPFirewallConfig) (*GCPFirewall, error)
 services/networking/driver.GCPNetResourceStore.AddGCPPolicyAssociation(context.Context, GCPNetKey, json.RawMessage, bool) error
 services/networking/driver.GCPNetResourceStore.AddGCPPolicyRule(context.Context, GCPPolicyRuleRef, json.RawMessage) error
 services/networking/driver.GCPNetResourceStore.CloneGCPPolicyRules(context.Context, GCPNetKey, GCPNetKey) error
@@ -3472,6 +3480,8 @@ services/networking/driver.GCPNetResourceStore.PutGCPNetResource(context.Context
 services/networking/driver.GCPNetResourceStore.RemoveGCPPolicyAssociation(context.Context, GCPNetKey, string) error
 services/networking/driver.GCPNetResourceStore.RemoveGCPPolicyRule(context.Context, GCPPolicyRuleRef) error
 services/networking/driver.GCPNetResourceStore.SetGCPNetResourceLabels(context.Context, GCPNetKey, map[string]string, string) error
+services/networking/driver.GCPNetworkLookup embeds SubnetIPs
+services/networking/driver.GCPNetworkLookup.ResolveGCPInterface(context.Context, *GCPInterface) (*GCPMembership, error)
 services/networking/driver.GCPPeerings.AddGCPPeering(context.Context, string, string, *GCPNetworkPeering) error
 services/networking/driver.GCPPeerings.ListGCPPeerings(context.Context, string, string) ([]GCPNetworkPeering, error)
 services/networking/driver.GCPPeerings.RemoveGCPPeering(context.Context, string, string, string) error
@@ -4487,6 +4497,12 @@ services/servicequotas/driver.ServiceQuotas.ListAWSDefaultServiceQuotas(context.
 services/servicequotas/driver.ServiceQuotas.ListRequestedServiceQuotaChangeHistory(context.Context, string, string) ([]ChangeRequest, error)
 services/servicequotas/driver.ServiceQuotas.ListServiceQuotas(context.Context, string) ([]Quota, error)
 services/servicequotas/driver.ServiceQuotas.RequestServiceQuotaIncrease(context.Context, string, string, float64) (*ChangeRequest, error)
+services/serviceusage/driver.ServiceUsage.BatchEnableServices(context.Context, string, []string) (*Change, error)
+services/serviceusage/driver.ServiceUsage.BatchGetServices(context.Context, string, []string) ([]Service, error)
+services/serviceusage/driver.ServiceUsage.DisableService(context.Context, DisableServiceInput) (*Change, error)
+services/serviceusage/driver.ServiceUsage.EnableService(context.Context, string, string) (*Change, error)
+services/serviceusage/driver.ServiceUsage.GetService(context.Context, string, string) (*Service, error)
+services/serviceusage/driver.ServiceUsage.ListServices(context.Context, ListServicesInput) (*ServicePage, error)
 services/sesv2/driver.SESV2.BatchGetMetricData(context.Context, []string) (map[string][]int64, error)
 services/sesv2/driver.SESV2.CancelExportJob(context.Context, string) error
 services/sesv2/driver.SESV2.CreateConfigurationSet(context.Context, CreateConfigurationSetInput) error

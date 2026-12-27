@@ -62,6 +62,7 @@ import (
 	securesourcemanagerprov "github.com/stackshy/cloudemu/v2/providers/gcp/securesourcemanager"
 	"github.com/stackshy/cloudemu/v2/providers/gcp/servicedirectory"
 	servicenetworkingprov "github.com/stackshy/cloudemu/v2/providers/gcp/servicenetworking"
+	"github.com/stackshy/cloudemu/v2/providers/gcp/serviceusage"
 	spannerprov "github.com/stackshy/cloudemu/v2/providers/gcp/spanner"
 	"github.com/stackshy/cloudemu/v2/providers/gcp/vertexai"
 	"github.com/stackshy/cloudemu/v2/providers/gcp/vpc"
@@ -69,7 +70,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/providers/gcp/workflows"
 	"github.com/stackshy/cloudemu/v2/providers/operations"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
-	resourcemanagerdriver "github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 )
 
 // gkeDiscovery adapts the GKE mock to the resourcediscovery KubernetesClusters
@@ -158,6 +158,7 @@ type Provider struct {
 	CloudBilling         *cloudbillingprov.API        `snapshot:"cloudbilling"`
 	OAuth                *oauthprov.API               `snapshot:"oauth"`
 	ServiceNetworking    *servicenetworkingprov.API   `snapshot:"servicenetworking"`
+	ServiceUsage         *serviceusage.API            `snapshot:"serviceusage"`
 	// CloudAsset holds the Cloud Asset Inventory feeds; asset search reads
 	// the other services through ResourceDiscovery.
 	CloudAsset *cloudassetprov.API `snapshot:"cloudasset"`
@@ -195,7 +196,8 @@ const operationsPerParent = 1000
 func New(opts ...config.Option) *Provider {
 	o := config.NewOptions(opts...)
 	ops := operations.New(o.Clock, operations.Limits{PerParent: operationsPerParent})
-	chain := intercept.New(o, "gcp", intercept.WithOperations(ops))
+	projects := resourcemanagerprov.New(o, ops)
+	chain := intercept.New(o, "gcp", intercept.WithOperations(ops), intercept.WithInterceptor(projectCheck{projects}))
 	p := &Provider{
 		GCS:                  gcs.NewAPI(gcs.New(o), chain, "gcs"),
 		GCE:                  compute.NewAPI(compute.New(o), chain, "compute"),
@@ -252,9 +254,10 @@ func New(opts ...config.Option) *Provider {
 		CloudBilling:         cloudbillingprov.NewAPI(cloudbillingprov.New(), chain, "cloudbilling"),
 		OAuth:                oauthprov.NewAPI(oauthprov.New(o), chain, "oauth"),
 		ServiceNetworking:    servicenetworkingprov.NewAPI(servicenetworkingprov.New(o), chain, "servicenetworking"),
+		ServiceUsage:         serviceusage.NewAPI(serviceusage.New(projects), chain, "serviceusage"),
 		CloudAsset:           cloudassetprov.NewAPI(cloudassetprov.New(o), chain, "cloudasset"),
 		ResourceIAM:          resourceiam.NewAPI(resourceiam.New(), chain, "resourceiam"),
-		ResourceManager:      resourcemanagerprov.NewAPI(resourcemanagerprov.New(o.Clock, ops), chain, "resourcemanager"),
+		ResourceManager:      resourcemanagerprov.NewAPI(projects, chain, "resourcemanager"),
 		Operations:           operations.NewAPI(ops, chain, "operations"),
 		ProjectID:            o.ProjectID,
 		Region:               o.Region,
@@ -262,10 +265,11 @@ func New(opts ...config.Option) *Provider {
 		EnforceAuth:          o.EnforceAuth,
 	}
 	p.NetworkConnectivity.SetProjectNumberResolver(p.ResourceManager.Mock.IDForNumber)
+	p.ResourceManager.SetDefaultNetworks(p.VPC.Mock)
 	p.GCE.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 	// Instances and internal forwarding rules lease their IPs in the VPC's
 	// subnetworks, the same store internal addresses lease from.
-	p.GCE.SetSubnetIPs(p.VPC.Mock)
+	p.GCE.SetNetworkLookup(p.VPC.Mock)
 	p.LB.SetSubnetIPs(p.VPC.Mock)
 	p.GCS.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 	p.Firestore.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
@@ -323,13 +327,7 @@ func New(opts ...config.Option) *Provider {
 		},
 	)
 	p.CloudAsset.SetInventory(p.ResourceDiscovery)
-	p.CloudAsset.SetProjectNumberResolver(func(number string) (string, bool) {
-		if number == resourcemanagerdriver.ImplicitProjectNumber { // the number every project reports that was not created
-			return o.ProjectID, true
-		}
-
-		return p.ResourceManager.IDForNumber(number)
-	})
+	p.CloudAsset.SetProjectNumberResolver(p.ResourceManager.Mock.IDForNumber)
 
 	return p
 }

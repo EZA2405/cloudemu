@@ -106,7 +106,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `images` | - | [Images](./azure/images.md) | - | - | 5 |
 | `insights` | - | [Insights](./azure/insights.md) | - | - | 12 |
 | `insightscomponents` | - | [AppInsights](./azure/appinsights.md) | - | - | 11 |
-| `iothub` | - | [IoTHub](./azure/iothub.md) | - | - | 11 |
+| `iothub` | - | [IoTHub](./azure/iothub.md) | - | - | 12 |
 | `kafka` | [Kafka](./aws/kafka.md) | - | - | - | 59 |
 | `kendra` | [Kendra](./aws/kendra.md) | - | - | - | 13 |
 | `keyspaces` | [Keyspaces](./aws/keyspaces.md) | - | - | - | 18 |
@@ -174,6 +174,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `servicedirectory` | - | - | [ServiceDirectory](./gcp/servicedirectory.md) | - | 15 |
 | `servicenetworking` | - | - | [ServiceNetworking](./gcp/servicenetworking.md) | - | 4 |
 | `servicequotas` | [ServiceQuotas](./aws/servicequotas.md) | - | - | - | 7 |
+| `serviceusage` | - | - | [ServiceUsage](./gcp/serviceusage.md) | - | 6 |
 | `sesv2` | [SESV2](./aws/sesv2.md) | - | - | - | 113 |
 | `sfn` | [SFN](./aws/sfn.md) | - | - | - | 37 |
 | `signalr` | - | [SignalR](./azure/signalr.md) | - | - | 5 |

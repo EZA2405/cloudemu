@@ -735,8 +735,8 @@ func TestRealWorldGCP_InfraSetup(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DescribeVPCs: %v", err)
 	}
-	if len(vpcs) != 1 {
-		t.Errorf("expected 1 VPC, got %d", len(vpcs))
+	if len(vpcs) != 2 {
+		t.Errorf("expected the default VPC and the created one, got %d", len(vpcs))
 	}
 
 	// 5. Set up DNS
@@ -9362,12 +9362,6 @@ func TestInstanceProfileGCP(t *testing.T) {
 }
 
 // Topology integration tests
-// instanceVPCSetter is implemented by compute mocks that support setting the
-// VPC ID on an instance after creation.
-type instanceVPCSetter interface {
-	SetInstanceVPC(instanceID, vpcID string) error
-}
-
 func testTopologyCanConnect(
 	t *testing.T,
 	ctx context.Context,
@@ -9431,17 +9425,6 @@ func testTopologyCanConnect(
 	}, 1)
 	if err != nil {
 		t.Fatalf("RunInstances (dst): %v", err)
-	}
-
-	// Set VPC IDs on instances so the topology engine resolves them correctly.
-	if setter, ok := comp.(instanceVPCSetter); ok {
-		if err := setter.SetInstanceVPC(srcInstances[0].ID, v.ID); err != nil {
-			t.Fatalf("SetInstanceVPC (src): %v", err)
-		}
-
-		if err := setter.SetInstanceVPC(dstInstances[0].ID, v.ID); err != nil {
-			t.Fatalf("SetInstanceVPC (dst): %v", err)
-		}
 	}
 
 	result, err := engine.CanConnect(ctx, topology.ConnectivityQuery{
@@ -9624,7 +9607,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.Operations.Record(opdriver.Start{Name: gcpOp, Kind: opdriver.KindLRO, Parent: "projects/p/locations/l"}); err != nil {
 					t.Fatal(err)
 				}
@@ -9638,7 +9621,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP(config.WithContainerEngine(nil))
+				p := NewGCP(config.WithGCPProjects("p"), config.WithContainerEngine(nil))
 				if _, err := p.CloudRun.CreateService(t.Context(), rundriver.ServiceConfig{
 					Name: "web", Project: "p", Location: "l", Containers: []rundriver.Container{{Image: "img"}},
 				}); err != nil {
@@ -9654,7 +9637,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.CloudFunctions.CreateFunction(t.Context(), serverlessdriver.FunctionConfig{Name: "f", Runtime: "go121"}); err != nil {
 					t.Fatal(err)
 				}
@@ -9674,7 +9657,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.CloudFunctions.CreateGen2Function(t.Context(), "projects/p/locations/l/functions/f", serverlessdriver.Gen2Function{
 					BuildConfig: &serverlessdriver.Gen2BuildConfig{Runtime: "go121"},
 				}); err != nil {
@@ -9690,7 +9673,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.Filestore.CreateInstance(t.Context(), &filestoredriver.InstanceConfig{
 					Name: "projects/p/locations/l/instances/nfs", Tier: filestoredriver.TierBasicHDD,
 				}); err != nil {
@@ -9731,7 +9714,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.ServiceNetworking.Connect(t.Context(), sndriver.ConnectionConfig{
 					Service: "servicenetworking.googleapis.com", Network: "projects/p/global/networks/n",
 				}); err != nil {
@@ -9743,11 +9726,25 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			want: `"network":"projects/p/global/networks/n"`,
 		},
 		{
+			name: "serviceusage",
+			start: func(t *testing.T) (http.Handler, string) {
+				t.Helper()
+
+				p := NewGCP(config.WithGCPProjects("p"))
+				if _, err := p.ServiceUsage.EnableService(t.Context(), "p", "iap.googleapis.com"); err != nil {
+					t.Fatal(err)
+				}
+
+				return gcpserver.NewFromProvider(p), "/v1/" + onlyOperation(t, p)
+			},
+			want: `"name":"iap.googleapis.com","title":"Cloud Identity-Aware Proxy API"`,
+		},
+		{
 			name: "cloudasset",
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if err := p.GCS.CreateBucket(t.Context(), "exported"); err != nil {
 					t.Fatal(err)
 				}
@@ -9795,7 +9792,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				if _, err := p.Firestore.CreateFirestoreDatabase(t.Context(), driver.FirestoreDatabase{Project: "p", DatabaseID: "db"}); err != nil {
 					t.Fatal(err)
 				}
@@ -9837,7 +9834,7 @@ func TestLibraryOperationsMatchServe(t *testing.T) {
 			start: func(t *testing.T) (http.Handler, string) {
 				t.Helper()
 
-				p := NewGCP()
+				p := NewGCP(config.WithGCPProjects("p"))
 				ref := ebdriver.EventarcRef{Project: "p", Location: "l", Kind: ebdriver.EventarcChannel, ID: "ch"}
 
 				if _, err := p.Eventarc.CreateEventarcResource(t.Context(), ref, map[string]any{}, false); err != nil {
@@ -10305,6 +10302,23 @@ func TestAzureUnknownSubscriptionRejected(t *testing.T) {
 
 		if !cerrors.IsNotFound(err) || cerrors.ReasonOf(err) != "SubscriptionNotFound" {
 			return fmt.Errorf("got %w, want SubscriptionNotFound", err)
+		}
+
+		return nil
+	})
+}
+
+// A library user who names a project that does not exist gets an error, as over
+// HTTP.
+func TestGCPUnknownProjectRejected(t *testing.T) {
+	servetest.Expect(t, nil, "topic in an unknown project", func() error {
+		_, err := NewGCP().PubSub.CreateQueue(scope.WithProject(context.Background(), "nope-project"), mqdriver.QueueConfig{Name: "t"})
+		if err == nil {
+			return errors.New("the topic was created")
+		}
+
+		if !cerrors.IsNotFound(err) || cerrors.ReasonOf(err) != "ProjectNotFound" {
+			return fmt.Errorf("got %w, want ProjectNotFound", err)
 		}
 
 		return nil

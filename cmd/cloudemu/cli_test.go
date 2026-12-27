@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/md5"
@@ -48,6 +49,7 @@ func TestCLI(t *testing.T) {
 		{Name: "CL5", Leg: servetest.LegGCP, Run: cliGcloud},
 		{Name: "CL5/storage-ls-missing", Leg: servetest.LegGCP, Run: cliGcloudMissingBucket},
 		{Name: "CL5/disk-delete-attached", Leg: servetest.LegGCP, Run: cliGcloudDeleteAttachedDisk},
+		{Name: "CL5/topic-unknown-project", Leg: servetest.LegGCP, Run: cliGcloudTopicUnknownProject},
 	})
 }
 
@@ -235,7 +237,10 @@ func TestCLIRestart(t *testing.T) {
 			// gcloud has no endpoint override for budgets, so the row uses a
 			// project link; TestServeStateRoundTrip covers the budget.
 			name: "gcloud-billing-project", leg: servetest.LegGCP, tools: []string{"gcloud"},
-			before: [][]string{{"gcloud", "billing", "projects", "link", "cli-billing", "--billing-account=012345-567890-ABCDEF"}},
+			before: [][]string{
+				{"gcloud", "projects", "create", "cli-billing", "--no-enable-cloud-apis"},
+				{"gcloud", "billing", "projects", "link", "cli-billing", "--billing-account=012345-567890-ABCDEF"},
+			},
 			after: [][]string{{
 				"gcloud", "billing", "projects", "describe", "cli-billing", "--format=value(billingAccountName,billingEnabled)",
 			}},
@@ -357,6 +362,39 @@ func TestCLIRestart(t *testing.T) {
 				"gcloud", "filestore", "instances", "describe", "cli-nfs", "--zone", "us-central1-a", "--format", "value(name,tier,state)",
 			}},
 			want: `/locations/us-central1-a/instances/cli-nfs\s+BASIC_HDD\s+READY`,
+		},
+		{
+			// Cloud Build is not served, so a new project has it disabled.
+			name: "gcloud-services", leg: servetest.LegGCP, tools: []string{"gcloud"},
+			before: [][]string{
+				{"gcloud", "services", "enable", "cloudbuild.googleapis.com", "sheets.googleapis.com"},
+				{"gcloud", "services", "disable", "sheets.googleapis.com"},
+			},
+			after: [][]string{{
+				"gcloud", "services", "list", "--enabled", "--filter=config.name:(cloudbuild sheets container)", "--format=value(config.name,state)",
+			}},
+			want: `^cloudbuild\.googleapis\.com\s+ENABLED\ncontainer\.googleapis\.com\s+ENABLED\s*$`,
+		},
+		{
+			// gcloud asks Service Usage whether the API is enabled first.
+			name: "gcloud-gke-cluster", leg: servetest.LegGCP, tools: []string{"gcloud"},
+			before: [][]string{{"gcloud", "container", "clusters", "create", "cli-gke", "--zone=us-central1-a", "--num-nodes=1"}},
+			after: [][]string{{
+				"gcloud", "container", "clusters", "describe", "cli-gke", "--zone=us-central1-a", "--format=value(name,status,currentNodeCount)",
+			}},
+			want: `(?m)^cli-gke\s+RUNNING\s+1$`,
+		},
+		{
+			name: "gcloud-run-deploy", leg: servetest.LegGCP, tools: []string{"gcloud"},
+			before: [][]string{{
+				"gcloud", "run", "deploy", "cli-run", "--image=us-docker.pkg.dev/cloudrun/container/hello", "--region=us-central1",
+				"--no-allow-unauthenticated",
+			}},
+			after: [][]string{{
+				"gcloud", "run", "services", "describe", "cli-run", "--region=us-central1",
+				"--format=value(metadata.name,status.conditions[0].status)",
+			}},
+			want: `(?m)^cli-run\s+True$`,
 		},
 		cliWhatIfRow(t),
 	})
@@ -1123,6 +1161,8 @@ func cliKubectl(t *testing.T, inst *servetest.Instance) error {
 		{"apply-deploy-yaml", cliKubectlApply},
 		{"explain-deployment", cliKubectlExplain},
 		{"explain-crd", cliKubectlExplainCRD},
+		{"get-wide", cliKubectlGetWide},
+		{"get-watch", cliKubectlGetWatch},
 	} {
 		t.Run(sc.name, func(t *testing.T) {
 			servetest.Expect(t, nil, "CL2/"+sc.name, func() error { return sc.run(t.Context(), t, kubectl) })
@@ -1226,6 +1266,109 @@ func cliKubectlExplainCRD(ctx context.Context, t *testing.T, kubectl cli) error 
 
 	return wantExplain(ctx, kubectl, "widgets.example.com",
 		`(?m)^GROUP: +example\.com$`, `(?m)^KIND: +Widget$`, `(?m)^VERSION: +v1$`, `(?m)^  metadata\t<Object>$`)
+}
+
+// cliKubectlGetWide is CL2/get-wide: `kubectl get -o wide` prints the columns
+// kubectl shows for a pod only in the wide table, with the pod's node and IP.
+func cliKubectlGetWide(ctx context.Context, _ *testing.T, kubectl cli) error {
+	if err := runCL2Pod(ctx, kubectl, "cl2-wide"); err != nil {
+		return err
+	}
+
+	out, err := kubectl.ok(ctx, "get", "pod", "cl2-wide", "-o", "wide")
+	if err != nil {
+		return err
+	}
+
+	want := `^NAME +READY +STATUS +RESTARTS +AGE +IP +NODE +NOMINATED NODE +READINESS GATES\n` +
+		`cl2-wide +1/1 +Running +0 +\S+ +\d+\.\d+\.\d+\.\d+ +[^\s<]\S* +<none> +<none>\n$`
+	if !regexp.MustCompile(want).MatchString(out) {
+		return fmt.Errorf("%w: kubectl get -o wide printed %q, want %s", errUnexpected, out, want)
+	}
+
+	return nil
+}
+
+// cliKubectlGetWatch is CL2/get-watch: `kubectl get -w` prints the table of
+// the pods there are, then a row for a pod created and one for a pod deleted
+// while it watches.
+func cliKubectlGetWatch(ctx context.Context, _ *testing.T, kubectl cli) error {
+	if err := runCL2Pod(ctx, kubectl, "cl2-watch-a"); err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, cliTimeout)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, kubectl.path, "get", "pods", "-w", "--output-watch-events")
+	cmd.Env = kubectl.env
+
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+
+	defer func() {
+		cancel()
+
+		_ = cmd.Wait() // it ends with the kill
+	}()
+
+	lines := bufio.NewScanner(stdout)
+
+	if err := waitLine(lines, `^EVENT +NAME +READY +STATUS +RESTARTS +AGE$`); err != nil {
+		return err
+	}
+
+	if err := waitLine(lines, `^ADDED +cl2-watch-a +1/1 +Running `); err != nil {
+		return err
+	}
+
+	if err := runCL2Pod(ctx, kubectl, "cl2-watch-b"); err != nil {
+		return err
+	}
+
+	if err := waitLine(lines, `^(ADDED|MODIFIED) +cl2-watch-b +1/1 +Running `); err != nil {
+		return err
+	}
+
+	if _, err := kubectl.ok(ctx, "delete", "pod", "cl2-watch-a"); err != nil {
+		return err
+	}
+
+	return waitLine(lines, `^DELETED +cl2-watch-a `)
+}
+
+// runCL2Pod creates a pod and waits until it runs.
+func runCL2Pod(ctx context.Context, kubectl cli, name string) error {
+	if _, err := kubectl.ok(ctx, "run", name, "--image=nginx:1.27", "--restart=Never"); err != nil {
+		return err
+	}
+
+	_, err := kubectl.ok(ctx, "wait", "--for=condition=Ready", "pod/"+name, "--timeout=60s")
+
+	return err
+}
+
+// waitLine reads lines until one matches pattern.
+func waitLine(lines *bufio.Scanner, pattern string) error {
+	re := regexp.MustCompile(pattern)
+
+	var read []string
+
+	for lines.Scan() {
+		if re.MatchString(lines.Text()) {
+			return nil
+		}
+
+		read = append(read, lines.Text())
+	}
+
+	return fmt.Errorf("%w: kubectl get -w ended with no line %s after %q", errUnexpected, pattern, read)
 }
 
 // wantExplain runs `kubectl explain` and checks its output against patterns.
@@ -1526,6 +1669,25 @@ func cliGcloudMissingBucket(t *testing.T, inst *servetest.Instance) error {
 	return nil
 }
 
+// cliGcloudTopicUnknownProject creates a topic in a project nobody created.
+func cliGcloudTopicUnknownProject(t *testing.T, inst *servetest.Instance) error {
+	gcloud, err := gcloudCLI(t.Context(), t, inst)
+	if err != nil {
+		return err
+	}
+
+	r, err := gcloud.fails(t.Context(), "pubsub", "topics", "create", "cl5-lost", "--project=nope-project")
+	if err != nil {
+		return fmt.Errorf("%w: %s", err, r.errOut)
+	}
+
+	if !strings.Contains(r.errOut, "Requested project not found or user does not have access to it (project=nope-project)") {
+		return fmt.Errorf("%w: gcloud pubsub topics create exited %d: %s", errUnexpected, r.code, r.errOut)
+	}
+
+	return nil
+}
+
 // cliGcloudDeleteAttachedDisk deletes a disk an instance still uses: gcloud
 // names the reason Compute documents for it.
 func cliGcloudDeleteAttachedDisk(t *testing.T, inst *servetest.Instance) error {
@@ -1554,7 +1716,8 @@ func cliGcloudDeleteAttachedDisk(t *testing.T, inst *servetest.Instance) error {
 }
 
 // cliGcloud is CL5: gcloud creates and lists Pub/Sub topics and Cloud Storage
-// buckets in the default project, and updates a custom IAM role.
+// buckets in the default project, changes a firewall rule, and updates a
+// custom IAM role.
 func cliGcloud(t *testing.T, inst *servetest.Instance) error {
 	ctx := t.Context()
 
@@ -1594,7 +1757,58 @@ func cliGcloud(t *testing.T, inst *servetest.Instance) error {
 		return err
 	}
 
+	if err := gcloudFirewallRules(ctx, gcloud); err != nil {
+		return err
+	}
+
 	return cliGcloudStorageCp(t, gcloud)
+}
+
+// gcloudFirewallRules creates, updates and deletes a firewall rule on the
+// default network and reads it back between the steps.
+func gcloudFirewallRules(ctx context.Context, gcloud cli) error {
+	rules := func(args ...string) (string, error) {
+		return gcloud.ok(ctx, append([]string{"compute", "firewall-rules"}, args...)...)
+	}
+	show := func(want string) error {
+		got, err := rules("describe", "cl5-rule", "--format=csv[no-heading](direction,priority,allowed[0].ports[0],sourceRanges[0])")
+		if err == nil && strings.TrimSpace(got) != want {
+			err = fmt.Errorf("%w: firewall-rules describe = %q, want %q", errUnexpected, got, want)
+		}
+
+		return err
+	}
+
+	if _, err := rules("create", "cl5-rule", "--allow=tcp:22"); err != nil {
+		return err
+	}
+
+	if err := show("INGRESS,1000,22,0.0.0.0/0"); err != nil {
+		return err
+	}
+
+	if _, err := rules("update", "cl5-rule", "--priority=900", "--allow=tcp:443", "--source-ranges=10.0.0.0/8"); err != nil {
+		return err
+	}
+
+	if err := show("INGRESS,900,443,10.0.0.0/8"); err != nil {
+		return err
+	}
+
+	if _, err := rules("delete", "cl5-rule"); err != nil {
+		return err
+	}
+
+	names, err := rules("list", "--format=value(name)")
+	if err != nil {
+		return err
+	}
+
+	if strings.Contains(names, "cl5-rule") || !strings.Contains(names, "default-allow-ssh") {
+		return fmt.Errorf("%w: firewall-rules list after the delete = %q", errUnexpected, names)
+	}
+
+	return nil
 }
 
 // gcloudUpdatesRole updates a custom role whose etag has + or /. gcloud reads

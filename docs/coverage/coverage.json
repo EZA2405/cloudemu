@@ -8529,6 +8529,15 @@
         ]
       },
       {
+        "name": "QueryHistory",
+        "doc": "QueryHistory is the SQL statements that ran in a workspace.",
+        "operations": [
+          {
+            "name": "ListSQLQueries"
+          }
+        ]
+      },
+      {
         "name": "Repos",
         "doc": "Repos is the Git folders of a workspace.",
         "operations": [
@@ -13034,6 +13043,10 @@
     "interface": "IoTHubs",
     "operations": [
       {
+        "name": "CheckNameAvailability",
+        "doc": "CheckNameAvailability reports whether a new hub can take the name, over all subscriptions."
+      },
+      {
         "name": "CreateOrUpdateConsumerGroup",
         "doc": "CreateOrUpdateConsumerGroup creates a consumer group under a hub."
       },
@@ -17484,6 +17497,32 @@
         ]
       },
       {
+        "name": "GCPFirewalls",
+        "doc": "GCPFirewalls is implemented by the GCP networking provider. A rule belongs to",
+        "operations": [
+          {
+            "name": "DeleteGCPFirewall"
+          },
+          {
+            "name": "GetGCPFirewall"
+          },
+          {
+            "name": "InsertGCPFirewall"
+          },
+          {
+            "name": "ListGCPFirewalls"
+          },
+          {
+            "name": "PatchGCPFirewall",
+            "doc": "PatchGCPFirewall changes the fields cfg carries."
+          },
+          {
+            "name": "UpdateGCPFirewall",
+            "doc": "UpdateGCPFirewall replaces the rule; it keeps its network when cfg has none."
+          }
+        ]
+      },
+      {
         "name": "GCPNetResourceStore",
         "doc": "GCPNetResourceStore is the GCP-only networking resource surface.",
         "operations": [
@@ -17556,6 +17595,23 @@
           },
           {
             "name": "SetGCPNetResourceLabels"
+          }
+        ]
+      },
+      {
+        "name": "GCPNetworkLookup",
+        "doc": "GCPNetworkLookup is implemented by the GCP networking provider: it resolves",
+        "operations": [
+          {
+            "name": "ReleaseSubnetIP",
+            "doc": "ReleaseSubnetIP drops holder's lease; a RESERVED address it used returns to RESERVED with no users."
+          },
+          {
+            "name": "ReserveSubnetIP",
+            "doc": "ReserveSubnetIP leases want (or, when empty, the first free host address) in subnet to holder."
+          },
+          {
+            "name": "ResolveGCPInterface"
           }
         ]
       },
@@ -23414,6 +23470,37 @@
     ],
     "providers": {
       "aws": "ServiceQuotas"
+    }
+  },
+  {
+    "service": "serviceusage",
+    "interface": "ServiceUsage",
+    "operations": [
+      {
+        "name": "BatchEnableServices",
+        "doc": "BatchEnableServices enables every service or, when one is unknown, none."
+      },
+      {
+        "name": "BatchGetServices",
+        "doc": "BatchGetServices returns the services called names"
+      },
+      {
+        "name": "DisableService",
+        "doc": "DisableService disables an enabled service."
+      },
+      {
+        "name": "EnableService",
+        "doc": "EnableService enables a service. An enabled service is not an error."
+      },
+      {
+        "name": "GetService"
+      },
+      {
+        "name": "ListServices"
+      }
+    ],
+    "providers": {
+      "gcp": "ServiceUsage"
     }
   },
   {

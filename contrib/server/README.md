@@ -181,6 +181,7 @@ Flag names and defaults mirror `cloudemu serve`.
 | `--azure-subscription`| `00000000-0000-0000-0000-000000000000`   | Azure subscription id that exists (GUID), repeatable |
 | `--region`            | `us-east-1`                              | default region                             |
 | `--project-id`        | `cloudemu-local`                         | GCP project id                             |
+| `--gcp-project`       | *(none)*                                 | another GCP project that exists from the start (repeatable) |
 | `--latency`           | `0`                                      | artificial latency added to every emulated call (e.g. `20ms`) |
 | `--tls-cert`          | *(self-signed)*                          | PEM cert file for the Azure HTTPS endpoint |
 | `--tls-key`           | *(self-signed)*                          | PEM key file matching `--tls-cert`         |
@@ -329,8 +330,8 @@ At parity with `cloudemu serve`, these flags are threaded through to the shared
 |--------------------------|---------|--------------------------------------------------------------------|
 | `--admin`                | `true`  | mount the `/_cloudemu` control plane (`reset`, `health`, `seed`, `snapshot`) for test isolation |
 | `--persist`              | `false` | restore state from `--state-file` on startup and save it on shutdown (includes object bodies) |
-| `--state-file`           | *(none)*| path to the JSON state snapshot (**required** with `--persist`)     |
-| `--persist-metadata-only`| `false` | persist resource structure but omit object bodies (smaller snapshot)|
+| `--state-file`           | *(none)*| path to the state file; the state is in `<state-file>.d` next to it (**required** with `--persist`) |
+| `--persist-metadata-only`| `false` | persist resource structure but write no new object bodies (smaller state)|
 | `--init-dir`             | *(none)*| apply every `*.json` seed fixture in this directory on startup      |
 
 ```bash

@@ -491,7 +491,8 @@ generated cert's SANs with `--tls-host <name>` and trust that cert in your clien
 | `--azure-subscription` | `00000000-0000-0000-0000-000000000000` | Azure subscription id that exists (a GUID), repeatable. A request in any other subscription answers 404 `SubscriptionNotFound`; the seed key `azureSubscriptions` adds more on a running server. The first is the emulator's own: resource ids and Resource Graph scoping use it; discovery is subscription-transparent, so a query scoped to any subscription returns the estate rendered under it |
 | `--oci-tenancy` | `ocid1.tenancy.oc1..aaaaaaaacloudemulocaltenancy` | OCI tenancy OCID. It is also the root compartment, and the Object Storage namespace is derived from it |
 | `--region` | `us-east-1` | default region; must be an AWS region when AWS is served |
-| `--project-id` | `cloudemu-local` | GCP project ID |
+| `--project-id` | `cloudemu-local` | GCP project ID. The project exists from the start |
+| `--gcp-project` | (none) | another GCP project that exists from the start (repeatable). Any other project must be created first (`gcloud projects create`, `google_project`, the `gcpProjects` seed); until then the APIs refuse it as real GCP does |
 | `--latency` | `0` | delay added once to every request, HTTP and gRPC (e.g. `20ms`). `/_cloudemu` is not delayed. In Go, use `config.WithLatency` |
 | `--tls-cert` / `--tls-key` | (none) | supply your own Azure cert (else self-signed) |
 | `--tls-host` | (none) | extra SAN for the generated cert (repeatable) |
@@ -499,8 +500,8 @@ generated cert's SANs with `--tls-host <name>` and trust that cert in your clien
 | `--admin` | `true` | mount the `/_cloudemu` control plane (reset, seed, snapshot, health) |
 | `--init-dir` | (none) | apply every `*.json` seed fixture in this directory on startup |
 | `--persist` | `false` | save state in the background + on shutdown, restore on startup, including object bodies (requires `--state-file`) |
-| `--state-file` | (none) | path to the JSON state snapshot (`start` manages this for you) |
-| `--persist-metadata-only` | `false` | persist resource structure but omit object bodies (smaller snapshot) |
+| `--state-file` | (none) | path to the state file. The state itself goes to the directory `<state-file>.d` next to it ([layout](persistence.md#state-directory)); `start` manages this for you |
+| `--persist-metadata-only` | `false` | persist resource structure but write no new object bodies (smaller state) |
 | `--persist-strategy` | `scheduled` | when to save with `--persist`: `scheduled` / `on-request` / `on-shutdown` / `manual` (env `CLOUDEMU_PERSIST_STRATEGY`) |
 | `--persist-interval` | `15s` | save cadence for `--persist-strategy=scheduled` (env `CLOUDEMU_PERSIST_INTERVAL`) |
 | `--async-settle` | `false` | resources report a transient state (pending/creating/…) for a short window before their final state (env `CLOUDEMU_ASYNC_SETTLE`) |
@@ -576,6 +577,9 @@ depending on which port you POST it to:
   "instances": [{ "imageId": "ami-123", "instanceType": "t3.micro", "count": 2 }]
 }
 ```
+
+`gcpProjects` creates GCP projects. Only the GCP port accepts it, so keep it in a
+fixture of its own.
 
 ### Making calls fail
 
