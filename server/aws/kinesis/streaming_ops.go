@@ -3,7 +3,6 @@ package kinesis
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"time"
 
@@ -200,11 +199,6 @@ func writeSubscribeEvent(es *awseventstream.Writer, res *kinesisdriver.Subscribe
 // ResourceInUseException, ... members), which the SDK surfaces from Err().
 func writeException(es *awseventstream.Writer, err error) {
 	exType := streamErrorTable().Resolve(err).Type
-
-	var apiErr *kinesisdriver.APIError
-	if errors.As(err, &apiErr) {
-		exType = apiErr.Exception
-	}
 
 	payload, mErr := json.Marshal(map[string]string{"message": cerrors.Message(err)})
 	if mErr != nil {

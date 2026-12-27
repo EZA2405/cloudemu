@@ -98,9 +98,9 @@ func TestCreateGrantPrincipalValidation(t *testing.T) {
 		t.Fatalf("pattern violation: err = %v", err)
 	}
 
-	var apiErr *driver.APIError
+	var apiErr *cerrors.Error
 	if errors.As(err, &apiErr) {
-		t.Fatalf("pattern violation should be a plain validation error, got %s", apiErr.Exception)
+		t.Fatalf("pattern violation should be a plain validation error, got %s", apiErr.Reason)
 	}
 
 	const wantMsg = "1 validation error detected: Value 'has space' at 'granteePrincipal' failed to satisfy constraint: " +
