@@ -1,3 +1,4 @@
+set +e
 export GOEXPERIMENT=nojsonv2
 go run ./internal/interceptgen; echo "interceptgen rc=$?"
 go run ./internal/clonegen; echo "clonegen rc=$?"
