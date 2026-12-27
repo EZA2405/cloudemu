@@ -3,7 +3,6 @@ package containers
 import (
 	"context"
 	"errors"
-	"slices"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -29,12 +28,8 @@ func (r *Registry) Move(ctx context.Context, mv scope.Move) error {
 		return err
 	}
 
-	r.mu.RLock()
-	trees := slices.Clone(r.treeMovers)
-	r.mu.RUnlock()
-
-	errs := make([]error, 0, len(trees))
-	for _, t := range trees {
+	errs := make([]error, 0, len(r.treeMovers))
+	for _, t := range r.treeMovers {
 		errs = append(errs, t.MoveTree(ctx, mv))
 	}
 
@@ -42,11 +37,7 @@ func (r *Registry) Move(ctx context.Context, mv scope.Move) error {
 }
 
 func (r *Registry) moverOf(ctx context.Context, mv scope.Move) (scope.Mover, error) {
-	r.mu.RLock()
-	movers := slices.Clone(r.movers)
-	r.mu.RUnlock()
-
-	for _, m := range movers {
+	for _, m := range r.movers {
 		err := m.CheckMove(ctx, mv)
 		if err == nil {
 			return m, nil

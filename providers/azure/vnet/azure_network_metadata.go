@@ -148,15 +148,8 @@ func (m *Mock) DeleteAzureNSGRule(ctx context.Context, id, ruleName string) (err
 
 		return meta
 	})
-	if !ok {
-		return cerrors.Newf(cerrors.NotFound, "network security group %q not found", id)
-	}
 
-	if ruleMissing {
-		return cerrors.Newf(cerrors.NotFound, "security rule %q not found", ruleName)
-	}
-
-	return nil
+	return childDeleteError(ok, ruleMissing, "network security group", id, "security rule", ruleName)
 }
 
 // PutAzureRouteTableMetadata stores the Azure-only route-table fields (region,
@@ -239,12 +232,19 @@ func (m *Mock) DeleteAzureRoute(ctx context.Context, id, routeName string) (err 
 
 		return meta
 	})
-	if !ok {
-		return cerrors.Newf(cerrors.NotFound, "route table %q not found", id)
+
+	return childDeleteError(ok, routeMissing, "route table", id, "route", routeName)
+}
+
+// childDeleteError is the result of removing the child name from its parent: not
+// found when the parent or the child does not exist.
+func childDeleteError(parentFound, childMissing bool, parentKind, parentID, childKind, name string) error {
+	if !parentFound {
+		return cerrors.Newf(cerrors.NotFound, "%s %q not found", parentKind, parentID)
 	}
 
-	if routeMissing {
-		return cerrors.Newf(cerrors.NotFound, "route %q not found", routeName)
+	if childMissing {
+		return cerrors.Newf(cerrors.NotFound, "%s %q not found", childKind, name)
 	}
 
 	return nil

@@ -3,7 +3,6 @@ package containers
 import (
 	"context"
 	"errors"
-	"slices"
 	"strings"
 
 	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
@@ -19,12 +18,8 @@ func (r *Registry) PurgeExtensions(ctx context.Context, armID string) error {
 		return nil
 	}
 
-	r.mu.RLock()
-	members := slices.Clone(r.extensions)
-	r.mu.RUnlock()
-
 	var errs []error
-	for _, m := range members {
+	for _, m := range r.extensions {
 		errs = append(errs, m.PurgeTree(ctx, armID))
 	}
 
