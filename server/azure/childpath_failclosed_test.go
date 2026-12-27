@@ -23,7 +23,8 @@ import (
 const (
 	cpSub = "sub-cp"
 	cpRG  = "rg1"
-	cpAPI = "?api-version=2023-01-01"
+	// Newer than any known version: every resource type takes it.
+	cpAPI = "?api-version=2099-01-01"
 	// cpChildBody would move the parent to another region if a child write
 	// ever reached the parent's createOrUpdate.
 	cpChildBody = `{"location":"centralus","tags":{"moved":"yes"},"properties":{}}`

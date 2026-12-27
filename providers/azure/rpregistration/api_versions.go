@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/rpregistration/driver"
 )
 
@@ -155,7 +156,7 @@ func isPoll(resourceType string) bool {
 	typ := strings.ToLower(resourceType)
 	last := typ[strings.LastIndexByte(typ, '/')+1:]
 
-	return strings.HasPrefix(typ, "locations/") || strings.HasPrefix(last, "operation") || last == "azureasyncoperation"
+	return strings.HasPrefix(typ, "locations/") || strings.Contains(last, "operation")
 }
 
 // ListProviders returns every resource provider Azure publishes.
@@ -196,6 +197,18 @@ func (*Mock) InitialState(namespace string) (name, state string, ok bool) {
 	}
 
 	return p.namespace, initialState(p.namespace), true
+}
+
+// newVersionLog returns a function that logs once per type.
+func newVersionLog() func(typ, version, newest string) {
+	logged := memstore.New[string]()
+
+	return func(typ, version, newest string) {
+		if logged.SetIfAbsent(typ, version) {
+			slog.Warn("azure: api-version is newer than any known one, served like the newest",
+				"type", typ, "api-version", version, "newest", newest)
+		}
+	}
 }
 
 // LatestAPIVersion returns the newest stable api-version of a full type, or its
@@ -250,10 +263,7 @@ func (m *Mock) CheckAPIVersion(namespace, resourceType, version string) error {
 	versions := p.versions[known[0]]
 
 	if newest := versions[len(versions)-1]; version[:min(dateLen, len(version))] > newest[:dateLen] {
-		if m.newer.SetIfAbsent(p.namespace+"/"+known[0], version) {
-			slog.Warn("api-version is newer than any known one: served like the newest", "type", p.namespace+"/"+resourceType,
-				"api-version", version, "newest", newest)
-		}
+		m.logNewer(p.namespace+"/"+known[0], version, newest)
 
 		return nil
 	}

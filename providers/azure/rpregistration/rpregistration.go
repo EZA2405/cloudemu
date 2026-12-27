@@ -28,14 +28,14 @@ type Mock struct {
 	mu    sync.Mutex
 	store *memstore.Store[driver.Registration]
 
-	// newer holds the types an api-version newer than the catalog was logged
-	// for. It is not state of the cloud, so snapshots leave it out.
-	newer *memstore.Store[string]
+	// logNewer logs the first api-version of a type that is newer than the
+	// catalog.
+	logNewer func(typ, version, newest string)
 }
 
 // New returns an empty store.
 func New() *Mock {
-	return &Mock{store: memstore.New[driver.Registration](), newer: memstore.New[string]()}
+	return &Mock{store: memstore.New[driver.Registration](), logNewer: newVersionLog()}
 }
 
 func key(sub, ns string) string {

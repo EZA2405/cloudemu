@@ -26,7 +26,7 @@ func (a versionAdmitter) Admit(r *http.Request, c *server.Call) error {
 
 	switch versionRule(r.URL.Path, c.Route) {
 	case server.APIVersionDated:
-		return a.checkDated(version, r.URL.Path)
+		return a.checkDated(version, r.URL.Path, c.Internal)
 	case server.APIVersionPresent:
 		// A caller without a token gets the bearer challenge of the vault first.
 		if version == "" && r.Header.Get("Authorization") != "" {
@@ -51,8 +51,9 @@ func versionRule(urlPath string, route *server.Route) server.APIVersionRule {
 }
 
 // checkDated refuses a missing or malformed api-version, one from before the
-// first of Azure, and one the resource type of urlPath never had.
-func (a versionAdmitter) checkDated(version, urlPath string) error {
+// first of Azure, and one the resource type of urlPath never had. A sub-request
+// carries the version of the request around it, which is one of another type.
+func (a versionAdmitter) checkDated(version, urlPath string, internal bool) error {
 	if version == "" {
 		return cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonMissingAPIVersion,
 			"The api-version query parameter (?api-version=) is required for all requests.")
@@ -64,7 +65,7 @@ func (a versionAdmitter) checkDated(version, urlPath string) error {
 	}
 
 	namespace, typ := typeOfPath(urlPath)
-	if a.catalog == nil || typ == "" {
+	if internal || a.catalog == nil || typ == "" {
 		return nil
 	}
 

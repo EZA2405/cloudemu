@@ -59,7 +59,7 @@ func TestVersionAdmitter(t *testing.T) {
 		{"//tenants/t/frobs", nil, "MissingApiVersionParameter"},
 		{"/providers/Microsoft.Frob/operations?api-version=2023-01-01", nil, "InvalidResourceNamespace"},
 		{sub + "/resourcegroups/rg/providers/Microsoft.Network/frobs/f?api-version=2022-01-01", nil, "InvalidResourceType"},
-		{sub + "/resourcegroups/rg/providers/Microsoft.Quantum/workspaces/w?api-version=2022-01-10-preview", nil, ""}, // 501 later
+		{sub + "/resourcegroups/rg/providers/Microsoft.Quantum/workspaces/w?api-version=2025-12-15-preview", nil, ""}, // 501 later
 		{"/frobs", nil, ""},
 		// Data planes: a vault takes any version once the caller has a token.
 		{"/v/secrets/s", vault, "api-version must be specified"},
