@@ -1,4 +1,0 @@
-contrib/testcontainers:TestEnforceAuthAdminToken
-contrib/testcontainers:TestRunResetSeed
-contrib/testcontainers:TestWithEnforceAuthAppendsCmd
-contrib/testcontainers:TestWithEnforceAuthGeneratesToken

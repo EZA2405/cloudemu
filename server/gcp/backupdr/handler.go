@@ -116,7 +116,7 @@ func unemulatedColl(seg string) bool {
 
 // claims accepts /v1/projects/{p}/locations/{l}/backupVaults[/…] paths. The
 // shared poller (server/gcp/lro) serves the operations.
-func (h *Handler) claims(r *http.Request) bool {
+func (*Handler) claims(r *http.Request) bool {
 	_, ok := parseRoute(r.URL.Path)
 
 	return ok

@@ -3,35 +3,27 @@ package objectstorage
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
+	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/ocirest"
 	"github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
-// serviceStatus is the HTTP status of each Object Storage reason, which is also
-// the code on the wire.
-//
-//nolint:gochecknoglobals // a fixed lookup table
-var serviceStatus = map[string]int{
-	driver.OCIReasonBucketAlreadyExists: http.StatusConflict,
-	driver.OCIReasonBucketNotEmpty:      http.StatusConflict,
-	driver.OCIReasonBucketNotFound:      http.StatusNotFound,
-	driver.OCIReasonObjectNotFound:      http.StatusNotFound,
-	driver.OCIReasonIfMatchFailed:       http.StatusPreconditionFailed,
-	driver.OCIReasonIfNoneMatchFailed:   http.StatusPreconditionFailed,
+// errorTable holds the Object Storage codes that differ from the shared ones.
+// https://docs.oracle.com/en-us/iaas/Content/API/References/apierrors.htm
+func errorTable() wire.Table[ocirest.Entry] {
+	return ocirest.Errors().With(wire.Table[ocirest.Entry]{Reasons: map[string]ocirest.Entry{
+		driver.OCIReasonBucketExists:   {Status: http.StatusConflict, Code: "BucketAlreadyExists"},
+		driver.OCIReasonBucketInUse:    {Status: http.StatusConflict, Code: "BucketNotEmpty"},
+		driver.OCIReasonBucketMissing:  {Status: http.StatusNotFound, Code: "BucketNotFound"},
+		driver.OCIReasonObjectMissing:  {Status: http.StatusNotFound, Code: "ObjectNotFound"},
+		driver.OCIReasonETagMismatch:   {Status: http.StatusPreconditionFailed, Code: codeIfMatchFailed},
+		driver.OCIReasonAlreadyPresent: {Status: http.StatusPreconditionFailed, Code: "IfNoneMatchFailed"},
+	}})
 }
 
-// writeDriverError reports the Object Storage reason a provider error carries,
-// falling back to the shared OCI codec for portable errors.
 func writeDriverError(w http.ResponseWriter, r *http.Request, err error) {
-	reason := cerrors.ReasonOf(err)
-	if status, ok := serviceStatus[reason]; ok {
-		ocirest.WriteError(w, r, status, reason, cerrors.Message(err))
-		return
-	}
-
-	ocirest.WriteDriverError(w, r, err)
+	ocirest.WriteDriverErrorFrom(w, r, errorTable(), err)
 }
 
 // writePage pages a full listing by OCI's limit and page parameters, stamping

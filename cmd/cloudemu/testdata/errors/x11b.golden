@@ -1,7 +1,0 @@
-status: 404
-Content-Type: application/json
-
-{
-  "code": "NotFound",
-  "message": "item not found"
-}

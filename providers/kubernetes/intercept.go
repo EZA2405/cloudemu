@@ -20,7 +20,7 @@ const clusterArg = "cluster"
 //nolint:gocritic // hugeParam: the engine API takes a request by value, so a caller's stays its own.
 func (s *APIServer) Do(ctx context.Context, cluster string, req Request) (*Result, error) {
 	return intercept.Call1(ctx, s.chain, engineOp(req.operation()), callArgs(cluster, req),
-		func(context.Context) (*Result, error) { return s.do(cluster, &req) })
+		func(ctx context.Context) (*Result, error) { return s.do(ctx, cluster, &req) })
 }
 
 // Watch opens a watch on a collection. A request the kind serves no watch for

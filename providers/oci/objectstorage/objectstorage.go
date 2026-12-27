@@ -272,11 +272,11 @@ func (m *Mock) DeleteBucketIf(ctx context.Context, name, ifMatch string) error {
 	}
 
 	if bkt.objects.Len() > 0 || bkt.versions.Len() > 0 {
-		return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.OCIReasonBucketNotEmpty, "bucket %q is not empty", name)
+		return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.OCIReasonBucketInUse, "bucket %q is not empty", name)
 	}
 
 	if bkt.multiparts.Len() > 0 {
-		return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.OCIReasonBucketNotEmpty,
+		return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.OCIReasonBucketInUse,
 			"bucket %q has uncommitted multipart uploads", name)
 	}
 

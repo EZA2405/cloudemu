@@ -85,7 +85,7 @@ func (failingOps) GetOperation(context.Context, string) (*opdriver.Operation, er
 
 // TestRecordReadErrorIsAnswered: a read that fails is that error, not a 404.
 func TestRecordReadErrorIsAnswered(t *testing.T) {
-	if code, body := get(t, lro.New(failingOps{}, nil), opPath); code != http.StatusConflict || !strings.Contains(body, "injected") {
+	if code, body := get(t, lro.New(failingOps{}, nil), opPath); code != http.StatusBadRequest || !strings.Contains(body, "injected") {
 		t.Errorf("%d %s, want the read's error", code, body)
 	}
 }

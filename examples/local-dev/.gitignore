@@ -1,8 +1,0 @@
-# Created by running the examples
-node_modules/
-package-lock.json
-.terraform/
-.terraform.lock.hcl
-*.tfstate
-*.tfstate.*
-__pycache__/
