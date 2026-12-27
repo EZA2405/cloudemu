@@ -13,7 +13,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `aad` | - | [Aad](./azure/aad.md) | - | - | 2 |
 | `accesscontextmanager` | - | - | [AccessContextManager](./gcp/accesscontextmanager.md) | - | 17 |
 | `acm` | [ACM](./aws/acm.md) | - | - | - | 17 |
-| `aks` | - | [AKS](./azure/aks.md) | - | - | 20 |
+| `aks` | - | [AKS](./azure/aks.md) | - | - | 21 |
 | `aoss` | [AOSS](./aws/aoss.md) | - | - | - | 29 |
 | `apigateway` | [APIGateway](./aws/apigateway.md) | - | - | - | 58 |
 | `apigatewaygcp` | - | - | [APIGateway](./gcp/apigateway.md) | - | 16 |
@@ -174,6 +174,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `servicedirectory` | - | - | [ServiceDirectory](./gcp/servicedirectory.md) | - | 15 |
 | `servicenetworking` | - | - | [ServiceNetworking](./gcp/servicenetworking.md) | - | 4 |
 | `servicequotas` | [ServiceQuotas](./aws/servicequotas.md) | - | - | - | 7 |
+| `serviceusage` | - | - | [ServiceUsage](./gcp/serviceusage.md) | - | 6 |
 | `sesv2` | [SESV2](./aws/sesv2.md) | - | - | - | 113 |
 | `sfn` | [SFN](./aws/sfn.md) | - | - | - | 37 |
 | `signalr` | - | [SignalR](./azure/signalr.md) | - | - | 5 |

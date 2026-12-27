@@ -92,6 +92,10 @@ cmd/cloudemu:TestSecondServerRefusesStateInUse
 cmd/cloudemu:TestServeAccountIDValueIsNotAnEngineFlag
 cmd/cloudemu:TestServeEnforceAuth/admin/auth
 cmd/cloudemu:TestServeEnforceAuth/k8s/auth/after-restore
+cmd/cloudemu:TestServeEnforceAuth/k8s/auth/aks-aad-token
+cmd/cloudemu:TestServeEnforceAuth/k8s/auth/aks-aad-token-on-local-cluster
+cmd/cloudemu:TestServeEnforceAuth/k8s/auth/aks-aad-token-wrong-audience
+cmd/cloudemu:TestServeEnforceAuth/k8s/auth/aks-local-accounts-off
 cmd/cloudemu:TestServeEnforceAuth/k8s/auth/anonymous
 cmd/cloudemu:TestServeEnforceAuth/k8s/auth/cloud-port
 cmd/cloudemu:TestServeEnforceAuth/k8s/auth/eks-get-token
@@ -294,6 +298,11 @@ cmd/cloudemu:TestSnapshotStreamsBothWays
 cmd/cloudemu:TestSplitHomeFlag
 cmd/cloudemu:TestStateFileChangedOnDiskIsNotOverwritten
 cmd/cloudemu:TestStateRoundTrip
+cmd/cloudemu:TestStateRowsCoverSnapshotKeysCatches/all-covered
+cmd/cloudemu:TestStateRowsCoverSnapshotKeysCatches/key-without-row
+cmd/cloudemu:TestStateRowsCoverSnapshotKeysCatches/no-rows
+cmd/cloudemu:TestStateRowsCoverSnapshotKeysCatches/server-made-no-row
+cmd/cloudemu:TestStateRowsCoverSnapshotKeysCatches/server-made-row
 cmd/cloudemu:TestStripFlag
 cmd/cloudemu:TestUnchangedBodiesNeverRewritten
 cmd/cloudemu:TestValidSnapshotName

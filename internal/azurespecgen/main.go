@@ -92,12 +92,12 @@ type resourceType struct {
 }
 
 func (c catalog) addTree(root string) error {
-	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	files := os.DirFS(root)
+
+	return fs.WalkDir(files, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-
-		slashed := filepath.ToSlash(path)
 
 		if d.IsDir() {
 			if d.Name() == "examples" {
@@ -107,12 +107,12 @@ func (c catalog) addTree(root string) error {
 			return nil
 		}
 
-		spec := reSpec.FindStringSubmatch(slashed)
+		spec := reSpec.FindStringSubmatch(path)
 		if spec == nil || filepath.Ext(path) != ".json" {
 			return nil
 		}
 
-		body, err := os.ReadFile(path)
+		body, err := fs.ReadFile(files, path)
 		if err != nil {
 			return err
 		}
@@ -225,10 +225,11 @@ func splitPath(path string) (name string, segs []string) {
 		return parts[i+1], parts[i+2:]
 	}
 
+	// subscriptions/{id}/resourceGroups/{name}/... and .../providers/{namespace}/register
 	if len(parts) > 2 && strings.EqualFold(parts[0], "subscriptions") {
 		switch {
 		case strings.EqualFold(parts[2], "resourcegroups"):
-			return resourcesNamespace, append([]string{"resourceGroups"}, parts[min(3, len(parts)):min(4, len(parts))]...)
+			return resourcesNamespace, []string{"resourceGroups"}
 		case strings.EqualFold(parts[2], providersSegment):
 			return resourcesNamespace, []string{providersSegment}
 		}

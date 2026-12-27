@@ -66,7 +66,8 @@ func TestCheckAPIVersion(t *testing.T) {
 		{"Microsoft.Network", "virtualNetworks", "2099-01-01", ""},
 		{"Microsoft.Storage", "storageAccounts/listKeys", "2023-01-01", ""}, // an action has the versions of its resource
 		{"Microsoft.Resources", "resourceGroups", "2021-04-01", ""},
-		{"Microsoft.Compute", "locations/operationStatuses", "2023-04-02", ""}, // a version of disks
+		{"Microsoft.Compute", "locations/operationStatuses", "2023-04-02", ""},    // a version of disks
+		{"Microsoft.ServiceBus", "locations/operationStatuses", "2024-01-01", ""}, // a namespace whose polls no specification names
 		{"Microsoft.Compute", "locations/operationStatuses", "2023-04-03", driver.ReasonNoRegisteredProvider},
 		{"Microsoft.Network", "virtualNetworks", "2023-09-02", driver.ReasonNoRegisteredProvider},
 		{"Microsoft.Network", "virtualNetworks", "2014-01-01", driver.ReasonNoRegisteredProvider},

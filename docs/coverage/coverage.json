@@ -177,6 +177,9 @@
         "name": "ListAgentPools"
       },
       {
+        "name": "ListClusterCredentials"
+      },
+      {
         "name": "ListClusters"
       },
       {
@@ -12696,6 +12699,10 @@
           {
             "name": "VerifyToken",
             "doc": "VerifyToken checks a bearer token sent to ownHost, the request's host."
+          },
+          {
+            "name": "VerifyTokenFor",
+            "doc": "VerifyTokenFor is VerifyToken for a service that takes only tokens for"
           }
         ]
       },
@@ -23496,6 +23503,37 @@
     ],
     "providers": {
       "aws": "ServiceQuotas"
+    }
+  },
+  {
+    "service": "serviceusage",
+    "interface": "ServiceUsage",
+    "operations": [
+      {
+        "name": "BatchEnableServices",
+        "doc": "BatchEnableServices enables every service or, when one is unknown, none."
+      },
+      {
+        "name": "BatchGetServices",
+        "doc": "BatchGetServices returns the services called names"
+      },
+      {
+        "name": "DisableService",
+        "doc": "DisableService disables an enabled service."
+      },
+      {
+        "name": "EnableService",
+        "doc": "EnableService enables a service. An enabled service is not an error."
+      },
+      {
+        "name": "GetService"
+      },
+      {
+        "name": "ListServices"
+      }
+    ],
+    "providers": {
+      "gcp": "ServiceUsage"
     }
   },
   {

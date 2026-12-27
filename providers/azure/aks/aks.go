@@ -227,6 +227,11 @@ func (m *Mock) CreateOrUpdateCluster(_ context.Context, input driver.ClusterInpu
 	}
 
 	resolveClusterFields(&cluster, input, existing)
+
+	if err := resolveSignIn(&cluster, &input); err != nil {
+		return nil, err
+	}
+
 	cluster.UpdatedAt = now
 
 	// Reconcile inline pools by NAME: never wipe. A PUT that omits
@@ -249,6 +254,7 @@ func (m *Mock) CreateOrUpdateCluster(_ context.Context, input driver.ClusterInpu
 		// A PUT that changes kubernetesVersion is an AKS upgrade, so /version
 		// follows it.
 		m.k8sAPI.SetClusterVersion(uid, kubernetes.DistributionAKS, cluster.KubernetesVersion)
+		m.k8sAPI.SetClusterSignIn(uid, kubernetes.SignIn{Entra: cluster.AADProfile != nil, NoLocalAccounts: cluster.DisableLocalAccounts})
 	}
 
 	m.clusters.Set(key, cluster)
@@ -1074,13 +1080,8 @@ func (m *Mock) Kubeconfig(rg, name string) []byte {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	if m.k8sAPI != nil {
-		key := clusterKey(rg, name)
-		if uid, ok := m.k8sUIDs[key]; ok {
-			if base := m.k8sAPI.BaseURL(); base != "" {
-				return kubernetes.RenderKubeconfig(base, uid, name, m.k8sAPI.ClusterToken(uid), m.opts.ClusterCAData())
-			}
-		}
+	if base, uid := m.dataPlaneLocked(rg, name); base != "" {
+		return kubernetes.RenderKubeconfig(base, uid, name, m.k8sAPI.ClusterToken(uid), m.opts.ClusterCAData())
 	}
 
 	// Even on the Wave-1 fallback path (no wired data plane), advertise the

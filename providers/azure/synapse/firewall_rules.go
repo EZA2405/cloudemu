@@ -70,18 +70,9 @@ func (m *Mock) ListFirewallRules(_ context.Context, ws driver.WorkspaceRef) ([]d
 func (m *Mock) ReplaceAllFirewallRules(
 	ctx context.Context, ws driver.WorkspaceRef, rules map[string]driver.FirewallRuleRange,
 ) (err error) {
-	seen := make(map[string]bool, len(rules))
-
-	for name, in := range rules {
-		if err := checkRange(name, in); err != nil {
-			return err
-		}
-
-		if key := strings.ToLower(name); seen[key] {
-			return cerrors.Newf(cerrors.InvalidArgument, "firewall rule %q is given more than once", name)
-		}
-
-		seen[strings.ToLower(name)] = true
+	err = checkRules(rules)
+	if err != nil {
+		return err
 	}
 
 	var dropped []string
@@ -127,6 +118,26 @@ func (d *workspaceData) replaceFirewallRules(rules map[string]driver.FirewallRul
 	}
 
 	return dropped
+}
+
+// checkRules refuses a set with an invalid range, or with two names that differ
+// only in case.
+func checkRules(rules map[string]driver.FirewallRuleRange) error {
+	seen := make(map[string]bool, len(rules))
+
+	for name, in := range rules {
+		if err := checkRange(name, in); err != nil {
+			return err
+		}
+
+		if key := strings.ToLower(name); seen[key] {
+			return cerrors.Newf(cerrors.InvalidArgument, "firewall rule %q is given more than once", name)
+		}
+
+		seen[strings.ToLower(name)] = true
+	}
+
+	return nil
 }
 
 // checkRange refuses a range that is not two IPv4 addresses in order.

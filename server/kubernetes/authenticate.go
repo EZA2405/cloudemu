@@ -2,8 +2,9 @@ package kubernetes
 
 // The authenticate stage of the shared Kubernetes data plane. Under
 // --enforce-auth a request to a cluster must carry a bearer token that cluster
-// accepts: a token the cloud that created it verifies (EKS and GKE, registered
-// per distribution as that cloud's adapter), the token of the kubeconfig its
+// accepts: a token the cloud that created it verifies (EKS, GKE and AKS with
+// Microsoft Entra integration, registered per distribution as that cloud's
+// adapter), the token of the kubeconfig its
 // control plane issued or one its OpenShift OAuth server minted (the others),
 // or the admin token.
 // Health endpoints stay open.
@@ -123,7 +124,9 @@ func (a *authenticator) isAdmin(token string) bool {
 }
 
 // accepts reports whether cluster uid takes token. An EKS or a GKE cluster has
-// no static token: it takes only what its cloud's adapter verifies. The others
+// no static token: it takes only what its cloud's adapter verifies. An AKS
+// cluster with Microsoft Entra integration takes that too, and has its static
+// token as long as it has local accounts. The others
 // take the token of the kubeconfig their control plane issued and one their
 // OpenShift OAuth server minted.
 func (a *authenticator) accepts(r *http.Request, uid string, cluster k8s.ClusterCredentials, token string) bool {
@@ -132,7 +135,17 @@ func (a *authenticator) accepts(r *http.Request, uid string, cluster k8s.Cluster
 		verify := a.verifiers.get(cluster.Distribution)
 
 		return verify != nil && verify(r, cluster, token)
-	case k8s.DistributionUpstream, k8s.DistributionAKS:
+	case k8s.DistributionAKS:
+		if cluster.SignIn.Entra {
+			if verify := a.verifiers.get(cluster.Distribution); verify != nil && verify(r, cluster, token) {
+				return true
+			}
+		}
+
+		if cluster.SignIn.NoLocalAccounts {
+			return false
+		}
+	case k8s.DistributionUpstream:
 	}
 
 	return a.api.VerifyToken(uid, token)

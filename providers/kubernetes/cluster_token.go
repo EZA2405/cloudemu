@@ -21,6 +21,31 @@ type ClusterCredentials struct {
 	Name         string
 	Minor        int
 	Flavor       Flavor
+	SignIn       SignIn
+}
+
+// SignIn says how the users of an AKS cluster sign in.
+type SignIn struct {
+	// Entra is set for a cluster that takes Microsoft Entra tokens.
+	Entra bool `json:"entra,omitempty"`
+	// NoLocalAccounts is set for one that refuses the token of its
+	// kubeconfigs.
+	NoLocalAccounts bool `json:"noLocalAccounts,omitempty"`
+}
+
+// SetClusterSignIn records how the users of cluster uid sign in. It reports
+// false when uid is unknown.
+func (s *APIServer) SetClusterSignIn(uid string, in SignIn) bool {
+	state := s.Lookup(uid)
+	if state == nil {
+		return false
+	}
+
+	state.mu.Lock()
+	state.signIn = in
+	state.mu.Unlock()
+
+	return true
 }
 
 // SetClusterOwner records the managed control plane that created cluster uid
@@ -68,6 +93,7 @@ func (s *APIServer) Credentials(uid string) (ClusterCredentials, bool) {
 
 	return ClusterCredentials{
 		Distribution: state.distribution, Name: state.name, Flavor: state.flavor, Minor: minorOf(state.serverVersionLocked()),
+		SignIn: state.signIn,
 	}, true
 }
 

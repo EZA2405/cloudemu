@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/rpregistration/driver"
 )
 
@@ -23,7 +23,13 @@ import (
 var apiVersionsJSON []byte
 
 // dateLen is the length of the date an api-version starts with.
-const dateLen = len("2006-01-02")
+const dateLen = len(time.DateOnly)
+
+// The namespaces of the Resource Manager, in lower case.
+const (
+	authorizationNamespace = "microsoft.authorization"
+	resourcesNamespace     = "microsoft.resources"
+)
 
 // catalog is the parsed api_versions.json. It is shared and read-only.
 type catalog struct {
@@ -37,7 +43,7 @@ type providerTypes struct {
 	namespace string
 	names     []string
 	versions  map[string][]string
-	all       map[string]bool
+	all       []string
 }
 
 var loadCatalog = sync.OnceValue(parseCatalog) //nolint:gochecknoglobals // immutable catalog, parsed once
@@ -53,14 +59,14 @@ func parseCatalog() *catalog {
 	c := &catalog{namespaces: sortedFold(raw), providers: make(map[string]*providerTypes, len(raw))}
 
 	for namespace, types := range raw {
-		p := &providerTypes{namespace: namespace, names: sortedFold(types), versions: make(map[string][]string, len(types)), all: map[string]bool{}}
+		p := &providerTypes{namespace: namespace, names: sortedFold(types), versions: make(map[string][]string, len(types))}
 		for name, versions := range types {
 			p.versions[strings.ToLower(name)] = versions
-
-			for _, v := range versions {
-				p.all[strings.ToLower(v)] = true
-			}
+			p.all = append(p.all, versions...)
 		}
+
+		slices.Sort(p.all)
+		p.all = slices.Compact(p.all)
 
 		c.providers[strings.ToLower(namespace)] = p
 	}
@@ -80,9 +86,9 @@ func sortedFold[V any](m map[string]V) []string {
 // So are the ones nearly every subscription uses.
 func initialState(namespace string) string {
 	switch strings.ToLower(namespace) {
-	case "microsoft.adhybridhealthservice", "microsoft.authorization", "microsoft.billing", "microsoft.commerce",
+	case "microsoft.adhybridhealthservice", authorizationNamespace, "microsoft.billing", "microsoft.commerce",
 		"microsoft.consumption", "microsoft.costmanagement", "microsoft.features", "microsoft.marketplaceordering",
-		"microsoft.portal", "microsoft.resourcegraph", "microsoft.resources", "microsoft.serialconsole", "microsoft.support",
+		"microsoft.portal", "microsoft.resourcegraph", resourcesNamespace, "microsoft.serialconsole", "microsoft.support",
 		"microsoft.compute", "microsoft.insights", "microsoft.network", "microsoft.storage":
 		return driver.StateRegistered
 	}
@@ -92,7 +98,7 @@ func initialState(namespace string) string {
 
 func locationsOf(namespace string) []string {
 	switch strings.ToLower(namespace) {
-	case "microsoft.resources", "microsoft.authorization":
+	case resourcesNamespace, authorizationNamespace:
 		return []string{"global"}
 	}
 
@@ -133,21 +139,29 @@ func (p *providerTypes) known(typ string) []string {
 	return out
 }
 
-// has reports whether one of the known types of resourceType has version. The
-// same word can be a type and an action of its parent. A poll of an operation
-// carries the version of the call that started it, which can be of any type.
-func (p *providerTypes) has(known []string, resourceType, version string) bool {
-	if isPoll(resourceType) && p.all[strings.ToLower(version)] {
-		return true
+// versionsOf returns the versions a request for resourceType may have, and the
+// type of the catalog that serves it with its own versions, the last of which
+// is the newest. ok is false for a type the namespace does not have.
+//
+// The same word can be a type and an action of its parent, so the versions of
+// the parents count too. A poll of an operation carries the version of the call
+// that started it, which can be of any type; the specifications of many
+// namespaces leave the poll out, so its type is "".
+func (p *providerTypes) versionsOf(resourceType string) (accepted, own []string, typ string, ok bool) {
+	if isPoll(resourceType) {
+		return p.all, p.all, "", true
 	}
 
-	for _, typ := range known {
-		if slices.ContainsFunc(p.versions[typ], func(v string) bool { return strings.EqualFold(v, version) }) {
-			return true
-		}
+	known := p.known(resourceType)
+	if len(known) == 0 {
+		return nil, nil, "", false
 	}
 
-	return false
+	for _, t := range known {
+		accepted = append(accepted, p.versions[t]...)
+	}
+
+	return accepted, p.versions[known[0]], known[0], true
 }
 
 // isPoll reports a type operations are polled under, such as
@@ -199,12 +213,13 @@ func (*Mock) InitialState(namespace string) (name, state string, ok bool) {
 	return p.namespace, initialState(p.namespace), true
 }
 
-// newVersionLog returns a function that logs once per type.
+// newVersionLog returns a function that logs once per type. What it logged is
+// no state of the cloud, so snapshots leave it out.
 func newVersionLog() func(typ, version, newest string) {
-	logged := memstore.New[string]()
+	var logged sync.Map
 
 	return func(typ, version, newest string) {
-		if logged.SetIfAbsent(typ, version) {
+		if _, again := logged.LoadOrStore(typ, version); !again {
 			slog.Warn("azure: api-version is newer than any known one, served like the newest",
 				"type", typ, "api-version", version, "newest", newest)
 		}
@@ -250,25 +265,25 @@ func (m *Mock) CheckAPIVersion(namespace, resourceType, version string) error {
 		return cerrors.NewReasonf(cerrors.NotFound, driver.ReasonInvalidNamespace, "The resource namespace '%s' is invalid.", namespace)
 	}
 
-	known := p.known(resourceType)
-	if len(known) == 0 {
+	accepted, own, typ, ok := p.versionsOf(resourceType)
+	if !ok {
 		return cerrors.NewReasonf(cerrors.NotFound, driver.ReasonInvalidResourceType,
 			"The resource type '%s' could not be found in the namespace '%s' for api version '%s'.", resourceType, namespace, version)
 	}
 
-	if p.has(known, resourceType, version) {
+	if slices.ContainsFunc(accepted, func(v string) bool { return strings.EqualFold(v, version) }) {
 		return nil
 	}
 
-	versions := p.versions[known[0]]
-
-	if newest := versions[len(versions)-1]; version[:min(dateLen, len(version))] > newest[:dateLen] {
-		m.logNewer(p.namespace+"/"+known[0], version, newest)
+	if newest := own[len(own)-1]; version[:min(dateLen, len(version))] > newest[:dateLen] {
+		if typ != "" {
+			m.logNewer(p.namespace+"/"+typ, version, newest)
+		}
 
 		return nil
 	}
 
 	return cerrors.NewReasonf(cerrors.InvalidArgument, driver.ReasonNoRegisteredProvider,
 		"No registered resource provider found for API version '%s' for type '%s'. The supported api-versions are '%s'.",
-		version, resourceType, strings.Join(versions, ", "))
+		version, resourceType, strings.Join(own, ", "))
 }

@@ -38,19 +38,7 @@ func apiVersionDate(version string) (date string, ok bool) {
 // extension resource, not of the resource it hangs on. An action counts as a
 // nested type, which the catalog looks up as its parent.
 func typeOfPath(urlPath string) (namespace, typ string) {
-	segs, own := strings.Split(strings.Trim(urlPath, "/"), "/"), ""
-
-	if strings.EqualFold(segs[0], "subscriptions") {
-		own, segs = segs[0], segs[min(pairLen, len(segs)):]
-
-		switch {
-		case len(segs) > 0 && strings.EqualFold(segs[0], "resourceGroups"):
-			own, segs = "resourceGroups", segs[min(pairLen, len(segs)):]
-		case len(segs) > 0:
-			own += "/" + segs[0]
-		}
-	}
-
+	own, segs := cutContainer(strings.Split(strings.Trim(urlPath, "/"), "/"))
 	namespace, types := innermostType(segs)
 
 	switch {
@@ -67,6 +55,26 @@ func typeOfPath(urlPath string) (namespace, typ string) {
 	}
 
 	return namespace, strings.Join(types, "/")
+}
+
+// cutContainer cuts the subscription and the resource group off a path. own is
+// the Microsoft.Resources type of the container, or of what the path asks the
+// subscription for, "" for a path of the tenant.
+func cutContainer(segs []string) (own string, rest []string) {
+	if !strings.EqualFold(segs[0], "subscriptions") {
+		return "", segs
+	}
+
+	own, rest = segs[0], segs[min(pairLen, len(segs)):]
+
+	switch {
+	case len(rest) == 0:
+		return own, nil
+	case strings.EqualFold(rest[0], "resourceGroups"):
+		return "resourceGroups", rest[min(pairLen, len(rest)):]
+	}
+
+	return own + "/" + rest[0], rest
 }
 
 // isProviderAction reports what the providers API of Microsoft.Resources asks
