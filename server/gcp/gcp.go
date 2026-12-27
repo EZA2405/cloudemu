@@ -374,11 +374,14 @@ type Drivers struct {
 	// shared with awsserver.Drivers.K8sAPI and azureserver.Drivers.K8sAPI so a
 	// kubeconfig issued by any provider's control plane (EKS/AKS/GKE) reaches
 	// the same backend. Leave nil to disable Kubernetes data-plane support.
-	K8sAPI *kubernetes.APIServer
-	// K8sVerifiers is the Kubernetes authenticate stage's adapter registry.
-	// Under EnforceAuth the server registers the GKE token verifier in it, so
-	// the Kubernetes listener accepts the tokens this server issues. Leave nil
-	// when no Kubernetes listener is gated.
+	K8sAPI kubeserver.API
+	// K8sServer is the Kubernetes server mounted at /k8s/, with its own gates
+	// (kubeserver.NewServer). serve gives every cloud the same one. Leave nil to
+	// get one over K8sAPI that follows EnforceAuth, AdminToken and K8sVerifiers.
+	K8sServer *server.Server
+	// K8sVerifiers holds the clouds' adapters of the Kubernetes authenticate
+	// stage. Under EnforceAuth the server registers the GKE token verifier in it,
+	// so a K8sServer built with the same one takes the tokens this server issues.
 	K8sVerifiers *kubeserver.Verifiers
 	// ResourceDiscovery is the cross-service inventory engine. Required to
 	// serve Cloud Asset Inventory (cloudasset/v1) requests. Leave nil to
@@ -401,8 +404,8 @@ type Drivers struct {
 	// takes the admin token and self-signed JWTs only.
 	OAuth     iamdriver.AccessTokens
 	ProjectID string
-	// Clock is the provider's clock: the auth gate and the time-stamped request observers (the Cloud Audit Log recorder) follow it.
-	// Nil uses the default clock of config.NewOptions.
+	// Clock is the provider's clock: the auth gate follows it. Nil uses the
+	// default clock of config.NewOptions.
 	Clock config.Clock
 	// EnforceAuth turns on GCP request authentication: every request except the
 	// token endpoint, API discovery, signed URLs and /_cloudemu needs a valid
@@ -439,27 +442,21 @@ func assemble(d Drivers) *server.Server {
 	}
 
 	hs, iamH := handlers(d)
+	auth := newAuthenticator(&d, iamH)
 
-	// An opt-in /<api>.googleapis.com/ path alias names the API for paths more
-	// than one service serves (see sharedpath). Any other path is untouched.
-	srv := server.MustNew(server.Gates{Cloud: "gcp", Normalizers: []server.Normalizer{NormalizeAlias}}, hs...)
-	srv.SetNotImplemented(writeNotImplemented)
+	if d.K8sVerifiers == nil {
+		d.K8sVerifiers = &kubeserver.Verifiers{}
+	}
 
 	if d.EnforceAuth {
-		srv.SetPreDispatch(newAuthGate(newAuthenticator(&d, iamH)))
+		d.K8sVerifiers.Register(kubernetes.DistributionGKE, gkeTokenVerifier(auth))
 	}
 
-	if d.EnforceAuth && d.K8sVerifiers != nil {
-		d.K8sVerifiers.Register(kubernetes.DistributionGKE, gkeTokenVerifier(newAuthenticator(&d, iamH)))
-	}
+	hs = append(hs, kubeserver.Mounted(d.K8sServer, d.K8sAPI, kubeserver.Access{
+		EnforceAuth: d.EnforceAuth, AdminToken: d.AdminToken, Verifiers: d.K8sVerifiers,
+	})...)
 
-	// When Cloud Logging is present, observe every served request and write a
-	// Cloud Audit Log Admin Activity entry for mutating operations, so the audit
-	// trail reflects real API activity. This is the GCP analog of the AWS
-	// CloudTrail observer.
-	installAuditObserver(srv, &d)
-
-	return srv
+	return server.MustNew(newGates(&d, auth), hs...)
 }
 
 // handlers returns the GCP handlers for every non-nil driver in d, in
@@ -1044,10 +1041,6 @@ func handlers(d Drivers) ([]server.Handler, *iam.Handler) {
 		hs = append(hs, monitoring.New(d.Monitoring))
 	}
 
-	if d.K8sAPI != nil {
-		hs = append(hs, kubeserver.New(d.K8sAPI))
-	}
-
 	if d.Storage != nil {
 		gcsHandler := gcs.New(d.Storage, d.Clock)
 		// GCS -> Pub/Sub: an object finalize/delete emits an event to each
@@ -1079,21 +1072,6 @@ func handlers(d Drivers) ([]server.Handler, *iam.Handler) {
 	}
 
 	return hs, iamH
-}
-
-// installAuditObserver wires the Cloud Audit Log recorder when Cloud Logging
-// is present. A nil sink leaves the server's request path unchanged.
-func installAuditObserver(srv *server.Server, d *Drivers) {
-	logs, ok := d.CloudLogging.(logdriver.GCPLogging)
-	if !ok {
-		return
-	}
-
-	a := &auditor{logs: logs, defaultProject: d.ProjectID, clock: d.Clock}
-
-	a.buckets, _ = d.Storage.(bucketProjects)
-
-	srv.SetAround(a.serve)
 }
 
 // objectInvokers fans a Cloud Storage object event out to each consumer.

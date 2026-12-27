@@ -28,7 +28,7 @@ type ResourcesHandler struct {
 	// rgExists, when set, reports whether a resource group exists. It gates the
 	// resource-group-scoped listing so a nonexistent group yields the real
 	// 404 ResourceGroupNotFound rather than an empty 200. The central RG gate
-	// (server/azure/rggate.go) cannot cover this path: it has no /providers/
+	// (server/azure/containers.go) cannot cover this path: it has no /providers/
 	// segment, so ParsePath returns Provider == "" and the gate exempts it.
 	rgExists func(sub, rg string) bool
 	// groupTags lists the tag sets of a subscription's resource groups for the
@@ -105,7 +105,9 @@ func (h *ResourcesHandler) claims(r *http.Request) bool {
 // keywords compare case-insensitively, so the route is a shape the router
 // tries in declared order.
 func (h *ResourcesHandler) Routes() []server.Route {
-	return []server.Route{{Service: "Microsoft.Resources", Owns: h.claims}}
+	return server.WithCodec(azurearm.ARM, []server.Route{{
+		Service: "Microsoft.Resources", Owns: h.claims, APIVersion: server.APIVersionDated,
+	}})
 }
 
 func (h *ResourcesHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {

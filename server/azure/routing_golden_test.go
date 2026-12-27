@@ -33,7 +33,7 @@ func goldenAssemble(t *testing.T) (*server.Server, http.Handler, []server.Handle
 	h := New(d)
 	hs, _ := handlers(d)
 
-	return dispatcherOf(t, h), h, hs
+	return serverOf(t, h), h, hs
 }
 
 // TestRoutingGolden pins which handler type the Azure dispatcher picks for each
@@ -69,6 +69,39 @@ func TestRoutingGolden(t *testing.T) {
 func TestRoutesLeaveBodyIntact(t *testing.T) {
 	_, _, hs := goldenAssemble(t)
 	servetest.CheckBodyIntact(t, hs)
+}
+
+// TestRouteCodecs checks that every route names the codec of its errors.
+func TestRouteCodecs(t *testing.T) {
+	_, _, hs := goldenAssemble(t)
+	servetest.CheckCodecs(t, hs)
+}
+
+// TestGuardARMRoutesAskForVersion checks that every ARM route asks for an api-version:
+// each route with an ARM resource type, and the route of each golden row whose
+// path is under an ARM root.
+func TestGuardARMRoutesAskForVersion(t *testing.T) {
+	srv, _, hs := goldenAssemble(t)
+
+	for _, h := range hs {
+		for _, route := range h.Routes() {
+			if route.Match.ARM != nil && route.APIVersion != server.APIVersionDated {
+				t.Errorf("%T: the route of %s has no APIVersion: server.APIVersionDated", h, route.Service)
+			}
+		}
+	}
+
+	rows, err := servetest.ReadRoutingGolden("testdata/routing_golden.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, row := range rows {
+		r := row.Request()
+		if _, route, h := srv.Resolve(r); route != nil && isARMPath(r.URL.Path) && route.APIVersion != server.APIVersionDated {
+			t.Errorf("%s: %T serves an ARM path on a route without APIVersion: server.APIVersionDated", row.Name(), h)
+		}
+	}
 }
 
 // Marker bodies of the seeded same-name storage.
@@ -161,6 +194,9 @@ func storageAnswer(h http.Handler, r *http.Request) string {
 // winner is the type of the handler srv routes r to.
 func winner(srv *server.Server, r *http.Request) string {
 	_, _, h := srv.Resolve(r)
+	if oh, ok := h.(*overlayHandler); ok {
+		h = oh.Handler
+	}
 
 	return fmt.Sprintf("%T", h)
 }

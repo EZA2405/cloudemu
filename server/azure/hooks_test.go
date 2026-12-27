@@ -3,13 +3,13 @@ package azure
 import (
 	"net/http"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 
 	azureprovider "github.com/stackshy/cloudemu/v2/providers/azure"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/server"
+	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
 )
 
 const modPath = "github.com/stackshy/cloudemu/v2/"
@@ -21,6 +21,7 @@ func driversWithEverything(t *testing.T) Drivers {
 
 	d := DriversFrom(azureprovider.New())
 	d.K8sAPI = kubernetes.NewAPIServer()
+	d.K8sServer = kubeserver.NewServer(d.K8sAPI, kubeserver.Access{})
 
 	v := reflect.ValueOf(d)
 	for i := range v.NumField() {
@@ -37,35 +38,36 @@ func driversWithEverything(t *testing.T) Drivers {
 	return d
 }
 
-// assembledServer returns the dispatcher New wraps in the property overlay
-// and the handlers New lists for d, in dispatch order. The list is built
-// apart from the server, so compare its handlers by type.
+// assembledServer returns the server New builds for d and the handlers New
+// lists for it, in dispatch order. The list is built apart from the server, so
+// compare its handlers by type.
 func assembledServer(t *testing.T, d Drivers) (*server.Server, []server.Handler) {
 	t.Helper()
 
 	hs, _ := handlers(d)
+	hs = append(hs, kubeserver.Mounted(d.K8sServer, d.K8sAPI, kubeserver.Access{})...)
 
-	return dispatcherOf(t, New(d)), hs
+	return serverOf(t, New(d)), hs
 }
 
-// dispatcherOf returns the dispatcher inside a handler New returned.
-func dispatcherOf(t *testing.T, h http.Handler) *server.Server {
+// serverOf returns the server New returned.
+func serverOf(t *testing.T, h http.Handler) *server.Server {
 	t.Helper()
 
-	oh, ok := h.(*overlayHandler)
+	srv, ok := h.(*server.Server)
 	if !ok {
-		t.Fatal("New no longer returns the overlay handler")
-	}
-
-	srv, ok := oh.next.(*server.Server)
-	if !ok {
-		t.Fatalf("overlay wraps %T, want *server.Server", oh.next)
+		t.Fatalf("New returned %T, want *server.Server", h)
 	}
 
 	return srv
 }
 
+// handlerKey is the type of h, under the overlay New puts around it.
 func handlerKey(h server.Handler) string {
+	if oh, ok := h.(*overlayHandler); ok {
+		h = oh.Handler
+	}
+
 	ty := reflect.TypeOf(h)
 	if ty.Kind() == reflect.Pointer {
 		ty = ty.Elem()
@@ -74,40 +76,18 @@ func handlerKey(h server.Handler) string {
 	return strings.TrimPrefix(ty.PkgPath(), modPath) + "." + ty.Name()
 }
 
-// TestEveryHookHandlerIsWired fails when a listed handler implements a
-// cross-handler hook without having joined it in handlers, joined twice, or
-// joined out of list order. The list may be searched here because a test is
-// not a handler.
+// TestEveryHookHandlerIsWired fails for a handler with a method that used to
+// join it to work on other handlers' resources: purging a resource group, moving
+// or dropping what hangs off a resource, watching writes. The provider does all
+// of it, so nothing in the server would call the method.
 func TestEveryHookHandlerIsWired(t *testing.T) {
-	listed, wired := handlers(driversWithEverything(t))
-
-	checkJoined(t, listed, wired.observers)
-}
-
-func checkJoined[T any](t *testing.T, listed []server.Handler, joined []T) {
-	t.Helper()
-
-	hook := reflect.TypeFor[T]().Name()
-
-	var want, got []string
+	listed, _ := handlers(driversWithEverything(t))
 
 	for _, h := range listed {
-		if _, ok := h.(T); ok {
-			want = append(want, handlerKey(h))
+		for _, hook := range []string{"PurgeResourceGroup", "MoveTree", "EvictTree", "ObserveResourceWrite"} {
+			if _, ok := reflect.TypeOf(h).MethodByName(hook); ok {
+				t.Errorf("%s has the hook %s, which nothing calls: do it in the provider", handlerKey(h), hook)
+			}
 		}
-	}
-
-	for _, j := range joined {
-		h, ok := any(j).(server.Handler)
-		if !ok {
-			t.Fatalf("%T joined %s and is not a handler", j, hook)
-		}
-
-		got = append(got, handlerKey(h))
-	}
-
-	if len(want) == 0 || !slices.Equal(got, want) {
-		t.Errorf("%s: joined in handlers:\n%s\nhandlers that implement it, in list order:\n%s", hook,
-			strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
