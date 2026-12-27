@@ -1,6 +1,5 @@
 resource "aws_s3_bucket" "metrics" {
-  bucket        = "cloudemu-tf-bucket-metric"
-  force_destroy = true
+  bucket = "cloudemu-tf-bucket-metric"
 }
 
 resource "aws_s3_bucket_metric" "all" {
