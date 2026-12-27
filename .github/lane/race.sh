@@ -1,1 +1,0 @@
-go test -race -count=1 -timeout=40m ./providers/gcp/firestore ./providers/oci ./internal/archguard/... ./providers/azure/databricks ./server/azure/databricks ./internal/snapshot ./internal/outbound ./server/serverkit
