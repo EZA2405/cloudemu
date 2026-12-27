@@ -1,1 +1,1 @@
-go test -count=1 ./server/serverkit ./server/wire ./server/serveflags ./server/kubernetes ./server/aws/sqs ./server/aws/sfn ./server/aws/cloudwatchlogs
+go test -count=1 ./server/serverkit ./server/wire ./server/serveflags ./server/kubernetes ./server/aws/sqs ./server/aws/sfn ./server/aws/cloudwatchlogs ./persist ./internal/atomicfile ./internal/snapshot ./internal/lifecycle

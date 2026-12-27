@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 )
@@ -47,22 +48,24 @@ func (a *App) drain(servers []listenerServer) error {
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 
-	errs := make([]error, len(servers))
+	done := make(chan error, len(servers))
+	group := lifecycle.NewGroup()
 
-	var wg sync.WaitGroup
-
-	for i, s := range servers {
-		wg.Go(func() {
+	for _, s := range servers {
+		group.Start(func(context.Context) {
 			err := s.shutdown(ctx)
 			if errors.Is(err, context.DeadlineExceeded) {
 				err = fmt.Errorf("%s: requests still open after %s were cut off: %w", s.name(), limit, err)
 			}
 
-			errs[i] = err
+			done <- err
 		})
 	}
 
-	wg.Wait()
+	errs := make([]error, len(servers))
+	for i := range errs {
+		errs[i] = <-done
+	}
 
 	return errors.Join(errs...)
 }
