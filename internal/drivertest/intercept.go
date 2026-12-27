@@ -159,18 +159,23 @@ func rawMockFields(t *testing.T, v reflect.Value) []string {
 			continue
 		}
 
-		skip := noIntercept(t, pkg)
-
-		for j := range f.NumMethod() {
-			if name := f.Type().Method(j).Name; !driverscan.LifecycleMethod(name) && !skip[name] && ctxFirst(f.Method(j).Type()) {
-				out = append(out, field.Name)
-
-				break
-			}
+		if runsInterceptors(f, noIntercept(t, pkg)) {
+			out = append(out, field.Name)
 		}
 	}
 
 	return out
+}
+
+// runsInterceptors reports whether mock has a method the interceptors run on.
+func runsInterceptors(mock reflect.Value, skip map[string]bool) bool {
+	for j := range mock.NumMethod() {
+		if name := mock.Type().Method(j).Name; !driverscan.LifecycleMethod(name) && !skip[name] && ctxFirst(mock.Method(j).Type()) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // checkIntercepted calls m and checks the deny-all interceptor stopped it.

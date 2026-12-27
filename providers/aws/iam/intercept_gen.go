@@ -1006,19 +1006,6 @@ func (a *API) PolicyAttachmentCount(ctx context.Context, arn string) (int, error
 		func(ctx context.Context) (int, error) { return a.Mock.PolicyAttachmentCount(ctx, arn) })
 }
 
-func (a *API) PrincipalHasPolicies(ctx context.Context, name string) bool {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.PrincipalHasPolicies(ctx, name)
-	}
-
-	return intercept.Call1N(ctx, a.chain, config.Op{Service: "iam", Native: a.native, Operation: "PrincipalHasPolicies"},
-		func() map[string]any { return map[string]any{"name": name} },
-		func(ctx context.Context) bool { return a.Mock.PrincipalHasPolicies(ctx, name) })
-}
-
 func (a *API) PutGroupPolicy(ctx context.Context, groupName string, policyName string, policyDocument string) error {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()

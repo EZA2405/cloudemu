@@ -389,6 +389,7 @@ func New(opts ...config.Option) *Provider {
 	p.ResourceGroups.SetMembers(registry)
 	p.ResourceGroups.SetLocks(p.ManagementLocks.Mock)
 	p.ResourceGroups.SetSubscriptions(p.Subscriptions.Mock)
+
 	inventory := resourcediscovery.New(resourcediscovery.ProviderAzure, o.AccountID, o.Region, drivers)
 	p.ResourceDiscovery = inventory.Intercepted(chain, "resourcegraph")
 	p.CostManagement = costmanagement.NewAPI(costmanagement.New(inventory, o.Clock), chain, "costmanagement")

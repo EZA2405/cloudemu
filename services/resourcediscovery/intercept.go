@@ -11,6 +11,12 @@ import (
 // opService is the service name of the engine's calls in the chain.
 const opService = "resourcediscovery"
 
+// Names of the arguments an interceptor sees.
+const (
+	argARN = "arn"
+	argKey = "key"
+)
+
 // Intercepted returns the engine a caller uses: each of its operations runs
 // chain once, whatever services it reads or tags. native is the cloud's name
 // of the service in front of it. The drivers of the engine stay the raw
@@ -64,7 +70,7 @@ func (e *Engine) SearchByTag(ctx context.Context, key, value string) ([]Resource
 	defer done()
 
 	return intercept.Call1(ctx, e.chain, e.op("SearchByTag"),
-		func() map[string]any { return map[string]any{"key": key, "value": value} },
+		func() map[string]any { return map[string]any{argKey: key, "value": value} },
 		func(ctx context.Context) ([]Resource, error) {
 			return e.list(ctx, &Query{Tags: map[string]string{key: value}})
 		})
@@ -85,7 +91,7 @@ func (e *Engine) GetTagValues(ctx context.Context, key string) ([]string, error)
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
 
-	return intercept.Call1(ctx, e.chain, e.op("GetTagValues"), func() map[string]any { return map[string]any{"key": key} },
+	return intercept.Call1(ctx, e.chain, e.op("GetTagValues"), func() map[string]any { return map[string]any{argKey: key} },
 		func(ctx context.Context) ([]string, error) { return e.tagValues(ctx, key) })
 }
 
@@ -117,7 +123,7 @@ func (e *Engine) TagResourceByARN(ctx context.Context, arn string, tags map[stri
 	defer done()
 
 	return intercept.CallE(ctx, e.chain, e.op("TagResourceByARN"),
-		func() map[string]any { return map[string]any{"arn": arn, "tags": tags} },
+		func() map[string]any { return map[string]any{argARN: arn, "tags": tags} },
 		func(ctx context.Context) error { return e.tagByARN(ctx, arn, tags) })
 }
 
@@ -128,6 +134,6 @@ func (e *Engine) UntagResourceByARN(ctx context.Context, arn string, keys []stri
 	defer done()
 
 	return intercept.CallE(ctx, e.chain, e.op("UntagResourceByARN"),
-		func() map[string]any { return map[string]any{"arn": arn, "keys": keys} },
+		func() map[string]any { return map[string]any{argARN: arn, "keys": keys} },
 		func(ctx context.Context) error { return e.untagByARN(ctx, arn, keys) })
 }
