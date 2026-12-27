@@ -73,7 +73,7 @@ func (m *Mock) ReplaceAllFirewallRules(
 	seen := make(map[string]bool, len(rules))
 
 	for name, in := range rules {
-		if err := checkRange(name, in); err != nil {
+		if err = checkRange(name, in); err != nil {
 			return err
 		}
 

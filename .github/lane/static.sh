@@ -1,0 +1,3 @@
+go build ./...
+golangci-lint run --timeout=9m --new-from-rev=origin/arch/pr3 ./services/synapse/... ./providers/azure/synapse/... ./server/azure/synapse/... ./providers/azure ./persist ./cmd/cloudemu
+go test -count=1 ./services/synapse/... ./providers/azure/synapse ./server/azure/synapse ./providers/azure ./internal/servetest/runcheck
