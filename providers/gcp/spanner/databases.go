@@ -74,26 +74,11 @@ func (m *Mock) CreateDatabase(_ context.Context, cfg spdriver.CreateDatabaseConf
 		return nil, nil, err
 	}
 
-	db, err := m.addDatabase(&cfg)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	op, err := m.record(&spdriver.Operation{Type: spdriver.OpCreateDatabase, TargetName: cfg.Name, Database: m.opView(db)}, "")
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return db, op, nil
-}
-
-// addDatabase saves the database of cfg.
-func (m *Mock) addDatabase(cfg *spdriver.CreateDatabaseConfig) (*spdriver.Database, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	if err := m.checkNewDatabase(cfg.Parent, cfg.Name); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	db := spdriver.Database{
@@ -106,12 +91,14 @@ func (m *Mock) addDatabase(cfg *spdriver.CreateDatabaseConfig) (*spdriver.Databa
 		KMSKeyNames:            slices.Clone(cfg.KMSKeyNames),
 	}
 	if err := applyDDL(&db, cfg.ExtraStatements); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	m.databases.Set(cfg.Name, db)
 
-	return m.view(&db), nil
+	op := m.record(&spdriver.Operation{Type: spdriver.OpCreateDatabase, TargetName: cfg.Name, Database: m.opView(&db)}, "")
+
+	return m.view(&db), op, nil
 }
 
 // GetDatabase returns a database by full name.
@@ -164,36 +151,23 @@ func (m *Mock) UpdateDatabase(
 		}
 	}
 
-	db, err := m.setDropProtection(name, cfg.EnableDropProtection)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	op, err := m.record(&spdriver.Operation{
-		Type: spdriver.OpUpdateDatabase, TargetName: name,
-		Database: m.opView(db), UpdateMask: []string{"enable_drop_protection"},
-	}, "")
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return db, op, nil
-}
-
-// setDropProtection saves the drop protection of a database.
-func (m *Mock) setDropProtection(name string, on bool) (*spdriver.Database, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	db, ok := m.databases.Get(name)
 	if !ok {
-		return nil, notFound("database", name)
+		return nil, nil, notFound("database", name)
 	}
 
-	db.EnableDropProtection = on
+	db.EnableDropProtection = cfg.EnableDropProtection
 	m.databases.Set(name, db)
 
-	return m.view(&db), nil
+	op := m.record(&spdriver.Operation{
+		Type: spdriver.OpUpdateDatabase, TargetName: name,
+		Database: m.opView(&db), UpdateMask: []string{"enable_drop_protection"},
+	}, "")
+
+	return m.view(&db), op, nil
 }
 
 // UpdateDatabaseDdl appends DDL statements to a database and returns the LRO.
@@ -206,75 +180,40 @@ func (m *Mock) UpdateDatabaseDdl(
 // ApplyDatabaseDdl appends DDL statements under an optional operation id. The
 // statements apply together or not at all.
 func (m *Mock) ApplyDatabaseDdl(
-	ctx context.Context, name string, cfg spdriver.UpdateDdlConfig,
+	_ context.Context, name string, cfg spdriver.UpdateDdlConfig,
 ) (*spdriver.Database, *spdriver.Operation, error) {
 	if len(cfg.Statements) == 0 {
 		return nil, nil, cerrors.New(cerrors.InvalidArgument, "statements are required")
 	}
 
-	// The check of the id, the DDL and the record are one step for this database.
-	release := m.ddl.HoldKeys(ctx, name)
-	defer release()
-
-	if !m.databases.Has(name) {
-		return nil, nil, notFound("database", name)
+	if cfg.OperationID != "" && !operationIDPattern.MatchString(cfg.OperationID) {
+		return nil, nil, cerrors.Newf(cerrors.InvalidArgument, "invalid operation_id %q", cfg.OperationID)
 	}
 
-	if err := m.checkOperationID(ctx, name, cfg.OperationID); err != nil {
-		return nil, nil, err
-	}
-
-	db, err := m.addStatements(name, cfg.Statements)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	op, err := m.record(&spdriver.Operation{
-		Type: spdriver.OpUpdateDdl, TargetName: name, Statements: slices.Clone(cfg.Statements),
-	}, cfg.OperationID)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return db, op, nil
-}
-
-// checkOperationID checks the id a caller gives its DDL operation: empty, or
-// well formed and not used on the database before.
-func (m *Mock) checkOperationID(ctx context.Context, database, id string) error {
-	if id == "" {
-		return nil
-	}
-
-	if !operationIDPattern.MatchString(id) {
-		return cerrors.Newf(cerrors.InvalidArgument, "invalid operation_id %q", id)
-	}
-
-	if _, err := m.ops.GetOperation(ctx, operationName(database, id)); err == nil {
-		return cerrors.Newf(cerrors.AlreadyExists, "operation %q already exists", id)
-	}
-
-	return nil
-}
-
-// addStatements applies the DDL statements to a database, together or not at all.
-func (m *Mock) addStatements(name string, statements []string) (*spdriver.Database, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	db, ok := m.databases.Get(name)
 	if !ok {
-		return nil, notFound("database", name)
+		return nil, nil, notFound("database", name)
+	}
+
+	if cfg.OperationID != "" && m.operations.Has(name+"/operations/"+cfg.OperationID) {
+		return nil, nil, cerrors.Newf(cerrors.AlreadyExists, "operation %q already exists", cfg.OperationID)
 	}
 
 	db = cloneDatabase(&db)
-	if err := applyDDL(&db, statements); err != nil {
-		return nil, err
+	if err := applyDDL(&db, cfg.Statements); err != nil {
+		return nil, nil, err
 	}
 
 	m.databases.Set(name, db)
 
-	return m.view(&db), nil
+	op := m.record(&spdriver.Operation{
+		Type: spdriver.OpUpdateDdl, TargetName: name, Statements: slices.Clone(cfg.Statements),
+	}, cfg.OperationID)
+
+	return m.view(&db), op, nil
 }
 
 // GetDatabaseDdl returns a database's accumulated DDL statements.

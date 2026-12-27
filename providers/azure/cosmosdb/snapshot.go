@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"slices"
 
 	"github.com/stackshy/cloudemu/v2/internal/itemindex"
-	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/services/database/driver"
 	"github.com/stackshy/cloudemu/v2/services/database/driver/expr"
@@ -48,7 +46,15 @@ func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen,
 	snap := cosmosSnapshot{Tables: make(map[string]*tableSnapshot, len(m.tables)), Meta: m.meta.snapshot()}
 
 	for name, td := range m.tables {
-		snap.Tables[name] = td.snapshot()
+		snap.Tables[name] = &tableSnapshot{
+			Config:        td.config,
+			Items:         td.items.All(),
+			TTLConfig:     td.ttlConfig,
+			StreamConfig:  td.streamConfig,
+			StreamRecords: td.streamRecords,
+			SeqCounter:    td.seqCounter.Load(),
+			Tags:          td.tags,
+		}
 	}
 
 	if len(m.accountAttrs) > 0 {
@@ -56,27 +62,7 @@ func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen,
 		maps.Copy(snap.AccountAttrs, m.accountAttrs)
 	}
 
-	return snapshot.Value(snap), nil
-}
-
-// snapshot copies the container between two writes. The caller holds Mock.mu.
-func (td *tableData) snapshot() *tableSnapshot {
-	td.mu.RLock()
-	defer td.mu.RUnlock()
-
-	// Writers edit the table's fields in place, and replace items and stream
-	// records whole.
-	cfg, _ := memstore.CloneTree(td.config).(driver.TableConfig)
-
-	return &tableSnapshot{
-		Config:        cfg,
-		Items:         td.items.All(),
-		TTLConfig:     td.ttlConfig,
-		StreamConfig:  td.streamConfig,
-		StreamRecords: slices.Clip(td.streamRecords),
-		SeqCounter:    td.seqCounter.Load(),
-		Tags:          maps.Clone(td.tags),
-	}
+	return snapshot.Encoded(snap)
 }
 
 // Restore rebuilds every container under its original name and item keys,

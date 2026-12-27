@@ -11,9 +11,9 @@
 //	             modifyPushConfig/seek, getIamPolicy/setIamPolicy/testIamPermissions
 //	snapshots    create/get/list/delete
 //
-// The provider holds the topics with their message logs, the schemas, the
-// subscriptions with their cursors and the snapshots. The delivery to push
-// endpoints and triggers is still in this handler.
+// The provider holds the topics with their message logs, the schemas and the
+// subscriptions with their cursors. The snapshots and the delivery to push
+// endpoints and triggers are still in this handler.
 package pubsub
 
 import (
@@ -48,6 +48,9 @@ const (
 	reasonFailedPrecondition = "FAILED_PRECONDITION"
 
 	contentTypeJSON = "application/json"
+	maxBodyBytes    = 5 << 20
+	// maxPublishBodyBytes leaves room for a 10 MB payload in base64.
+	maxPublishBodyBytes = 16 << 20
 
 	partsTypeOnly = 2 // /v1/projects/{p}/{type}
 	partsResource = 3 // /v1/projects/{p}/{type}/{name}
@@ -93,7 +96,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		h.serveCollection(w, r, bareType)
+		h.serveCollection(w, r, project, bareType)
 
 		return
 	}
@@ -103,24 +106,24 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// 4-segment nested collections: topics/{t}/subscriptions|snapshots.
 	if len(parts) >= partsNested {
 		sub, _ := splitColon(parts[3])
-		h.serveNested(w, r, bareType, name, sub)
+		h.serveNested(w, r, project, bareType, name, sub)
 
 		return
 	}
 
 	switch bareType {
 	case resTopics:
-		h.serveTopic(w, r, name, action)
+		h.serveTopic(w, r, project, name, action)
 	case resSubscriptions:
 		h.serveSubscription(w, r, name, action)
 	case resSnapshots:
-		h.serveSnapshot(w, r, name, action)
+		h.serveSnapshot(w, r, project, name, action)
 	default:
 		writeError(w, http.StatusNotFound, reasonNotFound, "unknown resource type: "+bareType)
 	}
 }
 
-func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, resType string) {
+func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, project, resType string) {
 	if r.Method != http.MethodGet {
 		writeError(w, http.StatusMethodNotAllowed, reasonMethodNotAllowed, "method not allowed")
 		return
@@ -132,14 +135,14 @@ func (h *Handler) serveCollection(w http.ResponseWriter, r *http.Request, resTyp
 	case resSubscriptions:
 		h.listSubscriptions(w, r)
 	case resSnapshots:
-		h.listSnapshots(w, r)
+		h.listSnapshots(w, r, project)
 	default:
 		writeError(w, http.StatusNotFound, reasonNotFound, "unknown collection type")
 	}
 }
 
 // serveNested handles topics/{t}/subscriptions and topics/{t}/snapshots list.
-func (h *Handler) serveNested(w http.ResponseWriter, r *http.Request, bareType, name, sub string) {
+func (h *Handler) serveNested(w http.ResponseWriter, r *http.Request, project, bareType, name, sub string) {
 	if bareType != resTopics || r.Method != http.MethodGet {
 		writeError(w, http.StatusNotFound, reasonNotFound, "unsupported nested path")
 		return
@@ -149,7 +152,7 @@ func (h *Handler) serveNested(w http.ResponseWriter, r *http.Request, bareType, 
 	case resSubscriptions:
 		h.listTopicSubscriptions(w, r, name)
 	case resSnapshots:
-		h.listTopicSnapshots(w, r, name)
+		h.listTopicSnapshots(w, project, name)
 	default:
 		writeError(w, http.StatusNotFound, reasonNotFound, "unsupported nested collection: "+sub)
 	}
@@ -232,6 +235,30 @@ func pageSize(r *http.Request) int {
 
 func encodeData(raw string) string {
 	return base64.StdEncoding.EncodeToString([]byte(raw))
+}
+
+// decodeData tolerates unencoded payloads: some test clients send raw JSON.
+func decodeData(data string) string {
+	if b, err := base64.StdEncoding.DecodeString(data); err == nil {
+		return string(b)
+	}
+
+	return data
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	return decodeJSONLimit(w, r, v, maxBodyBytes)
+}
+
+func decodeJSONLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
+
+	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
+		writeError(w, http.StatusBadRequest, reasonInvalidArgument, "invalid JSON: "+err.Error())
+		return false
+	}
+
+	return true
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

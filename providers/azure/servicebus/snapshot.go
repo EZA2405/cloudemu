@@ -63,7 +63,7 @@ func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen,
 		snap.Queues = nil
 	}
 
-	return snapshot.Value(snap), nil
+	return snapshot.Encoded(snap)
 }
 
 // snapshotQueue captures a store's state. The result shares the stored values,

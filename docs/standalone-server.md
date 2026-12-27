@@ -550,8 +550,7 @@ curl http://127.0.0.1:4566/_cloudemu/health
 
 `health` answers 200 `{"status":"ok"}`. With `--persist`, it answers 503 with
 `stateFile` and `error` while saves of the state file fail, until a save
-succeeds, and `skippedSaves` counts the saves that a busy request held off
-(see [persistence.md](persistence.md)).
+succeeds.
 
 `reset` rebuilds every provider (and the shared Kubernetes data plane) with empty
 state and swaps it in atomically. Requests already in flight finish against the

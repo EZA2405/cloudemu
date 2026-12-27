@@ -7,7 +7,6 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/providers/operations"
 	dpdriver "github.com/stackshy/cloudemu/v2/services/dataproc/driver"
 )
 
@@ -16,7 +15,7 @@ func newMock(t *testing.T) *Mock {
 
 	fc := config.NewFakeClock(time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC))
 
-	return New(config.NewOptions(config.WithClock(fc), config.WithProjectID("proj")), operations.New(fc, operations.Limits{}))
+	return New(config.NewOptions(config.WithClock(fc), config.WithProjectID("proj")))
 }
 
 func createCfg() *dpdriver.CreateClusterConfig {

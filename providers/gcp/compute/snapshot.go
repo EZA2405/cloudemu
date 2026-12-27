@@ -20,15 +20,15 @@ var _ snapshot.Snapshottable = (*Mock)(nil)
 // state machine is rebuilt from each restored instance's stored state.
 type gceSnapshot struct {
 	Instances     map[string]*instanceSnapshot `json:"instances,omitempty"`
-	SpotRequests  memstore.Frozen              `json:"spotRequests,omitzero"`
-	Templates     memstore.Frozen              `json:"templates,omitzero"`
-	Volumes       memstore.Frozen              `json:"volumes,omitzero"`
-	Snapshots     memstore.Frozen              `json:"snapshots,omitzero"`
-	Images        memstore.Frozen              `json:"images,omitzero"`
-	KeyPairs      memstore.Frozen              `json:"keyPairs,omitzero"`
-	Migs          memstore.Frozen              `json:"migs,omitzero"`
-	InstTemplates memstore.Frozen              `json:"instanceTemplates,omitzero"`
-	ProjectConfig memstore.Frozen              `json:"projectSettings,omitzero"`
+	SpotRequests  json.RawMessage              `json:"spotRequests,omitempty"`
+	Templates     json.RawMessage              `json:"templates,omitempty"`
+	Volumes       json.RawMessage              `json:"volumes,omitempty"`
+	Snapshots     json.RawMessage              `json:"snapshots,omitempty"`
+	Images        json.RawMessage              `json:"images,omitempty"`
+	KeyPairs      json.RawMessage              `json:"keyPairs,omitempty"`
+	Migs          json.RawMessage              `json:"migs,omitempty"`
+	InstTemplates json.RawMessage              `json:"instanceTemplates,omitempty"`
+	ProjectConfig json.RawMessage              `json:"projectSettings,omitempty"`
 	ASGs          map[string]*asgSnapshot      `json:"asgs,omitempty"`
 	Counters      countersSnapshot             `json:"counters"`
 }
@@ -62,7 +62,7 @@ type instanceSnapshot struct {
 
 type asgSnapshot struct {
 	Config   driver.AutoScalingGroup `json:"config"`
-	Policies memstore.Frozen         `json:"policies,omitzero"`
+	Policies json.RawMessage         `json:"policies,omitempty"`
 }
 
 // Snapshot captures the mock's entire state as JSON. IncludeBodies is unused:
@@ -70,15 +70,22 @@ type asgSnapshot struct {
 func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen, error) {
 	snap := gceSnapshot{Instances: m.snapshotInstances()}
 
-	m.snapshotStores(&snap)
+	if err := m.snapshotStores(&snap); err != nil {
+		return nil, err
+	}
 
-	snap.ASGs = m.snapshotASGs()
+	asgs, err := m.snapshotASGs()
+	if err != nil {
+		return nil, err
+	}
+
+	snap.ASGs = asgs
 	snap.Counters = countersSnapshot{
 		IP: m.ipCounter.Load(), Vol: m.volCounter.Load(),
 		Snap: m.snapCounter.Load(), Img: m.imgCounter.Load(),
 	}
 
-	return snapshot.Value(snap), nil
+	return snapshot.Encoded(snap)
 }
 
 func (m *Mock) snapshotInstances() map[string]*instanceSnapshot {
@@ -96,30 +103,51 @@ func (m *Mock) snapshotInstances() map[string]*instanceSnapshot {
 	return out
 }
 
-func (m *Mock) snapshotStores(snap *gceSnapshot) {
-	snap.SpotRequests = m.spotRequests.Freeze()
-	snap.Templates = m.templates.Freeze()
-	snap.Volumes = m.volumes.Freeze()
-	snap.Snapshots = m.snapshots.Freeze()
-	snap.Images = m.images.Freeze()
-	snap.KeyPairs = m.keyPairs.Freeze()
-	snap.Migs = m.migs.Freeze()
-	snap.InstTemplates = m.instTemplates.Freeze()
-	snap.ProjectConfig = m.projectSettings.Freeze()
+func (m *Mock) snapshotStores(snap *gceSnapshot) error {
+	dumps := []struct {
+		dst *json.RawMessage
+		fn  func() ([]byte, error)
+	}{
+		{&snap.SpotRequests, m.spotRequests.Snapshot},
+		{&snap.Templates, m.templates.Snapshot},
+		{&snap.Volumes, m.volumes.Snapshot},
+		{&snap.Snapshots, m.snapshots.Snapshot},
+		{&snap.Images, m.images.Snapshot},
+		{&snap.KeyPairs, m.keyPairs.Snapshot},
+		{&snap.Migs, m.migs.Snapshot},
+		{&snap.InstTemplates, m.instTemplates.Snapshot},
+		{&snap.ProjectConfig, m.projectSettings.Snapshot},
+	}
+
+	for _, d := range dumps {
+		b, err := d.fn()
+		if err != nil {
+			return fmt.Errorf("gce: snapshot store: %w", err)
+		}
+
+		*d.dst = b
+	}
+
+	return nil
 }
 
-func (m *Mock) snapshotASGs() map[string]*asgSnapshot {
+func (m *Mock) snapshotASGs() (map[string]*asgSnapshot, error) {
 	if m.asgs.Len() == 0 {
-		return nil
+		return nil, nil
 	}
 
 	out := make(map[string]*asgSnapshot, m.asgs.Len())
 
 	for name, a := range m.asgs.All() {
-		out[name] = &asgSnapshot{Config: a.config, Policies: a.policies.Freeze()}
+		pol, err := a.policies.Snapshot()
+		if err != nil {
+			return nil, fmt.Errorf("gce: snapshot asg policies: %w", err)
+		}
+
+		out[name] = &asgSnapshot{Config: a.config, Policies: pol}
 	}
 
-	return out
+	return out, nil
 }
 
 // Restore rebuilds the mock's state under the original identities: instance ids
@@ -167,21 +195,25 @@ func (m *Mock) restoreInstances(instances map[string]*instanceSnapshot) {
 
 func (m *Mock) restoreStores(snap *gceSnapshot) error {
 	loads := []struct {
-		src memstore.Frozen
-		fn  func(memstore.Frozen) error
+		src json.RawMessage
+		fn  func([]byte) error
 	}{
-		{snap.SpotRequests, m.spotRequests.Thaw},
-		{snap.Templates, m.templates.Thaw},
-		{snap.Volumes, m.volumes.Thaw},
-		{snap.Snapshots, m.snapshots.Thaw},
-		{snap.Images, m.images.Thaw},
-		{snap.KeyPairs, m.keyPairs.Thaw},
-		{snap.Migs, m.migs.Thaw},
-		{snap.InstTemplates, m.instTemplates.Thaw},
-		{snap.ProjectConfig, m.projectSettings.Thaw},
+		{snap.SpotRequests, m.spotRequests.LoadSnapshot},
+		{snap.Templates, m.templates.LoadSnapshot},
+		{snap.Volumes, m.volumes.LoadSnapshot},
+		{snap.Snapshots, m.snapshots.LoadSnapshot},
+		{snap.Images, m.images.LoadSnapshot},
+		{snap.KeyPairs, m.keyPairs.LoadSnapshot},
+		{snap.Migs, m.migs.LoadSnapshot},
+		{snap.InstTemplates, m.instTemplates.LoadSnapshot},
+		{snap.ProjectConfig, m.projectSettings.LoadSnapshot},
 	}
 
 	for _, l := range loads {
+		if len(l.src) == 0 {
+			continue
+		}
+
 		if err := l.fn(l.src); err != nil {
 			return fmt.Errorf("gce: restore store: %w", err)
 		}
@@ -193,8 +225,10 @@ func (m *Mock) restoreStores(snap *gceSnapshot) error {
 func (m *Mock) restoreASGs(asgs map[string]*asgSnapshot) error {
 	for name, a := range asgs {
 		ad := &asgData{config: a.Config, policies: memstore.New[driver.ScalingPolicy]()}
-		if err := ad.policies.Thaw(a.Policies); err != nil {
-			return fmt.Errorf("gce: restore asg policies: %w", err)
+		if len(a.Policies) > 0 {
+			if err := ad.policies.LoadSnapshot(a.Policies); err != nil {
+				return fmt.Errorf("gce: restore asg policies: %w", err)
+			}
 		}
 
 		m.asgs.Set(name, ad)

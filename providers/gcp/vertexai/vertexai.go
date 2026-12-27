@@ -18,7 +18,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
-	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 	"github.com/stackshy/cloudemu/v2/services/vertexai/driver"
 )
 
@@ -62,15 +61,13 @@ type Mock struct {
 	nbTemplates    *memstore.Store[*driver.NotebookRuntimeTemplate]
 	nbRuntimes     *memstore.Store[*driver.NotebookRuntime]
 
-	// ops holds the operations the mutating calls return.
-	ops opdriver.Store
+	operations *memstore.Store[*driver.Operation]
 
 	monitoring mondriver.Monitoring
 }
 
-// New creates a new Vertex AI mock. The operations it returns are recorded in
-// ops and read back from it.
-func New(opts *config.Options, ops opdriver.Store) *Mock {
+// New creates a new Vertex AI mock.
+func New(opts *config.Options) *Mock {
 	return &Mock{
 		opts:           opts,
 		datasets:       memstore.New[*driver.Dataset](),
@@ -98,7 +95,7 @@ func New(opts *config.Options, ops opdriver.Store) *Mock {
 		schedules:      memstore.New[*driver.Schedule](),
 		nbTemplates:    memstore.New[*driver.NotebookRuntimeTemplate](),
 		nbRuntimes:     memstore.New[*driver.NotebookRuntime](),
-		ops:            ops,
+		operations:     memstore.New[*driver.Operation](),
 	}
 }
 
@@ -147,6 +144,23 @@ func (*Mock) newID() string {
 // concurrency precondition but surfaces one so computed etag attributes populate.
 func (*Mock) newEtag() string {
 	return idgen.GenerateID("")
+}
+
+// doneOp records and returns an already-complete operation for the given
+// location, carrying the response resource name in its metadata. The operation
+// lives under the resource's own project so a caller polls it at its path.
+func (m *Mock) doneOp(location, resourceName string) *driver.Operation {
+	name := "projects/" + m.projectOr(projectOf(resourceName)) + "/locations/" + orLocation(location) +
+		"/operations/" + m.newID()
+	op := &driver.Operation{
+		Name:     name,
+		Done:     true,
+		Metadata: map[string]any{"target": resourceName},
+		Response: map[string]any{"name": resourceName},
+	}
+	m.operations.Set(name, op)
+
+	return op
 }
 
 // emitMetric pushes an auto-metric to the wired monitoring backend (no-op when

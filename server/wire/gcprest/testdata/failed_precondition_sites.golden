@@ -30,6 +30,7 @@ providers/gcp/certificatemanager DeleteCertificateMap | FailedPrecondition |  | 
 providers/gcp/clouddns DeleteZone | FailedPrecondition | containerNotEmpty | table of server/gcp/clouddns | the managed zone still has user-created record sets and cannot be deleted
 providers/gcp/clouddns checkCNAME | FailedPrecondition | CNAMEConflict | table of server/gcp/clouddns | the resource record set at %s would have a CNAME alongside another type
 providers/gcp/clouddns checkDeletionsMatch | FailedPrecondition | conditionNotMet | table of server/gcp/clouddns | the deletion for %s (%s) does not match the existing record set
+providers/gcp/cloudfunctions ReconcileEngines | FailedPrecondition |  | 400 failedPrecondition | the snapshot has no code to deploy
 providers/gcp/cloudlogging DeleteBucket | FailedPrecondition |  | 400 failedPrecondition | bucket %q cannot be deleted
 providers/gcp/cloudlogging DeleteBucket | FailedPrecondition |  | 400 failedPrecondition | locked bucket %q cannot be deleted
 providers/gcp/cloudlogging DeleteSink | FailedPrecondition |  | 400 failedPrecondition | Sink %s cannot be deleted.
@@ -74,7 +75,11 @@ providers/gcp/datacatalog DeleteTagTemplate | FailedPrecondition |  | 400 failed
 providers/gcp/datacatalog DeleteTagTemplateField | FailedPrecondition |  | 400 failedPrecondition | cannot delete the last field of a tag template
 providers/gcp/datafusion restartAllowed | FailedPrecondition |  | 400 failedPrecondition | instance is in state %s and cannot be restarted (must be ACTIVE)
 providers/gcp/eventarc DeleteEventarcResource | Aborted |  | 409 aborted | etag mismatch for '%s'
+providers/gcp/firestore DeleteFirestoreDatabase | FailedPrecondition |  | 400 failedPrecondition | database %q has delete protection enabled
+providers/gcp/firestore DeleteFirestoreDatabase | FailedPrecondition |  | 400 failedPrecondition | etag mismatch
 providers/gcp/firestore GetStreamRecords | FailedPrecondition |  | 400 failedPrecondition | listeners not enabled
+providers/gcp/firestore checkPrecondition | FailedPrecondition |  | 400 failedPrecondition | document update time mismatch: ...
+providers/gcp/firestore endTransaction | Aborted |  | 409 aborted | transaction aborted: document changed since it was read in this transaction: ...
 providers/gcp/gcs CompareAndSetBucketIAMPolicy | FailedPrecondition | conditionNotMet | table of server/gcp/gcs | conditionNotMet: bucket IAM policy etag mismatch
 providers/gcp/gcs DeleteBucket | FailedPrecondition | notEmpty | table of server/gcp/gcs | The bucket you tried to delete was not empty.
 providers/gcp/gcs LockBucketRetentionPolicyGCS | FailedPrecondition |  | table of server/gcp/gcs | bucket %q has no retention policy to lock
@@ -110,12 +115,12 @@ providers/gcp/privateca FetchCertificateAuthorityCSR | FailedPrecondition |  | 4
 providers/gcp/privateca RevokeCertificate | FailedPrecondition |  | 400 failedPrecondition | certificate %q is already revoked
 providers/gcp/privateca transitionCA | FailedPrecondition |  | 400 failedPrecondition | certificate authority %q is in state %s; cannot %s
 providers/gcp/pubsub DeleteSchemaRevision | FailedPrecondition |  | 400 failedPrecondition | cannot delete the only revision of a schema; delete the schema instead
+providers/gcp/pubsub Pull | FailedPrecondition |  | 400 failedPrecondition | subscription %s is detached
 providers/gcp/pubsub checkConforms | FailedPrecondition |  | 400 failedPrecondition | a schema revision the topic is pinned to has been deleted
 providers/gcp/pubsub checkConforms | FailedPrecondition |  | 400 failedPrecondition | the topic's schema has been deleted
-providers/gcp/pubsub setPolicy | Aborted | ABORTED | 409 aborted | there were concurrent policy changes; please retry the whole read-modify-write with the new etag
-providers/gcp/resourceiam StaleEtag | Aborted |  | 409 aborted | there were concurrent policy changes; please retry the whole read-modify-write with the new etag
-providers/gcp/resourcemanager Undelete | FailedPrecondition |  | 400 failedPrecondition | project ... is not in DELETE_REQUESTED state
-providers/gcp/resourcemanager Update | FailedPrecondition |  | 400 failedPrecondition | project ... is not ACTIVE: ...
+providers/gcp/pubsub nextPolicy | Aborted | ABORTED | 409 aborted | there were concurrent policy changes; please retry the whole read-modify-write with the new etag
+providers/gcp/resourcemanager UndeleteProject | FailedPrecondition |  | 400 failedPrecondition | project ... is not in DELETE_REQUESTED state
+providers/gcp/resourcemanager change | FailedPrecondition |  | 400 failedPrecondition | project ... is not ACTIVE: ...
 providers/gcp/secretmanager DeleteSecretWithEtag | FailedPrecondition | etagMismatch | 400 failedPrecondition | etag mismatch for secret %q
 providers/gcp/secretmanager DestroySecretVersion | FailedPrecondition |  | 400 failedPrecondition | version %q is already destroyed
 providers/gcp/secretmanager GetSecretValue | FailedPrecondition |  | 400 failedPrecondition | Secret Version %q is in %s state.
@@ -150,19 +155,22 @@ server/gcp/cloudsql restoreInstance | FailedPrecondition |  | table of server/gc
 server/gcp/compute validateDiskSources | FailedPrecondition | resourceInUseByAnotherResource | 400 resourceInUseByAnotherResource | disk %q is already attached to another instance
 server/gcp/eventarc deleteTrigger | Aborted |  | 409 aborted | etag mismatch for '%s'
 server/gcp/eventarc patchTrigger | Aborted |  | 409 aborted | etag mismatch for '%s'
-server/gcp/firestore deleteDatabase | FailedPrecondition |  | 400 failedPrecondition | database %q has delete protection enabled
-server/gcp/firestore deleteDatabase | FailedPrecondition |  | 400 failedPrecondition | etag mismatch
 server/gcp/gcs checkBucketMetagenerationPrecondition | FailedPrecondition | conditionNotMet | table of server/gcp/gcs | conditionNotMet: ifMetagenerationMatch
 server/gcp/gcs checkBucketMetagenerationPrecondition | FailedPrecondition | conditionNotMet | table of server/gcp/gcs | conditionNotMet: ifMetagenerationNotMatch
 server/gcp/loadbalancer var | FailedPrecondition | conditionNotMet | 412 conditionNotMet | stale fingerprint
+server/gcp/pubsub addSnapshot | FailedPrecondition |  | 400 failedPrecondition | the subscription's backlog is too old: the snapshot would expire in less than 1 hour
+server/gcp/pubsub applySeek | FailedPrecondition |  | 400 failedPrecondition | the snapshot's topic does not match the subscription's topic
 services/backupdr/driver var | Aborted | etagMismatch | 409 aborted | etag does not match the current backup vault etag
 services/iam/driver Unwrap | Aborted |  | 409 aborted | role %s was modified since it was read
+services/kms/driver var | FailedPrecondition |  | 400 failedPrecondition | key is disabled
+services/kms/driver var | FailedPrecondition |  | 400 failedPrecondition | key is in an invalid state for this operation
 services/networking/driver AzureNICInUse | FailedPrecondition | NicInUse | 400 failedPrecondition | network interface %s is used by existing resource %s
 services/resourcediscovery driverAs | FailedPrecondition |  | 400 failedPrecondition | %s driver does not support tagging
 services/resourcediscovery driverAs | FailedPrecondition |  | 400 failedPrecondition | %s driver not configured on engine
 services/resourcediscovery tagDynamoDB | FailedPrecondition |  | 400 failedPrecondition | database driver not configured on engine
 services/resourcediscovery tagEC2Network | FailedPrecondition |  | 400 failedPrecondition | networking driver not configured on engine
 services/resourcediscovery tagS3 | FailedPrecondition |  | 400 failedPrecondition | storage driver not configured on engine
+services/resourceiam/driver StaleEtag | Aborted |  | 409 aborted | there were concurrent policy changes; please retry the whole read-modify-write with the new etag
 services/securesourcemanager/driver var | Aborted | etagMismatch | 409 aborted | etag does not match the current branch rule; re-read and retry
 services/storage/driver var | FailedPrecondition |  | 400 failedPrecondition | Object restore is already in progress
 services/storage/driver var | FailedPrecondition |  | 400 failedPrecondition | This action is not allowed against this storage tier.

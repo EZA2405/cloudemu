@@ -13,7 +13,6 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	gkeprovider "github.com/stackshy/cloudemu/v2/providers/gcp/gke"
-	"github.com/stackshy/cloudemu/v2/providers/operations"
 )
 
 const (
@@ -99,7 +98,7 @@ func serve(t *testing.T, h *Handler, method, path string, body any) map[string]a
 func newUpdateHandler(t *testing.T) *Handler {
 	t.Helper()
 
-	h := New(gkeprovider.New(config.NewOptions(), operations.New(config.RealClock{}, operations.Limits{})))
+	h := New(gkeprovider.New(config.NewOptions()))
 	serve(t, h, http.MethodPost, "/v1/projects/p/locations/us-central1/clusters",
 		map[string]any{"cluster": map[string]any{"name": "c1", "initialNodeCount": 1}})
 

@@ -96,8 +96,7 @@ func New(clock config.Clock, capture CaptureFunc, restore RestoreFunc) *Registry
 
 // Save captures current live state and stores it under name, overwriting any
 // existing snapshot with that name (so a branch can be re-saved after a rewind
-// and mutation). An error of the CaptureFunc, such as a *snapshot.BusyError, is
-// wrapped and nothing is stored.
+// and mutation).
 func (r *Registry) Save(name string) error {
 	if !validName(name) {
 		return errInvalidName(name)
@@ -105,7 +104,7 @@ func (r *Registry) Save(name string) error {
 
 	data, err := r.capture()
 	if err != nil {
-		return fmt.Errorf("capture state: %w", err)
+		return cerrors.Newf(cerrors.Internal, "capture state: %v", err)
 	}
 
 	providers, err := providersOf(data)

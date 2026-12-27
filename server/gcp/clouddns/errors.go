@@ -10,12 +10,12 @@ import (
 
 // errorTable holds the reasons only Cloud DNS answers.
 func errorTable() wire.Table[gcprest.Entry] {
-	refused := func(reason string) gcprest.Entry {
-		return gcprest.Entry{HTTP: http.StatusBadRequest, Status: "FAILED_PRECONDITION", Reason: reason}
-	}
-
 	return gcprest.Errors().With(wire.Table[gcprest.Entry]{Reasons: map[string]gcprest.Entry{
-		dnsdriver.ReasonCNAMEConflict: refused("cnameResourceRecordSetConflict"),
-		dnsdriver.ReasonZoneNotEmpty:  refused(dnsdriver.ReasonZoneNotEmpty),
+		dnsdriver.ReasonCNAMEConflict: {
+			HTTP: http.StatusBadRequest, Status: "FAILED_PRECONDITION", Reason: "cnameResourceRecordSetConflict",
+		},
+		dnsdriver.ReasonZoneNotEmpty: {
+			HTTP: http.StatusBadRequest, Status: "FAILED_PRECONDITION", Reason: dnsdriver.ReasonZoneNotEmpty,
+		},
 	}})
 }

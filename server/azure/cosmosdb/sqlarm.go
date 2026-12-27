@@ -323,7 +323,7 @@ func (a *ARMHandler) createOrUpdateContainer(
 		return
 	}
 
-	a.h.setContainerAttrs(table, res.DefaultTTL, res.UniqueKeyPolicy, res.IndexingPolicy)
+	a.h.attrs.set(table, res.DefaultTTL, res.UniqueKeyPolicy, res.IndexingPolicy)
 
 	if st, ok := offerFromOptions(body.Properties.Options); ok {
 		a.h.setOffer(table, st)
@@ -357,7 +357,7 @@ func (a *ARMHandler) renderContainer(
 		pk = &partitionKeyDef{Paths: []string{"/" + cfg.PartitionKey}, Kind: "Hash"}
 	}
 
-	attrs := a.h.containerAttrs(table)
+	attrs := a.h.attrs.get(table)
 	id := armChildResourceID(rp, db, container, a.spec)
 
 	return armSQLContainerGetResults{

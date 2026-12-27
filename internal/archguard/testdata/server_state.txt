@@ -71,6 +71,11 @@ server/aws/timestreamwrite.Handler.routes	static	-	route table built once when t
 server/azure.asyncOps.mu	debt	C1	WS2-15
 server/azure.asyncOps.order	debt	C1	WS2-15
 server/azure.asyncOps.seen	debt	C1	WS2-15
+server/azure/cosmosdb.Handler.etagSeq	debt	A3	WS2-37
+server/azure/cosmosdb.attrsStore.expiry	debt	A4	WS2-38
+server/azure/cosmosdb.attrsStore.mu	debt	A4	WS2-38
+server/azure/cosmosdb.keyedMutex.locks	debt	A3	WS2-37
+server/azure/cosmosdb.keyedMutex.mu	debt	A3	WS2-37
 server/azure/databricks/dbfs.Handler.blocks	debt	A5	WS2-32
 server/azure/databricks/dbfs.Handler.bpaths	debt	A5	WS2-32
 server/azure/databricks/dbfs.Handler.dirs	debt	A5	WS2-32
@@ -129,8 +134,19 @@ server/azure/resourcegroups.Handler.moveMu	lock	G1	WS3-35c
 server/azure/resourcegroups.Handler.mu	lock	G1	WS3-35
 server/azure/resourcegroups.Handler.ops	debt	C1	WS2-15
 server/azure/resourcegroups.Handler.opsMu	debt	C1	WS2-15
+server/gcp/clouddns.Handler.opSeq	debt	A3	WS2-10
 server/gcp/lro.Registry.mu	debt	C1	WS2-09
 server/gcp/lro.Registry.ops	debt	C1	WS2-09
+server/gcp/pubsub.Handler.closed	debt	I1	WS2-52
+server/gcp/pubsub.Handler.mu	debt	I1	WS2-52
+server/gcp/pubsub.Handler.retryAt	debt	I1	WS2-52
+server/gcp/pubsub.Handler.retryTimer	debt	I1	WS2-52
+server/gcp/pubsub.Handler.snapshots	debt	A1	WS2-50
+server/gcp/pubsub.Handler.triggerCancel	debt	I1	WS2-52
+server/gcp/pubsub.Handler.triggerCtx	debt	I1	WS2-52
+server/gcp/pubsub.Handler.triggerGen	debt	I1	WS2-52
+server/gcp/pubsub.Handler.triggerQueue	debt	I1	WS2-52
+server/gcp/pubsub.Handler.triggerWorkers	debt	I1	WS2-52
 server/oci/workrequest.Store.mu	debt	C1	WS2-14
 server/oci/workrequest.Store.order	debt	C1	WS2-14
 server/oci/workrequest.Store.requests	debt	C1	WS2-14
@@ -141,7 +157,6 @@ server/serverkit.App.installMu	process	-	serve process: listeners, persistence s
 server/serverkit.App.installWarnings	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.App.providerSet	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.App.rebuildMu	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
-server/serverkit.App.stuck	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.App.vcr	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.engineSet.closed	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.engineSet.drained	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
@@ -150,8 +165,6 @@ server/serverkit.engineSet.mu	process	-	serve process: listeners, persistence sc
 server/serverkit.flusher.dirty	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.flusher.saveErr	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.flusher.signalCh	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
-server/serverkit.flusher.skippedSince	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
-server/serverkit.flusher.skips	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.flusher.stopCh	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.flusher.wg	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring
 server/serverkit.scheduler.cancel	process	-	serve process: listeners, persistence schedule, rebuild and admin wiring

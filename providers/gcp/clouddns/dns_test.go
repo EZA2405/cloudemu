@@ -7,7 +7,6 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/providers/operations"
 	"github.com/stackshy/cloudemu/v2/services/dns/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 	"github.com/stretchr/testify/assert"
@@ -18,7 +17,7 @@ func newTestMock() *Mock {
 	clk := config.NewFakeClock(time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC))
 	opts := config.NewOptions(config.WithClock(clk), config.WithProjectID("test-project"))
 
-	return New(opts, operations.New(opts.Clock, operations.Limits{}))
+	return New(opts)
 }
 
 func TestCreateHostedZone(t *testing.T) {
@@ -389,8 +388,7 @@ func TestDeleteZoneRefusesNonEmptyZone(t *testing.T) {
 func TestCreateZoneUsesClock(t *testing.T) {
 	ctx := context.Background()
 	clk := config.NewFakeClock(time.Date(2024, 2, 3, 4, 5, 6, 0, time.UTC))
-	m := New(config.NewOptions(config.WithClock(clk), config.WithProjectID("test-project")),
-		operations.New(clk, operations.Limits{}))
+	m := New(config.NewOptions(config.WithClock(clk), config.WithProjectID("test-project")))
 
 	zone, err := m.CreateZone(ctx, driver.ZoneConfig{Name: "clock.example.com"})
 	require.NoError(t, err)

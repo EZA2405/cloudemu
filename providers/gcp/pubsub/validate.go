@@ -6,6 +6,7 @@ import (
 	"time"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/pubsublimits"
 	"github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 )
 
@@ -45,8 +46,8 @@ func (m *Mock) checkSubscription(project string, s *driver.PubSubSubscriptionSet
 	}
 
 	for _, err := range []error{
-		checkLabels(s.Labels),
-		checkRetention(s.MessageRetentionDuration),
+		pubsublimits.CheckLabels(s.Labels),
+		pubsublimits.CheckRetention(s.MessageRetentionDuration),
 		checkExpiration(s.ExpirationPolicy, s.MessageRetentionDuration),
 		checkRetryPolicy(s.RetryPolicy),
 	} {
@@ -76,7 +77,7 @@ func (m *Mock) checkDeadLetter(project string, p *driver.PubSubDeadLetterPolicy)
 
 // durationOr parses s and falls back to def when s is empty or malformed.
 func durationOr(s string, def time.Duration) time.Duration {
-	if d, ok := parseDuration(s); ok {
+	if d, ok := pubsublimits.ParseDuration(s); ok {
 		return d
 	}
 
@@ -99,7 +100,7 @@ func checkRetryPolicy(p *driver.PubSubRetryPolicy) error {
 	}
 
 	for _, v := range []string{p.MinimumBackoff, p.MaximumBackoff} {
-		if d, ok := parseDuration(v); v != "" && (!ok || d > maxBackoff) {
+		if d, ok := pubsublimits.ParseDuration(v); v != "" && (!ok || d > maxBackoff) {
 			return invalidArg("retry backoff must be between 0 and 600 seconds, got %q", v)
 		}
 	}
@@ -119,7 +120,7 @@ func checkExpiration(p *driver.PubSubExpirationPolicy, retention string) error {
 		return nil
 	}
 
-	ttl, ok := parseDuration(p.TTL)
+	ttl, ok := pubsublimits.ParseDuration(p.TTL)
 	if !ok && !strings.HasSuffix(p.TTL, "s") {
 		return invalidArg("invalid expirationPolicy.ttl %q", p.TTL)
 	}

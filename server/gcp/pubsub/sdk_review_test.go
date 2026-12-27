@@ -108,7 +108,7 @@ func TestSDKPubSubDeadLetterForwardedOnFailure(t *testing.T) {
 
 				select {
 				case <-pushed:
-				case <-time.After(5 * time.Second):
+				default:
 					t.Fatal("dead letter was not pushed on the final nack")
 				}
 			} else {
@@ -343,13 +343,7 @@ func TestSDKPubSubDeadLetterTick(t *testing.T) {
 
 	clock.Advance(11 * time.Second)
 
-	if !cloud.PubSub.Tick(context.Background(), clock.Now()) {
+	if !cloud.PubSub.Tick(context.Background(), clock.Now()) || len(pushed) != 1 {
 		t.Fatal("tick did not forward the lapsed message")
-	}
-
-	select {
-	case <-pushed:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the forwarded message was not pushed")
 	}
 }

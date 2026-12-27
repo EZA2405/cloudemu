@@ -2,7 +2,6 @@ package metricstore
 
 import (
 	"bytes"
-	"encoding/json"
 	"log/slog"
 	"math"
 	"strconv"
@@ -39,7 +38,7 @@ func testKey() SeriesKey { return KeyOf(testNS, testMetric, nil) }
 func buckets(s *Store) int {
 	n := 0
 
-	for _, ser := range s.Freeze() {
+	for _, ser := range s.saved() {
 		n += len(ser.Points)
 	}
 
@@ -383,18 +382,6 @@ func TestGenerationMovesOnPut(t *testing.T) {
 
 // A restored store answers every query like the one it was taken from, encodes
 // to the same bytes, and applies the retention of its own time.
-// encode returns the store as a service saves it.
-func encode(s *Store) ([]byte, error) { return json.Marshal(s.Freeze()) }
-
-func decodeInto(s *Store, raw []byte) error {
-	var saved Saved
-	if err := json.Unmarshal(raw, &saved); err != nil {
-		return err
-	}
-
-	return s.Restore(saved)
-}
-
 func TestSnapshotRoundTrip(t *testing.T) {
 	s, fc := newTestStore(CloudWatchPolicy())
 
@@ -412,17 +399,17 @@ func TestSnapshotRoundTrip(t *testing.T) {
 
 	fc.Advance(5 * time.Hour)
 
-	raw, err := encode(s)
+	raw, err := s.Snapshot()
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	back := New(fc, CloudWatchPolicy())
-	if err := decodeInto(back, raw); err != nil {
+	if err := back.Restore(raw); err != nil {
 		t.Fatal(err)
 	}
 
-	again, err := encode(back)
+	again, err := back.Snapshot()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -430,7 +417,7 @@ func TestSnapshotRoundTrip(t *testing.T) {
 	// Two series were rolled up by the restore, which reads them at the new time.
 	s.Compact(fc.Now())
 
-	if raw, err = encode(s); err != nil || !bytes.Equal(raw, again) {
+	if raw, err = s.Snapshot(); err != nil || !bytes.Equal(raw, again) {
 		t.Fatalf("restored store differs (%v):\n%s\n%s", err, raw, again)
 	}
 
@@ -450,7 +437,7 @@ func TestSnapshotRoundTrip(t *testing.T) {
 	fc.Advance(500 * day)
 
 	late := New(fc, CloudWatchPolicy())
-	if err := decodeInto(late, raw); err != nil {
+	if err := late.Restore(raw); err != nil {
 		t.Fatal(err)
 	}
 
@@ -464,8 +451,8 @@ func TestRestoreRefusesBadPoints(t *testing.T) {
 	s.Put(value(testStart(), 1), OriginAPI)
 
 	for _, raw := range []string{`{}`, `[{"points":[{"values":[1,2],"counts":[1]}]}]`} {
-		if err := decodeInto(s, []byte(raw)); err == nil {
-			t.Errorf("restore of %s succeeded", raw)
+		if err := s.Restore([]byte(raw)); err == nil {
+			t.Errorf("Restore(%s) succeeded", raw)
 		}
 	}
 

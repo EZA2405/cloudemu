@@ -2,7 +2,6 @@ package pubsub
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -13,10 +12,10 @@ import (
 	mqdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 )
 
-func (h *Handler) serveTopic(w http.ResponseWriter, r *http.Request, name, action string) {
+func (h *Handler) serveTopic(w http.ResponseWriter, r *http.Request, project, name, action string) {
 	switch action {
 	case "publish":
-		h.publish(w, r, name)
+		h.publish(w, r, project, name)
 		return
 	case verbGetIamPolicy, verbSetIamPolicy, verbTestIamPermissions:
 		h.serveIam(w, r, resTopics, name, action)
@@ -109,7 +108,7 @@ func listPage[T, W any](
 	return page, true
 }
 
-func (h *Handler) publish(w http.ResponseWriter, r *http.Request, name string) {
+func (h *Handler) publish(w http.ResponseWriter, r *http.Request, project, name string) {
 	if r.Method != http.MethodPost {
 		writeError(w, http.StatusMethodNotAllowed, reasonMethodNotAllowed, "method not allowed")
 		return
@@ -125,17 +124,15 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request, name string) {
 		return
 	}
 
+	if msg := validatePublish(req.Messages); msg != "" {
+		writeError(w, http.StatusBadRequest, reasonInvalidArgument, msg)
+		return
+	}
+
 	msgs := make([]mqdriver.PubSubMessage, 0, len(req.Messages))
-
 	for i := range req.Messages {
-		data, err := base64.StdEncoding.DecodeString(req.Messages[i].Data)
-		if err != nil {
-			writeError(w, http.StatusBadRequest, reasonInvalidArgument, "The data field of a message must be valid base64.")
-			return
-		}
-
 		msgs = append(msgs, mqdriver.PubSubMessage{
-			Data:        string(data),
+			Data:        decodeData(req.Messages[i].Data),
 			Attributes:  req.Messages[i].Attributes,
 			OrderingKey: req.Messages[i].OrderingKey,
 			Depth:       headerDepth(r),
@@ -147,6 +144,10 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request, name string) {
 		writeErr(w, err)
 		return
 	}
+
+	// Fan out to push endpoints and event-triggered functions best-effort: a
+	// slow or failing target never fails the publish.
+	h.DeliverAdded(r.Context(), project, name, &added)
 
 	out := publishResponse{MessageIDs: make([]string, 0, len(added.Messages))}
 	for i := range added.Messages {
@@ -165,11 +166,12 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request, name string) {
 func (h *Handler) PublishMessage(
 	ctx context.Context, project, topic string, data []byte, attributes map[string]string,
 ) string {
-	return h.publishEvent(ctx, project, topic, &mqdriver.PubSubMessage{Data: string(data), Attributes: attributes})
+	return h.publishStored(ctx, project, topic, &mqdriver.PubSubMessage{Data: string(data), Attributes: attributes})
 }
 
-// publishEvent publishes one message without the checks of a client publish.
-func (h *Handler) publishEvent(ctx context.Context, project, topic string, msg *mqdriver.PubSubMessage) string {
+// publishStored records one message without the checks of a client publish,
+// then delivers it.
+func (h *Handler) publishStored(ctx context.Context, project, topic string, msg *mqdriver.PubSubMessage) string {
 	if msg.Depth == 0 {
 		msg.Depth = recursionguard.Depth(ctx)
 	}
@@ -178,7 +180,24 @@ func (h *Handler) publishEvent(ctx context.Context, project, topic string, msg *
 		project = h.defaultProject
 	}
 
-	return h.ps.PublishEvent(ctx, project, topic, msg).ID
+	added := h.ps.AppendMessages(project, topic, []mqdriver.PubSubMessage{*msg})
+	h.DeliverAdded(ctx, project, topic, &added)
+
+	return added.Messages[0].ID
+}
+
+// DeliverAdded delivers messages just added to a topic's log to its push
+// subscriptions, triggers and functions.
+func (h *Handler) DeliverAdded(ctx context.Context, project, topic string, added *mqdriver.PubSubTopicLog) {
+	delivery := make([]publishedMessage, 0, len(added.Messages))
+	for i := range added.Messages {
+		delivery = append(delivery, publishedMessage{idx: added.Base + i, msg: buildPubsubMessage(&added.Messages[i])})
+	}
+
+	targets := h.ps.PushTargets(project, topic, added.Base)
+	h.prune(project, topic)
+
+	h.dispatchPublished(ctx, project, topic, delivery, targets)
 }
 
 func writeTopic(w http.ResponseWriter, t *mqdriver.PubSubTopic, err error) {

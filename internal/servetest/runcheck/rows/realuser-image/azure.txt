@@ -25,7 +25,6 @@ cmd/cloudemu:TestParseSnapshotFlags
 cmd/cloudemu:TestPollTCP
 cmd/cloudemu:TestProcessAlive
 cmd/cloudemu:TestProcessAliveIgnoresZombies
-cmd/cloudemu:TestRGDeleteNeverSnapshotsDeleting
 cmd/cloudemu:TestReadEndpointsDialsLoopback
 cmd/cloudemu:TestReadEndpointsPrunesEmpty
 cmd/cloudemu:TestReadStateMissing

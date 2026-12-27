@@ -115,12 +115,7 @@ func (m *Mock) CreateCluster(_ context.Context, cfg btdriver.CreateClusterConfig
 	}
 
 	c, _ := m.clusters.Get(cfg.Name)
-
-	op, err := m.newOp("create-cluster", cfg.Name, btdriver.OperationResult{Cluster: &c})
-	if err != nil {
-		return nil, nil, err
-	}
-
+	op := m.newOp("create-cluster", cfg.Name)
 	out := cloneCluster(&c)
 
 	return &out, op, nil
@@ -197,11 +192,7 @@ func (m *Mock) UpdateCluster(
 
 	m.clusters.Set(name, c)
 
-	op, err := m.newOp("update-cluster", name, btdriver.OperationResult{Cluster: &c})
-	if err != nil {
-		return nil, nil, err
-	}
-
+	op := m.newOp("update-cluster", name)
 	out := cloneCluster(&c)
 
 	return &out, op, nil

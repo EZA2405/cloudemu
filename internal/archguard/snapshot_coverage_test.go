@@ -270,8 +270,7 @@ func (c *coverage) stateFields(typ string) []field {
 
 // snapshotReads returns the selector names read in the Snapshot call graph:
 // Snapshot, every function or method of the package it calls or names, and
-// every MarshalJSON and every Encode of a snapshot.Frozen of the package
-// (encoding/json and the export call them).
+// every MarshalJSON of the package (encoding/json calls it).
 func snapshotReads(p *goPkg, snap *ast.FuncDecl) map[string]bool {
 	byName := map[string][]*ast.FuncDecl{}
 
@@ -285,7 +284,7 @@ func snapshotReads(p *goPkg, snap *ast.FuncDecl) map[string]bool {
 		}
 	}
 
-	queue := slices.Concat([]*ast.FuncDecl{snap}, byName["MarshalJSON"], byName["Encode"])
+	queue := append([]*ast.FuncDecl{snap}, byName["MarshalJSON"]...)
 	seen := map[*ast.FuncDecl]bool{}
 	read := map[string]bool{}
 

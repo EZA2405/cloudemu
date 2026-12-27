@@ -126,8 +126,7 @@ func TestPushDeliveryAutoAcksSoPullSkips(t *testing.T) {
 	doRequest(t, srv, http.MethodPost, topicURL("ack-topic")+":publish",
 		`{"messages":[{"data":"`+base64.StdEncoding.EncodeToString([]byte("x"))+`"}]}`)
 
-	// A message on its way to the endpoint is leased and an accepted one is
-	// acked, so a pull finds nothing at any time.
+	// Give the synchronous best-effort push time to record the ack.
 	pull := doRequest(t, srv, http.MethodPost, subURL("ack-sub")+":pull", `{"maxMessages":10}`)
 
 	var pr struct {
@@ -165,17 +164,13 @@ func TestPublishSucceedsWhenPushEndpointUnreachable(t *testing.T) {
 	}
 	_ = readBody(t, pub)
 
-	// Not acked (push failed) -> pullable once the attempt is over.
+	// Not acked (push failed) -> still pullable.
+	pull := doRequest(t, srv, http.MethodPost, subURL("dead-sub")+":pull", `{"maxMessages":10}`)
+
 	var pr struct {
 		ReceivedMessages []json.RawMessage `json:"receivedMessages"`
 	}
-
-	for deadline := time.Now().Add(5 * time.Second); len(pr.ReceivedMessages) == 0 && time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		pull := doRequest(t, srv, http.MethodPost, subURL("dead-sub")+":pull", `{"maxMessages":10}`)
-		if err := json.Unmarshal([]byte(readBody(t, pull)), &pr); err != nil {
-			t.Fatalf("decode pull: %v", err)
-		}
-	}
+	_ = json.Unmarshal([]byte(readBody(t, pull)), &pr)
 
 	if len(pr.ReceivedMessages) != 1 {
 		t.Errorf("pull after failed push returned %d messages, want 1 (left for redelivery)", len(pr.ReceivedMessages))

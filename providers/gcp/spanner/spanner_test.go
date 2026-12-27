@@ -2,13 +2,11 @@ package spanner
 
 import (
 	"context"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/providers/operations"
 	spdriver "github.com/stackshy/cloudemu/v2/services/spanner/driver"
 )
 
@@ -21,7 +19,7 @@ func newTestMock() *Mock {
 	fc := config.NewFakeClock(time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC))
 	opts := config.NewOptions(config.WithClock(fc), config.WithRegion("us-central1"), config.WithAccountID(proj))
 
-	return New(opts, operations.New(opts.Clock, operations.Limits{}))
+	return New(opts)
 }
 
 func instName(id string) string { return "projects/" + proj + "/instances/" + id }
@@ -225,13 +223,8 @@ func TestGetOperationDone(t *testing.T) {
 	m := newTestMock()
 	inst := mustInstance(t, m, "op", 1, 0)
 
-	ops, err := m.ListOperations(context.Background(), inst.Name)
-	if err != nil || len(ops) != 1 || !strings.HasPrefix(ops[0].Name, inst.Name+"/operations/spanner-create-instance-") {
-		t.Fatalf("ListOperations: %v ops=%+v", err, ops)
-	}
-
 	// The recorded create operation resolves as done.
-	op, err := m.GetOperation(context.Background(), ops[0].Name)
+	op, err := m.GetOperation(context.Background(), inst.Name+"/operations/spanner-create-instance-1")
 	if err != nil || !op.Done {
 		t.Fatalf("GetOperation recorded: %v op=%+v", err, op)
 	}

@@ -2,6 +2,7 @@ package ec2
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -404,36 +405,57 @@ func (m *Mock) ListActive(_ context.Context, at time.Time) ([]cost.Commitment, e
 	return out, nil
 }
 
-// riSnapshot is the saved form of the purchased reservations, the modification
-// log and the client-token index.
 type riSnapshot struct {
-	Instances     memstore.Frozen   `json:"instances,omitzero"`
-	Modifications memstore.Frozen   `json:"modifications,omitzero"`
+	Instances     json.RawMessage   `json:"instances,omitempty"`
+	Modifications json.RawMessage   `json:"modifications,omitempty"`
 	ByModToken    map[string]string `json:"byModToken,omitempty"`
 }
 
-func (s *reservedInstances) freeze() riSnapshot {
+// encodeState captures the purchased reservations, the modification log and
+// the client-token index.
+func (s *reservedInstances) encodeState() (json.RawMessage, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return riSnapshot{Instances: s.instances.Freeze(), Modifications: s.modifications.Freeze(), ByModToken: maps.Clone(s.byModToken)}
+	instances, err := s.instances.Snapshot()
+	if err != nil {
+		return nil, fmt.Errorf("reserved instances: snapshot: %w", err)
+	}
+
+	mods, err := s.modifications.Snapshot()
+	if err != nil {
+		return nil, fmt.Errorf("reserved instances: snapshot modifications: %w", err)
+	}
+
+	return json.Marshal(riSnapshot{Instances: instances, Modifications: mods, ByModToken: s.byModToken})
 }
 
-// thaw replaces the reservations, modifications and client-token index with
-// saved ones.
-func (s *reservedInstances) thaw(snap *riSnapshot) error {
+// loadState replaces the reservations, modifications and client-token index
+// with what encodeState captured.
+func (s *reservedInstances) loadState(raw json.RawMessage) error {
+	var snap riSnapshot
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &snap); err != nil {
+			return fmt.Errorf("reserved instances: restore: %w", err)
+		}
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	s.instances.Clear()
 	s.modifications.Clear()
 
-	if err := s.instances.Thaw(snap.Instances); err != nil {
-		return fmt.Errorf("reserved instances: restore: %w", err)
+	if len(snap.Instances) > 0 {
+		if err := s.instances.LoadSnapshot(snap.Instances); err != nil {
+			return fmt.Errorf("reserved instances: restore: %w", err)
+		}
 	}
 
-	if err := s.modifications.Thaw(snap.Modifications); err != nil {
-		return fmt.Errorf("reserved instances: restore modifications: %w", err)
+	if len(snap.Modifications) > 0 {
+		if err := s.modifications.LoadSnapshot(snap.Modifications); err != nil {
+			return fmt.Errorf("reserved instances: restore modifications: %w", err)
+		}
 	}
 
 	s.byModToken = maps.Clone(snap.ByModToken)

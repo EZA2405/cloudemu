@@ -200,57 +200,22 @@ type versionSnapshot struct {
 // object and version bytes are left out (metadata-only), mirroring the persist
 // default that keeps snapshot files small.
 func (m *Mock) Snapshot(_ context.Context, o snapshot.Options) (snapshot.Frozen, error) {
-	f := &frozenState{options: o, eventSeq: m.eventSeq.Load()}
-
-	for _, bkt := range m.buckets.All() {
-		fb := frozenBucket{bucketMeta: bkt, config: bkt.config.Load(), vers: bkt.vers.Load(), objects: bkt.objects.View()}
-
-		for _, mp := range bkt.multiparts.All() {
-			fb.multiparts = append(fb.multiparts, frozenUpload{multipartUpload: mp, parts: mp.parts.All()})
-		}
-
-		f.buckets = append(f.buckets, fb)
+	snap := s3Snapshot{
+		Buckets:  make(map[string]*bucketSnapshot, m.buckets.Len()),
+		EventSeq: m.eventSeq.Load(),
 	}
 
-	return f, nil
-}
+	bodies := &snapshot.Bodies{Options: o}
 
-// frozenState is the state at the moment of a Snapshot. Writers replace what
-// it holds whole, so its saved form is built after they resume.
-type frozenState struct {
-	options  snapshot.Options
-	eventSeq uint64
-	buckets  []frozenBucket
-}
-
-// frozenBucket is a bucket whose fields that change hide those of bucketMeta.
-type frozenBucket struct {
-	*bucketMeta
-	config     bucketConfig
-	vers       versionState
-	objects    memstore.View[*s3Object]
-	multiparts []frozenUpload
-}
-
-// frozenUpload is an upload whose parts hide the ones that still change.
-type frozenUpload struct {
-	*multipartUpload
-	parts map[string][]byte
-}
-
-func (f *frozenState) Encode(ctx context.Context, e *snapshot.Encoder) error {
-	snap := s3Snapshot{Buckets: make(map[string]*bucketSnapshot, len(f.buckets)), EventSeq: f.eventSeq}
-	bodies := &snapshot.Bodies{Options: f.options}
-
-	for i := range f.buckets {
-		snap.Buckets[f.buckets[i].Name] = snapshotBucket(&f.buckets[i], bodies)
+	for name, bkt := range m.buckets.All() {
+		snap.Buckets[name] = snapshotBucket(bkt, bodies)
 	}
 
-	return bodies.Frozen(snap).Encode(ctx, e)
+	return bodies.Frozen(snap), nil
 }
 
-func snapshotBucket(bkt *frozenBucket, bodies *snapshot.Bodies) *bucketSnapshot {
-	cfg := &bkt.config
+func snapshotBucket(bkt *bucketMeta, bodies *snapshot.Bodies) *bucketSnapshot {
+	cfg := bkt.config.Load()
 	bs := &bucketSnapshot{
 		Name: bkt.Name, Region: bkt.Region, CreatedAt: bkt.CreatedAt,
 		Tags: cfg.tags, Lifecycle: cfg.lifecycle, Policy: cfg.policy,
@@ -268,28 +233,28 @@ func snapshotBucket(bkt *frozenBucket, bodies *snapshot.Bodies) *bucketSnapshot 
 		}
 	}
 
-	snapshotBucketVersions(&bkt.vers, bs, bodies)
+	snapshotBucketVersions(bkt.vers.Load(), bs, bodies)
 	snapshotBucketRawConfigs(cfg.rawConfigs, bs)
 	snapshotMultiparts(bkt, bs, bodies)
 
 	return bs
 }
 
-func snapshotMultiparts(bkt *frozenBucket, bs *bucketSnapshot, bodies *snapshot.Bodies) {
-	if len(bkt.multiparts) == 0 {
+func snapshotMultiparts(bkt *bucketMeta, bs *bucketSnapshot, bodies *snapshot.Bodies) {
+	if bkt.multiparts.Len() == 0 {
 		return
 	}
 
-	bs.Multiparts = make(map[string]*multipartSnapshot, len(bkt.multiparts))
+	bs.Multiparts = make(map[string]*multipartSnapshot, bkt.multiparts.Len())
 
-	for _, mp := range bkt.multiparts {
+	for _, mp := range bkt.multiparts.All() {
 		bs.Multiparts[mp.id] = &multipartSnapshot{
-			Key: mp.key, ContentType: mp.contentType, Tags: mp.tags, Parts: bodies.PiecesOf(mp.parts), CreatedAt: mp.createdAt,
+			Key: mp.key, ContentType: mp.contentType, Tags: mp.tags, Parts: bodies.Pieces(mp.parts), CreatedAt: mp.createdAt,
 		}
 	}
 }
 
-func snapshotBucketVersions(vs *versionState, bs *bucketSnapshot, bodies *snapshot.Bodies) {
+func snapshotBucketVersions(vs versionState, bs *bucketSnapshot, bodies *snapshot.Bodies) {
 	bs.VersionStatus = vs.versionStatus
 	bs.ObjectLock = vs.objectLockEnabled
 

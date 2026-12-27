@@ -31,38 +31,32 @@ func errorTable(err error) wire.Table[awsquery.Entry] {
 
 // reasonEntries holds the codes that depend only on the reason.
 func reasonEntries() map[string]awsquery.Entry {
-	out := map[string]awsquery.Entry{}
-
-	for _, reason := range []string{
-		codeDuplicateTagKeys,
-		codeUnsupportedProtocol,
-		lbdriver.ELBReasonInvalidTarget,
-		lbdriver.ELBReasonTooManyTargets,
-		lbdriver.ELBReasonSSLPolicyNotFound,
-		lbdriver.ELBReasonTrustStoreNotFound,
-		lbdriver.ELBReasonTrustStoreInUse,
-		lbdriver.ELBReasonTrustStoreNotReady,
-		lbdriver.ELBReasonDuplicateTrustStoreName,
-		lbdriver.ELBReasonTooManyTrustStores,
-		lbdriver.ELBReasonCaBundleNotFound,
-		lbdriver.ELBReasonInvalidCaBundle,
-		lbdriver.ELBReasonInvalidRevocationContent,
-		lbdriver.ELBReasonRevocationContentNotFound,
-		lbdriver.ELBReasonRevocationIDNotFound,
-		lbdriver.ELBReasonTooManyRevocationEntries,
-		lbdriver.ELBReasonAssociationNotFound,
-		lbdriver.ELBReasonDeleteAssociationSameAccount,
-		lbdriver.ELBReasonResourceNotFound,
-		lbdriver.ELBReasonCapacityUnitsLimitExceeded,
-		lbdriver.ELBReasonCapacityReservationPending,
-		lbdriver.ELBReasonCapacityDecreaseLimitExceeded,
-		lbdriver.ELBReasonInvalidConfigurationRequest,
-		lbdriver.ELBReasonLoadBalancerNotFound,
-	} {
-		out[reason] = awsquery.Entry{Status: http.StatusBadRequest, Code: reason}
+	return map[string]awsquery.Entry{
+		codeDuplicateTagKeys:                            {Status: http.StatusBadRequest, Code: codeDuplicateTagKeys},
+		codeUnsupportedProtocol:                         {Status: http.StatusBadRequest, Code: codeUnsupportedProtocol},
+		lbdriver.ELBReasonInvalidTarget:                 {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonInvalidTarget},
+		lbdriver.ELBReasonTooManyTargets:                {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonTooManyTargets},
+		lbdriver.ELBReasonSSLPolicyNotFound:             {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonSSLPolicyNotFound},
+		lbdriver.ELBReasonTrustStoreNotFound:            {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonTrustStoreNotFound},
+		lbdriver.ELBReasonTrustStoreInUse:               {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonTrustStoreInUse},
+		lbdriver.ELBReasonTrustStoreNotReady:            {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonTrustStoreNotReady},
+		lbdriver.ELBReasonDuplicateTrustStoreName:       {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonDuplicateTrustStoreName},
+		lbdriver.ELBReasonTooManyTrustStores:            {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonTooManyTrustStores},
+		lbdriver.ELBReasonCaBundleNotFound:              {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonCaBundleNotFound},
+		lbdriver.ELBReasonInvalidCaBundle:               {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonInvalidCaBundle},
+		lbdriver.ELBReasonInvalidRevocationContent:      {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonInvalidRevocationContent},
+		lbdriver.ELBReasonRevocationContentNotFound:     {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonRevocationContentNotFound},
+		lbdriver.ELBReasonRevocationIDNotFound:          {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonRevocationIDNotFound},
+		lbdriver.ELBReasonTooManyRevocationEntries:      {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonTooManyRevocationEntries},
+		lbdriver.ELBReasonAssociationNotFound:           {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonAssociationNotFound},
+		lbdriver.ELBReasonDeleteAssociationSameAccount:  {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonDeleteAssociationSameAccount},
+		lbdriver.ELBReasonResourceNotFound:              {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonResourceNotFound},
+		lbdriver.ELBReasonCapacityUnitsLimitExceeded:    {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonCapacityUnitsLimitExceeded},
+		lbdriver.ELBReasonCapacityReservationPending:    {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonCapacityReservationPending},
+		lbdriver.ELBReasonCapacityDecreaseLimitExceeded: {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonCapacityDecreaseLimitExceeded},
+		lbdriver.ELBReasonInvalidConfigurationRequest:   {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonInvalidConfigurationRequest},
+		lbdriver.ELBReasonLoadBalancerNotFound:          {Status: http.StatusBadRequest, Code: lbdriver.ELBReasonLoadBalancerNotFound},
 	}
-
-	return out
 }
 
 // writeErr writes err as ELBv2 answers it.

@@ -8,7 +8,6 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
-	dbdriver "github.com/stackshy/cloudemu/v2/services/database/driver"
 )
 
 var updateErrorsGolden = flag.Bool("update", false, "rewrite testdata/errors.golden from what today's error writers answer")
@@ -43,8 +42,7 @@ func TestErrorsGolden(t *testing.T) {
 	}
 
 	codes("writeErr", func(w http.ResponseWriter, r *http.Request, err error) { writeErr(w, err) })
-	tooLarge := cerrors.NewReason(cerrors.InvalidArgument, dbdriver.CosmosDocumentTooLarge, "Request size is too large")
-	reason("writeErr cosmosdb.errDocumentTooLarge", func(w http.ResponseWriter, r *http.Request) { writeErr(w, tooLarge) })
+	reason("writeErr cosmosdb.errDocumentTooLarge", func(w http.ResponseWriter, r *http.Request) { writeErr(w, errDocumentTooLarge) })
 	pair("azurearm.WriteError 400 BadRequest", func(w http.ResponseWriter, r *http.Request) {
 		azurearm.WriteError(w, 400, "BadRequest", servetest.ErrorGoldenMessage)
 	})

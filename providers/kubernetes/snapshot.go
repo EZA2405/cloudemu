@@ -124,7 +124,7 @@ func (s *APIServer) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Fr
 		out.Clusters = nil
 	}
 
-	return snapshot.Value(out), nil
+	return snapshot.Encoded(out)
 }
 
 // snapshot deep-copies this cluster's serializable state under its read lock, so

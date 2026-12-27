@@ -58,7 +58,7 @@ func (a *App) serveTimeTravelByName(w http.ResponseWriter, r *http.Request, name
 	switch r.Method {
 	case http.MethodPost:
 		if err := a.timetravel.Save(name); err != nil {
-			admin.WriteStateError(w, statusForError(err), err)
+			writeNetErr(w, statusForError(err), err.Error())
 
 			return
 		}
@@ -86,7 +86,7 @@ func (a *App) serveRewind(w http.ResponseWriter, r *http.Request, name string) {
 
 	warnings, err := a.timetravel.Rewind(name)
 	if err != nil {
-		admin.WriteStateError(w, statusForError(err), err)
+		admin.WriteInstallError(w, statusForError(err), err)
 
 		return
 	}

@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/stackshy/cloudemu/v2/internal/memstore"
-	"github.com/stackshy/cloudemu/v2/internal/monitoring/metricstore"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 )
@@ -22,10 +20,10 @@ var _ snapshot.Snapshottable = (*Mock)(nil)
 // and *config.Options are intentionally not captured, and Restore tells the
 // metric store which metrics the alerts read.
 type monitorSnapshot struct {
-	Metrics      metricstore.Saved          `json:"metrics,omitzero"`
-	Alarms       memstore.Frozen            `json:"alarms,omitzero"`
-	Channels     memstore.Frozen            `json:"channels,omitzero"`
-	ActionGroups memstore.Frozen            `json:"actionGroups,omitzero"`
+	Metrics      json.RawMessage            `json:"metrics,omitempty"`
+	Alarms       json.RawMessage            `json:"alarms,omitempty"`
+	Channels     json.RawMessage            `json:"channels,omitempty"`
+	ActionGroups json.RawMessage            `json:"actionGroups,omitempty"`
 	Deliveries   []ActionGroupDelivery      `json:"deliveries,omitempty"`
 	History      []driver.AlarmHistoryEntry `json:"history,omitempty"`
 	ActivityLog  []driver.ActivityLogEvent  `json:"activityLog,omitempty"`
@@ -53,18 +51,40 @@ func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen,
 	m.activityMu.Unlock()
 
 	m.alarmMu.Lock()
-	m.snapshotStores(&snap)
+	err := m.snapshotStores(&snap)
 	m.alarmMu.Unlock()
 
-	snap.Metrics = m.metrics.Freeze()
+	if err != nil {
+		return nil, err
+	}
 
-	return snapshot.Value(snap), nil
+	if snap.Metrics, err = m.metrics.Snapshot(); err != nil {
+		return nil, fmt.Errorf("azure monitor: snapshot metrics: %w", err)
+	}
+
+	return snapshot.Encoded(snap)
 }
 
-func (m *Mock) snapshotStores(snap *monitorSnapshot) {
-	snap.Alarms = m.alarms.Freeze()
-	snap.Channels = m.channels.Freeze()
-	snap.ActionGroups = m.actionGroups.Freeze()
+func (m *Mock) snapshotStores(snap *monitorSnapshot) error {
+	dumps := []struct {
+		dst *json.RawMessage
+		fn  func() ([]byte, error)
+	}{
+		{&snap.Alarms, m.alarms.Snapshot},
+		{&snap.Channels, m.channels.Snapshot},
+		{&snap.ActionGroups, m.actionGroups.Snapshot},
+	}
+
+	for _, d := range dumps {
+		b, err := d.fn()
+		if err != nil {
+			return fmt.Errorf("azure monitor: snapshot store: %w", err)
+		}
+
+		*d.dst = b
+	}
+
+	return nil
 }
 
 // Restore rebuilds the mock's state under the original identities: alarms,
@@ -79,7 +99,7 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 	// The webhooks queued or in flight belong to the state being replaced.
 	m.webhooks.Reset()
 
-	if snap.Metrics != nil {
+	if len(snap.Metrics) > 0 {
 		if err := m.metrics.Restore(snap.Metrics); err != nil {
 			return fmt.Errorf("azure monitor: %w", err)
 		}
@@ -115,15 +135,19 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 
 func (m *Mock) restoreStores(snap *monitorSnapshot) error {
 	loads := []struct {
-		src memstore.Frozen
-		fn  func(memstore.Frozen) error
+		src json.RawMessage
+		fn  func([]byte) error
 	}{
-		{snap.Alarms, m.alarms.Thaw},
-		{snap.Channels, m.channels.Thaw},
-		{snap.ActionGroups, m.actionGroups.Thaw},
+		{snap.Alarms, m.alarms.LoadSnapshot},
+		{snap.Channels, m.channels.LoadSnapshot},
+		{snap.ActionGroups, m.actionGroups.LoadSnapshot},
 	}
 
 	for _, l := range loads {
+		if len(l.src) == 0 {
+			continue
+		}
+
 		if err := l.fn(l.src); err != nil {
 			return fmt.Errorf("azure monitor: restore store: %w", err)
 		}

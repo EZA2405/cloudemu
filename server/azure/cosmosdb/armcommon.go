@@ -246,7 +246,7 @@ func armServeChild(
 	case http.MethodDelete:
 		table := qualify(rp.ResourceName, db, child)
 		_ = h.db.DeleteTable(r.Context(), table)
-		h.db.Meta().DeleteContainer(table)
+		h.dropContainer(table)
 		w.WriteHeader(http.StatusNoContent)
 	default:
 		azurearm.WriteError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")

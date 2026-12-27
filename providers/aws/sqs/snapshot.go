@@ -121,7 +121,7 @@ func (m *Mock) Snapshot(_ context.Context, _ snapshot.Options) (snapshot.Frozen,
 		snap.MoveTasks = nil
 	}
 
-	return snapshot.Value(snap), nil
+	return snapshot.Encoded(snap)
 }
 
 func snapshotQueue(qd *queueData) *queueSnapshot {
