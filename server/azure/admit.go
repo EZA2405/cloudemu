@@ -3,7 +3,6 @@ package azure
 import (
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -48,20 +47,20 @@ func versionRule(urlPath string, route *server.Route) server.APIVersionRule {
 	return server.APIVersionUnchecked
 }
 
-// checkDated refuses a missing api-version, and one that is malformed or older
-// than any ARM has had. The Microsoft.Resources and Microsoft.Authorization
-// APIs take no future date either.
+// checkDated refuses a missing api-version, and one that is malformed or outside
+// the range of the service.
 func (a versionAdmitter) checkDated(version string, route *server.Route) error {
 	if version == "" {
 		return cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonMissingAPIVersion,
 			"The api-version query parameter (?api-version=) is required for all requests.")
 	}
 
-	first, last := firstAPIVersion, ""
-	if route != nil && isRegistrationFree(route.Service) {
-		first, last = firstResourcesAPIVersion, a.clock.Now().UTC().Format(time.DateOnly)
+	service := ""
+	if route != nil {
+		service = route.Service
 	}
 
+	first, last := apiVersionRange(service, a.clock.Now())
 	if date, ok := apiVersionDate(version); ok && date >= first && (last == "" || date <= last) {
 		return nil
 	}

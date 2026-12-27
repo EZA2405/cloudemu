@@ -670,27 +670,20 @@ func TestEnsureAzureSubscriptionSeedsOn404(t *testing.T) {
 	}
 }
 
-// TestARMURL: a raw ARM request gets the api-version of its innermost resource
-// type; a URL that carries one, or that is not ARM's, stays as it is.
-func TestARMURL(t *testing.T) {
-	const sub = "/subscriptions/s"
+// TestWithAPIVersion: a raw Azure request gets the api-version the test names,
+// and a URL that carries one stays as it is.
+func TestWithAPIVersion(t *testing.T) {
+	const v = "2021-04-01"
 
 	for in, want := range map[string]string{
-		sub:                          sub + "?api-version=2021-04-01",
-		"https://127.0.0.1:1" + sub:  "https://127.0.0.1:1" + sub + "?api-version=2021-04-01",
-		sub + "/providers?$expand=x": sub + "/providers?$expand=x&api-version=2021-04-01",
-		sub + "/resourceGroups/r/providers/Microsoft.Network/virtualNetworks/v": sub +
-			"/resourceGroups/r/providers/Microsoft.Network/virtualNetworks/v?api-version=2022-01-01",
-		sub + "/providers/Microsoft.Network/dnsZones": sub + "/providers/Microsoft.Network/dnsZones?api-version=2018-05-01",
-		sub + "/providers/Microsoft.Web/sites/a/providers/Microsoft.Authorization/locks/l": sub +
-			"/providers/Microsoft.Web/sites/a/providers/Microsoft.Authorization/locks/l?api-version=2020-05-01",
-		"/providers/Microsoft.Frob/operations":  "/providers/Microsoft.Frob/operations?api-version=2021-04-01",
-		sub + "?api-version=1999-01-01":         sub + "?api-version=1999-01-01",
-		"http://127.0.0.1:1/container/blob?x=1": "http://127.0.0.1:1/container/blob?x=1",
-		"/":                                     "/",
+		"/subscriptions/s":                            "/subscriptions/s?api-version=" + v,
+		"https://127.0.0.1:1/providers?$expand=x":     "https://127.0.0.1:1/providers?$expand=x&api-version=" + v,
+		"/subscriptions/s?api-version=1999-01-01":     "/subscriptions/s?api-version=1999-01-01",
+		"/subscriptions/s?$top=1&api-version=7.4":     "/subscriptions/s?$top=1&api-version=7.4",
+		"/subscriptions/s?old-api-version=1999-01-01": "/subscriptions/s?old-api-version=1999-01-01&api-version=" + v,
 	} {
-		if got := sdkconfig.ARMURL(in); got != want {
-			t.Errorf("ARMURL(%q) = %q, want %q", in, got, want)
+		if got := sdkconfig.WithAPIVersion(in, v); got != want {
+			t.Errorf("WithAPIVersion(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

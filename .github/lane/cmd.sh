@@ -1,1 +1,1 @@
-go test -count=1 -timeout 40m ./cmd/cloudemu
+go test -count=1 . -run TestLibraryOperationsMatchServe

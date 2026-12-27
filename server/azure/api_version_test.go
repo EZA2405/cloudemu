@@ -46,3 +46,41 @@ func TestMissingAPIVersionOnUnknownPath(t *testing.T) {
 		})
 	}
 }
+
+// TestVaultRequiresAPIVersion: the Key Vault data plane refuses a call without
+// api-version in its own error format, after the bearer challenge.
+func TestVaultRequiresAPIVersion(t *testing.T) {
+	ts := httptest.NewServer(azureserver.NewFromProvider(cloudemu.NewAzure()))
+	defer ts.Close()
+
+	for _, c := range []struct {
+		name, query, token string
+		status             int
+		want               string
+	}{
+		{"no version", "", "Bearer t", http.StatusBadRequest, `"code":"BadParameter","message":"api-version must be specified"`},
+		{"no token", "", "", http.StatusUnauthorized, "Unauthorized"},
+		{"both", "?api-version=7.4", "Bearer t", http.StatusNotFound, "SecretNotFound"},
+	} {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, ts.URL+"/vault1/secrets/none"+c.query, http.NoBody)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if c.token != "" {
+			req.Header.Set("Authorization", c.token)
+		}
+
+		resp, err := ts.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		body, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+
+		if err != nil || resp.StatusCode != c.status || !strings.Contains(string(body), c.want) {
+			t.Errorf("%s: %d %s (err %v), want %d %s", c.name, resp.StatusCode, body, err, c.status, c.want)
+		}
+	}
+}
