@@ -324,9 +324,7 @@ func scaleIdleQueues(t *testing.T, inst *servetest.Instance) error {
 			return err
 		}
 
-		now := time.Now()
-
-		if state, err = servetest.ShiftTimes(state, now, now.Add(-time.Minute-time.Second)); err != nil {
+		if state, err = minuteOld(ctx, state); err != nil {
 			return err
 		}
 

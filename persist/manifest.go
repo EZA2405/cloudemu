@@ -64,7 +64,8 @@ func readManifest(file string) (*manifest, fingerprint, error) {
 	defer f.Close()
 
 	// A bundle can be as large as the whole state, so look before reading it.
-	if err := refuseBundle(f); err != nil {
+	err = refuseBundle(f)
+	if err != nil {
 		return nil, fingerprint{}, err
 	}
 

@@ -105,12 +105,9 @@ func freshGoldenState(t *testing.T) []byte {
 
 	now := taken.Add(time.Since(taken).Truncate(time.Minute))
 
-	for _, services := range state.Providers {
-		for name, segment := range services {
-			if services[name], err = servetest.ShiftTimes(segment, taken, now); err != nil {
-				t.Fatal(err)
-			}
-		}
+	err = shiftTimes(state, taken, now)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	fresh, err := persisttest.Bundle(t.Context(), state)
@@ -119,6 +116,19 @@ func freshGoldenState(t *testing.T) []byte {
 	}
 
 	return fresh
+}
+
+// shiftTimes moves the times in every service of state (servetest.ShiftTimes).
+func shiftTimes(state *persist.Capture, from, to time.Time) (err error) {
+	for _, services := range state.Providers {
+		for name, segment := range services {
+			if services[name], err = servetest.ShiftTimes(segment, from, to); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }
 
 // updateGoldenState writes export as the golden, with the time it was taken,

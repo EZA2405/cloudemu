@@ -505,7 +505,8 @@ func (b *bundleReader) object(member func(name string) error) error {
 			return parseError(nameErr)
 		}
 
-		if err = member(name.(string)); err != nil { //nolint:forcetypeassert // the decoder accepts only strings as names
+		err = member(name.(string)) //nolint:forcetypeassert // the decoder accepts only strings as names
+		if err != nil {
 			return err
 		}
 	}

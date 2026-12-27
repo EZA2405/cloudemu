@@ -288,6 +288,23 @@ func withoutBodies(ctx context.Context, bundle []byte) ([]byte, error) {
 	return persisttest.Bundle(ctx, state)
 }
 
+// minuteOld returns bundle as if it was taken a minute ago.
+func minuteOld(ctx context.Context, bundle []byte) ([]byte, error) {
+	state, err := persist.ReadBundle(bytes.NewReader(bundle))
+	if err != nil {
+		return nil, err
+	}
+
+	now := time.Now()
+
+	err = shiftTimes(state, now, now.Add(-time.Minute-time.Second))
+	if err != nil {
+		return nil, err
+	}
+
+	return persisttest.Bundle(ctx, state)
+}
+
 // editServices returns bundle with the services of one provider section
 // changed by edit.
 func editServices(ctx context.Context, bundle []byte, provider string, edit func(persist.Segments)) ([]byte, error) {

@@ -200,10 +200,8 @@ Each save is atomic. Every file is written to a temp file, `fsync`ed and `rename
 into place. The manifest comes last, once the directories of the new files are
 `fsync`ed, and then its own directory is. A crash or power loss at any point leaves
 the state of the save before (or none), never half of one. What the crash left
-behind is removed at the next start. On macOS this is best-effort: Go's `File.Sync` issues `fsync(2)`, which
-doesn't flush the drive's own write cache. A full device flush needs
-`fcntl(F_FULLFSYNC)`, which isn't issued here, so there is no hard power-loss
-guarantee on darwin.
+behind is removed at the next start. On macOS a
+save flushes the cache of the drive once, before the manifest is replaced.
 
 ### Kubernetes data-plane
 

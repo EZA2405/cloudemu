@@ -9,6 +9,9 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
+	"sync"
+	"sync/atomic"
 	"syscall"
 
 	"github.com/stackshy/cloudemu/v2/internal/atomicfile"
@@ -24,6 +27,8 @@ const (
 
 	dataDirPerm = 0o755
 	markerPerm  = 0o600
+
+	bodyWriters = 16
 )
 
 var (
@@ -88,7 +93,8 @@ func openStateDir(file string, lock func(*os.File) error) (*StateDir, error) {
 		return nil, err
 	}
 
-	if err = checkStateFile(file); err != nil {
+	err = checkStateFile(file)
+	if err != nil {
 		return nil, err
 	}
 
@@ -124,7 +130,9 @@ func resolve(file string) (string, error) {
 	}
 
 	dir := filepath.Dir(file)
-	if err = os.MkdirAll(dir, dataDirPerm); err != nil {
+
+	err = os.MkdirAll(dir, dataDirPerm)
+	if err != nil {
 		return "", err
 	}
 
@@ -188,7 +196,8 @@ func (d *StateDir) open(lock func(*os.File) error) error {
 		return err
 	}
 
-	if err = d.listFiles(); err != nil {
+	err = d.listFiles()
+	if err != nil {
 		return err
 	}
 
@@ -313,7 +322,8 @@ func (d *StateDir) Saved(digest string) bool { return isDigest(digest) && d.file
 // It writes nothing and returns false when that is what is saved already. After
 // an error the state of the last save is still the saved one.
 func (d *StateDir) Save(ctx context.Context, f *Frozen) (changed bool, err error) {
-	if err = d.checkUnchanged(); err != nil {
+	err = d.checkUnchanged()
+	if err != nil {
 		return false, err
 	}
 
@@ -368,7 +378,7 @@ func (d *StateDir) writeSegments(ctx context.Context, f *Frozen) (entries, error
 				return nil, fmt.Errorf("encode %s: %w", name, err)
 			}
 
-			ref, err := d.writeSegment(provider, service, seg, bodies)
+			ref, err := d.writeSegment(ctx, provider, service, seg, bodies)
 			if err != nil {
 				return nil, fmt.Errorf("write %s: %w", name, err)
 			}
@@ -380,76 +390,121 @@ func (d *StateDir) writeSegments(ctx context.Context, f *Frozen) (entries, error
 	return next, nil
 }
 
-func (d *StateDir) writeSegment(provider, service string, seg snapshot.Segment, bodies snapshot.BodyTable) (segmentRef, error) {
+func (d *StateDir) writeSegment(
+	ctx context.Context, provider, service string, seg snapshot.Segment, bodies snapshot.BodyTable,
+) (segmentRef, error) {
 	enc, err := encodeSegment(seg)
 	if err != nil {
 		return segmentRef{}, err
 	}
 
-	for _, digest := range seg.Digests {
-		err = d.create(bodyFile(digest), func(string) error { return writeBody(d.data, digest, bodies[digest]) })
-		if err != nil {
-			return segmentRef{}, err
-		}
+	err = d.writeBodies(ctx, seg.Digests, bodies)
+	if err != nil {
+		return segmentRef{}, err
 	}
 
 	ref := enc.ref(provider, service)
+	if d.files[ref.File] {
+		return ref, nil
+	}
 
-	return ref, d.create(ref.File, enc.write)
+	err = d.markFirstSave()
+	if err != nil {
+		return segmentRef{}, err
+	}
+
+	err = enc.write(filepath.Join(d.data, filepath.FromSlash(ref.File)))
+	if err != nil {
+		return segmentRef{}, err
+	}
+
+	d.created(ref.File)
+
+	return ref, nil
 }
 
-// create has write make the file name in the data directory, unless it is
-// there. A file never changes: its name says what is in it.
-func (d *StateDir) create(name string, write func(file string) error) error {
-	if d.files[name] {
+// writeBodies writes the bodies that are not saved yet, several at a time:
+// each waits for the disk. A file never changes, its name says what is in it.
+func (d *StateDir) writeBodies(ctx context.Context, digests []string, bodies snapshot.BodyTable) error {
+	digests = slices.DeleteFunc(slices.Clone(digests), d.Saved)
+	if len(digests) == 0 {
 		return nil
 	}
 
-	if d.manifest == nil && !d.files[firstSaveName] {
-		if err := os.WriteFile(filepath.Join(d.data, firstSaveName), nil, markerPerm); err != nil {
-			return err
-		}
-
-		d.files[firstSaveName] = true
-		d.unsynced["."] = true
-	}
-
-	if err := write(filepath.Join(d.data, filepath.FromSlash(name))); err != nil {
+	if err := d.markFirstSave(); err != nil {
 		return err
 	}
 
+	var (
+		wg     sync.WaitGroup
+		next   atomic.Int64
+		failed atomic.Bool
+	)
+
+	done, errs := make([]bool, len(digests)), make([]error, len(digests)+1)
+
+	for range min(bodyWriters, len(digests)) {
+		wg.Go(func() {
+			for i := int(next.Add(1)) - 1; i < len(digests) && !failed.Load() && ctx.Err() == nil; i = int(next.Add(1)) - 1 {
+				errs[i] = writeBody(d.data, digests[i], bodies[digests[i]])
+				done[i] = errs[i] == nil
+
+				if !done[i] {
+					failed.Store(true)
+				}
+			}
+		})
+	}
+
+	wg.Wait()
+
+	for i, digest := range digests {
+		if done[i] {
+			d.created(bodyFile(digest))
+		}
+	}
+
+	errs[len(digests)] = ctx.Err()
+
+	return errors.Join(errs...)
+}
+
+// markFirstSave leaves the mark that there is no manifest yet, before the first
+// file it would name.
+func (d *StateDir) markFirstSave() error {
+	if d.manifest != nil || d.files[firstSaveName] {
+		return nil
+	}
+
+	if err := os.WriteFile(filepath.Join(d.data, firstSaveName), nil, markerPerm); err != nil {
+		return err
+	}
+
+	d.created(firstSaveName)
+
+	return nil
+}
+
+// created records the new file name of the data directory.
+func (d *StateDir) created(name string) {
 	d.files[name] = true
 
 	for dir := path.Dir(name); ; dir = path.Dir(dir) {
 		d.unsynced[dir] = true
 
 		if dir == "." {
-			return nil
+			return
 		}
 	}
 }
 
 // commit makes next the saved state and removes the files it does not use.
 func (d *StateDir) commit(f *Frozen, next entries) error {
-	for _, dir := range sortedKeys(d.unsynced) {
-		if err := atomicfile.SyncDir(filepath.Join(d.data, filepath.FromSlash(dir))); err != nil {
-			return err
-		}
-
-		delete(d.unsynced, dir)
+	if err := d.syncDirs(); err != nil {
+		return err
 	}
 
-	m := &manifest{Format: StateFormat, FormatVersion: FormatVersion, IDCounter: f.idCounter, Providers: map[string]map[string]segmentRef{}}
-	if f.Meta != nil {
-		m.CloudemuVersion, m.SavedAt = f.Meta.CloudemuVersion, f.Meta.CreatedAt
-	}
-
-	for provider, services := range next {
-		m.Providers[provider] = map[string]segmentRef{}
-		for service, en := range services {
-			m.Providers[provider][service] = en.ref
-		}
-	}
+	m := newManifest(f, next)
 
 	// Saving may have taken long, so look again.
 	if err := d.checkUnchanged(); err != nil {
@@ -470,6 +525,35 @@ func (d *StateDir) commit(f *Frozen, next entries) error {
 	}
 
 	return err
+}
+
+func (d *StateDir) syncDirs() error {
+	for _, dir := range sortedKeys(d.unsynced) {
+		if err := atomicfile.SyncDir(filepath.Join(d.data, filepath.FromSlash(dir))); err != nil {
+			return err
+		}
+
+		delete(d.unsynced, dir)
+	}
+
+	return nil
+}
+
+// newManifest names the files of next, which f and the carried services are in.
+func newManifest(f *Frozen, next entries) *manifest {
+	m := &manifest{Format: StateFormat, FormatVersion: FormatVersion, IDCounter: f.idCounter, Providers: map[string]map[string]segmentRef{}}
+	if f.Meta != nil {
+		m.CloudemuVersion, m.SavedAt = f.Meta.CloudemuVersion, f.Meta.CreatedAt
+	}
+
+	for provider, services := range next {
+		m.Providers[provider] = map[string]segmentRef{}
+		for service, en := range services {
+			m.Providers[provider][service] = en.ref
+		}
+	}
+
+	return m
 }
 
 // removeUnused removes the files no saved service uses. One that stays is tried

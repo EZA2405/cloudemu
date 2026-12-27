@@ -262,6 +262,56 @@ func TestStateDirRefusesToOverwrite(t *testing.T) {
 	}
 }
 
+// TestStateDirSavesAfterAFailure: a save that could not write a body leaves the
+// saved state as it was, and the next one has everything.
+func TestStateDirSavesAfterAFailure(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes to a read-only directory")
+	}
+
+	file := savedNotes(t)
+	targets := map[string]Services{"aws": {"a": &note{}}, "gcp": {"b": &note{}}}
+	d := openAndRestore(t, file, targets, none)
+	before := tree(t, file)
+	targets["aws"]["a"] = newNote("later", "a new body")
+
+	bodies := filepath.Join(StateDataDir(file), filepath.FromSlash(bodiesDir))
+	if err := os.Chmod(bodies, 0o500); err != nil {
+		t.Fatal(err)
+	}
+
+	f, err := Freeze(t.Context(), targets, included(), nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = d.Save(t.Context(), f)
+	if chmodErr := os.Chmod(bodies, 0o700); chmodErr != nil {
+		t.Fatal(chmodErr)
+	}
+
+	if !errors.Is(err, fs.ErrPermission) {
+		t.Fatalf("Save = %v, want a permission error", err)
+	}
+
+	if after := tree(t, file); !maps.Equal(before, after) {
+		t.Errorf("the failed save changed the state: %v, then %v", before, after)
+	}
+
+	saveNotes(t, d, targets, included())
+
+	if err := d.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]Services{"aws": {"a": &note{}}, "gcp": {"b": &note{}}}
+	openAndRestore(t, file, got, none)
+
+	if a := got["aws"]["a"].(*note); a.Text != "later" || string(a.Body.Bytes()) != "a new body" {
+		t.Errorf("restored %q %q", a.Text, a.Body.Bytes())
+	}
+}
+
 func TestStateDirInUse(t *testing.T) {
 	file := savedNotes(t)
 	d := openAndRestore(t, file, map[string]Services{"aws": {"a": &note{}}, "gcp": {"b": &note{}}}, none)
