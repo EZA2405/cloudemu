@@ -108,12 +108,17 @@ func hasTags(tags, want map[string]string) bool {
 	return true
 }
 
-// requestData is the datapoints of one request. The error metrics are 0 or 1
-// for every request, so their average is the error rate.
+// requestMetricInterval is how often S3 publishes its request metrics.
+const requestMetricInterval = time.Minute
+
+// requestData is the datapoints of one request, stamped with the minute S3
+// publishes them for. The error metrics are 0 or 1 for every request, so their
+// average is the error rate.
 func requestData(op string, res driver.RequestResult, dims map[string]string, now time.Time) []mondriver.MetricDatum {
+	minute := now.Truncate(requestMetricInterval)
 	datum := func(name string, value float64, unit string) mondriver.MetricDatum {
 		return mondriver.MetricDatum{
-			Namespace: requestMetricNamespace, MetricName: name, Value: value, Unit: unit, Dimensions: dims, Timestamp: now,
+			Namespace: requestMetricNamespace, MetricName: name, Value: value, Unit: unit, Dimensions: dims, Timestamp: minute,
 		}
 	}
 
