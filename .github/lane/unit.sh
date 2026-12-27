@@ -1,0 +1,6 @@
+go test -count=1 ./server/azure/... ./server/wire/... ./services/... ./server ./providers/azure/... ./persist ./providers ./internal/snapshot/...
+go test -race -count=1 ./providers/azure/databricks ./providers/azure/kusto ./server/azure ./server/azure/databricks/... ./server/azure/kusto ./services/scope
+go generate ./...
+git diff --exit-code -- docs providers server services
+go run ./internal/compatgen
+git diff --exit-code -- docs/compat
