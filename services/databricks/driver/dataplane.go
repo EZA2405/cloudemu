@@ -1,9 +1,6 @@
 package driver
 
-import (
-	"context"
-	"time"
-)
+import "context"
 
 // Instance pool state values.
 const (
@@ -85,15 +82,6 @@ type Cluster struct {
 	Pinned        bool
 	// AutoterminationMinutes is as in ClusterConfig.
 	AutoterminationMinutes int32
-	// Events is the cluster's event log, oldest first.
-	Events []ClusterEvent
-}
-
-// ClusterEvent is one entry of a cluster's event log. Type is a Databricks
-// event type such as CREATING or PINNED.
-type ClusterEvent struct {
-	Time time.Time
-	Type string
 }
 
 // NodeType describes an available compute node type.

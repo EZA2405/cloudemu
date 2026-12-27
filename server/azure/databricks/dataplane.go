@@ -61,7 +61,6 @@ const (
 	actAllStatuses     = "all-cluster-statuses"
 	actResize          = "resize"
 	actPin             = "pin"
-	actEvents          = "events"
 	actUnpin           = "unpin"
 	actListNodeTypes   = "list-node-types"
 	actSparkVersions   = "spark-versions"

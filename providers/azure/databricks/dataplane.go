@@ -125,7 +125,6 @@ func (m *Mock) CreateCluster(_ context.Context, cfg driver.ClusterConfig) (*driv
 
 		AutoterminationMinutes: cfg.AutoterminationMinutes,
 	}
-	m.logClusterEvents(cluster, eventCreating, eventRunning)
 	m.clusters.Set(id, cluster)
 
 	result := *cluster
@@ -181,7 +180,6 @@ func (m *Mock) EditCluster(_ context.Context, id string, cfg driver.ClusterConfi
 	updated.InstancePoolID = cfg.InstancePoolID
 	updated.AzureAvailability = cfg.AzureAvailability
 	updated.AutoterminationMinutes = cfg.AutoterminationMinutes
-	m.logClusterEvents(&updated, eventEdited)
 	m.clusters.Set(id, &updated)
 
 	return nil
@@ -190,20 +188,20 @@ func (m *Mock) EditCluster(_ context.Context, id string, cfg driver.ClusterConfi
 // DeleteCluster terminates a cluster (it remains gettable in the TERMINATED
 // state, matching real Databricks).
 func (m *Mock) DeleteCluster(_ context.Context, id string) error {
-	return m.setClusterState(id, driver.ClusterTerminated, eventTerminating)
+	return m.setClusterState(id, driver.ClusterTerminated)
 }
 
 // StartCluster moves a terminated cluster back to RUNNING.
 func (m *Mock) StartCluster(_ context.Context, id string) error {
-	return m.setClusterState(id, driver.ClusterRunning, eventStarting, eventRunning)
+	return m.setClusterState(id, driver.ClusterRunning)
 }
 
 // RestartCluster restarts a cluster (ends RUNNING).
 func (m *Mock) RestartCluster(_ context.Context, id string) error {
-	return m.setClusterState(id, driver.ClusterRunning, eventRestarting, eventRunning)
+	return m.setClusterState(id, driver.ClusterRunning)
 }
 
-func (m *Mock) setClusterState(id, state string, events ...string) error {
+func (m *Mock) setClusterState(id, state string) error {
 	cluster, ok := m.clusters.Get(id)
 	if !ok {
 		return errors.Newf(errors.NotFound, "cluster %q not found", id)
@@ -211,7 +209,6 @@ func (m *Mock) setClusterState(id, state string, events ...string) error {
 
 	updated := *cluster
 	updated.State = state
-	m.logClusterEvents(&updated, events...)
 	m.clusters.Set(id, &updated)
 
 	return nil

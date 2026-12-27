@@ -18,7 +18,6 @@ func (m *Mock) ResizeCluster(_ context.Context, id string, numWorkers, autoscale
 	updated.NumWorkers = numWorkers
 	updated.AutoscaleMin = autoscaleMin
 	updated.AutoscaleMax = autoscaleMax
-	m.logClusterEvents(&updated, eventResizing)
 	m.clusters.Set(id, &updated)
 
 	return nil
@@ -42,13 +41,6 @@ func (m *Mock) setClusterPinned(_ context.Context, id string, pinned bool) error
 
 	updated := *cluster
 	updated.Pinned = pinned
-
-	if pinned {
-		m.logClusterEvents(&updated, eventPinned)
-	} else {
-		m.logClusterEvents(&updated, eventUnpinned)
-	}
-
 	m.clusters.Set(id, &updated)
 
 	return nil

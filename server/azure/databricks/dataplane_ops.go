@@ -240,7 +240,6 @@ func (h *DataPlaneHandler) serveClusters(w http.ResponseWriter, r *http.Request,
 		actRestart:         {http.MethodPost, lifecycle},
 		actResize:          {http.MethodPost, h.resizeCluster},
 		actPin:             {http.MethodPost, h.pinCluster},
-		actEvents:          {http.MethodPost, h.clusterEvents},
 		actUnpin:           {http.MethodPost, h.unpinCluster},
 		actListNodeTypes:   {http.MethodGet, h.listNodeTypes},
 		actSparkVersions:   {http.MethodGet, h.sparkVersions},
@@ -283,8 +282,14 @@ func (h *DataPlaneHandler) listClusters(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	pinnedOnly := r.URL.Query().Get("filter_by.is_pinned") == "true"
 	out := make([]clusterJSON, 0, len(clusters))
+
 	for i := range clusters {
+		if pinnedOnly && !clusters[i].Pinned {
+			continue
+		}
+
 		out = append(out, toClusterJSON(&clusters[i]))
 	}
 
