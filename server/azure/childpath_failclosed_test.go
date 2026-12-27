@@ -387,7 +387,7 @@ func TestChildPathExtensionNotImplemented(t *testing.T) {
 		}
 
 		_, before := c.get(row.parent)
-		ext := row.parent + "/providers/Microsoft.Security/zz/x"
+		ext := row.parent + "/providers/Microsoft.Security/assessments/x"
 
 		for _, m := range []string{http.MethodPut, http.MethodGet, http.MethodDelete} {
 			if code, out := c.do(m, ext, cpChildBody); code != http.StatusNotImplemented {
