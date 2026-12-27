@@ -55,7 +55,7 @@ Every request of every cloud, and of the Kubernetes listener under `--enforce-au
 | route | runs the normalizers and finds the route and handler |
 | authenticate | checks the credentials, only under `--enforce-auth`. A public route and a sub-request skip it |
 | admit | what the cloud refuses before it looks at the resource, such as an ARM call without an api-version |
-| scope | puts region, subscription or project where the providers read them |
+| scope | puts region, subscription or project where the providers read them. On AWS it refuses a region AWS does not have |
 | choose | picks the member of a route group again, now that the scope is known. Another member authenticates again |
 | authorize | IAM policies on AWS |
 | containers | on Azure, the resource provider is registered and the resource group exists |
@@ -499,6 +499,12 @@ Behaviour this PR changes on purpose, for the release notes. The commit that mak
 - Wire: `PutMetricData` with more than 1,000 `MetricData` entries, or a value that is not a number from -2^360 to 2^360, gets `InvalidParameterValue`; both used to be stored. The typed Go API answers `InvalidArgument` for these and for more than 30 dimensions (WS4-28).
 - CloudWatch: once it holds 100,000 series, new series of the metrics the emulator sends itself are dropped, with one log line. Series put through the API are always kept (WS4-28).
 - Snapshots: the `metrics` of the CloudWatch section hold one entry per series with its aggregated datapoints and the time it last had data put; `lastReceived` is gone (WS4-28).
+- Wire: a request signed for a region AWS does not have gets the SigV4 error of its protocol (`InvalidSignatureException`, `SignatureDoesNotMatch`, on S3 `AuthorizationHeaderMalformed`) with `Credential should be scoped to a valid region.`. It used to create that region. The region the server was started with always works (WS3-25r, D1).
+- Wire: under `--enforce-auth` a request that does not authenticate creates no region (WS3-25r, D1).
+- Persistence: a state file or bundle with a section `aws@<region>` for a region AWS does not have is refused with an error that names the section, and the running state stays (WS3-25r).
+- CLI: `serve --region` with a region AWS does not have stops with an error when AWS is among the `--providers` (WS3-25r).
+- Go library: `server/aws.NewFromProvider` keeps a separate state per region, as `serve` does. A client for another region used to share the state of the provider passed in; now that provider holds its own region only, and closing it closes the others. `server/aws.New` with hand-made `Drivers` still serves every region from those drivers, and ARNs now carry the region of the provider (WS3-25r, D1).
+- Go library: `server/aws.RegionSet` replaces `RegionMux`, `RegionEntry` and `NewRegionMux`; `scope.RegionOr` is gone (WS3-25r).
 
 ## Testing like a real user
 

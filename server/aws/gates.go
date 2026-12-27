@@ -2,18 +2,18 @@ package aws
 
 import (
 	"github.com/stackshy/cloudemu/v2/server"
-	cloudtraildriver "github.com/stackshy/cloudemu/v2/services/cloudtrail/driver"
 )
 
 // authSigV4 is the scheme of every route: AWS Signature Version 4.
 const authSigV4 server.AuthScheme = "sigv4"
 
-// newGates returns AWS's adapters for the stages of the pipeline. The region
-// scope always applies; EnforceAuth turns on signatures and IAM.
-func newGates(d *Drivers, sets *authzSets) server.Gates {
-	normalizers := []server.Normalizer{NormalizeQueryForm}
+// newGates returns AWS's adapters for the stages of the pipeline over regions,
+// whose default region d serves. The region scope always applies; EnforceAuth
+// turns on signatures and IAM.
+func newGates(d *Drivers, regions *RegionSet) server.Gates {
+	normalizers := []server.Normalizer{NormalizeQueryForm, regions.address}
 	if d.EnforceAuth {
-		normalizers = []server.Normalizer{keepSignedBody, NormalizeQueryForm}
+		normalizers = append([]server.Normalizer{keepSignedBody}, normalizers...)
 	}
 
 	iam := d.Authorizer
@@ -21,22 +21,21 @@ func newGates(d *Drivers, sets *authzSets) server.Gates {
 		iam = d.IAM
 	}
 
-	recorder, _ := d.CloudTrail.(cloudtraildriver.EventRecorder)
-
 	return server.Gates{
 		Cloud:          cloudName,
 		Clock:          d.Clock,
 		Codec:          unroutedCodec{},
-		Pick:           newQueryRouter(sets.query).route,
+		Pick:           regions.pick,
+		Router:         regions.router,
 		Normalizers:    normalizers,
 		EnforceAuth:    d.EnforceAuth,
 		DefaultAuth:    authSigV4,
 		Authenticators: map[server.AuthScheme]server.Authenticator{authSigV4: newSigV4Authenticator(d, iam)},
 		Admit:          server.NoAdmission{},
-		Scope:          newScopeResolver(),
-		Authorize:      newAuthorizer(d, iam, sets),
+		Scope:          newScopeResolver(regions),
+		Authorize:      newAuthorizer(d, iam, regions),
 		Containers:     server.NoContainers{},
 		Locks:          server.NoLocks{},
-		Audit:          newEventLog(recorder),
+		Audit:          newEventLog(regions),
 	}
 }
