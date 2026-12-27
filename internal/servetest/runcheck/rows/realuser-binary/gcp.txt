@@ -3,10 +3,12 @@ cmd/cloudemu:TestAdminEndpointOnEveryListener/azure_only,_with_its_certificate
 cmd/cloudemu:TestAdminEndpointOnEveryListener/kubernetes_only
 cmd/cloudemu:TestAdminEndpointOnEveryListener/oci_only
 cmd/cloudemu:TestCLI/CL5
+cmd/cloudemu:TestCLI/CL5/disk-delete-attached
 cmd/cloudemu:TestCLIAdminCommandsUnderEnforceAuth
 cmd/cloudemu:TestCLIRestart/gcloud-access-token
 cmd/cloudemu:TestCLIRestart/gcloud-billing-project
 cmd/cloudemu:TestCLIRestart/gcloud-pubsub-pull
+cmd/cloudemu:TestCLIRestart/gcloud-pubsub-seek
 cmd/cloudemu:TestCheckPortFree
 cmd/cloudemu:TestDefaultPortChecks
 cmd/cloudemu:TestDialURL
@@ -100,6 +102,7 @@ cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/privateca/pool+authority+certificate
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/schema
+cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/seek
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/gcp/scheduler/job
@@ -160,6 +163,7 @@ cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/privateca/pool+authority+certificate
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/schema
+cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/seek
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeStateRoundTrip/crash/gcp/scheduler/job
@@ -220,6 +224,7 @@ cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/privateca/pool+authority+certificate
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/pubsub/schema
+cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/pubsub/seek
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeStateRoundTrip/cross-process-restore/gcp/scheduler/job
@@ -280,6 +285,7 @@ cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/privateca/pool+authority+certificate
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/pubsub/schema
+cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/pubsub/seek
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeStateRoundTrip/graceful/gcp/scheduler/job
@@ -340,6 +346,7 @@ cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/operation/spanner
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/privateca/pool+authority+certificate
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/pubsub/ack-id-after-restore
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/pubsub/schema
+cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/pubsub/seek
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/pubsub/topic+subscription
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/resourceiam/project-policy
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/scheduler/job
@@ -352,7 +359,9 @@ cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/vertexai/dataset+model+endpoint
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/vpc/peering+range
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/vpcaccess/connector
 cmd/cloudemu:TestServeStateRoundTrip/rewind/gcp/workflows/workflow
+cmd/cloudemu:TestServeWireErrors/gcp/error/bigquery-stale-etag
 cmd/cloudemu:TestServeWireErrors/gcp/error/bigtable-grpc-not-found
+cmd/cloudemu:TestServeWireErrors/gcp/error/disk-in-use
 cmd/cloudemu:TestServeWireErrors/gcp/error/injected-throttled
 cmd/cloudemu:TestServeWireErrors/gcp/error/pubsub-already-exists
 cmd/cloudemu:TestServeWireErrors/gcp/error/pubsub-not-found
