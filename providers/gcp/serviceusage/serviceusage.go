@@ -69,7 +69,7 @@ func (m *Mock) project(idOrNumber string) (id, number string) {
 
 // find returns the catalog places of names without duplicates, or an error
 // that lists the names that are no service.
-func (m *Mock) find(names ...string) ([]int, error) {
+func (*Mock) find(names ...string) ([]int, error) {
 	out := make([]int, 0, len(names))
 
 	var unknown driver.UnknownServices

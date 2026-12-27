@@ -30,6 +30,8 @@ const (
 	projectsPrefix = "/v1/projects/"
 	servicesSeg    = "services"
 
+	typeKey = "@type"
+
 	verbEnable      = "enable"
 	verbDisable     = "disable"
 	verbBatchGet    = "batchGet"
@@ -56,30 +58,30 @@ func parse(r *http.Request) (rt route, ok bool) {
 		return route{}, false
 	}
 
-	project, rest, _ := strings.Cut(rest, "/")
-	coll, service, item := strings.Cut(rest, "/")
+	project, path, _ := strings.Cut(rest, "/")
+	coll, name, item := strings.Cut(path, "/")
+
+	if item && coll == servicesSeg {
+		service, verb, _ := strings.Cut(name, ":")
+		rt = route{project: project, service: service, verb: verb}
+
+		return rt, service != "" && !strings.Contains(name, "/") && r.Method == itemMethods()[verb]
+	}
+
 	coll, verb, _ := strings.Cut(coll, ":")
 
-	if project == "" || coll != servicesSeg || strings.Contains(service, "/") {
-		return route{}, false
-	}
+	return route{project: project, verb: verb}, !item && coll == servicesSeg && r.Method == collectionMethods()[verb]
+}
 
-	rt = route{project: project, verb: verb}
+// itemMethods maps the verbs on one service to their HTTP method.
+func itemMethods() map[string]string {
+	return map[string]string{"": http.MethodGet, verbEnable: http.MethodPost, verbDisable: http.MethodPost}
+}
 
-	if !item {
-		read := verb == "" || verb == verbBatchGet
-
-		return rt, read && r.Method == http.MethodGet || verb == verbBatchEnable && r.Method == http.MethodPost
-	}
-
-	if verb != "" {
-		return route{}, false
-	}
-
-	rt.service, rt.verb, _ = strings.Cut(service, ":")
-
-	return rt, rt.service != "" && (rt.verb == "" && r.Method == http.MethodGet ||
-		(rt.verb == verbEnable || rt.verb == verbDisable) && r.Method == http.MethodPost)
+// collectionMethods maps the verbs on the services of a project to their HTTP
+// method.
+func collectionMethods() map[string]string {
+	return map[string]string{"": http.MethodGet, verbBatchGet: http.MethodGet, verbBatchEnable: http.MethodPost}
 }
 
 func claimsServices(r *http.Request) bool {
@@ -89,7 +91,7 @@ func claimsServices(r *http.Request) bool {
 }
 
 // Routes declares the services of a project.
-func (h *Handler) Routes() []server.Route {
+func (*Handler) Routes() []server.Route {
 	const services = projectsPrefix + "{project}/" + servicesSeg
 
 	return sharedpath.Routes(serviceLabel, claimsServices,
@@ -226,13 +228,13 @@ func writeErr(w http.ResponseWriter, err error) {
 
 	gcprest.WriteCErrDetails(w, err,
 		map[string]any{
-			"@type": "type.googleapis.com/google.rpc.PreconditionFailure",
+			typeKey: "type.googleapis.com/google.rpc.PreconditionFailure",
 			"violations": []map[string]string{{
 				"type": "googleapis.com", "subject": "?error_code=220002&services=" + names,
 			}},
 		},
 		map[string]any{
-			"@type":    "type.googleapis.com/google.rpc.ErrorInfo",
+			typeKey:    "type.googleapis.com/google.rpc.ErrorInfo",
 			"reason":   cerrors.ReasonOf(err),
 			"domain":   "serviceusage.googleapis.com",
 			"metadata": map[string]string{"services": names},

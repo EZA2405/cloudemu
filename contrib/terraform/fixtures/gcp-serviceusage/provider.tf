@@ -22,6 +22,7 @@ provider "google" {
   region       = "us-central1"
   access_token = "cloudemu"
 
-  service_usage_custom_endpoint    = "${var.endpoint}/v1/"
+  # The provider adds v1 itself: it strips the version only from an https URL.
+  service_usage_custom_endpoint    = "${var.endpoint}/"
   resource_manager_custom_endpoint = "${var.endpoint}/"
 }
