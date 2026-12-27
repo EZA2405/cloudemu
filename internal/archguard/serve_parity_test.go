@@ -297,10 +297,13 @@ func opts() { _ = config.WithRegion("r"); _ = other.WithStrictNames() }`)}
 
 // cloudSDKs are the import path prefixes of each cloud's Go SDKs.
 func cloudSDKs() map[string][]string {
+	gcp := []string{"cloud.google.com/go/", "google.golang.org/api/", "github.com/google/go-containerregistry/", "firebase.google.com/go/"}
+
 	return map[string][]string{
 		"aws":       {"github.com/aws/aws-sdk-go-v2/service/", "github.com/google/go-containerregistry/", "github.com/opensearch-project/"},
 		"azure":     {"github.com/Azure/", "github.com/databricks/databricks-sdk-go", "github.com/microsoftgraph/", "github.com/eclipse/paho"},
-		"gcp":       {"cloud.google.com/go/", "google.golang.org/api/", "github.com/google/go-containerregistry/", "firebase.google.com/go/"},
+		"gcp":       gcp,
+		"grpc":      gcp, // server/grpc serves Google Cloud only
 		"oci":       {"github.com/oracle/oci-go-sdk/"},
 		"openshift": {"github.com/openshift-online/ocm-sdk-go", "github.com/openshift-online/ocm-api-model"},
 	}
