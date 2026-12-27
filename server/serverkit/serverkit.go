@@ -26,7 +26,7 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -977,8 +977,9 @@ func (a *App) seedFor(provider string) func(context.Context, []byte) (int, error
 // restore replaces the whole state with the posted bundle, all of it or nothing.
 func (a *App) restore(bundle io.Reader) (warnings []string, err error) {
 	// The state of a reset just before is garbage as large as the bundle may be.
-	// Without this the two are in memory together until the next collection.
-	runtime.GC()
+	// Without this the two are in memory together: until the next collection, and
+	// after it where the new state does not fit the gaps of the old one.
+	debug.FreeOSMemory()
 
 	state, err := persist.ReadBundle(bundle)
 	if err != nil {
