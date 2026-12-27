@@ -8,7 +8,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 )
 
-func TestNormalizeAlias(t *testing.T) {
+func TestRewrite(t *testing.T) {
 	cases := []struct {
 		name, target, wantPath, wantAPI string
 	}{
