@@ -133,13 +133,13 @@ func (g *Gate) EnterContext(ctx context.Context, label string) (scoped context.C
 // state it replaced during its pause, so when ctx ends first the wait ends too
 // and the work goes on without a scope: what it writes to is thrown away.
 func (g *Gate) EnterOwned(ctx context.Context, label string) (scoped context.Context, exit func()) {
-	ctx, exit = g.enter(ctx, label, ctx.Done())
+	scoped, end := g.enter(ctx, label, ctx.Done())
 	if g == nil || g.ownedDone == nil {
-		return ctx, exit
+		return scoped, end
 	}
 
-	return ctx, func() {
-		exit()
+	return scoped, func() {
+		end()
 		g.ownedDone()
 	}
 }
