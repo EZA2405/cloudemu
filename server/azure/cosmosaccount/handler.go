@@ -21,6 +21,7 @@
 //	POST   .../databaseAccounts/{name}/readonlykeys         : read-only keys
 //	POST   .../databaseAccounts/{name}/listConnectionStrings : connection strings
 //	POST   .../databaseAccounts/{name}/regenerateKey        : rotate a key
+//	HEAD   /providers/Microsoft.DocumentDB/databaseAccountNames/{name} : check name exists
 //	*      .../databaseAccounts/{name}/sqlRoleDefinitions[/{id}] : SQL RBAC role definitions
 //	*      .../databaseAccounts/{name}/sqlRoleAssignments[/{id}] : SQL RBAC role assignments
 //
@@ -44,6 +45,7 @@ import (
 const (
 	providerName    = "Microsoft.DocumentDB"
 	resourceType    = "databaseAccounts"
+	typeNames       = "databaseAccountNames"
 	defaultLocation = "eastus"
 
 	// Real Azure always returns a consistencyPolicy with these staleness bounds,
@@ -96,6 +98,7 @@ type Handler struct {
 type Store interface {
 	dbdriver.Database
 	Meta() dbdriver.CosmosMeta
+	AccountNameExists(ctx context.Context, name string) (bool, error)
 }
 
 // New returns a Cosmos-account handler backed by db. purger is the cosmos
@@ -110,11 +113,15 @@ func New(db Store, purger AccountPurger) *Handler {
 	return h
 }
 
-// claims accepts only the ARM management path for database accounts. It never
-// claims the cosmos data-plane path (/dbs/... URLs), so data-plane routing is
+// claims accepts only the ARM management path for database accounts and the
+// name check. It never claims the cosmos data-plane path (/dbs/... URLs), so data-plane routing is
 // undisturbed. It is disjoint from managedcassandra (cassandraClusters) and
 // cosmospostgresql (Microsoft.DBforPostgreSQL) too.
 func (*Handler) claims(r *http.Request) bool {
+	if _, ok := checkedName(r.URL.Path); ok {
+		return true
+	}
+
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
 		return false
@@ -126,11 +133,16 @@ func (*Handler) claims(r *http.Request) bool {
 
 // Routes declares the ARM resource types the handler serves.
 func (h *Handler) Routes() []server.Route {
-	return server.ARMRoutes(providerName, h.claims, resourceType)
+	return server.ARMRoutes(providerName, h.claims, resourceType, typeNames)
 }
 
 // ServeHTTP routes the request based on path shape and method.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if name, ok := checkedName(r.URL.Path); ok {
+		h.checkNameExists(w, r, name)
+		return
+	}
+
 	rp, ok := azurearm.ParsePath(r.URL.Path)
 	if !ok {
 		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "malformed ARM path")
