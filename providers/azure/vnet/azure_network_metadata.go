@@ -5,6 +5,7 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/containers"
+	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
 
@@ -141,15 +142,9 @@ func (m *Mock) UpsertAzureNSGRule(_ context.Context, id string, rule driver.Azur
 func (m *Mock) DeleteAzureNSGRule(ctx context.Context, id, ruleName string) (err error) {
 	defer m.Extensions().DeletedID(ctx, &err, containers.ChildID(m.nsgID(ctx, id), "securityRules", ruleName))
 
-	ruleMissing := false
-
-	ok := m.azureNSGMeta.Update(id, func(meta driver.AzureNSGMetadata) driver.AzureNSGMetadata {
-		meta.SecurityRules, ruleMissing = withoutNamed(meta.SecurityRules, func(v *driver.AzureNSGRule) bool { return v.Name == ruleName })
-
-		return meta
-	})
-
-	return childDeleteError(ok, ruleMissing, "network security group", id, "security rule", ruleName)
+	return deleteChild(m.azureNSGMeta, id, "network security group", "security rule", ruleName,
+		func(meta *driver.AzureNSGMetadata) *[]driver.AzureNSGRule { return &meta.SecurityRules },
+		func(v *driver.AzureNSGRule) bool { return v.Name == ruleName })
 }
 
 // PutAzureRouteTableMetadata stores the Azure-only route-table fields (region,
@@ -225,25 +220,29 @@ func (m *Mock) UpsertAzureRoute(_ context.Context, id string, route driver.Azure
 func (m *Mock) DeleteAzureRoute(ctx context.Context, id, routeName string) (err error) {
 	defer m.Extensions().DeletedID(ctx, &err, containers.ChildID(m.routeTableID(ctx, id), "routes", routeName))
 
-	routeMissing := false
-
-	ok := m.azureRouteTableMeta.Update(id, func(meta driver.AzureRouteTableMetadata) driver.AzureRouteTableMetadata {
-		meta.Routes, routeMissing = withoutNamed(meta.Routes, func(v *driver.AzureRoute) bool { return v.Name == routeName })
-
-		return meta
-	})
-
-	return childDeleteError(ok, routeMissing, "route table", id, "route", routeName)
+	return deleteChild(m.azureRouteTableMeta, id, "route table", "route", routeName,
+		func(meta *driver.AzureRouteTableMetadata) *[]driver.AzureRoute { return &meta.Routes },
+		func(v *driver.AzureRoute) bool { return v.Name == routeName })
 }
 
-// childDeleteError is the result of removing the child name from its parent: not
-// found when the parent or the child does not exist.
-func childDeleteError(parentFound, childMissing bool, parentKind, parentID, childKind, name string) error {
-	if !parentFound {
-		return cerrors.Newf(cerrors.NotFound, "%s %q not found", parentKind, parentID)
+// deleteChild removes the child name from the list children returns of the
+// parent id, in one step. It is NotFound when either does not exist.
+func deleteChild[P, C any](
+	store *memstore.Store[P], id, parentKind, childKind, name string, children func(*P) *[]C, named func(*C) bool,
+) error {
+	missing := false
+
+	ok := store.Update(id, func(parent P) P {
+		list := children(&parent)
+		*list, missing = withoutNamed(*list, named)
+
+		return parent
+	})
+	if !ok {
+		return cerrors.Newf(cerrors.NotFound, "%s %q not found", parentKind, id)
 	}
 
-	if childMissing {
+	if missing {
 		return cerrors.Newf(cerrors.NotFound, "%s %q not found", childKind, name)
 	}
 
