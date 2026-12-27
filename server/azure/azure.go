@@ -156,7 +156,6 @@ import (
 	redisentdriver "github.com/stackshy/cloudemu/v2/services/redisenterprise/driver"
 	rdbdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
-	"github.com/stackshy/cloudemu/v2/services/scope"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 	sdrv "github.com/stackshy/cloudemu/v2/services/serverless/driver"
 	signalrdriver "github.com/stackshy/cloudemu/v2/services/signalr/driver"
@@ -364,6 +363,10 @@ type Drivers struct {
 	// kubeconfig issued by any provider's control plane (EKS/AKS/GKE) reaches
 	// the same backend. Leave nil to disable Kubernetes data-plane support.
 	K8sAPI k8sserver.API
+	// Subscriptions holds the subscriptions that exist: requests in any other
+	// answer 404 SubscriptionNotFound. Leave nil to accept every subscription id
+	// and omit the subscription and tenant endpoints. DriversFrom sets it.
+	Subscriptions subscriptions.Backend
 	// ResourceGroups stores ARM resource groups. Leave nil for a private
 	// in-memory store that is not part of any snapshot.
 	ResourceGroups resourcegroups.Backend
@@ -380,8 +383,8 @@ type Drivers struct {
 	// handler.
 	CostManagement costdriver.CostManagement
 	SubscriptionID string
-	// TenantID is the Azure AD tenant reported by the subscriptions Get/List and
-	// the global tenants list. Empty falls back to defaultTenantID.
+	// TenantID is the Azure AD tenant of tokens and deployments. Empty falls back
+	// to the tenant of the subscriptions.
 	TenantID string
 	// EnforceAuth turns on Azure claims-based bearer authentication: each
 	// incoming request must carry an "Authorization: Bearer <jwt>" whose claims
@@ -407,8 +410,8 @@ type Drivers struct {
 	Tokens iamdriver.AzureTokens
 }
 
-// defaultTenantID is reported when Drivers.TenantID is unset, so a caller
-// verifying an account always sees a well-formed tenant GUID.
+// defaultTenantID is the tenant when Drivers.TenantID is unset, the one every
+// subscription is in.
 const defaultTenantID = "11111111-1111-1111-1111-111111111111"
 
 // New returns a server that speaks the Azure ARM JSON wire protocol for every
@@ -465,7 +468,7 @@ func assemble(d Drivers) http.Handler {
 
 	srv.SetNotImplemented(writeNotImplemented)
 	srv.SetPreDispatch(composePreDispatch(authGate, newAPIVersionGate(d.Clock),
-		newRegistrationGate(wired.providers), newResourceGroupGate(rgHandler),
+		newSubscriptionGate(d.Subscriptions), newRegistrationGate(wired.providers), newResourceGroupGate(rgHandler),
 		newLockGate(locksHandler, srv.Resolve), stampSubscription,
 		newDataPlaneGate(dataPlaneScope{kinds: dataPlaneKinds(), members: dataPlaneMembers(&d)}, srv.Resolve)))
 
@@ -477,26 +480,9 @@ func assemble(d Drivers) http.Handler {
 		srv.SetObserver(func(r *http.Request) { recordActivityLogEvent(rec, r) })
 	}
 
-	rgHandler.SetPurgers(resourcegroups.SortPurgers(wired.purgers))
-	rgHandler.SetMovers(wired.movers)
-
-	if locksHandler != nil {
-		rgHandler.SetLockChecker(locksHandler)
-	}
-
 	overlay := newPropertyOverlay(d.PropertyOverlay)
 
-	// A moved resource takes what the server keeps by its id along: its
-	// unmodeled properties, its management locks and its scope tags.
-	rgHandler.SetMoveObserver(func(mv scope.Move) {
-		overlay.moveTree(mv)
-
-		for _, k := range wired.rekeyers {
-			k.MoveTree(mv)
-		}
-	})
-
-	router := echoUnmodeledProperties(srv, overlay, wired.evicters, wired.observers)
+	router := echoUnmodeledProperties(srv, overlay, wired.observers)
 
 	wireRouter(&wired, router)
 
@@ -561,23 +547,7 @@ type wiring struct {
 // TestEveryHookHandlerIsWired fails for a handler that implements a hook and
 // did not join it.
 type hooks struct {
-	purgers   []resourcegroups.ResourceGroupPurger
-	movers    []resourcegroups.ResourceMover
-	rekeyers  []resourcegroups.IDRekeyer
-	evicters  []treeEvicter
 	observers []resourceWriteObserver
-}
-
-// purging adds h to the resource-group cascade and returns it for the
-// handler list.
-func (k *hooks) purging(h interface {
-	server.Handler
-	resourcegroups.ResourceGroupPurger
-},
-) server.Handler {
-	k.purgers = append(k.purgers, h)
-
-	return h
 }
 
 // handlers returns the Azure handlers for every non-nil driver in d, in
@@ -603,11 +573,9 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		tenantID = defaultTenantID
 	}
 
-	// The subscriptions endpoints (list / get / locations) have no driver: the
-	// emulator serves a single estate under one subscription and echoes it back.
-	hs = append(hs, subscriptions.New(d.SubscriptionID, tenantID))
-
-	hs = append(hs, tenants.New(tenantID))
+	if d.Subscriptions != nil {
+		hs = append(hs, subscriptions.New(d.Subscriptions), tenants.New(d.Subscriptions))
+	}
 
 	// Resource-provider registration (Microsoft.Resources "providers" surface):
 	// the bare /subscriptions/{sub}/providers list, a single-namespace get, and
@@ -640,7 +608,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// backs the enforcement gate wired via SetPreDispatch below.
 	if locksHandler != nil {
 		hs = append(hs, locksHandler)
-		joined.rekeyers = append(joined.rekeyers, locksHandler)
 	}
 
 	// IAM matches /providers/Microsoft.Authorization/role{Definitions,Assignments}
@@ -675,16 +642,11 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		}
 
 		iamHandler = iam.New(drv)
-		hs = append(hs, joined.purging(iamHandler))
-		joined.rekeyers = append(joined.rekeyers, iamHandler)
+		hs = append(hs, iamHandler)
 	}
 
 	// Build the per-service handlers that own resource-group-scoped resources up
-	// front; they are registered at their normal positions further below. A
-	// resource group is a pure container, so deleting it must delete the
-	// resources created under it. Each handler that owns such resources joins
-	// that cascade as it is listed (joined.purging), and New orders them by
-	// their PurgePhase.
+	// front; they are registered at their normal positions further below.
 	var (
 		vnetHandler      *vnet.Handler
 		vmHandler        *virtualmachines.Handler
@@ -961,9 +923,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	var tagsHandler *tagssrv.Handler
 	if d.ScopeTags != nil {
 		tagsHandler = tagssrv.New(d.ScopeTags)
-		hs = append(hs, joined.purging(tagsHandler))
-		joined.evicters = append(joined.evicters, tagsHandler)
-		joined.rekeyers = append(joined.rekeyers, tagsHandler)
+		hs = append(hs, tagsHandler)
 	}
 
 	// ARM deployments (Microsoft.Resources/deployments) at resource-group and
@@ -971,7 +931,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	var deploymentsHandler *deploymentssrv.Handler
 	if d.ARMDeployments != nil {
 		deploymentsHandler = deploymentssrv.New(d.ARMDeployments, tenantID, d.Clock)
-		hs = append(hs, joined.purging(deploymentsHandler))
+		hs = append(hs, deploymentsHandler)
 	}
 
 	// microsoft.insights extension resources (metrics, metricDefinitions,
@@ -991,8 +951,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 
 	if d.Insights != nil {
 		diagSettings := monitor.NewDiagnosticSettingsHandler(d.Insights)
-		hs = append(hs, joined.purging(diagSettings))
-		joined.rekeyers = append(joined.rekeyers, diagSettings)
+		hs = append(hs, diagSettings)
 
 		routed = append(routed, diagSettings)
 	}
@@ -1026,55 +985,53 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		// Cosmos-account ARM control plane (Microsoft.DocumentDB/databaseAccounts).
 		// Account DELETE is delegated to the data-plane handler so the account is torn
 		// down fully (tables, attributes and data-plane bookkeeping).
-		hs = append(hs, joined.purging(cosmosaccount.New(cosmosDB, cosmosDataPlane)))
+		hs = append(hs, cosmosaccount.New(cosmosDB, cosmosDataPlane))
 	}
 
 	if d.ManagedCassandra != nil {
-		hs = append(hs, joined.purging(managedcassandra.New(d.ManagedCassandra)))
+		hs = append(hs, managedcassandra.New(d.ManagedCassandra))
 	}
 
 	if d.CosmosPostgreSQL != nil {
-		hs = append(hs, joined.purging(cosmospostgresql.New(d.CosmosPostgreSQL)))
+		hs = append(hs, cosmospostgresql.New(d.CosmosPostgreSQL))
 	}
 
 	if vnetHandler != nil {
-		hs = append(hs, joined.purging(vnetHandler))
+		hs = append(hs, vnetHandler)
 	}
 
 	if d.DNS != nil {
-		hs = append(hs, joined.purging(dnssrv.New(d.DNS)))
+		hs = append(hs, dnssrv.New(d.DNS))
 	}
 
 	if lbHandler != nil {
-		hs = append(hs, joined.purging(lbHandler))
+		hs = append(hs, lbHandler)
 	}
 
 	if appGwHandler != nil {
-		hs = append(hs, joined.purging(appGwHandler))
+		hs = append(hs, appGwHandler)
 	}
 
 	if firewallHandler != nil {
-		hs = append(hs, joined.purging(firewallHandler))
+		hs = append(hs, firewallHandler)
 	}
 
 	if bastionHandler != nil {
-		hs = append(hs, joined.purging(bastionHandler))
+		hs = append(hs, bastionHandler)
 	}
 
 	if frontDoorHandler != nil {
-		hs = append(hs, joined.purging(frontDoorHandler))
+		hs = append(hs, frontDoorHandler)
 	}
 
 	if privateDNS != nil {
-		hs = append(hs, joined.purging(privateDNS))
+		hs = append(hs, privateDNS)
 	}
 
 	if d.EventGrid != nil {
 		egHandler := eventgridsrv.New(d.EventGrid)
-		hs = append(hs, joined.purging(egHandler))
+		hs = append(hs, egHandler)
 		routed = append(routed, egHandler)
-		joined.rekeyers = append(joined.rekeyers, egHandler)
-		joined.evicters = append(joined.evicters, egHandler)
 		joined.observers = append(joined.observers, egHandler)
 		// Data-plane publish endpoint (POST /api/events, topic taken from the request
 		// Host).
@@ -1087,88 +1044,88 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	}
 
 	if d.LogAnalytics != nil {
-		hs = append(hs, joined.purging(loganalyticssrv.New(d.LogAnalytics)))
+		hs = append(hs, loganalyticssrv.New(d.LogAnalytics))
 	}
 
 	if d.Cache != nil {
-		hs = append(hs, joined.purging(cachesrv.New(d.Cache)))
+		hs = append(hs, cachesrv.New(d.Cache))
 	}
 
 	if d.NotificationHubs != nil {
-		hs = append(hs, joined.purging(notificationhubssrv.New(d.NotificationHubs)))
+		hs = append(hs, notificationhubssrv.New(d.NotificationHubs))
 		// Data-plane device registration API on {namespace}.servicebus.windows.net.
 		hs = append(hs, notificationhubssrv.NewRegistrationHandler(d.NotificationHubs))
 	}
 
 	if d.Insights != nil {
 		monitorHandler := monitor.New(d.Insights)
-		hs = append(hs, joined.purging(monitorHandler))
+		hs = append(hs, monitorHandler)
 
 		routed = append(routed, monitorHandler)
 	}
 
 	if d.Functions != nil {
-		hs = append(hs, joined.purging(functions.New(d.Functions)))
+		hs = append(hs, functions.New(d.Functions))
 	}
 
 	if d.ServiceBus != nil {
-		hs = append(hs, joined.purging(servicebus.New(d.ServiceBus)))
+		hs = append(hs, servicebus.New(d.ServiceBus))
 	}
 
 	if d.EventHub != nil {
-		hs = append(hs, joined.purging(eventhubsrv.New(d.EventHub)))
+		hs = append(hs, eventhubsrv.New(d.EventHub))
 	}
 
 	// Kusto claims Microsoft.Kusto and the query endpoint's /v1|v2/rest paths.
 	if d.Kusto != nil {
-		hs = append(hs, joined.purging(kustosrv.New(d.Kusto)), kustosrv.NewDataPlane(d.Kusto))
+		hs = append(hs, kustosrv.New(d.Kusto), kustosrv.NewDataPlane(d.Kusto))
 	}
 
 	if d.Synapse != nil {
-		hs = append(hs, joined.purging(synapsesrv.New(d.Synapse)))
+		hs = append(hs, synapsesrv.New(d.Synapse))
 	}
 
 	if d.AppInsights != nil {
-		hs = append(hs, joined.purging(appinsightssrv.New(d.AppInsights)))
+		hs = append(hs, appinsightssrv.New(d.AppInsights))
 	}
 
 	if d.SQL != nil {
-		hs = append(hs, joined.purging(sql.New(d.SQL)))
+		hs = append(hs, sql.New(d.SQL))
 	}
 
 	if d.PostgresFlex != nil {
-		hs = append(hs, joined.purging(postgresflex.New(d.PostgresFlex)))
+		hs = append(hs, postgresflex.New(d.PostgresFlex))
 	}
 
 	if d.MySQLFlex != nil {
-		hs = append(hs, joined.purging(mysqlflex.New(d.MySQLFlex)))
+		hs = append(hs, mysqlflex.New(d.MySQLFlex))
 	}
 
 	if d.AKS != nil {
-		hs = append(hs, joined.purging(aksserver.New(d.AKS)))
+		hs = append(hs, aksserver.New(d.AKS))
 	}
 
 	if d.ARO != nil {
-		hs = append(hs, joined.purging(aroserver.New(d.ARO)))
+		hs = append(hs, aroserver.New(d.ARO))
 	}
 
 	if d.Databricks != nil {
-		hs = append(hs, joined.purging(databricks.New(d.Databricks)))
+		hs = append(hs, databricks.New(d.Databricks))
 	}
 
 	hs = append(hs, databricksDataPlane(&d)...)
 
 	// Created above and joined to the resource-group purge cascade.
 	if dataFactoryHandler != nil {
-		hs = append(hs, joined.purging(dataFactoryHandler))
+		hs = append(hs, dataFactoryHandler)
 	}
 
 	if d.CognitiveServices != nil {
-		hs = append(hs, joined.purging(azureaiserver.NewCognitiveServices(d.CognitiveServices)))
+		hs = append(hs, azureaiserver.NewCognitiveServices(d.CognitiveServices))
 	}
 
 	if d.MachineLearning != nil {
-		hs = append(hs, joined.purging(azureaiserver.NewMachineLearning(d.MachineLearning)))
+		hs = append(hs, azureaiserver.NewMachineLearning(d.MachineLearning))
 	}
 
 	// Azure AI data plane (Azure OpenAI inference + Assistants, AML scoring).
@@ -1179,7 +1136,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// Azure AI Search: ARM control plane on Microsoft.Search, plus the
 	// host/path-routed search data plane (/indexes, /indexers, …).
 	if d.SearchControl != nil {
-		hs = append(hs, joined.purging(azuresearchserver.NewControl(d.SearchControl)))
+		hs = append(hs, azuresearchserver.NewControl(d.SearchControl))
 	}
 
 	if d.SearchDataPlane != nil {
@@ -1187,7 +1144,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	}
 
 	if vmHandler != nil {
-		hs = append(hs, joined.purging(vmHandler))
+		hs = append(hs, vmHandler)
 	}
 
 	if d.K8sAPI != nil {
@@ -1218,99 +1175,99 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	}
 
 	if managedIdentityHandler != nil {
-		hs = append(hs, joined.purging(managedIdentityHandler))
+		hs = append(hs, managedIdentityHandler)
 	}
 
 	if loadTestingHandler != nil {
-		hs = append(hs, joined.purging(loadTestingHandler))
+		hs = append(hs, loadTestingHandler)
 	}
 
 	if signalRHandler != nil {
-		hs = append(hs, joined.purging(signalRHandler))
+		hs = append(hs, signalRHandler)
 	}
 
 	if webPubSubHandler != nil {
-		hs = append(hs, joined.purging(webPubSubHandler))
+		hs = append(hs, webPubSubHandler)
 	}
 
 	if communicationHandler != nil {
-		hs = append(hs, joined.purging(communicationHandler))
+		hs = append(hs, communicationHandler)
 	}
 
 	if digitalTwinsHandler != nil {
-		hs = append(hs, joined.purging(digitalTwinsHandler))
+		hs = append(hs, digitalTwinsHandler)
 	}
 
 	if managedGrafanaHandler != nil {
-		hs = append(hs, joined.purging(managedGrafanaHandler))
+		hs = append(hs, managedGrafanaHandler)
 	}
 
 	if devCenterHandler != nil {
-		hs = append(hs, joined.purging(devCenterHandler))
+		hs = append(hs, devCenterHandler)
 	}
 
 	if purviewHandler != nil {
-		hs = append(hs, joined.purging(purviewHandler))
+		hs = append(hs, purviewHandler)
 	}
 
 	if chaosStudioHandler != nil {
-		hs = append(hs, joined.purging(chaosStudioHandler))
+		hs = append(hs, chaosStudioHandler)
 	}
 
 	if elasticSanHandler != nil {
-		hs = append(hs, joined.purging(elasticSanHandler))
+		hs = append(hs, elasticSanHandler)
 	}
 
 	if managedLustreHandler != nil {
-		hs = append(hs, joined.purging(managedLustreHandler))
+		hs = append(hs, managedLustreHandler)
 	}
 
 	if appConfigHandler != nil {
-		hs = append(hs, joined.purging(appConfigHandler))
+		hs = append(hs, appConfigHandler)
 	}
 
 	if redisEnterpriseHandler != nil {
-		hs = append(hs, joined.purging(redisEnterpriseHandler))
+		hs = append(hs, redisEnterpriseHandler)
 	}
 
 	if healthcareApisHandler != nil {
-		hs = append(hs, joined.purging(healthcareApisHandler))
+		hs = append(hs, healthcareApisHandler)
 	}
 
 	if mongoClusterHandler != nil {
-		hs = append(hs, joined.purging(mongoClusterHandler))
+		hs = append(hs, mongoClusterHandler)
 	}
 
 	if batchHandler != nil {
-		hs = append(hs, joined.purging(batchHandler))
+		hs = append(hs, batchHandler)
 	}
 
 	if streamAnalyticsHandler != nil {
-		hs = append(hs, joined.purging(streamAnalyticsHandler))
+		hs = append(hs, streamAnalyticsHandler)
 	}
 
 	if recoveryServicesHandler != nil {
-		hs = append(hs, joined.purging(recoveryServicesHandler))
+		hs = append(hs, recoveryServicesHandler)
 	}
 
 	if iotHubHandler != nil {
-		hs = append(hs, joined.purging(iotHubHandler))
+		hs = append(hs, iotHubHandler)
 	}
 
 	if apiManagementHandler != nil {
-		hs = append(hs, joined.purging(apiManagementHandler))
+		hs = append(hs, apiManagementHandler)
 	}
 
 	if logicHandler != nil {
-		hs = append(hs, joined.purging(logicHandler))
+		hs = append(hs, logicHandler)
 	}
 
 	if sqlVMHandler != nil {
-		hs = append(hs, joined.purging(sqlVMHandler))
+		hs = append(hs, sqlVMHandler)
 	}
 
 	if containerAppsHandler != nil {
-		hs = append(hs, joined.purging(containerAppsHandler))
+		hs = append(hs, containerAppsHandler)
 	}
 
 	if d.ACR != nil {
@@ -1320,19 +1277,19 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 		// an Azure-specific optional capability; register it when the driver
 		// implements the manager surface.
 		if mgr, ok := d.ACR.(crdriver.AzureRegistryManager); ok {
-			hs = append(hs, joined.purging(acr.NewARM(mgr)))
+			hs = append(hs, acr.NewARM(mgr))
 		}
 	}
 
 	if d.ContainerInstances != nil {
-		hs = append(hs, joined.purging(containerinstancessrv.New(d.ContainerInstances)))
+		hs = append(hs, containerinstancessrv.New(d.ContainerInstances))
 	}
 
 	if d.KeyVault != nil {
 		hs = append(hs, keyvaultsrv.New(d.KeyVault))
 		// Key Vault ARM control plane (Microsoft.KeyVault/vaults).
 		if vaults, ok := d.KeyVault.(secretsdriver.KeyVaultVaults); ok {
-			hs = append(hs, joined.purging(keyvaultsrv.NewVaultARM(vaults)))
+			hs = append(hs, keyvaultsrv.NewVaultARM(vaults))
 		}
 		if _, ok := d.KeyVault.(secretsdriver.KeyVaultKeys); ok {
 			hs = append(hs, keyvaultsrv.NewKeys(d.KeyVault))
@@ -1360,8 +1317,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 
 	// Storage-account ARM control plane (Microsoft.Storage/storageAccounts).
 	if storageHandler != nil {
-		hs = append(hs, joined.purging(storageHandler))
-		joined.movers = append(joined.movers, storageHandler)
+		hs = append(hs, storageHandler)
 	}
 
 	if d.BlobStorage != nil {

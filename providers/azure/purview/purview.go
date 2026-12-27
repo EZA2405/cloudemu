@@ -32,9 +32,11 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/purview/driver"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 const (
@@ -64,6 +66,8 @@ const (
 
 // Mock is the in-memory backend for Purview account resources.
 type Mock struct {
+	containers.Reporter
+
 	mu    sync.RWMutex
 	store *memstore.Store[*driver.Account]
 
@@ -170,7 +174,9 @@ func (m *Mock) ListKeys(_ context.Context, sub, rg, name string) (driver.Keys, e
 }
 
 // Delete removes the resource, reporting whether it existed.
-func (m *Mock) Delete(_ context.Context, sub, rg, name string) (bool, error) {
+func (m *Mock) Delete(ctx context.Context, sub, rg, name string) (_ bool, err error) {
+	defer m.Extensions().Deleted(ctx, &err, sub, rg, "Microsoft.Purview/accounts", name)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -196,14 +202,14 @@ func (m *Mock) DiscoverAccounts(_ context.Context) ([]driver.Account, error) {
 	return m.filter(func(*driver.Account) bool { return true }), nil
 }
 
-// PurgeResourceGroup deletes every Purview account under sub/rg, so a
+// Purge deletes every Purview account under sub/rg, so a
 // resource-group delete cascades into its accounts.
-func (m *Mock) PurgeResourceGroup(_ context.Context, sub, rg string) error {
+func (m *Mock) Purge(_ context.Context, in scope.Scope) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	for k, s := range m.store.All() {
-		if strings.EqualFold(s.Subscription, sub) && strings.EqualFold(s.ResourceGroup, rg) {
+		if strings.EqualFold(s.Subscription, in.Subscription) && strings.EqualFold(s.ResourceGroup, in.ResourceGroup) {
 			m.store.Delete(k)
 		}
 	}

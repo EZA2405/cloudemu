@@ -8014,6 +8014,7 @@ formatVersion: 6
 /providers/azure/services/operations/operations/[] object
 /providers/azure/services/operations/operations/[]/created string
 /providers/azure/services/operations/operations/[]/done bool
+/providers/azure/services/operations/operations/[]/ended string
 /providers/azure/services/operations/operations/[]/kind string
 /providers/azure/services/operations/operations/[]/name string
 /providers/azure/services/operations/operations/[]/parent string
@@ -8039,6 +8040,7 @@ formatVersion: 6
 /providers/azure/services/operations/operations/[]/resultPath string
 /providers/azure/services/operations/operations/[]/seq number
 /providers/azure/services/operations/operations/[]/service string
+/providers/azure/services/operations/operations/[]/started string
 /providers/azure/services/operations/operations/[]/target string
 /providers/azure/services/operations/operations/[]/type string
 /providers/azure/services/operations/seq number
@@ -8725,6 +8727,12 @@ formatVersion: 6
 /providers/azure/services/streamanalytics/jobs/*/tags object
 /providers/azure/services/streamanalytics/jobs/*/tags/env string
 /providers/azure/services/streamanalytics/jobs/*/tags/row string
+/providers/azure/services/subscriptions object
+/providers/azure/services/subscriptions/* object
+/providers/azure/services/subscriptions/*/displayName string
+/providers/azure/services/subscriptions/*/id string
+/providers/azure/services/subscriptions/*/state string
+/providers/azure/services/subscriptions/*/tenantId string
 /providers/azure/services/synapse object
 /providers/azure/services/synapse/* object
 /providers/azure/services/synapse/*/bigDataPools object
@@ -11172,6 +11180,7 @@ formatVersion: 6
 /providers/gcp/services/operations/operations/[]/detail/stages/[] string
 /providers/gcp/services/operations/operations/[]/detail/target string
 /providers/gcp/services/operations/operations/[]/done bool
+/providers/gcp/services/operations/operations/[]/ended string
 /providers/gcp/services/operations/operations/[]/kind string
 /providers/gcp/services/operations/operations/[]/name string
 /providers/gcp/services/operations/operations/[]/parent string
@@ -11947,6 +11956,7 @@ formatVersion: 6
 /providers/gcp/services/operations/operations/[]/result/versionRetention number
 /providers/gcp/services/operations/operations/[]/seq number
 /providers/gcp/services/operations/operations/[]/service string
+/providers/gcp/services/operations/operations/[]/started string
 /providers/gcp/services/operations/operations/[]/target string
 /providers/gcp/services/operations/operations/[]/targetId string
 /providers/gcp/services/operations/operations/[]/type string
@@ -13352,6 +13362,7 @@ formatVersion: 6
 /providers/oci/services/operations/operations/[] object
 /providers/oci/services/operations/operations/[]/created string
 /providers/oci/services/operations/operations/[]/done bool
+/providers/oci/services/operations/operations/[]/ended string
 /providers/oci/services/operations/operations/[]/kind string
 /providers/oci/services/operations/operations/[]/name string
 /providers/oci/services/operations/operations/[]/parent string
@@ -13363,6 +13374,7 @@ formatVersion: 6
 /providers/oci/services/operations/operations/[]/resources/[]/type string
 /providers/oci/services/operations/operations/[]/seq number
 /providers/oci/services/operations/operations/[]/service string
+/providers/oci/services/operations/operations/[]/started string
 /providers/oci/services/operations/operations/[]/target string
 /providers/oci/services/operations/operations/[]/type string
 /providers/oci/services/operations/seq number

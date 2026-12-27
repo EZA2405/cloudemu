@@ -1,0 +1,6 @@
+go build ./...
+go vet ./...
+golangci-lint run --timeout=9m --new-from-rev=3fec2317f ./persist/... ./server/serverkit/... ./services/operations/... ./features/intercept/... ./server/azure
+test -z "$(gofmt -l persist server/serverkit services/operations features/intercept server/azure)"
+go test -count=1 ./internal/archguard/... ./persist ./providers -run TestGuard
+CLOUDEMU_RATCHET_BASE=3fec2317f go test -count=1 ./internal/archguard -run TestGuardRatchetsOnlyShrink
