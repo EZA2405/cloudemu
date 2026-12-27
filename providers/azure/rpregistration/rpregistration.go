@@ -28,6 +28,8 @@ type Mock struct {
 	mu    sync.Mutex
 	store *memstore.Store[driver.Registration]
 
+	writes *memstore.Counter // of the whole state, for Generation
+
 	// logNewer logs the first api-version of a type that is newer than the
 	// catalog.
 	logNewer func(typ, version, newest string)
@@ -35,7 +37,10 @@ type Mock struct {
 
 // New returns an empty store.
 func New() *Mock {
-	return &Mock{store: memstore.New[driver.Registration](), logNewer: newVersionLog()}
+	writes := memstore.NewCounter()
+	counted := memstore.WithCounter(writes)
+
+	return &Mock{writes: writes, store: memstore.New[driver.Registration](counted), logNewer: newVersionLog()}
 }
 
 func key(sub, ns string) string {

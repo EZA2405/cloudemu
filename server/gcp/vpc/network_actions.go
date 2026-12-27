@@ -59,22 +59,17 @@ func (h *Handler) writeEffectiveFirewalls(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	infos, err := h.net.DescribeSecurityGroups(r.Context(), nil)
+	rules, err := h.firewalls.ListGCPFirewalls(r.Context())
 	if err != nil {
 		gcprest.WriteCErr(w, err)
 		return
 	}
 
-	host := hostOf(r)
-	out := make([]firewallResponse, 0, len(infos))
+	out := make([]firewallResponse, 0, len(rules))
 
-	for i := range infos {
-		scope := rp
-		scope.ResourceName = tagOr(infos[i].Tags, firewallNameTag, infos[i].ID)
-
-		fw := toFirewallResponse(&infos[i], scope, host)
-		if lastSegment(fw.Network) == rp.ResourceName {
-			out = append(out, fw)
+	for i := range rules {
+		if rules[i].Network == rp.ResourceName {
+			out = append(out, toFirewallResponse(&rules[i], rp.Project, hostOf(r)))
 		}
 	}
 
@@ -243,48 +238,6 @@ func (h *Handler) subnetPeeringRoutes(ctx context.Context, vpcID string, importe
 	}
 
 	return out
-}
-
-// switchToCustomMode serves networks.switchToCustomMode: an auto mode network
-// becomes custom mode. Its subnetworks stay, as ordinary subnetworks, so
-// deleting the network no longer removes them.
-//
-//nolint:gocritic // rp is a request-scoped value
-func (h *Handler) switchToCustomMode(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
-	v, err := findNetByName(r.Context(), h.net, rp.ResourceName)
-	if err != nil {
-		gcprest.WriteCErr(w, err)
-		return
-	}
-
-	if v.Tags[autoSubnetTag] != trueValue {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid",
-			"Invalid value for field 'network': '"+rp.ResourceName+"'. The network is not an auto mode network.")
-
-		return
-	}
-
-	subnets, err := h.net.DescribeSubnets(r.Context(), nil)
-	if err != nil {
-		gcprest.WriteCErr(w, err)
-		return
-	}
-
-	for i := range subnets {
-		if subnets[i].VPCID == v.ID && subnets[i].Tags[netdriver.GCPAutoSubnetTag] == trueValue {
-			if err := h.net.RemoveSubnetTags(r.Context(), subnets[i].ID, []string{netdriver.GCPAutoSubnetTag}); err != nil {
-				gcprest.WriteCErr(w, err)
-				return
-			}
-		}
-	}
-
-	if err := h.net.RemoveVPCTags(r.Context(), v.ID, []string{autoSubnetTag}); err != nil {
-		gcprest.WriteCErr(w, err)
-		return
-	}
-
-	gcprest.WriteComputeOperation(w, r, hostOf(r))
 }
 
 // networkUser returns the project-relative path of the first resource that

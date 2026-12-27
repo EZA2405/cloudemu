@@ -8529,6 +8529,15 @@
         ]
       },
       {
+        "name": "QueryHistory",
+        "doc": "QueryHistory is the SQL statements that ran in a workspace.",
+        "operations": [
+          {
+            "name": "ListSQLQueries"
+          }
+        ]
+      },
+      {
         "name": "Repos",
         "doc": "Repos is the Git folders of a workspace.",
         "operations": [
@@ -17488,6 +17497,32 @@
         ]
       },
       {
+        "name": "GCPFirewalls",
+        "doc": "GCPFirewalls is implemented by the GCP networking provider. A rule belongs to",
+        "operations": [
+          {
+            "name": "DeleteGCPFirewall"
+          },
+          {
+            "name": "GetGCPFirewall"
+          },
+          {
+            "name": "InsertGCPFirewall"
+          },
+          {
+            "name": "ListGCPFirewalls"
+          },
+          {
+            "name": "PatchGCPFirewall",
+            "doc": "PatchGCPFirewall changes the fields cfg carries."
+          },
+          {
+            "name": "UpdateGCPFirewall",
+            "doc": "UpdateGCPFirewall replaces the rule; it keeps its network when cfg has none."
+          }
+        ]
+      },
+      {
         "name": "GCPNetResourceStore",
         "doc": "GCPNetResourceStore is the GCP-only networking resource surface.",
         "operations": [
@@ -17560,6 +17595,23 @@
           },
           {
             "name": "SetGCPNetResourceLabels"
+          }
+        ]
+      },
+      {
+        "name": "GCPNetworkLookup",
+        "doc": "GCPNetworkLookup is implemented by the GCP networking provider: it resolves",
+        "operations": [
+          {
+            "name": "ReleaseSubnetIP",
+            "doc": "ReleaseSubnetIP drops holder's lease; a RESERVED address it used returns to RESERVED with no users."
+          },
+          {
+            "name": "ReserveSubnetIP",
+            "doc": "ReserveSubnetIP leases want (or, when empty, the first free host address) in subnet to holder."
+          },
+          {
+            "name": "ResolveGCPInterface"
           }
         ]
       },
@@ -21030,6 +21082,32 @@
           {
             "name": "RegisterForDeployment",
             "doc": "RegisterForDeployment registers a namespace a template deployment uses."
+          }
+        ]
+      },
+      {
+        "name": "Catalog",
+        "doc": "Catalog is what Azure publishes about its resource providers: their types",
+        "operations": [
+          {
+            "name": "CheckAPIVersion",
+            "doc": "CheckAPIVersion refuses a request for a type with an api-version Azure"
+          },
+          {
+            "name": "GetProvider",
+            "doc": "GetProvider returns one resource provider, false when Azure has none of"
+          },
+          {
+            "name": "InitialState",
+            "doc": "InitialState returns the spelling Azure uses for a namespace and the state"
+          },
+          {
+            "name": "LatestAPIVersion",
+            "doc": "LatestAPIVersion returns the newest stable api-version of a full type,"
+          },
+          {
+            "name": "ListProviders",
+            "doc": "ListProviders returns every resource provider, ordered by namespace."
           }
         ]
       }
