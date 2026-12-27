@@ -51,29 +51,31 @@ func TestErrorsGolden(t *testing.T) {
 		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, servetest.ErrorGoldenMessage))
 	})
 	pair("writeErr 400 INVALID_REQUEST", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 400, "INVALID_REQUEST", servetest.ErrorGoldenMessage)
+		writeCErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
 	})
 	pair("writeErr 401 UNAUTHORIZED", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 401, "UNAUTHORIZED", servetest.ErrorGoldenMessage)
+		writeCErr(w, cerrors.New(cerrors.Unauthenticated, servetest.ErrorGoldenMessage))
 	})
 	pair("writeErr 404 MANIFEST_UNKNOWN", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 404, "MANIFEST_UNKNOWN", servetest.ErrorGoldenMessage)
+		writeCErr(w, cerrors.NewReason(cerrors.NotFound, distribution.CodeManifestUnknown, servetest.ErrorGoldenMessage))
 	})
 	pair("writeErr 404 NAME_UNKNOWN", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 404, "NAME_UNKNOWN", servetest.ErrorGoldenMessage)
+		writeCErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
 	})
 	pair("writeErr 404 TAG_UNKNOWN", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 404, "TAG_UNKNOWN", servetest.ErrorGoldenMessage)
+		writeCErr(w, cerrors.NewReason(cerrors.NotFound, codeTagUnknown, servetest.ErrorGoldenMessage))
 	})
 	pair("writeErr 405 UNSUPPORTED", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 405, "UNSUPPORTED", servetest.ErrorGoldenMessage)
+		writeCErr(w, cerrors.New(cerrors.Unimplemented, servetest.ErrorGoldenMessage))
 	})
-	pair("writeErr 409 DENIED", func(w http.ResponseWriter, r *http.Request) { writeErr(w, 409, "DENIED", servetest.ErrorGoldenMessage) })
+	pair("writeErr 409 DENIED", func(w http.ResponseWriter, r *http.Request) {
+		writeCErr(w, cerrors.New(cerrors.FailedPrecondition, servetest.ErrorGoldenMessage))
+	})
 	pair("writeErr 500 INTERNAL", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 500, "INTERNAL", servetest.ErrorGoldenMessage)
+		writeCErr(w, cerrors.New(cerrors.Internal, servetest.ErrorGoldenMessage))
 	})
 	pair("writeErr 501 UNSUPPORTED", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 501, "UNSUPPORTED", servetest.ErrorGoldenMessage)
+		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, reasonNotSupported, servetest.ErrorGoldenMessage))
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)

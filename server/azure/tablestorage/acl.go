@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
@@ -37,12 +38,12 @@ func isTableACL(r *http.Request, path string) bool {
 func (h *Handler) tableACL(w http.ResponseWriter, r *http.Request, account, table string) {
 	settings, ok := h.accounts.(storagedriver.AccountServiceSettings)
 	if !ok {
-		writeError(w, http.StatusNotImplemented, "NotImplemented", "table ACLs are not supported")
+		writeErr(w, cerrors.New(cerrors.Unimplemented, "table ACLs are not supported"))
 		return
 	}
 
 	if !h.tableExists(r, tableKey(account, table)) {
-		writeError(w, http.StatusNotFound, "TableNotFound", "The table specified does not exist.")
+		writeErr(w, cerrors.NewReason(cerrors.NotFound, azurestorage.ReasonTableNotFound, "The table specified does not exist."))
 		return
 	}
 
@@ -64,7 +65,7 @@ func (h *Handler) tableACL(w http.ResponseWriter, r *http.Request, account, tabl
 	case http.MethodPut:
 		putTableACL(w, r, settings, account, kind)
 	default:
-		writeError(w, http.StatusMethodNotAllowed, "MethodNotAllowed", "method not allowed")
+		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, azurestorage.ReasonMethodNotAllowed, "method not allowed"))
 	}
 }
 
@@ -73,7 +74,8 @@ func putTableACL(w http.ResponseWriter, r *http.Request,
 ) {
 	var in signedIdentifiersXML
 	if err := xml.NewDecoder(r.Body).Decode(&in); err != nil {
-		writeError(w, http.StatusBadRequest, "InvalidXmlDocument", "XML specified is not syntactically valid.")
+		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonInvalidXmlDocument,
+			"XML specified is not syntactically valid."))
 		return
 	}
 

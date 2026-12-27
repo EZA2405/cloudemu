@@ -131,13 +131,13 @@ func issuerFromJSON(name string, base *secretsdriver.KVCertificateIssuer, body *
 // routeIssuers dispatches /certificates/issuers[/{name}].
 func (h *CertsHandler) routeIssuers(w http.ResponseWriter, r *http.Request, name string) {
 	if h.cfg == nil {
-		writeErr(w, http.StatusInternalServerError, "InternalServerError", "Key Vault certificate issuer backend unavailable")
+		writeCErr(w, cerrors.New(cerrors.Internal, "Key Vault certificate issuer backend unavailable"))
 		return
 	}
 
 	if name == "" {
 		if r.Method != http.MethodGet {
-			writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
+			writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
 			return
 		}
 
@@ -156,7 +156,7 @@ func (h *CertsHandler) routeIssuers(w http.ResponseWriter, r *http.Request, name
 	case http.MethodDelete:
 		h.deleteIssuer(w, r, name)
 	default:
-		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
+		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
 	}
 }
 
@@ -230,7 +230,7 @@ func (h *CertsHandler) listIssuers(w http.ResponseWriter, r *http.Request) {
 // routeContacts dispatches /certificates/contacts.
 func (h *CertsHandler) routeContacts(w http.ResponseWriter, r *http.Request) {
 	if h.cfg == nil {
-		writeErr(w, http.StatusInternalServerError, "InternalServerError", "Key Vault certificate contacts backend unavailable")
+		writeCErr(w, cerrors.New(cerrors.Internal, "Key Vault certificate contacts backend unavailable"))
 		return
 	}
 
@@ -259,12 +259,12 @@ func (h *CertsHandler) routeContacts(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		list, err = h.cfg.DeleteCertificateContacts(r.Context(), vault)
 	default:
-		writeErr(w, http.StatusMethodNotAllowed, "BadRequest", "unsupported Key Vault operation")
+		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "unsupported Key Vault operation"))
 		return
 	}
 
 	if cerrors.IsNotFound(err) {
-		writeErr(w, http.StatusNotFound, "ContactsNotFound", "Contacts not found.")
+		writeCErr(w, cerrors.NewReason(cerrors.NotFound, codeContactsNotFound, "Contacts not found."))
 		return
 	}
 

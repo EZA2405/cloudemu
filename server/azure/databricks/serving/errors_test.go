@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 )
 
@@ -27,13 +28,13 @@ func TestErrorsGolden(t *testing.T) {
 
 	pair("methodNotAllowed", func(w http.ResponseWriter, r *http.Request) { methodNotAllowed(w) })
 	pair("writeErr 400 INVALID_PARAMETER_VALUE", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 400, "INVALID_PARAMETER_VALUE", servetest.ErrorGoldenMessage)
+		writeErr(w, cerrors.New(cerrors.InvalidArgument, servetest.ErrorGoldenMessage))
 	})
 	pair("writeErr 404 RESOURCE_DOES_NOT_EXIST", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 404, "RESOURCE_DOES_NOT_EXIST", servetest.ErrorGoldenMessage)
+		writeErr(w, cerrors.New(cerrors.NotFound, servetest.ErrorGoldenMessage))
 	})
 	pair("writeErr 405 INVALID_PARAMETER_VALUE", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, 405, "INVALID_PARAMETER_VALUE", servetest.ErrorGoldenMessage)
+		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, servetest.ErrorGoldenMessage))
 	})
 
 	servetest.CheckErrorsGolden(t, "testdata/errors.golden", *updateErrorsGolden, cases)

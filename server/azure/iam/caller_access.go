@@ -12,8 +12,8 @@ const (
 // Co-Administrator roles were fully retired in May 2026, so the list is empty.
 func serveClassicAdministrators(w http.ResponseWriter, r *http.Request, id string) {
 	if r.Method != http.MethodGet || id != "" {
-		writeARMError(w, http.StatusMethodNotAllowed, "MethodNotAllowed",
-			"classicAdministrators only supports GET on the collection")
+		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed,
+			"classicAdministrators only supports GET on the collection"))
 		return
 	}
 
@@ -44,8 +44,7 @@ type callerPermission struct {
 // everything, and the answer says so rather than inventing a narrower set.
 func servePermissions(w http.ResponseWriter, r *http.Request, id string) {
 	if r.Method != http.MethodGet || id != "" {
-		writeARMError(w, http.StatusMethodNotAllowed, "MethodNotAllowed",
-			"permissions only supports GET on the collection")
+		writeCErr(w, cerrors.NewReason(cerrors.Unimplemented, azurearm.ReasonMethodNotAllowed, "permissions only supports GET on the collection"))
 		return
 	}
 

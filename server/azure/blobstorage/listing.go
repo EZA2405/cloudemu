@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"sort"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
@@ -175,7 +176,7 @@ func (*Handler) listBlobVersions(
 
 	page, err := pagination.Paginate(res.Versions, q.Get("marker"), maxResults)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "OutOfRangeInput", "invalid marker")
+		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurestorage.ReasonOutOfRangeInput, "invalid marker"))
 		return
 	}
 
