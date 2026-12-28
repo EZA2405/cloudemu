@@ -90,6 +90,9 @@ func seedProbe(t *testing.T) (*storageAuthEnv, *azblob.Client) {
 	e := newStorageAuthEnv(t, true, config.RealClock{})
 	c := e.blobs(t, e.key)
 	ctx := context.Background()
+	if _, err := e.cloud.Subscriptions.CreateSubscription(ctx, "00000000-0000-0000-0000-000000000000"); err != nil {
+		t.Logf("sub: %v", err)
+	}
 	if _, err := c.CreateContainer(ctx, "ctr", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -196,6 +199,17 @@ func TestProbeBlobGood(t *testing.T) {
 		_, err2 := sn.DownloadStream(ctx, nil)
 		t.Logf("GOOD snapshot SAS: %v %v", err, err2)
 	}
+	if err == nil {
+		ts, _ := time.Parse(blob.SnapshotTimeFormat, *snap.Snapshot)
+		cred, _ := azblob.NewSharedKeyCredential(storageTestAccount, e.key)
+		qp, serr := sas.BlobSignatureValues{ContainerName: "ctr", BlobName: name, SnapshotTime: ts, ExpiryTime: time.Now().Add(time.Hour), Permissions: "r"}.SignWithSharedKey(cred)
+		st, out := e.raw(t, "GET", e.url()+"ctr/"+url.PathEscape(name)+"?snapshot="+url.QueryEscape(*snap.Snapshot)+"&"+qp.Encode(), "", nil)
+		t.Logf("GOOD snapshot SAS by hand sr=%s: %v %d %s", qp.Resource(), serr, st, cut(out))
+	}
+	vq := url.Values{"sv": {"2022-11-02"}, "sr": {"bv"}, "sp": {"r"}, "se": {soon()}, "versionid": {"2024-01-01T00:00:00.0000000Z"}}
+	vq.Set("sig", azurestorage.Sign(e.key, strings.Join([]string{"r", "", vq.Get("se"), "/blob/" + storageTestAccount + "/ctr/blob", "", "", "", "2022-11-02", "bv", vq.Get("versionid"), "", "", "", "", "", ""}, "\n")))
+	stv, outv := e.raw(t, "GET", e.url()+"ctr/blob?"+vq.Encode(), "", nil)
+	t.Logf("GOOD version SAS sr=bv (404 or 200 ok, 403 bad): %d %s", stv, cut(outv))
 	cu, err := c.ServiceClient().NewContainerClient("ctr").GetSASURL(sas.ContainerPermissions{Read: true, List: true}, time.Now().Add(time.Hour), nil)
 	cc, _ := container.NewClientWithNoCredential(cu, &container.ClientOptions{ClientOptions: opts})
 	_, err2 := cc.NewListBlobsHierarchyPager("/", &container.ListBlobsHierarchyOptions{Prefix: to("a dir/")}).NextPage(ctx)
@@ -215,8 +229,8 @@ func TestProbeBlobGood(t *testing.T) {
 	}
 	q, _ := azqueue.NewSharedKeyCredential(storageTestAccount, e.key)
 	qs, _ := azqueue.NewServiceClientWithSharedKeyCredential(e.url(), q, &azqueue.ClientOptions{ClientOptions: opts})
-	_, err = qs.CreateQueue(ctx, "q1", nil)
-	qu, err2 := qs.NewQueueClient("q1").GetSASURL(qsas.QueuePermissions{Add: true, Process: true, Read: true, Update: true}, time.Now().Add(time.Hour), nil)
+	_, err = qs.CreateQueue(ctx, "queue1", nil)
+	qu, err2 := qs.NewQueueClient("queue1").GetSASURL(qsas.QueuePermissions{Add: true, Process: true, Read: true, Update: true}, time.Now().Add(time.Hour), nil)
 	qc, _ := azqueue.NewQueueClientWithNoCredential(qu, &azqueue.ClientOptions{ClientOptions: opts})
 	_, err3 := qc.EnqueueMessage(ctx, "hi", nil)
 	d, err4 := qc.DequeueMessage(ctx, nil)
