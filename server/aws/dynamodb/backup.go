@@ -317,7 +317,7 @@ func backupDescription(info *dbdriver.BackupInfo) map[string]any {
 		"KeySchema":             keySchema,
 		"TableCreationDateTime": src.CreatedAtUnix,
 		"ItemCount":             info.ItemCount,
-		"BillingMode":           src.BillingMode,
+		fieldBillingMode:        src.BillingMode,
 		"ProvisionedThroughput": map[string]any{
 			"ReadCapacityUnits":  src.ReadCapacityUnits,
 			"WriteCapacityUnits": src.WriteCapacityUnits,

@@ -32,6 +32,7 @@ const (
 	statusEnabled      = "ENABLED"
 	statusDisabled     = "DISABLED"
 	billingProvisioned = "PROVISIONED"
+	fieldBillingMode   = "BillingMode"
 )
 
 // Default WarmThroughput units real DynamoDB reports on a table (and each GSI)
@@ -538,7 +539,7 @@ func tableDescription(cfg *dbdriver.TableConfig) map[string]any {
 		"AttributeDefinitions": attrs,
 		"ItemCount":            0,
 		"TableSizeBytes":       0,
-		"BillingModeSummary":   map[string]any{"BillingMode": cfg.BillingMode},
+		"BillingModeSummary":   map[string]any{fieldBillingMode: cfg.BillingMode},
 		// Real DescribeTable always reports these two. Omitting them makes the
 		// Terraform provider read the default and, when the config sets a
 		// non-default value, produce a perpetual diff that never converges.

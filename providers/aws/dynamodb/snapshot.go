@@ -150,9 +150,6 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 	defer m.mu.Unlock()
 
 	for name, ts := range snap.Tables {
-		// A state from before the defaults moved here can miss them.
-		fillTableDefaults(&ts.Config)
-
 		td := &tableData{
 			config:        ts.Config,
 			items:         itemindex.NewItems[item](itemindex.Views(&ts.Config)),
@@ -179,7 +176,6 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 			items[i] = expr.RetypeItem(item)
 		}
 
-		fillTableDefaults(&bs.Info.SourceTable)
 		m.backups[arn] = &backupData{info: bs.Info, items: items}
 	}
 

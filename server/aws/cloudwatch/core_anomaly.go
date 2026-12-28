@@ -137,14 +137,14 @@ func (h *Handler) describeAnomalyDetectorsCore(
 		return describeAnomalyDetectorsResult{}, err
 	}
 
-	size, offset, err := detectorPage(in)
+	matched, err := store.DescribeAnomalyDetectors(ctx, &mondriver.AnomalyDetectorFilter{
+		Types: in.AnomalyDetectorTypes, Namespace: in.Namespace, MetricName: in.MetricName, Dimensions: toDimensionMap(in.Dimensions),
+	})
 	if err != nil {
 		return describeAnomalyDetectorsResult{}, err
 	}
 
-	matched, err := store.DescribeAnomalyDetectors(ctx, &mondriver.AnomalyDetectorFilter{
-		Types: in.AnomalyDetectorTypes, Namespace: in.Namespace, MetricName: in.MetricName, Dimensions: toDimensionMap(in.Dimensions),
-	})
+	size, offset, err := detectorPage(in)
 	if err != nil {
 		return describeAnomalyDetectorsResult{}, err
 	}

@@ -1,7 +1,6 @@
 package dynamodb
 
 import (
-	"cmp"
 	"context"
 	"crypto/rand"
 	"fmt"
@@ -545,7 +544,6 @@ func (m *Mock) CreateTable(_ context.Context, cfg driver.TableConfig) error {
 		return cerrors.Newf(cerrors.AlreadyExists, "table %s already exists", cfg.Name)
 	}
 
-	fillTableDefaults(&cfg)
 	cfg.TableArn = idgen.AWSARN("dynamodb", m.opts.Region, m.opts.AccountID, "table/"+cfg.Name)
 	cfg.CreatedAtUnix = float64(m.opts.Clock.Now().Unix())
 	cfg.TableID = uuidV4()
@@ -655,9 +653,7 @@ func (m *Mock) DescribeTable(_ context.Context, name string) (*driver.TableConfi
 		return nil, cerrors.Newf(cerrors.NotFound, "table %s not found", name)
 	}
 
-	cfg := td.config
-
-	return &cfg, nil
+	return describedTable(&td.config), nil
 }
 
 func (m *Mock) ListTables(_ context.Context) ([]string, error) {
@@ -1649,7 +1645,6 @@ func (m *Mock) CreateIndex(_ context.Context, table string, cfg driver.GSIConfig
 		return nil, err
 	}
 
-	cfg.Projection = cmp.Or(cfg.Projection, projectionAll)
 	// A new list: a described table shares the old one.
 	td.config.GSIs = append(slices.Clone(td.config.GSIs), cfg)
 	itemindex.Add(td.items, itemindex.Global(&td.config, &cfg))

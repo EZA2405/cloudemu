@@ -8,6 +8,8 @@ import (
 	rdsdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 )
 
+const filterEngine = "engine"
+
 var _ rdsdriver.InstanceFinder = (*Mock)(nil)
 
 // FindInstances returns the instances of ids, or all, that match every filter.
@@ -40,7 +42,7 @@ func instanceFilterField(inst *rdsdriver.Instance, name string) (field string, k
 	switch name {
 	case "db-instance-id":
 		return inst.ID, true
-	case "engine":
+	case filterEngine:
 		return inst.Engine, true
 	case "db-cluster-id":
 		return inst.ClusterID, true

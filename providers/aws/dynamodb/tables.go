@@ -37,24 +37,35 @@ func (m *Mock) ValidateTableUpdate(_ context.Context, table string, u *driver.Ta
 	defer m.mu.RUnlock()
 
 	td, exists := m.tables[table]
+
+	mode := u.BillingMode
+	if exists {
+		mode = cmp.Or(mode, td.config.BillingMode, billingProvisioned)
+	}
+
+	// A request that names its mode is checked before the table is looked up.
+	if mode != "" {
+		if err := checkIndexCapacity(mode, u.Indexes); err != nil {
+			return err
+		}
+	}
+
 	if !exists {
 		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
 	}
 
-	if err := checkIndexUpdates(&td.config, u); err != nil {
-		return err
+	if u.BillingMode != "" || u.Throughput != nil {
+		units := driver.Throughput{}
+		if u.Throughput != nil {
+			units = *u.Throughput
+		}
+
+		if err := checkNewThroughput(&td.config, u.BillingMode, units); err != nil {
+			return err
+		}
 	}
 
-	if u.BillingMode == "" && u.Throughput == nil {
-		return nil
-	}
-
-	units := driver.Throughput{}
-	if u.Throughput != nil {
-		units = *u.Throughput
-	}
-
-	return checkNewThroughput(&td.config, u.BillingMode, units)
+	return checkIndexNames(&td.config, u.Indexes)
 }
 
 // FindStream returns the table whose enabled stream has streamArn.
@@ -64,22 +75,19 @@ func (m *Mock) FindStream(_ context.Context, streamArn string) (*driver.TableCon
 
 	for _, td := range m.tables {
 		if td.config.StreamEnabled && td.config.StreamArn == streamArn {
-			cfg := td.config
-
-			return &cfg, nil
+			return describedTable(&td.config), nil
 		}
 	}
 
 	return nil, cerrors.Newf(cerrors.NotFound, "stream %s not found", streamArn)
 }
 
-// fillTableDefaults states what DynamoDB reports for the settings a request
-// left out.
-func fillTableDefaults(cfg *driver.TableConfig) {
+// describedTable is a copy of a table with what DynamoDB reports for the
+// settings its request left out. The stored table stays as it was written.
+func describedTable(stored *driver.TableConfig) *driver.TableConfig {
+	cfg := *stored
 	cfg.BillingMode = cmp.Or(cfg.BillingMode, billingProvisioned)
 	cfg.TableClass = cmp.Or(cfg.TableClass, tableClassStandard)
-
-	// The caller keeps its slices.
 	cfg.GSIs, cfg.LSIs = slices.Clone(cfg.GSIs), slices.Clone(cfg.LSIs)
 
 	for i := range cfg.GSIs {
@@ -89,6 +97,8 @@ func fillTableDefaults(cfg *driver.TableConfig) {
 	for i := range cfg.LSIs {
 		cfg.LSIs[i].Projection = cmp.Or(cfg.LSIs[i].Projection, projectionAll)
 	}
+
+	return &cfg
 }
 
 // ValidateTable refuses what the CreateTable API refuses. The portable
@@ -187,7 +197,7 @@ func errKeyNotDefined(key string) error {
 // checkNewThroughput checks the capacity a table ends up with. The caller holds
 // mu.
 func checkNewThroughput(cfg *driver.TableConfig, mode string, units driver.Throughput) error {
-	mode = cmp.Or(mode, cfg.BillingMode)
+	mode = cmp.Or(mode, cfg.BillingMode, billingProvisioned)
 
 	// The old capacity must not hide units sent with a switch to on demand.
 	if mode != billingPayPerRequest {
@@ -198,26 +208,29 @@ func checkNewThroughput(cfg *driver.TableConfig, mode string, units driver.Throu
 	return checkThroughput(mode, units)
 }
 
-// checkIndexUpdates checks the capacity of the new indexes, then follows the
-// index names through the updates in order.
-func checkIndexUpdates(cfg *driver.TableConfig, u *driver.TableUpdate) error {
-	for i := range u.Indexes {
-		if u.Indexes[i].Create == nil {
+func checkIndexCapacity(mode string, updates []driver.IndexUpdate) error {
+	for i := range updates {
+		if updates[i].Create == nil {
 			continue
 		}
 
-		if err := checkThroughput(cmp.Or(u.BillingMode, cfg.BillingMode), u.Indexes[i].Throughput); err != nil {
+		if err := checkThroughput(mode, updates[i].Throughput); err != nil {
 			return err
 		}
 	}
 
+	return nil
+}
+
+// checkIndexNames follows the index names through the updates in order.
+func checkIndexNames(cfg *driver.TableConfig, updates []driver.IndexUpdate) error {
 	names := make(map[string]bool, len(cfg.GSIs))
 	for i := range cfg.GSIs {
 		names[cfg.GSIs[i].Name] = true
 	}
 
-	for i := range u.Indexes {
-		switch update := &u.Indexes[i]; {
+	for i := range updates {
+		switch update := &updates[i]; {
 		case update.Create != nil:
 			if err := checkNewIndex(update.Create.Name, names[update.Create.Name]); err != nil {
 				return err

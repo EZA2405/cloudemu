@@ -2,7 +2,6 @@ package dynamodb
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 	"testing"
 
@@ -64,23 +63,20 @@ func TestTableDefaults(t *testing.T) {
 	backup, err := m.CreateBackup(ctx, "t", "b")
 	requireNoError(t, err)
 
-	// A state saved before the defaults were stored lacks them.
+	assertEqual(t, billingProvisioned, backup.SourceTable.BillingMode)
+
+	// The state keeps what the caller wrote, so older states restore unchanged.
 	seg, err := snapshottest.Take(ctx, m, snapshot.Options{})
 	requireNoError(t, err)
 
-	old := string(seg.State)
-	for _, set := range []string{`"BillingMode":"PROVISIONED"`, `"TableClass":"STANDARD"`, `"Projection":"ALL"`} {
-		if !strings.Contains(old, set) {
-			t.Fatalf("the state has no %s", set)
-		}
-
-		old = strings.ReplaceAll(old, set, set[:strings.Index(set, ":")]+`:""`)
+	if strings.Contains(string(seg.State), billingProvisioned) {
+		t.Error("the state holds a default")
 	}
 
-	seg.State = json.RawMessage(old)
 	restored := newTestMock()
 	requireNoError(t, restored.Restore(ctx, seg))
 	checkTableDefaults(t, restored)
+	requireNoError(t, restored.ValidateTableUpdate(ctx, "t", &driver.TableUpdate{Throughput: &driver.Throughput{Read: 1, Write: 1}}))
 
 	info, err := restored.DescribeBackup(ctx, backup.BackupArn)
 	requireNoError(t, err)
@@ -120,6 +116,9 @@ func TestValidateTableUpdate(t *testing.T) {
 		text        string
 	}{
 		{"no table", "none", driver.TableUpdate{}, cerrors.NotFound, "table none not found"},
+		{"no table, index capacity", "none", driver.TableUpdate{
+			BillingMode: billingPayPerRequest, Attributes: defs, Indexes: []driver.IndexUpdate{index("n", one)},
+		}, cerrors.InvalidArgument, "Neither ReadCapacityUnits"},
 		{"key not defined", "fixed", driver.TableUpdate{Indexes: []driver.IndexUpdate{index("n", one)}},
 			cerrors.InvalidArgument, "Missing attributes: x"},
 		{"index capacity", "fixed", driver.TableUpdate{Attributes: defs, Indexes: []driver.IndexUpdate{index("n", driver.Throughput{})}},
