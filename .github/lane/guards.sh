@@ -1,0 +1,3 @@
+go test -count=1 ./internal/archguard/...
+go test -count=1 -run TestGuard ./persist ./cmd/cloudemu
+go generate ./... && git diff --exit-code

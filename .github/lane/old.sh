@@ -1,1 +1,0 @@
-git worktree add -q /tmp/old b93c15afec0aa0fe65695b6b2517af6bb590a305 && cp server/gcp/gcs/event_calls_sdk_test.go /tmp/old/server/gcp/gcs/ && cd /tmp/old && go test -count=1 -run TestSDKUploadRecordsOnlyStorageCalls ./server/gcp/gcs
