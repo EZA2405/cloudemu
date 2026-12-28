@@ -212,7 +212,7 @@ func gcpFirewallVerdicts(ctx context.Context, inst *servetest.Instance) ([]netVe
 		return nil, err
 	}
 
-	if err := gcpInsertNetwork(ctx, svc, defaultProject, network); err != nil {
+	if err := gcpInsertNetwork(ctx, svc, defaultProject, network, true); err != nil {
 		return nil, err
 	}
 
