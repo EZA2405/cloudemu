@@ -34,70 +34,70 @@
 404 application/json
 {"error":{"code":"ResourceNotFound","message":"managed disk \"ghost\" not found"}}
 == setup create a disk
-400
+202
 == setup create a gallery
-400
+201
 == setup create a gallery image
-400
+201
 == a version without a source
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"Required parameter 'storageProfile.source.id' or 'storageProfile.osDiskImage.source.id' is missing (null)."}}
 == a version from a broken source
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The source resource 'nope' of the gallery image version was not found."}}
 == a version from another provider
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The source resource '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Network/disks/d' of the gallery image version was not found."}}
 == a version from a missing disk
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The source resource '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/ghost' of the gallery image version was not found."}}
 == a version from a missing snapshot
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The source resource '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/snapshots/ghost' of the gallery image version was not found."}}
 == a version from a missing image
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The source resource '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/images/ghost' of the gallery image version was not found."}}
 == a version from a missing machine
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The source resource '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/ghost' of the gallery image version was not found."}}
 == a version from a missing version
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The source resource '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/galleries/g/images/i/versions/9.9.9' of the gallery image version was not found."}}
 == a version from a disk type that is no source
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The source resource '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/availabilitySets/a' of the gallery image version was not found."}}
 == a bad version name after a missing source
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The source resource '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/ghost' of the gallery image version was not found."}}
 == a bad version name
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The gallery image version name 'one' is not valid. It must be in the format Major.Minor.Patch with each part a 32-bit integer."}}
 == a missing gallery image after a missing source
 400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+{"error":{"code":"InvalidParameter","message":"The source resource '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/ghost' of the gallery image version was not found."}}
 == setup a version from a disk
-400
+201
 == get the version of the disk
-400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+200 application/json
+{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/galleries/g/images/i/versions/1.0.0","name":"1.0.0","type":"Microsoft.Compute/galleries/images/versions","location":"westus","properties":{"publishingProfile":{"targetRegions":[{"name":"westus","regionalReplicaCount":1,"storageAccountType":"Standard_LRS","excludeFromLatest":false}],"replicaCount":1,"storageAccountType":"Standard_LRS","replicationMode":"Full","excludeFromLatest":false,"publishedDate":"2026-01-02T03:04:05Z"},"storageProfile":{"osDiskImage":{"sizeInGB":77,"hostCaching":"ReadWrite","source":{"id":"/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/resourceGroups/rg/Providers/Microsoft.Compute/DISKS/D"}}},"safetyProfile":{"allowDeletionOfReplicatedLocations":false,"reportedForPolicyViolation":false},"provisioningState":"Succeeded"}}
 == setup a version from a version
-400
+201
 == get the version of the version
-400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+200 application/json
+{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/galleries/g/images/i/versions/1.0.1","name":"1.0.1","type":"Microsoft.Compute/galleries/images/versions","location":"westus","properties":{"publishingProfile":{"targetRegions":[{"name":"westus","regionalReplicaCount":1,"storageAccountType":"Standard_LRS","excludeFromLatest":false}],"replicaCount":1,"storageAccountType":"Standard_LRS","replicationMode":"Full","excludeFromLatest":false,"publishedDate":"2026-01-02T03:04:05Z"},"storageProfile":{"source":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/galleries/g/images/i/versions/1.0.0"},"osDiskImage":{"sizeInGB":77,"hostCaching":"ReadWrite"}},"safetyProfile":{"allowDeletionOfReplicatedLocations":false,"reportedForPolicyViolation":false},"provisioningState":"Succeeded"}}
 == setup a version from a machine
-400
+201
 == get the version of the machine
-400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+200 application/json
+{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/galleries/g/images/i/versions/1.0.2","name":"1.0.2","type":"Microsoft.Compute/galleries/images/versions","location":"westus","properties":{"publishingProfile":{"targetRegions":[{"name":"westus","regionalReplicaCount":1,"storageAccountType":"Standard_LRS","excludeFromLatest":false}],"replicaCount":1,"storageAccountType":"Standard_LRS","replicationMode":"Full","excludeFromLatest":false,"publishedDate":"2026-01-02T03:04:05Z"},"storageProfile":{"source":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm"},"osDiskImage":{"sizeInGB":30,"hostCaching":"ReadWrite"}},"safetyProfile":{"allowDeletionOfReplicatedLocations":false,"reportedForPolicyViolation":false},"provisioningState":"Succeeded"}}
 == setup delete the disk
-400
+202
 == replace the version with its source gone
-400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+200 application/json
+{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/galleries/g/images/i/versions/1.0.0","name":"1.0.0","type":"Microsoft.Compute/galleries/images/versions","location":"westus","properties":{"publishingProfile":{"targetRegions":[{"name":"westus","regionalReplicaCount":1,"storageAccountType":"Standard_LRS","excludeFromLatest":false}],"replicaCount":1,"storageAccountType":"Standard_LRS","replicationMode":"Full","excludeFromLatest":false,"publishedDate":"2026-01-02T03:04:05Z"},"storageProfile":{"osDiskImage":{"sizeInGB":77,"hostCaching":"ReadOnly","source":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/d"}}},"safetyProfile":{"allowDeletionOfReplicatedLocations":false,"reportedForPolicyViolation":false},"provisioningState":"Succeeded"}}
 == get the replaced version
-400 application/json
-{"error":{"code":"NoRegisteredProviderFound","message":"No registered resource provider found for API version '2023-09-01' for type 'galleries/images/versions'. The supported api-versions are '2018-06-01, 2019-03-01, 2019-07-01, 2019-12-01, 2020-09-30, 2021-07-01, 2021-10-01, 2022-01-03, 2022-03-03, 2022-08-03, 2023-07-03, 2024-03-03, 2025-03-03, 2025-12-03, 2026-03-03'."}}
+200 application/json
+{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/galleries/g/images/i/versions/1.0.0","name":"1.0.0","type":"Microsoft.Compute/galleries/images/versions","location":"westus","properties":{"publishingProfile":{"targetRegions":[{"name":"westus","regionalReplicaCount":1,"storageAccountType":"Standard_LRS","excludeFromLatest":false}],"replicaCount":1,"storageAccountType":"Standard_LRS","replicationMode":"Full","excludeFromLatest":false,"publishedDate":"2026-01-02T03:04:05Z"},"storageProfile":{"osDiskImage":{"sizeInGB":77,"hostCaching":"ReadOnly","source":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/d"}}},"safetyProfile":{"allowDeletionOfReplicatedLocations":false,"reportedForPolicyViolation":false},"provisioningState":"Succeeded"}}
 == get a missing scale set
 404 application/json
 {"error":{"code":"ResourceNotFound","message":"virtualMachineScaleSet ghost not found"}}

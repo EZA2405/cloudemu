@@ -46,95 +46,95 @@ PUT rg:Microsoft.Compute/virtualMachines/vm4?api-version=2023-09-01
 {"location": "westus", "properties": {"hardwareProfile": {"vmSize": "Standard_D2s_v3"}, "storageProfile": {"imageReference": {"publisher": "Canonical", "offer": "UbuntuServer", "sku": "18.04-LTS", "version": "latest"}, "osDisk": {"createOption": "Attach", "managedDisk": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/ghost"}}}, "osProfile": {"computerName": "vm", "adminUsername": "u"}, "networkProfile": {"networkInterfaceConfigurations": [{"name": "n"}]}}}
 
 # setup create a disk
-PUT rg:Microsoft.Compute/disks/d?api-version=2023-09-01
+PUT rg:Microsoft.Compute/disks/d?api-version=2023-04-02
 {"location": "westus", "sku": {"name": "Premium_LRS"}, "properties": {"creationData": {"createOption": "Empty"}, "diskSizeGB": 77}}
 
 # setup create a gallery
-PUT rg:Microsoft.Compute/galleries/g?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g?api-version=2023-07-03
 {"location": "westus"}
 
 # setup create a gallery image
-PUT rg:Microsoft.Compute/galleries/g/images/i?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i?api-version=2023-07-03
 {"location": "westus", "properties": {"osType": "Linux", "osState": "Specialized", "identifier": {"publisher": "p", "offer": "o", "sku": "s"}}}
 
 # a version without a source
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {}}
 
 # a version from a broken source
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"source": {"id": "nope"}}}}
 
 # a version from another provider
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Network/disks/d"}}}}
 
 # a version from a missing disk
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"osDiskImage": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/ghost"}}}}}
 
 # a version from a missing snapshot
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"osDiskImage": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/snapshots/ghost"}}}}}
 
 # a version from a missing image
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/images/ghost"}}}}
 
 # a version from a missing machine
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/ghost"}}}}
 
 # a version from a missing version
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/galleries/g/images/i/versions/9.9.9"}}}}
 
 # a version from a disk type that is no source
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/availabilitySets/a"}}}}
 
 # a bad version name after a missing source
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/one?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/one?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/ghost"}}}}
 
 # a bad version name
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/one?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/one?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"osDiskImage": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/d"}}}}}
 
 # a missing gallery image after a missing source
-PUT rg:Microsoft.Compute/galleries/g/images/ghost/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/ghost/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/ghost"}}}}
 
 # setup a version from a disk
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"osDiskImage": {"source": {"id": "/SUBSCRIPTIONS/00000000-0000-0000-0000-000000000000/resourceGroups/rg/Providers/Microsoft.Compute/DISKS/D"}}}}}
 
 # get the version of the disk
-GET rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+GET rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 
 # setup a version from a version
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.1?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.1?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/galleries/g/images/i/versions/1.0.0"}}}}
 
 # get the version of the version
-GET rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.1?api-version=2023-09-01
+GET rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.1?api-version=2023-07-03
 
 # setup a version from a machine
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.2?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.2?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm"}}}}
 
 # get the version of the machine
-GET rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.2?api-version=2023-09-01
+GET rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.2?api-version=2023-07-03
 
 # setup delete the disk
-DELETE rg:Microsoft.Compute/disks/d?api-version=2023-09-01
+DELETE rg:Microsoft.Compute/disks/d?api-version=2023-04-02
 
 # replace the version with its source gone
-PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+PUT rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 {"location": "westus", "properties": {"storageProfile": {"osDiskImage": {"source": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/disks/d"}, "hostCaching": "ReadOnly"}}}}
 
 # get the replaced version
-GET rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-09-01
+GET rg:Microsoft.Compute/galleries/g/images/i/versions/1.0.0?api-version=2023-07-03
 
 # get a missing scale set
 GET rg:Microsoft.Compute/virtualMachineScaleSets/ghost?api-version=2023-09-01

@@ -73,7 +73,7 @@ func (m *Mock) FindImage(_ context.Context, resourceGroup, name string) (*driver
 
 // DiskByID returns the managed disk an ARM id names.
 func (m *Mock) DiskByID(ctx context.Context, id string) (*driver.VolumeInfo, error) {
-	ref, ok := parseComputeID(id)
+	ref, ok := parseARMRef(id)
 	if !ok {
 		return nil, cerrors.Newf(cerrors.InvalidArgument, "malformed managed disk id %q", id)
 	}

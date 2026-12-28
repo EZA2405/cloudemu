@@ -15,15 +15,15 @@ const (
 	hostCachingDefault = "ReadWrite"
 )
 
-// computeID is a parsed ARM id of a compute resource. Rest holds the segments
+// armRef is a parsed ARM id of a compute resource. Rest holds the segments
 // after the name.
-type computeID struct {
+type armRef struct {
 	Subscription, ResourceGroup, Type, Name string
 	Rest                                    []string
 }
 
-// parseComputeID splits an ARM id. The keywords in it may have any case.
-func parseComputeID(id string) (computeID, bool) {
+// parseARMRef splits an ARM id. The keywords in it may have any case.
+func parseARMRef(id string) (armRef, bool) {
 	const (
 		groupKey, providersKey, namespaceAt = 2, 4, 5
 		subscriptionAt, groupAt             = 1, 3
@@ -33,17 +33,17 @@ func parseComputeID(id string) (computeID, bool) {
 	p := strings.Split(strings.Trim(id, "/"), "/")
 	if len(p) <= nameAt || !strings.EqualFold(p[0], "subscriptions") || !strings.EqualFold(p[groupKey], "resourceGroups") ||
 		!strings.EqualFold(p[providersKey], "providers") || !strings.EqualFold(p[namespaceAt], computeNamespace) || p[nameAt] == "" {
-		return computeID{}, false
+		return armRef{}, false
 	}
 
-	return computeID{
+	return armRef{
 		Subscription: p[subscriptionAt], ResourceGroup: p[groupAt], Type: p[typeAt], Name: p[nameAt], Rest: p[nameAt+1:],
 	}, true
 }
 
 // tagged reports whether the ARM name, group and subscription in tags are
 // those of the id. ARM ids do not depend on case.
-func (id *computeID) tagged(tags map[string]string, nameTag string) bool {
+func (id *armRef) tagged(tags map[string]string, nameTag string) bool {
 	return strings.EqualFold(tags[nameTag], id.Name) && strings.EqualFold(tags[rgTag], id.ResourceGroup) &&
 		strings.EqualFold(tags[subTag], id.Subscription)
 }
@@ -59,7 +59,7 @@ func (m *Mock) resolveVersionSource(ctx context.Context, v *driver.AzureGalleryI
 		return nil
 	}
 
-	id, ok := parseComputeID(src)
+	id, ok := parseARMRef(src)
 	if ok {
 		var size int
 		if size, ok = m.versionSourceSize(ctx, &id); size > 0 {
@@ -76,7 +76,7 @@ func (m *Mock) resolveVersionSource(ctx context.Context, v *driver.AzureGalleryI
 
 // versionSourceSize returns the size in GB of a source, 0 when it has none, and
 // whether it exists.
-func (m *Mock) versionSourceSize(ctx context.Context, id *computeID) (int, bool) {
+func (m *Mock) versionSourceSize(ctx context.Context, id *armRef) (int, bool) {
 	switch strings.ToLower(id.Type) {
 	case "images":
 		return taggedSize(m.images, id, imageNameTag, func(v *driver.ImageInfo) (map[string]string, int) { return v.Tags, 0 })
@@ -98,7 +98,7 @@ func (m *Mock) versionSourceSize(ctx context.Context, id *computeID) (int, bool)
 // taggedSize looks for the record that carries the name, group and subscription
 // of id in its tags and returns its size.
 func taggedSize[T any](
-	store *memstore.Store[T], id *computeID, nameTag string, read func(T) (tags map[string]string, size int),
+	store *memstore.Store[T], id *armRef, nameTag string, read func(T) (tags map[string]string, size int),
 ) (int, bool) {
 	for _, v := range store.SortedValues() {
 		if tags, size := read(v); id.tagged(tags, nameTag) {
@@ -111,7 +111,7 @@ func taggedSize[T any](
 
 // versionDiskSize is the disk size of another image version, whose id ends in
 // images/{image}/versions/{version}.
-func (m *Mock) versionDiskSize(ctx context.Context, id *computeID) (int, bool) {
+func (m *Mock) versionDiskSize(ctx context.Context, id *armRef) (int, bool) {
 	const imageAt, versionsAt, versionAt = 1, 2, 3
 
 	if len(id.Rest) != versionAt+1 || !strings.EqualFold(id.Rest[versionsAt], "versions") {
