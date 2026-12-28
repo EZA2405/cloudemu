@@ -1693,7 +1693,10 @@ services/database/driver.KinesisStreamer.DescribeKinesisStreamingDestination(con
 services/database/driver.KinesisStreamer.DisableKinesisStreamingDestination(context.Context, string, string) (KinesisDestination, error)
 services/database/driver.KinesisStreamer.EnableKinesisStreamingDestination(context.Context, string, string, string) (KinesisDestination, error)
 services/database/driver.KinesisStreamer.UpdateKinesisStreamingDestination(context.Context, string, string, string) (KinesisDestination, error)
+services/database/driver.StreamFinder.FindStream(context.Context, string) (*TableConfig, error)
 services/database/driver.TableAttributes.TableAttributes(context.Context, string) (AccountAttributes, error)
+services/database/driver.TableValidator.ValidateTable(context.Context, *TableRequest) error
+services/database/driver.TableValidator.ValidateTableUpdate(context.Context, string, *TableUpdate) error
 services/databricks/driver.ARMResources.CreateOrUpdateAccessConnector(context.Context, AccessConnectorConfig) (*AccessConnector, error)
 services/databricks/driver.ARMResources.CreateOrUpdateVNetPeering(context.Context, string, string, string, VirtualNetworkPeeringConfig) (*VirtualNetworkPeering, error)
 services/databricks/driver.ARMResources.DeleteAccessConnector(context.Context, string, string) error
@@ -1997,6 +2000,7 @@ services/dns/driver.GCPExtras.UpdateResponsePolicy(context.Context, string, *GCP
 services/dns/driver.GCPExtras.UpdateResponsePolicyRule(context.Context, string, string, *GCPResponsePolicyRule) (*GCPResponsePolicyRule, error)
 services/dns/driver.GCPExtras.ValidateRecordSet(*RecordConfig) error
 services/dns/driver.RecordChangeBatcher.ApplyRecordChanges(context.Context, string, []RecordChange) error
+services/dns/driver.VPCZoneLister.ListZonesByVPC(context.Context, VPCAssociation) ([]ZoneInfo, error)
 services/ecs/driver.ECS.CreateCapacityProvider(context.Context, CreateCapacityProviderInput) (*CapacityProvider, error)
 services/ecs/driver.ECS.CreateCluster(context.Context, CreateClusterInput) (*Cluster, error)
 services/ecs/driver.ECS.CreateService(context.Context, CreateServiceInput) (*Service, error)
@@ -3389,6 +3393,7 @@ services/mongocluster/driver.MongoClusters.ListConnectionStrings(context.Context
 services/mongocluster/driver.MongoClusters.ListFirewallRules(context.Context, string, string, string) ([]FirewallRule, error)
 services/monitoring/driver.ActivityLogRecorder.ListActivityLogEvents(context.Context, ActivityLogQuery) ([]ActivityLogEvent, error)
 services/monitoring/driver.ActivityLogRecorder.RecordActivityLogEvent(*ActivityLogEvent)
+services/monitoring/driver.AnomalyDetectorFinder.DescribeAnomalyDetectors(context.Context, *AnomalyDetectorFilter) ([]AnomalyDetector, error)
 services/monitoring/driver.GCPMonitoring.GCPCreate(context.Context, string, string, string, map[string]any) (map[string]any, error)
 services/monitoring/driver.GCPMonitoring.GCPDelete(context.Context, string, string, bool) error
 services/monitoring/driver.GCPMonitoring.GCPGet(context.Context, string, string) (map[string]any, error)
@@ -3397,6 +3402,7 @@ services/monitoring/driver.GCPMonitoring.GCPListOrder(context.Context, string, s
 services/monitoring/driver.GCPMonitoring.GCPListTimeSeries(context.Context, *GCPTimeSeriesQuery) ([]GCPTimeSeries, error)
 services/monitoring/driver.GCPMonitoring.GCPUpdate(context.Context, string, string, map[string]any, []string) (map[string]any, error)
 services/monitoring/driver.GCPMonitoring.GCPWriteTimeSeries(context.Context, string, []GCPTimeSeries) error
+services/monitoring/driver.MetricAlarmFinder.DescribeAlarmsForMetric(context.Context, *AlarmMetricFilter) ([]AlarmInfo, error)
 services/monitoring/driver.MetricDefinitionLister.ListMetricDefinitions(context.Context, string) ([]MetricDefinition, error)
 services/monitoring/driver.MetricStatisticsReader.GetMetricStatistics(context.Context, *MetricStatisticsInput) ([]MetricStatistics, error)
 services/monitoring/driver.Monitoring.CreateAlarm(context.Context, AlarmConfig) error
@@ -4178,6 +4184,7 @@ services/relationaldb/driver.GlobalClusters.DescribeGlobalClusters(context.Conte
 services/relationaldb/driver.GlobalClusters.ModifyGlobalCluster(context.Context, string, string, string) (*GlobalCluster, error)
 services/relationaldb/driver.GlobalClusters.RemoveFromGlobalCluster(context.Context, string, string) (*GlobalCluster, error)
 services/relationaldb/driver.InstanceBackups.DeleteBackupRun(context.Context, string, string) error
+services/relationaldb/driver.InstanceFinder.FindInstances(context.Context, []string, map[string][]string) ([]Instance, error)
 services/relationaldb/driver.ManagedInstances.CreateManagedDatabase(context.Context, ManagedDatabaseConfig) (*ManagedDatabase, error)
 services/relationaldb/driver.ManagedInstances.CreateManagedInstance(context.Context, ManagedInstanceConfig) (*ManagedInstance, error)
 services/relationaldb/driver.ManagedInstances.DeleteManagedDatabase(context.Context, string, string) error
