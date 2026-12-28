@@ -1,4 +1,4 @@
-package azurearm
+package azurearm_test
 
 import (
 	"fmt"
@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
+	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 )
 
 // sitesHeader explains the golden to whoever has to classify a new site.
@@ -33,7 +34,7 @@ func TestFailedPreconditionSitesGolden(t *testing.T) {
 			return strings.Contains(src, "wire.Table[") && ownAnswer.MatchString(src)
 		},
 		Answer: func(err error) string {
-			e := Errors().Resolve(err)
+			e := azurearm.Errors().Resolve(err)
 
 			return fmt.Sprintf("%d %s", e.Status, e.Code)
 		},

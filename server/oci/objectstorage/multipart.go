@@ -142,11 +142,6 @@ func (h *Handler) commitUpload(w http.ResponseWriter, r *http.Request, bucket, o
 		return
 	}
 
-	if len(req.PartsToCommit) == 0 {
-		ocirest.WriteDriverError(w, r, cerrors.New(cerrors.InvalidArgument, "partsToCommit is required"))
-		return
-	}
-
 	parts := make([]driver.UploadPart, 0, len(req.PartsToCommit))
 
 	for _, p := range req.PartsToCommit {

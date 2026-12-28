@@ -1,0 +1,3 @@
+go test -count=1 ./internal/archguard/... ./server/oci/objectstorage ./server/wire/gcprest
+go test -count=1 ./persist -run TestGuard
+go build ./...

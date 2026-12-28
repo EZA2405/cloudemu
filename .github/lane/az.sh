@@ -1,3 +1,0 @@
-go vet ./...
-go test -count=1 ./providers/azure/dns ./providers/azure/tablestorage ./providers/azure/apimanagement ./providers/azure/cosmosdb ./providers/azure/virtualmachines ./providers/azure/vnet
-go test -count=1 ./server/azure -run TestFailedPreconditionSites

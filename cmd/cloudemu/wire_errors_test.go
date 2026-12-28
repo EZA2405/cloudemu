@@ -199,7 +199,6 @@ type faultCell struct {
 	Clouds     []servetest.Cloud
 	Fault      servetest.Fault
 	Reached    *servetest.Gap // while the injected error does not reach the client
-	Shape      *servetest.Gap // while the answer is not the documented one
 	Code       string
 	Status     int
 	Call       faultCall
@@ -222,7 +221,7 @@ func (c faultCell) reached() serveRow {
 func (c faultCell) shape() serveRow {
 	return wireErrorRow{
 		Label: c.Set + "-" + c.Codec, Name: c.Set + "/" + c.Codec + "/shape", Leg: c.Leg,
-		Opts: []servetest.Option{servetest.WithProviders(c.Clouds...)}, Gap: c.Shape, Code: c.Code, Status: c.Status,
+		Opts: []servetest.Option{servetest.WithProviders(c.Clouds...)}, Code: c.Code, Status: c.Status,
 		Call: func(ctx context.Context, inst *servetest.Instance, cp *capture) error {
 			call, err := c.Call(ctx, inst, cp)
 			if err != nil {
@@ -302,40 +301,40 @@ func faultCells() []faultCell {
 	// code has no cell.
 	answers := map[string]struct{ throttled, denied wireAnswer }{
 		"s3": {
-			wireAnswer{"SlowDown", http.StatusServiceUnavailable, ""},
-			wireAnswer{"AccessDenied", http.StatusForbidden, ""},
+			wireAnswer{"SlowDown", http.StatusServiceUnavailable},
+			wireAnswer{"AccessDenied", http.StatusForbidden},
 		},
 		"dynamodb": {
-			wireAnswer{"ThrottlingException", http.StatusBadRequest, ""},
-			wireAnswer{"AccessDeniedException", http.StatusBadRequest, ""},
+			wireAnswer{"ThrottlingException", http.StatusBadRequest},
+			wireAnswer{"AccessDeniedException", http.StatusBadRequest},
 		},
 		"sns-query": {
-			wireAnswer{"Throttled", http.StatusTooManyRequests, ""},
-			wireAnswer{"AuthorizationError", http.StatusForbidden, ""},
+			wireAnswer{"Throttled", http.StatusTooManyRequests},
+			wireAnswer{"AuthorizationError", http.StatusForbidden},
 		},
 		"lambda-restjson": {
-			throttled: wireAnswer{"TooManyRequestsException", http.StatusTooManyRequests, ""},
+			throttled: wireAnswer{"TooManyRequestsException", http.StatusTooManyRequests},
 		},
 		"cbor": {
-			throttled: wireAnswer{"ThrottlingException", http.StatusBadRequest, ""},
+			throttled: wireAnswer{"ThrottlingException", http.StatusBadRequest},
 		},
 		"azure-arm": {
-			wireAnswer{"TooManyRequests", http.StatusTooManyRequests, ""},
-			wireAnswer{"AuthorizationFailed", http.StatusForbidden, ""},
+			wireAnswer{"TooManyRequests", http.StatusTooManyRequests},
+			wireAnswer{"AuthorizationFailed", http.StatusForbidden},
 		},
 		// The Secret Manager client reads the reason of errors[0]; the google.rpc
 		// status is in the golden.
 		"gcp-oneplatform": {
-			wireAnswer{"rateLimitExceeded", http.StatusTooManyRequests, ""},
-			wireAnswer{"forbidden", http.StatusForbidden, ""},
+			wireAnswer{"rateLimitExceeded", http.StatusTooManyRequests},
+			wireAnswer{"forbidden", http.StatusForbidden},
 		},
 		"oci": {
-			wireAnswer{"TooManyRequests", http.StatusTooManyRequests, ""},
-			wireAnswer{"NotAuthorizedOrNotFound", http.StatusNotFound, ""},
+			wireAnswer{"TooManyRequests", http.StatusTooManyRequests},
+			wireAnswer{"NotAuthorizedOrNotFound", http.StatusNotFound},
 		},
 		"k8s": {
-			wireAnswer{"TooManyRequests", http.StatusTooManyRequests, ""},
-			wireAnswer{"Forbidden", http.StatusForbidden, ""},
+			wireAnswer{"TooManyRequests", http.StatusTooManyRequests},
+			wireAnswer{"Forbidden", http.StatusForbidden},
 		},
 	}
 
@@ -356,11 +355,6 @@ func faultCells() []faultCell {
 			c.Set, c.Code, c.Status = v.set, v.want.code, v.want.status
 			c.Fault.Code, c.Fault.Message = v.code, "injected "+v.set
 
-			c.Shape = nil
-			if v.want.gap != "" {
-				c.Shape = &servetest.Gap{Issues: []string{"F1"}, Symptom: v.want.gap}
-			}
-
 			out = append(out, c)
 		}
 	}
@@ -368,12 +362,10 @@ func faultCells() []faultCell {
 	return out
 }
 
-// wireAnswer is the code the SDK parses and the HTTP status of an answer, with
-// the symptom of the mismatch while the codec answers something else.
+// wireAnswer is the code the SDK parses and the HTTP status of an answer.
 type wireAnswer struct {
 	code   string
 	status int
-	gap    string
 }
 
 // check runs the row's call and compares what the SDK parsed and what the
