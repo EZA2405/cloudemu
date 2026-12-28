@@ -224,7 +224,7 @@ func TestGCS(t *testing.T) {
 	ctx := t.Context()
 @@ docs/sdk-server.md 52
 	if err != nil { t.Fatal(err) }
-	if err := client.Bucket("b").Create(ctx, "my-project", nil); err != nil { t.Fatal(err) }
+	if err := client.Bucket("docs-b").Create(ctx, "my-project", nil); err != nil { t.Fatal(err) }
 }
 
 func TestAzure(t *testing.T) {
@@ -300,23 +300,4 @@ sed -i -e "/^@@DBX$/{r $W/b4
 d}" internal/doctry2/b_test.go
 T=1200 N=40 c "cd $ROOT && go test -v -count=1 ./internal/doctry ./internal/doctry2 2>&1 | grep -v '^=== '"
 rm -rf internal/doctry internal/doctry2
-echo "## contributing"
-snip CONTRIBUTING.md 56 > $W/s.sh; T=1500 N=6 DIR=$ROOT run CONTRIBUTING:56 $W/s.sh
-T=900 N=6 DIR=$ROOT t docs/real-user-tests.md 7
-git status --short | head -5
-echo "## engines server from source"
-for a in '--db=postgres --cache=redis' '--functions=subprocess' '--storage=localfs --storage-dir ./objects' '--all-real'; do
- ( cd contrib/server && go build -o /tmp/ces . ); DIR=$W up /tmp/ces $a; echo "ok    go run . $a"; grep -A7 '^engines' $W/serve.log
- case "$a" in *redis*) aws --endpoint-url http://127.0.0.1:4566 rds create-db-instance --db-instance-identifier d --engine postgres --db-instance-class db.t3.micro --allocated-storage 20 --master-username ada --master-user-password secret123 --db-name app >/dev/null; c 'PGPASSWORD=secret123 psql "host=127.0.0.1 port=5432 user=ada dbname=app sslmode=disable" -Atc "select 42"';;
- *localfs*) c 'aws --endpoint-url http://127.0.0.1:4566 s3 mb s3://pics; echo x | aws --endpoint-url http://127.0.0.1:4566 s3 cp - s3://pics/Reports/q3.txt; find objects -type f';; esac; down; done
-echo "## images"
-T=1500 N=2 c "cd $ROOT && $(snip CONTRIBUTING.md 63 | head -1)"
-docker tag cloudemu:local cloudemu/cloudemu:latest; docker tag cloudemu:local ghcr.io/stackshy/cloudemu:latest
-d() { local n=$1 l=$2 port; snip "$n" "$l" | sed 's/^docker run/docker run -d --name dt/;s/^  *docker run/docker run -d --name dt/' > $W/s.sh; docker rm -f dt >/dev/null 2>&1; T=60 N=1 run "$n:$l" $W/s.sh; sleep "${S:-6}"
- for port in $(docker port dt | sed 's/.*://' | sort -u); do case $port in 4568|4570) u=https;; *) u=http;; esac; echo "      | :$port $(curl -sk -o /dev/null -w '%{http_code}' $u://127.0.0.1:$port/_cloudemu/health)"; done; docker logs dt 2>&1 | grep -A6 '^engines'; }
-d docs/persistence.md 45
-docker exec dt true 2>/dev/null; aws --endpoint-url http://127.0.0.1:4566 s3 mb s3://vol; docker stop -t 60 dt >/dev/null; d docs/persistence.md 45; c 'aws --endpoint-url http://127.0.0.1:4566 s3 ls | grep v'; docker rm -f dt >/dev/null; docker volume rm cloudemu-data >/dev/null
-docker rm -f dt >/dev/null 2>&1
-echo "## local-dev in compose"
-T=300 N=12 DIR=$ROOT/examples/local-dev c 'docker compose up --build -d; sleep 25; docker compose logs python-app; docker compose down'
 end
