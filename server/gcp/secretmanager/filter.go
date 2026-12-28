@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 )
 
@@ -92,11 +91,16 @@ func totalSize(filter string, n int) int {
 	return n
 }
 
-// secretPosition orders secrets newest first, then by name.
+// newerSecret orders secrets newest first.
 //
-//nolint:gocritic // hugeParam: the signature is fixed by pagination.
-func secretPosition(s secretsdriver.SecretInfo) []string {
-	created, _ := time.Parse(time.RFC3339Nano, s.CreatedAt)
+//nolint:gocritic // hugeParam: the comparator signature is fixed by pagination.
+func newerSecret(a, b secretsdriver.SecretInfo) bool {
+	at, aErr := time.Parse(time.RFC3339Nano, a.CreatedAt)
+	bt, bErr := time.Parse(time.RFC3339Nano, b.CreatedAt)
 
-	return []string{pagination.IntPosition(^created.UnixNano()), s.Name}
+	if aErr == nil && bErr == nil && !at.Equal(bt) {
+		return at.After(bt)
+	}
+
+	return a.Name < b.Name
 }

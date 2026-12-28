@@ -5,7 +5,6 @@ import (
 	"strconv"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	"github.com/stackshy/cloudemu/v2/server/wire/ocirest"
 	"github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
@@ -98,7 +97,7 @@ func (h *Handler) listUploads(w http.ResponseWriter, r *http.Request, bucket str
 		})
 	}
 
-	writePage(w, r, out, func(u uploadBody) string { return u.UploadID })
+	writePage(w, r, out)
 }
 
 func (h *Handler) uploadPart(w http.ResponseWriter, r *http.Request, bucket, object, uploadID string) {
@@ -184,7 +183,7 @@ func (h *Handler) listParts(w http.ResponseWriter, r *http.Request, bucket, obje
 		out = append(out, partBody{PartNumber: p.PartNumber, ETag: p.ETag, Size: p.Size})
 	}
 
-	writePage(w, r, out, func(p partBody) string { return pagination.IntPosition(int64(p.PartNumber)) })
+	writePage(w, r, out)
 }
 
 func (h *Handler) abortUpload(w http.ResponseWriter, r *http.Request, bucket, object, uploadID string) {

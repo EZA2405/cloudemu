@@ -89,7 +89,7 @@ func (h *Handler) listInstances(w http.ResponseWriter, r *http.Request, project 
 		return
 	}
 
-	page, next, ok := paginate(w, r, mapWire(instances, toWireInstance), func(i *sp.Instance) string { return i.Name })
+	page, next, ok := paginate(w, r, mapWire(instances, toWireInstance))
 	if !ok {
 		return
 	}

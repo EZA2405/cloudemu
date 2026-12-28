@@ -145,9 +145,7 @@ func (h *Handler) listRepositories(w http.ResponseWriter, r *http.Request, rt *r
 
 	repos = filterRepositories(rt, repos, r.URL.Query().Get("filter"))
 
-	pos, order := repoOrder(rt, r.URL.Query().Get("orderBy"))
-
-	page, err := pagination.KeyedPage(repos, pos, order,
+	page, err := pagination.PaginateSorted(repos, repoLess(rt, r.URL.Query().Get("orderBy")),
 		r.URL.Query().Get("pageToken"), pageSize(r))
 	if err != nil {
 		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid page token"))
@@ -219,22 +217,26 @@ func nameMatches(full, want string) bool {
 	return full == want
 }
 
-// repoOrder returns the order for the v1 List `orderBy` query param. Supported
+// repoLess builds the less func for the v1 List `orderBy` query param. Supported
 // keys are name (default), createTime, updateTime, each with an optional " desc".
 // createTime/updateTime are only second-granular, so equal primary keys fall back
-// to the unique repository name.
-func repoOrder(rt *route, orderBy string) (pos func(crdriver.Repository) []string, order func(a, b []string) int) {
+// to the unique repository name, giving a total order that is stable across calls
+// (m.repos.All() has randomized map iteration order) and safe for offset paging.
+func repoLess(rt *route, orderBy string) func(a, b crdriver.Repository) bool {
 	field, desc := parseOrderBy(orderBy)
 
-	pos = func(r crdriver.Repository) []string {
-		return []string{repoSortKey(rt, field, &r), repoName(r.Name)}
-	}
+	return func(a, b crdriver.Repository) bool {
+		ka, kb := repoSortKey(rt, field, &a), repoSortKey(rt, field, &b)
+		if ka == kb {
+			ka, kb = repoName(a.Name), repoName(b.Name)
+		}
 
-	if desc {
-		return pos, pagination.Descending
-	}
+		if desc {
+			return ka > kb
+		}
 
-	return pos, pagination.Ascending
+		return ka < kb
+	}
 }
 
 // parseOrderBy splits an orderBy clause into its field and descending flag.
@@ -426,8 +428,8 @@ func (h *Handler) listDockerImages(w http.ResponseWriter, r *http.Request, rt *r
 func paginateImages(
 	w http.ResponseWriter, r *http.Request, images []crdriver.ImageDetail,
 ) (pagination.Page[crdriver.ImageDetail], bool) {
-	page, err := pagination.KeyedPage(images,
-		func(v crdriver.ImageDetail) []string { return []string{v.Digest} }, pagination.Ascending,
+	page, err := pagination.PaginateSorted(images,
+		func(a, b crdriver.ImageDetail) bool { return a.Digest < b.Digest },
 		r.URL.Query().Get("pageToken"), pageSize(r))
 	if err != nil {
 		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid page token"))

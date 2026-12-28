@@ -96,7 +96,7 @@ func (h *Handler) listBuckets(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	writePage(w, r, out, func(b bucketSummaryBody) string { return b.Name })
+	writePage(w, r, out)
 }
 
 // serveBucketItem serves GET/HEAD/POST/DELETE on one bucket.

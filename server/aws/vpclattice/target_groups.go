@@ -3,7 +3,6 @@ package vpclattice
 import (
 	"encoding/json"
 	"net/http"
-	"strconv"
 
 	"github.com/stackshy/cloudemu/v2/services/vpclattice/driver"
 )
@@ -157,7 +156,7 @@ func (h *Handler) listTargetGroups(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeItems(w, r, tgs, func(v driver.TargetGroup) []string { return []string{v.ID} }, targetGroupToSummary)
+	writeItems(w, r, tgs, targetGroupToSummary)
 }
 
 // --- targets ---
@@ -253,7 +252,5 @@ func (h *Handler) listTargets(w http.ResponseWriter, r *http.Request, id string)
 		return
 	}
 
-	writeItems(w, r, ts, func(v driver.RegisteredTarget) []string {
-		return []string{v.ID + "|" + strconv.Itoa(int(v.Port))}
-	}, targetToWire)
+	writeItems(w, r, ts, targetToWire)
 }

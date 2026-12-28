@@ -19,7 +19,9 @@ func paginateInstances(items []sqlInstance, pageToken, maxResults string) (pagin
 		}
 	}
 
-	return pagination.KeyedPage(items, func(v sqlInstance) []string { return []string{v.Name} }, pagination.Ascending, pageToken, limit)
+	return pagination.PaginateSorted(items, func(a, b sqlInstance) bool {
+		return a.Name < b.Name
+	}, pageToken, limit)
 }
 
 // filterInstances applies a Cloud SQL list filter of the form "field:value"

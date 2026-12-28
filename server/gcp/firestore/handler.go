@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
-	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -48,7 +48,6 @@ var (
 	errNotDocPath     = errStr("not a firestore document path")
 	errInvalidDocName = errStr("invalid document name")
 	errMissingDocID   = errStr("missing document id in name")
-	errOtherListOrder = errStr("the token belongs to a list in another order")
 )
 
 // errStr is a string-backed error type so we can declare sentinel errors
@@ -60,9 +59,6 @@ func (e errStr) Error() string { return string(e) }
 const (
 	contentTypeJSON = "application/json"
 	maxBodyBytes    = 5 << 20
-
-	// defaultListPageSize is the page of an ordered list without a pageSize.
-	defaultListPageSize = 100
 )
 
 // Reserved item keys the handler stores alongside user fields. The document id
@@ -1069,9 +1065,10 @@ func (h *Handler) listDocuments(w http.ResponseWriter, r *http.Request, p firest
 
 // documentsPage returns one page of a collection. In document id order the
 // driver pages it after the last document of the previous page; an orderBy
-// needs the whole collection, and its token holds the ordered values of that
-// document.
+// needs the whole collection, and its token is an offset into the result.
 func (h *Handler) documentsPage(ctx context.Context, table, orderBy, token string, size int) (pagination.Page[map[string]any], error) {
+	var page pagination.Page[map[string]any]
+
 	in := dbdriver.ScanInput{Table: table, Limit: size, PageToken: token}
 	if orderBy != "" {
 		in.Limit, in.PageToken = allResults, ""
@@ -1079,81 +1076,37 @@ func (h *Handler) documentsPage(ctx context.Context, table, orderBy, token strin
 
 	result, err := h.db.Scan(ctx, in)
 	if err != nil {
-		return pagination.Page[map[string]any]{}, err
+		return page, err
 	}
 
 	if orderBy == "" {
 		return pagination.Page[map[string]any]{Items: result.Items, NextPageToken: result.NextPageToken}, nil
 	}
 
-	return orderedPage(result.Items, orderBy, token, size)
-}
+	applyListOrderBy(result.Items, orderBy)
 
-// orderedPage sorts items by a ListDocuments orderBy clause, a comma-separated
-// list of field paths, each optionally suffixed " desc", and by document id,
-// and returns the page after the document token names.
-func orderedPage(items []map[string]any, orderBy, token string, size int) (pagination.Page[map[string]any], error) {
-	var page pagination.Page[map[string]any]
-
-	keys := append(parseOrderBy(orderBy), sortKey{path: fieldName})
-
-	slices.SortStableFunc(items, func(a, b map[string]any) int { return compareByKeys(a, b, keys) })
-
-	cur, err := decodeListCursor(token, len(keys))
+	page, err = pagination.Paginate(result.Items, token, size)
 	if err != nil {
 		return page, cerrors.Newf(cerrors.InvalidArgument, "invalid pageToken: %v", err)
-	}
-
-	if size <= 0 {
-		size = defaultListPageSize
-	}
-
-	page.Items = applyCursor(items, keys, cur, true)
-	if len(page.Items) > size {
-		page.Items, page.HasMore = page.Items[:size], true
-		page.NextPageToken = encodeListCursor(page.Items[size-1], keys)
 	}
 
 	return page, nil
 }
 
-// encodeListCursor is the page token of an ordered list: the values of the last
-// document in the order of keys.
-func encodeListCursor(item map[string]any, keys []sortKey) string {
-	vals := make([]value, len(keys))
-
-	for i, k := range keys {
-		if k.path == fieldName {
-			name := itemName(item)
-			vals[i] = value{StringValue: &name}
-		} else {
-			vals[i] = goValueToFirestore(resolveField(item, k.path))
-		}
+// applyListOrderBy sorts items by a ListDocuments orderBy clause: a
+// comma-separated list of field paths, each optionally suffixed " desc". An
+// empty clause keeps the driver's default document-id order.
+func applyListOrderBy(items []map[string]any, orderBy string) {
+	orderBy = strings.TrimSpace(orderBy)
+	if orderBy == "" {
+		return
 	}
 
-	b, _ := json.Marshal(vals) // stored values always encode
+	keys := parseOrderBy(orderBy)
 
-	return pagination.EncodeKey(string(b))
-}
-
-// decodeListCursor returns the cursor a token from encodeListCursor holds, nil
-// for the first page.
-func decodeListCursor(token string, keys int) (*queryCursor, error) {
-	raw, err := pagination.DecodeKey(token)
-	if err != nil || raw == "" {
-		return nil, err
-	}
-
-	var vals []value
-	if err := json.Unmarshal([]byte(raw), &vals); err != nil {
-		return nil, err
-	}
-
-	if len(vals) != keys {
-		return nil, errOtherListOrder
-	}
-
-	return &queryCursor{Values: vals}, nil
+	sort.SliceStable(items, func(i, j int) bool {
+		return compareByKeys(items[i], items[j], keys) < 0
+	})
 }
 
 // parseOrderBy turns "score desc, name" into resolved sort keys.

@@ -192,8 +192,8 @@ func (h *Handler) listTasks(w http.ResponseWriter, r *http.Request, rt route) {
 		return
 	}
 
-	page, err := pagination.KeyedPage(tasks,
-		func(v ctdriver.Task) []string { return []string{v.Name} }, pagination.Ascending,
+	page, err := pagination.PaginateSorted(tasks,
+		func(a, b ctdriver.Task) bool { return a.Name < b.Name },
 		pageToken(r), pageSize(r))
 	if err != nil {
 		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pageToken"))

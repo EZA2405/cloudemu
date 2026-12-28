@@ -6,7 +6,6 @@ import (
 	bt "google.golang.org/api/bigtableadmin/v2"
 
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
-	btdriver "github.com/stackshy/cloudemu/v2/services/bigtable/driver"
 )
 
 func (h *Handler) serveAppProfiles(w http.ResponseWriter, r *http.Request, rt *route) {
@@ -69,7 +68,7 @@ func (h *Handler) listAppProfiles(w http.ResponseWriter, r *http.Request, rt *ro
 		return
 	}
 
-	page, next, ok := paginate(w, r, profiles, func(v btdriver.AppProfile) string { return v.Name })
+	page, next, ok := paginate(w, r, profiles)
 	if !ok {
 		return
 	}

@@ -87,7 +87,7 @@ func (h *Handler) listClusters(w http.ResponseWriter, r *http.Request, rt *route
 		return
 	}
 
-	page, next, ok := paginate(w, r, clusters, func(v btdriver.Cluster) string { return v.Name })
+	page, next, ok := paginate(w, r, clusters)
 	if !ok {
 		return
 	}

@@ -21,8 +21,9 @@ const (
 // an error the caller surfaces as InvalidParameterValue. Shared by all four
 // Redshift Describe handlers so their paging behaves identically.
 func paginateRedshift[T any](items []T, id func(T) string, marker, maxRecords string) (pagination.Page[T], error) {
-	return pagination.KeyedPage(items, func(it T) []string { return []string{id(it)} }, pagination.Ascending,
-		marker, clampMaxRecords(formInt(maxRecords)))
+	less := func(a, b T) bool { return id(a) < id(b) }
+
+	return pagination.PaginateSorted(items, less, marker, clampMaxRecords(formInt(maxRecords)))
 }
 
 // writeInvalidMarker reports an unreadable pagination Marker the way real

@@ -2,6 +2,7 @@ package efs
 
 import (
 	"net/http"
+	"sort"
 	"strconv"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -28,12 +29,12 @@ func parseMax(raw string, def int) int {
 }
 
 // respondPaged renders a paginated EFS Describe response. When listErr is nil it
-// sorts items by id, slices the page named by token, maps each element
+// stable-sorts items by less, slices the page named by token, maps each element
 // to its wire shape with toWire, and writes the JSON built by build. A driver
 // error is surfaced via writeErr; a malformed token is an EFS BadRequest. In
 // either error case no success response is written.
 func respondPaged[T, W any](
-	w http.ResponseWriter, items []T, listErr error, id func(*T) string, token string, maxItems int,
+	w http.ResponseWriter, items []T, listErr error, less func(a, b *T) bool, token string, maxItems int,
 	toWire func(*T) W, build func(out []W, next string) any,
 ) {
 	if listErr != nil {
@@ -41,7 +42,12 @@ func respondPaged[T, W any](
 		return
 	}
 
-	page, err := pagination.KeyedPage(items, func(it T) []string { return []string{id(&it)} }, pagination.Ascending, token, maxItems)
+	// Stable-sort (via element pointers, so large records are not copied per
+	// comparison) before offset-paging: an unsorted slice would let the same
+	// offset duplicate or skip a record across page boundaries.
+	sort.SliceStable(items, func(i, j int) bool { return less(&items[i], &items[j]) })
+
+	page, err := pagination.Paginate(items, token, maxItems)
 	if err != nil {
 		writeErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pagination token"))
 		return

@@ -167,40 +167,35 @@ func (h *Handler) getSchema(w http.ResponseWriter, r *http.Request, name string)
 
 func (h *Handler) listSchemas(w http.ResponseWriter, r *http.Request) {
 	schemas, err := h.ps.ListSchemas(r.Context())
-	writeSchemas(w, r, schemas, err, func(s mqdriver.PubSubSchema) []string { return []string{s.Name} })
+	writeSchemas(w, r, schemas, err)
 }
 
 func (h *Handler) listSchemaRevisions(w http.ResponseWriter, r *http.Request, name string) {
 	schemas, err := h.ps.ListSchemaRevisions(r.Context(), name)
-	writeSchemas(w, r, schemas, err, func(s mqdriver.PubSubSchema) []string {
-		return []string{pagination.IntPosition(^s.RevisionCreateTime.UnixNano()), s.RevisionID} // newest first
-	})
+	writeSchemas(w, r, schemas, err)
 }
 
-// writeSchemas writes one page of schemas in the order of their positions.
-func writeSchemas(
-	w http.ResponseWriter, r *http.Request, schemas []mqdriver.PubSubSchema, err error,
-	pos func(mqdriver.PubSubSchema) []string,
-) {
+// writeSchemas writes one page of schemas in the order given.
+func writeSchemas(w http.ResponseWriter, r *http.Request, schemas []mqdriver.PubSubSchema, err error) {
 	if err != nil {
 		writeErr(w, err)
 		return
 	}
 
-	page, err := pagination.KeyedPage(schemas, pos, pagination.Ascending, r.URL.Query().Get("pageToken"), pageSize(r))
+	full := r.URL.Query().Get("view") == schemaViewFull
+	items := make([]schema, 0, len(schemas))
+
+	for i := range schemas {
+		items = append(items, toSchema(&schemas[i], full))
+	}
+
+	page, err := pagination.Paginate(items, r.URL.Query().Get("pageToken"), pageSize(r))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, reasonInvalidArgument, "invalid pageToken")
 		return
 	}
 
-	full := r.URL.Query().Get("view") == schemaViewFull
-	items := make([]schema, 0, len(page.Items))
-
-	for i := range page.Items {
-		items = append(items, toSchema(&page.Items[i], full))
-	}
-
-	writeJSON(w, http.StatusOK, listSchemasResponse{Schemas: items, NextPageToken: page.NextPageToken})
+	writeJSON(w, http.StatusOK, listSchemasResponse{Schemas: page.Items, NextPageToken: page.NextPageToken})
 }
 
 func (h *Handler) deleteSchema(w http.ResponseWriter, r *http.Request, name string) {

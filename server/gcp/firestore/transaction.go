@@ -2,6 +2,7 @@ package firestore
 
 import (
 	"net/http"
+	"sort"
 	"strings"
 
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
@@ -90,9 +91,9 @@ func (h *Handler) listCollectionIDs(w http.ResponseWriter, r *http.Request, base
 	}
 
 	ids := immediateCollectionIDs(names, parent.namespacePrefix(), parent.parentPath())
+	sort.Strings(ids)
 
-	page, pgerr := pagination.KeyedPage(ids, func(id string) []string { return []string{id} }, pagination.Ascending,
-		req.PageToken, req.PageSize)
+	page, pgerr := pagination.Paginate(ids, req.PageToken, req.PageSize)
 	if pgerr != nil {
 		writeError(w, http.StatusBadRequest, "INVALID_ARGUMENT", "invalid pageToken")
 		return

@@ -224,11 +224,11 @@ func (h *Handler) describeMountTargets(w http.ResponseWriter, r *http.Request) {
 	mts, err := h.efs.DescribeMountTargets(r.Context(),
 		q.Get("FileSystemId"), q.Get("MountTargetId"), q.Get("AccessPointId"))
 
-	respondPaged(w, mts, err, mountTargetID,
+	respondPaged(w, mts, err, lessMountTarget,
 		q.Get("Marker"), parseMax(q.Get("MaxItems"), defaultPageSize), mountTargetToWire, buildMountTargets)
 }
 
-func mountTargetID(mt *driver.MountTarget) string { return mt.MountTargetID }
+func lessMountTarget(a, b *driver.MountTarget) bool { return a.MountTargetID < b.MountTargetID }
 
 func buildMountTargets(out []mountTargetJSON, next string) any {
 	return describeMountTargetsResponse{MountTargets: out, NextMarker: next}
@@ -316,11 +316,11 @@ func (h *Handler) describeAccessPoints(w http.ResponseWriter, r *http.Request) {
 
 	aps, err := h.efs.DescribeAccessPoints(r.Context(), q.Get("FileSystemId"), q.Get("AccessPointId"))
 
-	respondPaged(w, aps, err, accessPointID,
+	respondPaged(w, aps, err, lessAccessPoint,
 		q.Get("NextToken"), parseMax(q.Get("MaxResults"), defaultPageSize), accessPointToWire, buildAccessPoints)
 }
 
-func accessPointID(ap *driver.AccessPoint) string { return ap.AccessPointID }
+func lessAccessPoint(a, b *driver.AccessPoint) bool { return a.AccessPointID < b.AccessPointID }
 
 func buildAccessPoints(out []accessPointJSON, next string) any {
 	return describeAccessPointsResponse{AccessPoints: out, NextToken: next}

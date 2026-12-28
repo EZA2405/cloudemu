@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	bdrdriver "github.com/stackshy/cloudemu/v2/services/backupdr/driver"
 )
 
@@ -175,25 +174,31 @@ func unsupportedOrderBy(orderBy string) error {
 		"unsupported orderBy %q: supported are name, createTime or updateTime, optionally followed by asc or desc", orderBy)
 }
 
-// vaultOrder returns the order of vaults by field, ties broken by resource name,
-// reversed when desc.
-func vaultOrder(field string, desc bool) (pos func(bdrdriver.BackupVault) []string, order func(a, b []string) int) {
-	pos = func(v bdrdriver.BackupVault) []string {
-		name := resourceName(v.Project, v.Location, v.ID)
+// vaultLess orders vaults by field (ties broken by resource name), reversed
+// when desc.
+func vaultLess(field string, desc bool) func(a, b bdrdriver.BackupVault) bool {
+	return func(a, b bdrdriver.BackupVault) bool {
+		na, nb := resourceName(a.Project, a.Location, a.ID), resourceName(b.Project, b.Location, b.ID)
+
+		var less, equal bool
 
 		switch field {
 		case orderCreateTime:
-			return []string{pagination.IntPosition(v.CreateTime.UnixNano()), name}
+			less, equal = a.CreateTime.Before(b.CreateTime), a.CreateTime.Equal(b.CreateTime)
 		case orderUpdateTime:
-			return []string{pagination.IntPosition(v.UpdateTime.UnixNano()), name}
+			less, equal = a.UpdateTime.Before(b.UpdateTime), a.UpdateTime.Equal(b.UpdateTime)
 		default:
-			return []string{name}
+			less, equal = na < nb, na == nb
 		}
-	}
 
-	if desc {
-		return pos, pagination.Descending
-	}
+		if equal {
+			less = na < nb
+		}
 
-	return pos, pagination.Ascending
+		if desc {
+			return !less && na != nb
+		}
+
+		return less
+	}
 }

@@ -56,8 +56,8 @@ func (h *Handler) describeRepositories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	page, err := pagination.KeyedPage(repos,
-		func(v crdriver.Repository) []string { return []string{v.Name} }, pagination.Ascending,
+	page, err := pagination.PaginateSorted(repos,
+		func(a, b crdriver.Repository) bool { return a.Name < b.Name },
 		req.NextToken, req.MaxResults)
 	if err != nil {
 		writeErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
@@ -161,7 +161,7 @@ func (h *Handler) listImages(w http.ResponseWriter, r *http.Request) {
 		ids = append(ids, imageIDsForDetail(&images[i])...)
 	}
 
-	page, err := pagination.KeyedPage(ids, imageIDPosition, pagination.Ascending, req.NextToken, req.MaxResults)
+	page, err := pagination.PaginateSorted(ids, lessImageID, req.NextToken, req.MaxResults)
 	if err != nil {
 		writeErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
 		return
@@ -170,8 +170,15 @@ func (h *Handler) listImages(w http.ResponseWriter, r *http.Request) {
 	wire.WriteJSON(w, listImagesResponse{ImageIDs: page.Items, NextToken: page.NextPageToken})
 }
 
-// imageIDPosition orders image ids by digest, then tag.
-func imageIDPosition(id imageIDJSON) []string { return []string{id.ImageDigest, id.ImageTag} }
+// lessImageID orders image ids deterministically (digest, then tag) so that
+// offset-based pagination tokens stay stable across calls.
+func lessImageID(a, b imageIDJSON) bool {
+	if a.ImageDigest != b.ImageDigest {
+		return a.ImageDigest < b.ImageDigest
+	}
+
+	return a.ImageTag < b.ImageTag
+}
 
 // imageIDsForDetail expands an image into one id per tag (real ECR lists each
 // tag separately), or a digest-only id when untagged.
@@ -229,8 +236,8 @@ func (h *Handler) describeImages(w http.ResponseWriter, r *http.Request) {
 		details = append(details, h.imageDetailWithScan(r.Context(), req.RepositoryName, &images[i]))
 	}
 
-	page, err := pagination.KeyedPage(details,
-		func(v imageDetailJSON) []string { return []string{v.ImageDigest} }, pagination.Ascending,
+	page, err := pagination.PaginateSorted(details,
+		func(a, b imageDetailJSON) bool { return a.ImageDigest < b.ImageDigest },
 		req.NextToken, req.MaxResults)
 	if err != nil {
 		writeErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))

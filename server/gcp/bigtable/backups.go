@@ -106,7 +106,7 @@ func (h *Handler) listBackups(w http.ResponseWriter, r *http.Request, rt *route)
 		return
 	}
 
-	page, next, ok := paginate(w, r, backups, func(v btdriver.Backup) string { return v.Name })
+	page, next, ok := paginate(w, r, backups)
 	if !ok {
 		return
 	}

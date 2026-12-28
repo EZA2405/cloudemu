@@ -7,7 +7,6 @@ import (
 	"google.golang.org/api/googleapi"
 	sp "google.golang.org/api/spanner/v1"
 
-	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	spdriver "github.com/stackshy/cloudemu/v2/services/spanner/driver"
 )
@@ -188,23 +187,24 @@ func (h *Handler) listOperations(w http.ResponseWriter, r *http.Request, parent 
 		return
 	}
 
-	ops := make([]spdriver.Operation, 0, len(all))
+	ops := make([]*sp.Operation, 0, len(all))
 
 	for i := range all {
-		if keep(&all[i]) && filter.Match(toWireOperation(&all[i])) {
-			ops = append(ops, all[i])
+		if !keep(&all[i]) {
+			continue
+		}
+
+		if wireOp := toWireOperation(&all[i]); filter.Match(wireOp) {
+			ops = append(ops, wireOp)
 		}
 	}
 
-	// Newest first.
-	page, next, ok := paginate(w, r, ops, func(op spdriver.Operation) string {
-		return pagination.IntPosition(^int64(op.Seq)) //nolint:gosec // a counter, far below the limit
-	})
+	page, next, ok := paginate(w, r, ops)
 	if !ok {
 		return
 	}
 
-	gcprest.WriteJSON(w, http.StatusOK, &sp.ListOperationsResponse{Operations: mapWire(page, toWireOperation), NextPageToken: next})
+	gcprest.WriteJSON(w, http.StatusOK, &sp.ListOperationsResponse{Operations: page, NextPageToken: next})
 }
 
 // listPartitionOperations answers an existing instance with an empty list:

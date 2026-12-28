@@ -46,9 +46,7 @@ func (h *Handler) describeComputeEnvironments(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	page, next, ok := paginate(w, ces, func(ce driver.ComputeEnvironment) []string {
-		return []string{requestPlace(req.ComputeEnvironments, ce.Name), ce.Name}
-	}, req.MaxResults, req.NextToken)
+	page, next, ok := paginate(w, ces, req.MaxResults, req.NextToken)
 	if !ok {
 		return
 	}

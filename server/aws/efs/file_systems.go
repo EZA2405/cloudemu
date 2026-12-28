@@ -147,11 +147,11 @@ func (h *Handler) describeFileSystems(w http.ResponseWriter, r *http.Request) {
 
 	systems, err := h.efs.DescribeFileSystems(r.Context(), q.Get("FileSystemId"), q.Get("CreationToken"))
 
-	respondPaged(w, systems, err, fileSystemID,
+	respondPaged(w, systems, err, lessFileSystem,
 		q.Get("Marker"), parseMax(q.Get("MaxItems"), defaultPageSize), fileSystemToWire, buildFileSystems)
 }
 
-func fileSystemID(fs *driver.FileSystem) string { return fs.FileSystemID }
+func lessFileSystem(a, b *driver.FileSystem) bool { return a.FileSystemID < b.FileSystemID }
 
 func buildFileSystems(out []fileSystemJSON, next string) any {
 	return describeFileSystemsResponse{FileSystems: out, NextMarker: next}

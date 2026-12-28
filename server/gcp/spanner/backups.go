@@ -156,7 +156,7 @@ func (h *Handler) listBackups(w http.ResponseWriter, r *http.Request, instance s
 		}
 	}
 
-	page, next, ok := paginate(w, r, backups, func(b *sp.Backup) string { return b.Name })
+	page, next, ok := paginate(w, r, backups)
 	if !ok {
 		return
 	}
