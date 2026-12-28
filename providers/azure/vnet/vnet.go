@@ -275,7 +275,7 @@ func (m *Mock) DescribeVPCs(_ context.Context, ids []string) ([]driver.VPCInfo, 
 // CreateSubnet creates a new subnet within a virtual network.
 //
 //cloudemu:operation arm
-func (m *Mock) CreateSubnet(_ context.Context, cfg driver.SubnetConfig) (*driver.SubnetInfo, error) {
+func (m *Mock) CreateSubnet(ctx context.Context, cfg driver.SubnetConfig) (*driver.SubnetInfo, error) {
 	if cfg.VPCID == "" {
 		return nil, cerrors.New(cerrors.InvalidArgument, "VNet ID is required")
 	}
@@ -286,6 +286,10 @@ func (m *Mock) CreateSubnet(_ context.Context, cfg driver.SubnetConfig) (*driver
 
 	if !m.vpcs.Has(cfg.VPCID) {
 		return nil, cerrors.Newf(cerrors.NotFound, "vnet %q not found", cfg.VPCID)
+	}
+
+	if err := m.checkNamedSubnet(ctx, cfg.VPCID, cfg.Tags, cfg.CIDRBlock); err != nil {
+		return nil, err
 	}
 
 	id := idgen.GenerateID("subnet-")
@@ -556,9 +560,15 @@ func (m *Mock) RemoveVPCTags(_ context.Context, id string, keys []string) error 
 // lock, never mutating the shared pointer a reader may still hold.
 //
 //cloudemu:operation arm
-func (m *Mock) UpdateSubnetCIDR(_ context.Context, id, cidr string) error {
+func (m *Mock) UpdateSubnetCIDR(ctx context.Context, id, cidr string) error {
 	if cidr == "" {
 		return cerrors.New(cerrors.InvalidArgument, "CIDR block is required")
+	}
+
+	if subnet, ok := m.subnets.Get(id); ok {
+		if err := m.checkNamedSubnet(ctx, subnet.VPCID, subnet.Tags, cidr); err != nil {
+			return err
+		}
 	}
 
 	if !m.subnets.Update(id, func(s *subnetData) *subnetData {

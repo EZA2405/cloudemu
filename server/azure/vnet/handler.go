@@ -506,21 +506,19 @@ func (p *subnetRequestProps) pluralPrefixTag() string {
 	return strings.Join(list, ",")
 }
 
-// validateSubnetCIDRs validates every candidate prefix a subnet request carries
-// (real ARM validates each), preserving the single-prefix error for a request
-// that carries none.
+// validateSubnetCIDRs validates every prefix a subnet request carries. One that
+// carries none is checked as an empty prefix.
 func (h *Handler) validateSubnetCIDRs(ctx context.Context, vpcID, subnetName string, prefixes []string) error {
+	rules, ok := h.net.(netdriver.AzureSubnetRules)
+	if !ok {
+		return nil
+	}
+
 	if len(prefixes) == 0 {
-		return h.validateSubnetCIDR(ctx, vpcID, subnetName, "")
+		prefixes = []string{""}
 	}
 
-	for _, cidr := range prefixes {
-		if err := h.validateSubnetCIDR(ctx, vpcID, subnetName, cidr); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return rules.CheckSubnetRanges(ctx, vpcID, subnetName, prefixes)
 }
 
 // upsertVNet reuses an existing virtual network of the same name (so a repeated

@@ -2,6 +2,7 @@ package vnet
 
 import (
 	"context"
+	"net"
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -171,4 +172,128 @@ func (m *Mock) checkPublicIPUnused(ctx context.Context, allocationID string) err
 func publicIPInUse(id, user string) error {
 	return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.AzureCodePublicIPAddressCannotBeDeleted,
 		"Public IP address %s can not be deleted since it is still allocated to %s.", id, user)
+}
+
+// checkNamedSubnet checks the range of a subnet made through ARM, which has a
+// name. A subnet without one is not held to the ARM rules.
+func (m *Mock) checkNamedSubnet(ctx context.Context, vpcID string, tags map[string]string, cidr string) error {
+	name := tags[armSubnetNameTag]
+	if name == "" {
+		return nil
+	}
+
+	return m.CheckSubnetRanges(ctx, vpcID, name, []string{cidr})
+}
+
+// CheckSubnetRanges checks the prefixes of the subnet name against its virtual
+// network and the other subnets in it.
+func (m *Mock) CheckSubnetRanges(ctx context.Context, vpcID, name string, prefixes []string) error {
+	var space []string
+	if vnet, ok := m.vpcs.Get(vpcID); ok {
+		space = m.addressSpace(ctx, vnet)
+	}
+
+	for _, cidr := range prefixes {
+		_, candidate, err := net.ParseCIDR(cidr)
+		if err != nil {
+			return cerrors.Newf(cerrors.InvalidArgument, "invalid address prefix %q", cidr)
+		}
+
+		if !cidrWithinAny(candidate, space) {
+			return cerrors.NewReasonf(cerrors.InvalidArgument, driver.AzureCodeNetcfgSubnetRangeOutsideVnet,
+				"Subnet '%s' is not valid because its IP address range is outside the IP address range of the virtual network.", name)
+		}
+
+		if m.overlapsSibling(candidate, vpcID, name) {
+			return cerrors.NewReasonf(cerrors.InvalidArgument, driver.AzureCodeNetcfgSubnetRangesOverlap,
+				"Subnet '%s' is not valid because its IP address range overlaps with that of an existing subnet in the virtual network.", name)
+		}
+	}
+
+	return nil
+}
+
+// CheckSubnetsInSpace refuses an address space that leaves out a subnet.
+func (*Mock) CheckSubnetsInSpace(_ context.Context, vnetName string, space []string, subnets []driver.AzureSubnetRange) error {
+	for _, subnet := range subnets {
+		_, candidate, err := net.ParseCIDR(subnet.CIDR)
+		if err != nil || cidrWithinAny(candidate, space) {
+			continue
+		}
+
+		return cerrors.NewReasonf(cerrors.InvalidArgument, driver.AzureCodeNetcfgSubnetRangeOutsideVnet,
+			"Subnet '%s' is not valid because its IP address range is outside the IP address range of virtual network '%s'.",
+			subnet.Name, vnetName)
+	}
+
+	return nil
+}
+
+// overlapsSibling reports whether candidate overlaps a subnet of the virtual
+// network other than name.
+func (m *Mock) overlapsSibling(candidate *net.IPNet, vpcID, name string) bool {
+	for _, subnet := range m.subnets.SortedValues() {
+		if subnet.VPCID != vpcID || subnet.Tags[armSubnetNameTag] == name {
+			continue
+		}
+
+		_, sibling, err := net.ParseCIDR(subnet.CIDRBlock)
+		if err == nil && (sibling.Contains(candidate.IP) || candidate.Contains(sibling.IP)) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// cidrWithinAny reports whether candidate falls entirely within at least one
+// of the given address-space prefix strings.
+func cidrWithinAny(candidate *net.IPNet, prefixes []string) bool {
+	for _, p := range prefixes {
+		_, parent, err := net.ParseCIDR(p)
+		if err != nil {
+			continue
+		}
+
+		if cidrWithin(candidate, parent) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// cidrWithin reports whether candidate's entire address range falls inside
+// parent: same IP family, a mask at least as specific, and both the network
+// and broadcast addresses of candidate contained in parent.
+func cidrWithin(candidate, parent *net.IPNet) bool {
+	cOnes, cBits := candidate.Mask.Size()
+	pOnes, pBits := parent.Mask.Size()
+
+	if cBits != pBits {
+		return false
+	}
+
+	if cOnes < pOnes {
+		return false
+	}
+
+	return parent.Contains(candidate.IP) && parent.Contains(lastAddr(candidate))
+}
+
+// lastAddr returns the broadcast (highest) address of an IPv4 CIDR block.
+func lastAddr(n *net.IPNet) net.IP {
+	ip := n.IP.To4()
+	if ip == nil {
+		ip = n.IP
+	}
+
+	mask := n.Mask
+	last := make(net.IP, len(ip))
+
+	for i := range ip {
+		last[i] = ip[i] | ^mask[i]
+	}
+
+	return last
 }

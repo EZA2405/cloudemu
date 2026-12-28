@@ -423,10 +423,7 @@ server/azure/cosmosaccount:AccountNameExists	debt	H1	H1-def-driverless-providers
 server/azure/cosmosaccount:UpdateTableAttributes	debt	H1	H1-def-driverless-providers	2
 server/azure/dns:UpsertRecordAtomic	debt	H1	H1-def-driverless-providers
 server/azure/storageaccount:UpdateBucketAttributes	debt	H1	H1-def-driverless-providers
-server/azure/virtualmachines:AssessPatches	debt	H1	H1-def-driverless-providers
-server/azure/virtualmachines:Reapply	debt	H1	H1-def-driverless-providers
 server/azure/virtualmachines:RedeployDedicatedHost	debt	H1	H1-def-driverless-providers
-server/azure/virtualmachines:RunCommand	debt	H1	H1-def-driverless-providers
 server/gcp/artifactregistry:CreateTag	debt	H1	H1-def-driverless-providers
 server/gcp/artifactregistry:PatchTag	debt	H1	H1-def-driverless-providers
 server/gcp/artifactregistry:UntagImage	debt	H1	H1-def-driverless-providers

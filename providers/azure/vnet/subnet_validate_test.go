@@ -76,3 +76,49 @@ func TestDeleteInUse(t *testing.T) {
 		t.Error("the network security group outlived its resource group")
 	}
 }
+
+func TestSubnetRanges(t *testing.T) {
+	ctx := context.Background()
+	m := newTestMock()
+
+	vnet, err := m.CreateVPC(ctx, driver.VPCConfig{CIDRBlock: "10.0.0.0/16", Tags: map[string]string{armVNetNameTag: "vn"}})
+	require.NoError(t, err)
+
+	create := func(name, cidr string) (string, error) {
+		subnet, err := m.CreateSubnet(ctx, driver.SubnetConfig{
+			VPCID: vnet.ID, CIDRBlock: cidr, Tags: map[string]string{armSubnetNameTag: name},
+		})
+		if err != nil {
+			return "", err
+		}
+
+		return subnet.ID, nil
+	}
+
+	_, err = create("a", "10.0.1.0/24")
+	require.NoError(t, err)
+
+	b, err := create("b", "10.0.2.0/24")
+	require.NoError(t, err)
+
+	_, err = create("c", "10.0")
+	require.True(t, cerrors.IsInvalidArgument(err))
+
+	_, outside := create("c", "10.9.0.0/24")
+	_, larger := create("c", "10.0.0.0/8")
+
+	for _, err := range []error{
+		outside, larger, m.UpdateSubnetCIDR(ctx, b, "10.9.0.0/24"),
+		m.CheckSubnetsInSpace(ctx, "vn", []string{"10.1.0.0/16"}, []driver.AzureSubnetRange{{Name: "a", CIDR: "10.0.1.0/24"}}),
+	} {
+		require.Equal(t, driver.AzureCodeNetcfgSubnetRangeOutsideVnet, cerrors.ReasonOf(err))
+	}
+
+	_, over := create("c", "10.0.1.0/28")
+
+	for _, err := range []error{over, m.UpdateSubnetCIDR(ctx, b, "10.0.0.0/20")} {
+		require.Equal(t, driver.AzureCodeNetcfgSubnetRangesOverlap, cerrors.ReasonOf(err))
+	}
+
+	require.NoError(t, m.UpdateSubnetCIDR(ctx, b, "10.0.2.0/25"), "a subnet does not overlap itself")
+}

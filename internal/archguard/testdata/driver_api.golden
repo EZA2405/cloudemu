@@ -1317,6 +1317,12 @@ services/compute/driver.AzureScopedSSHKeys.UpdateKeyPairScoped(context.Context, 
 services/compute/driver.AzureSnapshotController.GrantSnapshotAccess(context.Context, string, string, int) (string, error)
 services/compute/driver.AzureSnapshotController.RevokeSnapshotAccess(context.Context, string) error
 services/compute/driver.AzureSnapshotController.UpdateSnapshot(context.Context, string, map[string]string, int) (*SnapshotInfo, error)
+services/compute/driver.AzureVMActions.AssessPatches(context.Context, string) (time.Time, error)
+services/compute/driver.AzureVMActions.CheckCapture(context.Context, string) error
+services/compute/driver.AzureVMActions.CheckCommand(context.Context, string, AzureCommand) error
+services/compute/driver.AzureVMActions.Reapply(context.Context, string) error
+services/compute/driver.AzureVMActions.RunCommand(context.Context, string) (*AzureCommandOutput, error)
+services/compute/driver.AzureVMActions.SimulateEviction(context.Context, string) error
 services/compute/driver.AzureVMController.Deallocate(context.Context, string) error
 services/compute/driver.AzureVMController.GeneralizeInstance(context.Context, string) error
 services/compute/driver.AzureVMController.PatchInstance(context.Context, string, AzureVMPatch) error
@@ -3599,6 +3605,7 @@ services/networking/driver.AzurePublicIPPrefixes.ListAzurePublicIPPrefixes(conte
 services/networking/driver.AzurePublicIPPrefixes.PutAzurePublicIPPrefix(context.Context, AzurePublicIPPrefix) AzurePublicIPPrefix
 services/networking/driver.AzureSecurityGroupLinks.ListAzureEffectiveNSGs(context.Context, string, string) ([]AzureEffectiveNSG, error)
 services/networking/driver.AzureSecurityGroupLinks.SetAzureSubnetNSG(context.Context, string, string) error
+services/networking/driver.AzureSubnetRules.CheckSubnetUnused(context.Context, string) error
 services/networking/driver.ClientVPN.AssociateClientVPNTargetNetwork(context.Context, string, string) (*ClientVPNTargetNetwork, error)
 services/networking/driver.ClientVPN.AuthorizeClientVPNIngress(context.Context, string, string, string, bool) (*ClientVPNAuthorizationRule, error)
 services/networking/driver.ClientVPN.CreateClientVPNEndpoint(context.Context, ClientVPNEndpointConfig) (*ClientVPNEndpoint, error)
