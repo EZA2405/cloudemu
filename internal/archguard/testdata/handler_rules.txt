@@ -74,7 +74,6 @@ server/azure/mysqlflex	debt	G1	G1-def-server-rules	4
 server/azure/notificationhubs	debt	G1	G1-def-server-rules	7
 server/azure/postgresflex	debt	G1	G1-def-server-rules	4
 server/azure/privatedns	debt	G1	G1-def-server-rules
-server/azure/providers	debt	G1	G1-def-server-rules
 server/azure/queue	debt	G1	G1-def-server-rules	13
 server/azure/resourcegraph	debt	G1	G1-def-server-rules	8
 server/azure/servicebus	debt	G1	G1-def-server-rules	5
