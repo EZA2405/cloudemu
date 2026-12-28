@@ -13,7 +13,9 @@ func TestUnlockEffects(t *testing.T) {
 	mon.Back = func(ctx context.Context) { _, _ = m.ListBuckets(ctx) }
 	m.SetMonitoring(mon)
 
-	requireNoError(t, m.CreateBucket(context.Background(), "c"))
+	if err := m.CreateBucket(context.Background(), "c"); err != nil {
+		t.Fatal(err)
+	}
 
 	lifecycletest.Deferred(t, &mon.Reentrant, func(ctx context.Context) error {
 		return m.PutObject(ctx, "c", "k", []byte("x"), "text/plain", nil)

@@ -30,7 +30,7 @@ func TestUnlockEffectsSDK(t *testing.T) {
 	client, fns := dynamodb.NewFromConfig(cfg), awslambda.NewFromConfig(cfg)
 
 	table, err := client.CreateTable(ctx, &dynamodb.CreateTableInput{
-		TableName: aws.String("t"), BillingMode: ddbtypes.BillingModePayPerRequest,
+		TableName: aws.String("tbl"), BillingMode: ddbtypes.BillingModePayPerRequest,
 		AttributeDefinitions: []ddbtypes.AttributeDefinition{{AttributeName: aws.String("pk"), AttributeType: ddbtypes.ScalarAttributeTypeS}},
 		KeySchema:            []ddbtypes.KeySchemaElement{{AttributeName: aws.String("pk"), KeyType: ddbtypes.KeyTypeHash}},
 		StreamSpecification: &ddbtypes.StreamSpecification{
@@ -57,7 +57,7 @@ func TestUnlockEffectsSDK(t *testing.T) {
 			return nil, nil
 		}
 
-		return nil, cloud.DynamoDB.PutItem(ctx, "t", map[string]any{"pk": "from-lambda"})
+		return nil, cloud.DynamoDB.PutItem(ctx, "tbl", map[string]any{"pk": "from-lambda"})
 	})
 
 	_, err = fns.CreateEventSourceMapping(ctx, &awslambda.CreateEventSourceMappingInput{
@@ -68,7 +68,7 @@ func TestUnlockEffectsSDK(t *testing.T) {
 
 	put := func(pk string) ddbtypes.TransactWriteItem {
 		return ddbtypes.TransactWriteItem{Put: &ddbtypes.Put{
-			TableName: aws.String("t"), Item: map[string]ddbtypes.AttributeValue{"pk": &ddbtypes.AttributeValueMemberS{Value: pk}},
+			TableName: aws.String("tbl"), Item: map[string]ddbtypes.AttributeValue{"pk": &ddbtypes.AttributeValueMemberS{Value: pk}},
 		}}
 	}
 
@@ -79,7 +79,7 @@ func TestUnlockEffectsSDK(t *testing.T) {
 	require.Equal(t, []int{2, 1}, batches)
 
 	got, err := client.GetItem(ctx, &dynamodb.GetItemInput{
-		TableName: aws.String("t"), Key: map[string]ddbtypes.AttributeValue{"pk": &ddbtypes.AttributeValueMemberS{Value: "from-lambda"}},
+		TableName: aws.String("tbl"), Key: map[string]ddbtypes.AttributeValue{"pk": &ddbtypes.AttributeValueMemberS{Value: "from-lambda"}},
 	})
 	require.NoError(t, err)
 	require.NotEmpty(t, got.Item)
