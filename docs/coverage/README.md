@@ -113,7 +113,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `kinesis` | [Kinesis](./aws/kinesis.md) | - | - | - | 39 |
 | `kinesisvideo` | [KinesisVideo](./aws/kinesisvideo.md) | - | - | - | 17 |
 | `kms` | [KMS](./aws/kms.md) | - | - | - | 54 |
-| `kms-gcp` | - | - | [KMS](./gcp/kms.md) | - | 22 |
+| `kms-gcp` | - | - | [KMS](./gcp/kms.md) | - | 23 |
 | `kusto` | - | [Kusto](./azure/kusto.md) | - | - | 15 |
 | `loadbalancer` | [ELB](./aws/elb.md) | [LB](./azure/lb.md) | [LB](./gcp/lb.md) | - | 19 |
 | `loadtesting` | - | [LoadTesting](./azure/loadtesting.md) | - | - | 5 |
