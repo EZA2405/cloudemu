@@ -1,2 +1,3 @@
-go test -count=1 ./providers/aws/cloudfront ./providers/aws/emr ./providers/aws/eventbridge ./providers/aws/wafv2 ./providers/azure/apimanagement ./providers/azure/appconfiguration ./providers/azure/aro ./providers/azure/containerapps ./providers/azure/digitaltwins ./providers/azure/logic ./providers/azure/monitor ./providers/azure/recoveryservices ./providers/azure/streamanalytics ./providers/gcp/bigquery ./providers/gcp/cloudlogging ./providers/gcp/kms ./providers/openshift/ocm ./server/aws/emr ./server/gcp/bigquery 
-go test -count=1 ./internal/archguard/... ./persist -run 'TestGuard|Fixtures'
+go test -count=1 ./internal/lifecycle ./internal/snapshot ./providers/aws/sfn/... ./server/aws/sfn
+go test -count=1 -run 'TestNothingChangesWhilePaused|TestSnapshotIsOneInstant' ./server/serverkit
+go test -count=1 ./internal/archguard
