@@ -57,7 +57,7 @@ func TestTerminationProtectionScope(t *testing.T) {
 	requireNoError(t, m.DeleteAutoScalingGroup(ctx, "g", true))
 	gone(asg.InstanceIDs[0])
 
-	spot, err := m.RequestSpotInstances(ctx, driver.SpotRequestConfig{InstanceConfig: defaultConfig(), Count: 1, Type: "one-time"})
+	spot, err := m.RequestSpotInstances(ctx, driver.SpotRequestConfig{InstanceConfig: defaultConfig(), MaxPrice: 1, Count: 1, Type: "one-time"})
 	requireNoError(t, err)
 	protect(spot[0].InstanceID)
 	requireNoError(t, m.CancelSpotRequests(ctx, []string{spot[0].ID}))
