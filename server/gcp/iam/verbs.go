@@ -337,10 +337,6 @@ func (h *Handler) setKeyDisabled(w http.ResponseWriter, r *http.Request, email, 
 		return
 	}
 
-	if !h.mutableKey(w, r, email, keyID) {
-		return
-	}
-
 	if err := s.SetAccessKeyDisabled(r.Context(), email, keyID, disabled); err != nil {
 		writeCErr(w, err)
 		return

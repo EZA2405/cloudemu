@@ -247,9 +247,17 @@ func (m *Mock) SetAccessKeyDisabled(_ context.Context, userName, accessKeyID str
 	m.life.Lock()
 	defer m.life.Unlock()
 
+	if !m.users.Has(userName) {
+		return cerrors.Newf(cerrors.NotFound, "service account %q not found", userName)
+	}
+
 	ak, ok := m.accessKeys.Get(accessKeyID)
 	if !ok || ak.UserName != userName {
 		return cerrors.Newf(cerrors.NotFound, "service account key %q not found", accessKeyID)
+	}
+
+	if err := checkKeyMutable(ak); err != nil {
+		return err
 	}
 
 	next := *ak
@@ -456,6 +464,10 @@ func (m *Mock) PatchRole(ctx context.Context, name string, rev int, doc string) 
 		return nil, err
 	}
 
+	if err = checkRoleDefinition(doc); err != nil {
+		return nil, err
+	}
+
 	stored, err := withRoleRevision(doc, rev+1)
 	if err != nil {
 		return nil, err
@@ -542,6 +554,10 @@ func withRoleRevision(doc string, rev int) (string, error) {
 // revision under the lifecycle lock, so concurrent patches of different
 // fields both land and each one counts.
 func (m *Mock) PatchServiceAccount(_ context.Context, name string, tags map[string]string) (*driver.UserInfo, error) {
+	if err := checkAccountText(tags); err != nil {
+		return nil, err
+	}
+
 	return m.editUser(name, func(u *userData) {
 		for k, v := range tags {
 			u.Tags[k] = v
