@@ -41,8 +41,9 @@ func (cosmosAuthenticator) Scope(*http.Request, *server.Call) error { return nil
 
 // Authenticate implements server.Authenticator.
 func (a cosmosAuthenticator) Authenticate(r *http.Request, c *server.Call) (context.Context, error) {
-	if token, ok := bearerToken(r); ok {
-		return bearerContext(r, a.tokens, token, cosmosAudience)
+	entra := bearerAuthenticator{tokens: a.tokens, audiences: []string{cosmosAudience}}
+	if _, ok := bearerToken(r); ok {
+		return entra.Authenticate(r, c)
 	}
 
 	token, ok := azurearm.ParseCosmosToken(r)
@@ -53,7 +54,11 @@ func (a cosmosAuthenticator) Authenticate(r *http.Request, c *server.Call) (cont
 
 	switch token.Type {
 	case azurearm.CosmosEntraToken:
-		return bearerContext(r, a.tokens, token.Signature, cosmosAudience)
+		if entra.token = token.Signature; entra.token == "" {
+			return nil, errCosmosKey()
+		}
+
+		return entra.Authenticate(r, c)
 	case azurearm.CosmosMasterToken:
 		return a.masterKey(r, c, token)
 	}
@@ -63,14 +68,8 @@ func (a cosmosAuthenticator) Authenticate(r *http.Request, c *server.Call) (cont
 }
 
 func (a cosmosAuthenticator) masterKey(r *http.Request, c *server.Call, token azurearm.CosmosToken) (context.Context, error) {
-	date, err := http.ParseTime(r.Header.Get("X-Ms-Date"))
-	if err != nil {
-		return nil, cerrors.New(cerrors.Unauthenticated, "The input date header is invalid format. Please pass in RFC 1123 style date format.")
-	}
-
-	if age := a.clock.Now().Sub(date); age > maxClockSkew || age < -maxClockSkew {
-		return nil, cerrors.New(cerrors.PermissionDenied, "The authorization token is not valid at the current time. "+
-			"Please provide a valid token by verifying the server time.")
+	if err := a.checkDate(r); err != nil {
+		return nil, err
 	}
 
 	account, path := a.addressOf(r, c)
@@ -97,6 +96,21 @@ func (a cosmosAuthenticator) masterKey(r *http.Request, c *server.Call, token az
 	}
 
 	return authctx.WithCaller(r.Context(), authctx.Caller{Cloud: cloudName, Kind: authctx.KindApp, ID: account, Display: account}), nil
+}
+
+// checkDate refuses a call whose date is missing or too far from now.
+func (a cosmosAuthenticator) checkDate(r *http.Request) error {
+	date, err := http.ParseTime(r.Header.Get("X-Ms-Date"))
+	if err != nil {
+		return cerrors.New(cerrors.Unauthenticated, "The input date header is invalid format. Please pass in RFC 1123 style date format.")
+	}
+
+	if age := a.clock.Now().Sub(date); age > maxClockSkew || age < -maxClockSkew {
+		return cerrors.New(cerrors.PermissionDenied, "The authorization token is not valid at the current time. "+
+			"Please provide a valid token by verifying the server time.")
+	}
+
+	return nil
 }
 
 // addressOf returns the account a call names, in its host or its path, and the
