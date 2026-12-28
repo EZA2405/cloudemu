@@ -146,7 +146,7 @@ cloud := cloudemu.NewAWS(config.WithInterceptors(rec))
 
 **Provider fields have a new type.** `cloud.S3` is a `*s3.API`, no longer a `*s3.Mock`. Methods work as before. If a function of yours needs the mock, pass `cloud.S3.Mock`; calls on it skip the interceptors.
 
-**More Google Cloud calls are refused in Go.** The server always refused a create without an id, or with a body the API does not accept, such as a Cloud Deploy target with no place to deploy to. The Go methods of `providers/gcp` now refuse the same requests with the same message. Set the missing fields.
+**More Google Cloud calls are refused in Go.** The server always refused a create without an id, or with a body the API does not accept, such as a Cloud Deploy target with no place to deploy to. The Go methods of `providers/gcp` now refuse the same requests with the same message. Set the missing fields. `gcpProjects` in a seed file and `CreateProject` in Go take only valid project ids: 6 to 30 lowercase letters, digits or hyphens.
 
 **A server needs its drivers.** `NewFromProvider` sets everything, so prefer it. If you fill `Drivers` by hand, a service you leave out is not served, where some used to get an empty store. `server.New` now takes the gates and all handlers and returns an error; `server.MustNew` panics instead.
 
