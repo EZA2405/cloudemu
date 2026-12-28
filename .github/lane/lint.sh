@@ -1,0 +1,1 @@
+golangci-lint run --timeout=9m --new-from-rev=origin/arch/pr3 ./providers/gcp/... ./server/gcp/... ./providers/oci/... ./server/oci/... ./internal/containers/... ./seed ./services/scope/... ./services/resourcemanager/... ./server/kubernetes/... ./server/serverkit/... ./providers/kubernetes/... ./internal/ociwork/... ./internal/... ./cmd/cloudemu

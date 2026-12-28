@@ -132,7 +132,7 @@ func TestBreachPublishesPubSubIncident(t *testing.T) {
 	m, _ := newTestMock()
 
 	pub := &fakePublisher{}
-	m.SetPubSubPublisher(pub.PublishIncident)
+	m.SetPubSubPublisher(pub)
 
 	topic := "projects/test-project/topics/alerts"
 	id := createChannel(t, m, channelTypePubSub, topic)
@@ -156,7 +156,7 @@ func TestBreachEmailChannelRecordOnly(t *testing.T) {
 	m, _ := newTestMock()
 
 	pub := &fakePublisher{}
-	m.SetPubSubPublisher(pub.PublishIncident)
+	m.SetPubSubPublisher(pub)
 
 	id := createChannel(t, m, "email", "ops@example.com")
 	breachAlarm(t, m, "cpu-hot", []string{id}, 1)
@@ -184,7 +184,7 @@ func TestSetAlarmActionsResyncsChannelsPreservingState(t *testing.T) {
 	m, clk := newTestMock()
 
 	pub := &fakePublisher{}
-	m.SetPubSubPublisher(pub.PublishIncident)
+	m.SetPubSubPublisher(pub)
 
 	ctx := context.Background()
 	const topicA = "projects/test-project/topics/a"
@@ -246,7 +246,7 @@ func TestRecoveryDeliversClosedIncident(t *testing.T) {
 	m, clk := newTestMock()
 
 	pub := &fakePublisher{}
-	m.SetPubSubPublisher(pub.PublishIncident)
+	m.SetPubSubPublisher(pub)
 
 	ctx := context.Background()
 	topic := "projects/test-project/topics/alerts"

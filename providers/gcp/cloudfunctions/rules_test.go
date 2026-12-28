@@ -69,7 +69,7 @@ func TestRuntimesStageFollowsClock(t *testing.T) {
 
 	clock.Set(time.Date(2027, 11, 1, 0, 0, 0, 0, time.UTC))
 
-	all, err := m.ListRuntimes(t.Context())
+	all, err = m.ListRuntimes(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

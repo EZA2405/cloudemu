@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -92,6 +93,10 @@ func (m *Mock) State(_ context.Context, s scope.Scope) (scope.State, bool) {
 
 // AddPurger makes the resources s keeps in a project go with it.
 func (m *Mock) AddPurger(s scope.Purger) { m.members.Register(s) }
+
+// TickPhase implements config.TickPhaser: a purge comes after what the services
+// do in the same tick.
+func (*Mock) TickPhase() int { return config.TickPhaseSettle }
 
 // Tick deletes the resources of every project whose time to be restored is
 // over. The record stays, since nobody gets the project id again.

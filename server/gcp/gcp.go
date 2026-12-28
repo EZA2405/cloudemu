@@ -667,9 +667,11 @@ func handlers(d Drivers) ([]server.Handler, *iam.Handler) {
 		// the publisher is wired here (not providers/gcp/gcp.go) as an adapter over
 		// the PubSub handler, the same layer #803 wired the function-invoker at.
 		if setter, ok := d.Monitoring.(interface {
-			SetPubSubPublisher(mondriver.PubSubPublisher)
+			SetPubSubPublisher(interface {
+				PublishIncident(ctx context.Context, topic string, data []byte)
+			})
 		}); ok {
-			setter.SetPubSubPublisher(monitoringPubSubAdapter{h: pubsubHandler}.PublishIncident)
+			setter.SetPubSubPublisher(monitoringPubSubAdapter{h: pubsubHandler})
 		}
 
 		hs = append(hs, pubsubHandler)
