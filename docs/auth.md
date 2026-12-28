@@ -59,6 +59,12 @@ curl -X POST http://localhost:4571/20160918/users/<user OCID>/apiKeys -H "Author
   -H "Content-Type: application/json" -d "{\"key\": $(jq -Rs . < oci_api_key_public.pem)}"
 ```
 
+Or [seed](standalone-server.md#under---enforce-auth) the user with an OCID you pick, so the OCI config file can be written before serve starts:
+
+```json
+{ "ociUsers": [{ "id": "ocid1.user.oc1..aaaaaaaaexample", "name": "admin", "apiKeys": ["-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----"] }] }
+```
+
 The answer carries the key's `fingerprint`. Put the tenancy OCID, the user OCID, the fingerprint and the private key in the OCI config file. `UploadApiKey`, `ListApiKeys` and `DeleteApiKey` work through the SDKs too; a deleted key, or every key of a deleted user, stops signing at once.
 
 ## Kubernetes cluster tokens
