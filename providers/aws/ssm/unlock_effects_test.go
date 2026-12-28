@@ -19,7 +19,7 @@ func (s *reentrantStore) PutObject(ctx context.Context, _, _ string, _ []byte, _
 func TestUnlockEffects(t *testing.T) {
 	m := newMock()
 	store := &reentrantStore{}
-	store.Back = func(ctx context.Context) { _, _, _ = m.ListCommands(ctx, ssmdriver.CommandFilter{}) }
+	store.Back = func(ctx context.Context) { _, _ = m.ListCommands(ctx, ssmdriver.CommandQuery{}) }
 	m.SetOutputStore(store)
 
 	lifecycletest.Deferred(t, &store.Reentrant, func(ctx context.Context) error {
