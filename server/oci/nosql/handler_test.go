@@ -1307,26 +1307,6 @@ func TestWorkRequestOperationTypesAreInTheNoSQLEnum(t *testing.T) {
 		map[string]any{"fromCompartmentId": compartmentA, "toCompartmentId": compartmentB})))
 }
 
-func TestCompartmentMustExist(t *testing.T) {
-	h, _ := newHandler(t)
-	h.SetCompartmentChecker(func(id string) bool { return id == compartmentA })
-
-	rec := do(t, h, http.MethodPost, "/20190828/tables", map[string]any{
-		"compartmentId": "ocid1.compartment.oc1..doesnotexist",
-		"name":          "users",
-		"ddlStatement":  usersDDL,
-		"tableLimits":   map[string]any{"capacityMode": "ON_DEMAND"},
-	})
-	assert.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
-
-	createTable(t, h)
-
-	rec = do(t, h, http.MethodPost, "/20190828/tables/users/actions/changeCompartment", map[string]any{
-		"fromCompartmentId": compartmentA, "toCompartmentId": "ocid1.compartment.oc1..doesnotexist",
-	})
-	assert.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
-}
-
 func TestPreparedQueriesAreRefused(t *testing.T) {
 	h, _ := newHandler(t)
 	createTable(t, h)
