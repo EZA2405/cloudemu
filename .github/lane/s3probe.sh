@@ -50,9 +50,9 @@ def uns(data,trailer="x-amz-checksum-crc32:AAAAAA==\r\n"):
     return lambda *a:(b"%x\r\n"%len(data)+data+b"\r\n" if data else b"")+b"0\r\n"+trailer.encode()+b"\r\n"
 for PORT in (64711,64712):
     print("==== port",PORT,"enforce" if PORT==64712 else "open",flush=True)
-    print(req("PUT","/b")[0])
+    print(req("PUT","/bkt")[0])
     D=b"hello world\n"*9000;L=str(len(D));E={"content-encoding":"aws-chunked"}
-    def t(n,k,h,mk,want,sha):show(n,req("PUT","/b/"+k,h=h,sha=sha,mk=mk),want,"/b/"+k)
+    def t(n,k,h,mk,want,sha):show(n,req("PUT","/bkt/"+k,h=h,sha=sha,mk=mk),want,"/bkt/"+k)
     t("unsigned trailer","u1",{**E,"x-amz-decoded-content-length":L},uns(D),D,U)
     t("signed","s1",{**E,"x-amz-decoded-content-length":L},chain(D),D,S)
     t("signed no content-encoding","s2",{"x-amz-decoded-content-length":L},chain(D),D,S)
@@ -69,36 +69,36 @@ for PORT in (64711,64712):
     t("gzip,aws-chunked","g1",{"content-encoding":"gzip,aws-chunked","x-amz-decoded-content-length":L},uns(D),D,U)
     t("aws-chunked,gzip","g2",{"content-encoding":"aws-chunked,gzip","x-amz-decoded-content-length":L},uns(D),D,U)
     look=uns(b"hello")()
-    show("plain object that looks like chunks",req("PUT","/b/p1",body=look),look,"/b/p1")
-    show("same, x-amz-content-sha256 UNSIGNED-PAYLOAD",req("PUT","/b/p2",sha="UNSIGNED-PAYLOAD",mk=lambda *a:look),look,"/b/p2")
-    show("plain body with content-encoding aws-chunked",req("PUT","/b/p3",h=E,body=b"plain"),b"plain","/b/p3")
-    r=req("POST","/b/m","uploads=");u=re.search(rb"<UploadId>(.*?)<",r[1]).group(1).decode();P=D*60;tags=""
+    show("plain object that looks like chunks",req("PUT","/bkt/p1",body=look),look,"/bkt/p1")
+    show("same, x-amz-content-sha256 UNSIGNED-PAYLOAD",req("PUT","/bkt/p2",sha="UNSIGNED-PAYLOAD",mk=lambda *a:look),look,"/bkt/p2")
+    show("plain body with content-encoding aws-chunked",req("PUT","/bkt/p3",h=E,body=b"plain"),b"plain","/bkt/p3")
+    r=req("POST","/bkt/m","uploads=");u=re.search(rb"<UploadId>(.*?)<",r[1]).group(1).decode();P=D*60;tags=""
     for i,(x,mk,sh) in enumerate([(P,uns(P),U),(D,chain(D),S)],1):
-        r=req("PUT","/b/m","partNumber=%d&uploadId=%s"%(i,u),{**E,"x-amz-decoded-content-length":str(len(x))},sha=sh,mk=mk);print("part",i,r[0],r[2].get("etag"),hashlib.md5(x).hexdigest())
+        r=req("PUT","/bkt/m","partNumber=%d&uploadId=%s"%(i,u),{**E,"x-amz-decoded-content-length":str(len(x))},sha=sh,mk=mk);print("part",i,r[0],r[2].get("etag"),hashlib.md5(x).hexdigest())
         tags+="<Part><PartNumber>%d</PartNumber><ETag>%s</ETag></Part>"%(i,r[2].get("etag"))
-    r=req("PUT","/b/m","partNumber=3&uploadId="+u,{**E,"x-amz-decoded-content-length":"9"},sha=U,mk=uns(D));print("part wrong length",r[0],r[1][:120])
-    show("complete",req("POST","/b/m","uploadId="+u,body=("<CompleteMultipartUpload>"+tags+"</CompleteMultipartUpload>").encode()),P+D,"/b/m")
+    r=req("PUT","/bkt/m","partNumber=3&uploadId="+u,{**E,"x-amz-decoded-content-length":"9"},sha=U,mk=uns(D));print("part wrong length",r[0],r[1][:120])
+    show("complete",req("POST","/bkt/m","uploadId="+u,body=("<CompleteMultipartUpload>"+tags+"</CompleteMultipartUpload>").encode()),P+D,"/bkt/m")
     x=b"<Delete><Object><Key>u1</Key></Object></Delete>"
-    r=req("POST","/b","delete=",{**E,"x-amz-decoded-content-length":str(len(x))},sha=U,mk=uns(x));print("DeleteObjects chunked",r[0],r[1][:150])
+    r=req("POST","/bkt","delete=",{**E,"x-amz-decoded-content-length":str(len(x))},sha=U,mk=uns(x));print("DeleteObjects chunked",r[0],r[1][:150])
     # truncated: the connection ends in the middle, an older object must stay
-    req("PUT","/b/t1",body=b"old");full=uns(D)();h,*_=seed("PUT","/b/t1","",{**E,"x-amz-decoded-content-length":L},U)
-    s=socket.create_connection(("127.0.0.1",PORT));s.sendall(("PUT /b/t1 HTTP/1.1\r\n"+"".join("%s: %s\r\n"%kv for kv in h.items())+"content-length: %d\r\n\r\n"%len(full)).encode()+full[:50000]);s.shutdown(socket.SHUT_WR)
+    req("PUT","/bkt/t1",body=b"old");full=uns(D)();h,*_=seed("PUT","/bkt/t1","",{**E,"x-amz-decoded-content-length":L},U)
+    s=socket.create_connection(("127.0.0.1",PORT));s.sendall(("PUT /bkt/t1 HTTP/1.1\r\n"+"".join("%s: %s\r\n"%kv for kv in h.items())+"content-length: %d\r\n\r\n"%len(full)).encode()+full[:50000]);s.shutdown(socket.SHUT_WR)
     try:print("truncated:",s.recv(400).split(b"\r\n")[0])
     except Exception as e:print(e)
-    g=req("GET","/b/t1");print("after truncated upload:",g[0],g[1][:20])
+    g=req("GET","/bkt/t1");print("after truncated upload:",g[0],g[1][:20])
     t("framing cut, content-length right","t2",{**E,"x-amz-decoded-content-length":L},lambda *a:full[:50000],D,U)
 def rss(pid):return re.search(r"VmHWM:\s+(\d+)",open("/proc/%s/status"%pid).read()).group(1)
 if len(sys.argv)>2:
     B=b"z"*(400<<20)
     for PORT,pid in ((64713,sys.argv[1]),(64714,sys.argv[2])):
-        req("PUT","/b");
-        if PORT==64713:r=req("PUT","/b/big",body=B)
-        else:r=req("PUT","/b/big",h={**E,"x-amz-decoded-content-length":str(len(B))},sha=U,mk=uns(B))
+        req("PUT","/bkt");
+        if PORT==64713:r=req("PUT","/bkt/big",body=B)
+        else:r=req("PUT","/bkt/big",h={**E,"x-amz-decoded-content-length":str(len(B))},sha=U,mk=uns(B))
         print("400 MB",("plain" if PORT==64713 else "chunked"),r[0],"peak kB",rss(pid),flush=True)
 ENDOFFILE
 for p in 64711 64712 64713 64714 64715; do f=; [ $p = 64712 ] && f='--enforce-auth --admin-token tok'
-$D/ce serve --providers aws --aws-port $p $f > $D/log$p 2>&1 & eval P$p=$!
-for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:$p/_cloudemu/health && break; sleep 0.3; done; done
+$D/ce serve --providers aws --aws-port $p --k8s-port $((p+20)) $f > $D/log$p 2>&1 & eval P$p=$!
+for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:$p/_cloudemu/health && break; sleep 0.3; done; tail -2 $D/log$p; done
 curl -s -XPOST -H 'Authorization: Bearer tok' http://127.0.0.1:64712/_cloudemu/seed -d '{"iamUsers":[{"name":"admin","accessKeys":[{"accessKeyId":"AKIAADMIN00000000001","secretAccessKey":"adminsecret"}]}]}'; echo
 AWS_ACCESS_KEY_ID=AKIAADMIN00000000001 AWS_SECRET_ACCESS_KEY=adminsecret aws --endpoint-url http://127.0.0.1:64712 iam list-users --query 'Users[].UserName' --output text
 python3 -W ignore $D/p.py $P64713 $P64714
