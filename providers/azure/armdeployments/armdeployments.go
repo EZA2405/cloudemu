@@ -96,8 +96,9 @@ func (m *Mock) ListDeployments(_ context.Context, sub, rg string) ([]driver.Depl
 
 	all := m.store.All()
 
-	for k, d := range all {
+	for k := range all {
 		if strings.HasPrefix(k, prefix) {
+			d := all[k]
 			out = append(out, view(&d))
 		}
 	}
