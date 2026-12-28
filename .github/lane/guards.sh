@@ -1,1 +1,1 @@
-CLOUDEMU_RATCHET_BASE=9c485c67daa60b787b8e2f845cd4a16b5cbfd10a go test -count=1 ./internal/archguard/... ./internal/servetest/... ./server ./server/oci/notifications ./server/aws/apigatewayv2 ./server/azure/eventhub ./persist
+go test -count=1 ./internal/archguard/... ./internal/snapshot/... ./internal/lifecycle/... ./server/azure/cosmosdb/... ./server/azure/functions/... ./server/azure/resourcegroups/... ./server/gcp/vpc/... ./providers/aws/sfn/... ./persist
