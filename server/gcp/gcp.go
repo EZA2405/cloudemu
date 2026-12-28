@@ -7,7 +7,6 @@
 package gcp
 
 import (
-	"context"
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/server"
