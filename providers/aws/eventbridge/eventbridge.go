@@ -26,6 +26,10 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
+// serviceName is the service part of the ARNs, and what owns the secrets of the
+// connections.
+const serviceName = "events"
+
 const (
 	defaultBusName   = "default"
 	maxEventHistory  = 1000
@@ -185,7 +189,7 @@ func New(opts *config.Options) *Mock {
 	}
 
 	// Create the default event bus automatically.
-	busARN := idgen.AWSARN("events", opts.Region, opts.AccountID, "event-bus/"+defaultBusName)
+	busARN := idgen.AWSARN(serviceName, opts.Region, opts.AccountID, "event-bus/"+defaultBusName)
 	defaultBus := &busData{
 		info: driver.EventBusInfo{
 			Name:      defaultBusName,
@@ -216,7 +220,7 @@ func (m *Mock) CreateEventBus(_ context.Context, cfg driver.EventBusConfig) (*dr
 		}
 	}
 
-	busARN := idgen.AWSARN("events", m.opts.Region, m.opts.AccountID, "event-bus/"+cfg.Name)
+	busARN := idgen.AWSARN(serviceName, m.opts.Region, m.opts.AccountID, "event-bus/"+cfg.Name)
 
 	tags := make(map[string]string, len(cfg.Tags))
 	for k, v := range cfg.Tags {

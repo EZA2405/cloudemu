@@ -14,6 +14,7 @@ import (
 const (
 	keyNamespace  = "Namespace"
 	keyMetricName = "MetricName"
+	keyStat       = "Stat"
 )
 
 // A metric-math alarm watches the one Metrics entry that returns data. Its
@@ -159,7 +160,7 @@ func notificationMetrics(queries []driver.MetricDataQuery) []map[string]any {
 			entry["MetricStat"] = map[string]any{
 				"Metric": map[string]any{"Dimensions": notificationDimensions(ms.Dimensions), keyMetricName: ms.MetricName, keyNamespace: ms.Namespace},
 				"Period": ms.Period,
-				"Stat":   ms.Stat,
+				keyStat:  ms.Stat,
 			}
 		}
 

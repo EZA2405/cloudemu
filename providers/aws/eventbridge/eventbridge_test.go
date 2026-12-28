@@ -715,7 +715,7 @@ func TestMatchedRules(t *testing.T) {
 
 	_, err = m.PutRule(ctx, &driver.RuleConfig{
 		Name:         "catch-all-rule",
-		EventPattern: "",
+		EventPattern: `{"source":[{"exists":true}]}`,
 	})
 	require.NoError(t, err)
 

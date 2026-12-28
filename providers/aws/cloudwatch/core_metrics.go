@@ -171,7 +171,12 @@ func hasDims(have, want map[string]string) bool {
 
 var _ driver.MetricStatisticsReader = (*Mock)(nil)
 
-const statSum = "Sum"
+const (
+	statSum         = "Sum"
+	statMinimum     = "Minimum"
+	statMaximum     = "Maximum"
+	statSampleCount = "SampleCount"
+)
 
 // maxExtendedStatistics is the most ExtendedStatistics one request may ask for.
 const maxExtendedStatistics = 10
@@ -333,11 +338,11 @@ func setStat(dp *driver.MetricStatistics, stat requestedStat, value float64) {
 	switch stat.name {
 	case statSum:
 		dp.Sum = &v
-	case "Minimum":
+	case statMinimum:
 		dp.Minimum = &v
-	case "Maximum":
+	case statMaximum:
 		dp.Maximum = &v
-	case "SampleCount":
+	case statSampleCount:
 		dp.SampleCount = &v
 	default:
 		dp.Average = &v

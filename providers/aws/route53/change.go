@@ -13,6 +13,7 @@ import (
 const (
 	typeCNAME = "CNAME"
 	typeNS    = "NS"
+	typeSOA   = "SOA"
 )
 
 // Compile-time check that Mock applies change batches.
@@ -134,7 +135,7 @@ func (b *batch) fold(action driver.RecordChangeAction, rr *driver.RecordConfig) 
 // present and is allowed. An apex record set the batch never touched is left
 // alone.
 func (b *batch) checkApex(zoneName string) error {
-	if seeded, touched := b.present[foldKey(zoneName, "SOA", "")]; touched && !seeded {
+	if seeded, touched := b.present[foldKey(zoneName, typeSOA, "")]; touched && !seeded {
 		return errors.New(errors.FailedPrecondition, "A HostedZone must contain exactly one SOA record")
 	}
 
@@ -299,7 +300,7 @@ func (m *Mock) GetChange(_ context.Context, id string) driver.ChangeInfo {
 //
 //nolint:gochecknoglobals // read-only lookup table.
 var recordTypes = map[string]bool{
-	"SOA": true, "A": true, "TXT": true, typeNS: true, typeCNAME: true, "MX": true,
+	typeSOA: true, "A": true, "TXT": true, typeNS: true, typeCNAME: true, "MX": true,
 	"NAPTR": true, "PTR": true, "SRV": true, "SPF": true, "AAAA": true, "CAA": true,
 	"DS": true, "TLSA": true, "SSHFP": true, "SVCB": true, "HTTPS": true,
 }

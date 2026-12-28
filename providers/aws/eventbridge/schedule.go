@@ -47,6 +47,7 @@ func validateRuleInput(cfg *driver.RuleConfig) error {
 // pattern can match. A broken pattern would match nothing in silence.
 func validateRuleTrigger(cfg *driver.RuleConfig) error {
 	if cfg.EventPattern == "" && cfg.ScheduleExpression == "" {
+		//nolint:revive // the EventBridge message the client sees
 		return errors.New(errors.InvalidArgument, "Parameter(s) EventPattern or ScheduleExpression must be specified.")
 	}
 

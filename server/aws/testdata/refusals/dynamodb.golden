@@ -90,6 +90,18 @@ X-Amzn-Errortype: ResourceNotFoundException
 400 application/x-amz-json-1.0
 X-Amzn-Errortype: ResourceNotFoundException
 {"Message":"table none not found","__type":"ResourceNotFoundException"}
+== transaction one item twice
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"Transaction request cannot include multiple operations on one item","__type":"ValidationException"}
+== transaction too long
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"1 validation error detected: Value at 'transactItems' failed to satisfy constraint: Member must have length less than or equal to 100","__type":"ValidationException"}
+== transaction no table
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ResourceNotFoundException
+{"Message":"table none not found","__type":"ResourceNotFoundException"}
 == scan select
 400 application/x-amz-json-1.0
 X-Amzn-Errortype: ValidationException
