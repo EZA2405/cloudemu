@@ -81,7 +81,7 @@ func (m *Mock) SetMonitoring(mon mondriver.Monitoring) {
 	m.monitoring = mon
 }
 
-func (m *Mock) emitMetric(cacheName string, metrics map[string]float64) {
+func (m *Mock) emitMetric(ctx context.Context, cacheName string, metrics map[string]float64) {
 	if m.monitoring == nil {
 		return
 	}
@@ -100,7 +100,7 @@ func (m *Mock) emitMetric(cacheName string, metrics map[string]float64) {
 		})
 	}
 
-	_ = m.monitoring.PutMetricData(context.Background(), data)
+	_ = m.monitoring.PutMetricData(ctx, data)
 }
 
 // New creates a new Azure Cache mock with the given configuration options.
@@ -435,7 +435,7 @@ func generateAccessKey() string {
 }
 
 // Set stores a value in the cache with an optional TTL.
-func (m *Mock) Set(_ context.Context, cacheName, key string, value []byte, ttl time.Duration) error {
+func (m *Mock) Set(ctx context.Context, cacheName, key string, value []byte, ttl time.Duration) error {
 	cd, ok := m.caches.Get(cacheName)
 	if !ok {
 		return errors.Newf(errors.NotFound, "cache %q not found", cacheName)
@@ -453,13 +453,13 @@ func (m *Mock) Set(_ context.Context, cacheName, key string, value []byte, ttl t
 
 	cd.items.Set(key, item)
 
-	m.emitMetric(cacheName, map[string]float64{"SetCommands": 1, "TotalCommandsProcessed": 1})
+	m.emitMetric(ctx, cacheName, map[string]float64{"SetCommands": 1, "TotalCommandsProcessed": 1})
 
 	return nil
 }
 
 // Get retrieves a value from the cache.
-func (m *Mock) Get(_ context.Context, cacheName, key string) (*driver.Item, error) {
+func (m *Mock) Get(ctx context.Context, cacheName, key string) (*driver.Item, error) {
 	cd, ok := m.caches.Get(cacheName)
 	if !ok {
 		return nil, errors.Newf(errors.NotFound, "cache %q not found", cacheName)
@@ -467,7 +467,7 @@ func (m *Mock) Get(_ context.Context, cacheName, key string) (*driver.Item, erro
 
 	item, ok := cd.items.Get(key)
 	if !ok {
-		m.emitMetric(cacheName, map[string]float64{
+		m.emitMetric(ctx, cacheName, map[string]float64{
 			"CacheMisses": 1, "GetCommands": 1, "TotalCommandsProcessed": 1,
 		})
 
@@ -478,7 +478,7 @@ func (m *Mock) Get(_ context.Context, cacheName, key string) (*driver.Item, erro
 	if item.HasTTL && now.After(item.ExpiresAt) {
 		cd.items.Delete(key)
 
-		m.emitMetric(cacheName, map[string]float64{
+		m.emitMetric(ctx, cacheName, map[string]float64{
 			"CacheMisses": 1, "GetCommands": 1, "TotalCommandsProcessed": 1,
 		})
 
@@ -498,7 +498,7 @@ func (m *Mock) Get(_ context.Context, cacheName, key string) (*driver.Item, erro
 		result.ExpiresAt = item.ExpiresAt
 	}
 
-	m.emitMetric(cacheName, map[string]float64{
+	m.emitMetric(ctx, cacheName, map[string]float64{
 		"CacheHits": 1, "GetCommands": 1, "TotalCommandsProcessed": 1,
 	})
 
@@ -506,7 +506,7 @@ func (m *Mock) Get(_ context.Context, cacheName, key string) (*driver.Item, erro
 }
 
 // Delete removes a value from the cache.
-func (m *Mock) Delete(_ context.Context, cacheName, key string) error {
+func (m *Mock) Delete(ctx context.Context, cacheName, key string) error {
 	cd, ok := m.caches.Get(cacheName)
 	if !ok {
 		return errors.Newf(errors.NotFound, "cache %q not found", cacheName)
@@ -516,7 +516,7 @@ func (m *Mock) Delete(_ context.Context, cacheName, key string) error {
 		return errors.Newf(errors.NotFound, "key %q not found in cache %q", key, cacheName)
 	}
 
-	m.emitMetric(cacheName, map[string]float64{"TotalCommandsProcessed": 1})
+	m.emitMetric(ctx, cacheName, map[string]float64{"TotalCommandsProcessed": 1})
 
 	return nil
 }
@@ -632,7 +632,7 @@ func (m *Mock) Incr(ctx context.Context, cacheName, key string) (int64, error) {
 }
 
 // IncrBy atomically increments the integer value of a key by delta.
-func (m *Mock) IncrBy(_ context.Context, cacheName, key string, delta int64) (int64, error) {
+func (m *Mock) IncrBy(ctx context.Context, cacheName, key string, delta int64) (int64, error) {
 	cd, ok := m.caches.Get(cacheName)
 	if !ok {
 		return 0, errors.Newf(errors.NotFound, "cache %q not found", cacheName)
@@ -643,7 +643,7 @@ func (m *Mock) IncrBy(_ context.Context, cacheName, key string, delta int64) (in
 		return 0, err
 	}
 
-	m.emitMetric(cacheName, map[string]float64{"TotalCommandsProcessed": 1})
+	m.emitMetric(ctx, cacheName, map[string]float64{"TotalCommandsProcessed": 1})
 
 	return newVal, nil
 }
@@ -654,7 +654,7 @@ func (m *Mock) Decr(ctx context.Context, cacheName, key string) (int64, error) {
 }
 
 // DecrBy atomically decrements the integer value of a key by delta.
-func (m *Mock) DecrBy(_ context.Context, cacheName, key string, delta int64) (int64, error) {
+func (m *Mock) DecrBy(ctx context.Context, cacheName, key string, delta int64) (int64, error) {
 	cd, ok := m.caches.Get(cacheName)
 	if !ok {
 		return 0, errors.Newf(errors.NotFound, "cache %q not found", cacheName)
@@ -665,7 +665,7 @@ func (m *Mock) DecrBy(_ context.Context, cacheName, key string, delta int64) (in
 		return 0, err
 	}
 
-	m.emitMetric(cacheName, map[string]float64{"TotalCommandsProcessed": 1})
+	m.emitMetric(ctx, cacheName, map[string]float64{"TotalCommandsProcessed": 1})
 
 	return newVal, nil
 }
