@@ -216,3 +216,4 @@ Behavior that changes on purpose in the next release. Read it before you upgrade
 - Wire: `GET /subscriptions/{id}/providers` lists every resource provider of Azure with all its types and their real api-versions, newest first; it was a list of 23 with one made-up version. Any of them can be registered (WS3-41).
 - Go library: `azureserver.Drivers.RPRegistration` also needs the `rpregistration/driver.Catalog` methods, as `cloud.RPRegistration` has them (WS3-41).
 - GCP: Resource Manager serves liens (`/v1/liens`, `/v3/liens`). A project with a lien is not deleted: the call answers 400 `FAILED_PRECONDITION` until the lien is gone (WS3-37a, D3).
+- GCP: an instance that names a custom mode network and no subnetwork gets 400 `invalid`, as on Compute Engine; it used to run without a subnetwork (#2080).
