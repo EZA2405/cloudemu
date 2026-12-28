@@ -29,7 +29,7 @@ const (
 // rawCall is one request of a testdata/refusals/*.req file: a "# name" line, a
 // "METHOD url" line, header lines, then the body. Blank lines separate calls.
 // In a url, rg: and rg2: stand for the providers of two resource groups and
-// sub: for the subscription.
+// sub: for the subscription. A \r\n written out in a body is a line break.
 type rawCall struct {
 	name, method, url string
 	header            [][2]string
@@ -66,7 +66,7 @@ func parseCalls(t *testing.T, text string) []rawCall {
 			rest = rest[1:]
 		}
 
-		c.body = aliases.Replace(strings.Join(rest, "\r\n"))
+		c.body = strings.ReplaceAll(aliases.Replace(strings.Join(rest, "\r\n")), `\r\n`, "\r\n")
 		out = append(out, c)
 	}
 
