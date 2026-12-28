@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/stackshy/cloudemu/v2/internal/k8spki"
 )
@@ -233,7 +232,7 @@ func collectFieldNames(v any, fields map[string]bool) {
 	switch vv := v.(type) {
 	case map[string]any:
 		for k, e := range vv {
-			if k != "" && !strings.ContainsFunc(k, func(r rune) bool { return r > unicode.MaxASCII || !isLetter(byte(r)) }) {
+			if lettersOnly(k) {
 				fields[k] = k != strings.ToLower(k) && k != strings.ToUpper(k)
 			}
 
@@ -291,6 +290,16 @@ func markWords(src []byte, words map[string]bool) {
 
 		start = i + 1
 	}
+}
+
+func lettersOnly(k string) bool {
+	for i := range len(k) {
+		if !isLetter(k[i]) {
+			return false
+		}
+	}
+
+	return k != ""
 }
 
 func isLetter(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
