@@ -1,0 +1,1 @@
+go test -count=1 ./internal/snapshot/... ./internal/memstore ./persist ./providers/operations ./internal/archguard/... ./cmd/cloudemu -run JSON\|Encode\|Bundle\|Snapshot\|Guard\|Operation\|Restore\|Record\|Limits\|Frozen\|Body
