@@ -42,7 +42,7 @@ Services cloudemu emulates for GCP, by native name. Back to the [cross-provider 
 | [GKEBackup](./gkebackup.md) | `gkebackup` | 11 |
 | [GKEHub](./gkehub.md) | `gkehub` | 16 |
 | [IAM](./iam.md) | `iam` | 40 |
-| [KMS](./kms.md) | (provider-native) | 22 |
+| [KMS](./kms.md) | (provider-native) | 23 |
 | [LB](./lb.md) | `loadbalancer` | 19 |
 | [LRO](./lro.md) | (provider-native) | 1 |
 | [ManagedKafka](./managedkafka.md) | `managedkafka` | 13 |
