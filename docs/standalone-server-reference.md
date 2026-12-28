@@ -114,7 +114,7 @@ From Go, the [`seed`](https://pkg.go.dev/github.com/stackshy/cloudemu/v2/seed) p
 var fixtures embed.FS
 
 f, err := seed.LoadFS(fixtures, "testdata/fixtures.json")
-applied, err := seed.Apply(ctx, f, seed.Target{Storage: cloud.S3, Database: cloud.DynamoDB})
+err = seed.Apply(ctx, f, seed.Target{Storage: cloud.S3, Database: cloud.DynamoDB})
 ```
 
 ## The addresses as JSON

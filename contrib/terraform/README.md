@@ -25,7 +25,7 @@ You need `tofu` or `terraform`:
 
 ```bash
 cd contrib/terraform
-CLOUDEMU_TF_LEG=aws go test -count=1 ./...     # or azure, gcp, k8s, oci
+CLOUDEMU_TF_LEG=aws go test -count=1 -timeout 40m ./...     # or azure, gcp, k8s, oci
 ```
 
 Without `CLOUDEMU_TF_LEG` all of them run, which takes long. `CLOUDEMU_TF_LEG=aws-serve` runs only against `cloudemu serve`, and `aws-inprocess` only inside the test. To test a binary or an image that you built, set `CLOUDEMU_BIN` or `CLOUDEMU_IMAGE`.

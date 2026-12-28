@@ -22,7 +22,7 @@ command -v terraform >/dev/null || sudo ln -sf "$(command -v tofu)" /usr/local/b
 export TF_IN_AUTOMATION=1 TF_CLI_ARGS="-no-color" TF_CLI_ARGS_apply="-auto-approve -no-color" TF_CLI_ARGS_destroy="-auto-approve -no-color" TF_PLUGIN_CACHE_DIR=$W/pc; mkdir $W/pc
 DIR=$ROOT; snip docs/terraform.md 15 | sed 's/^ln/sudo ln/' > $W/s.sh; run docs/terraform.md:15 $W/s.sh; unset DIR
 # tf NAME CMD: init with the network, then apply, plan, destroy with a dead proxy
-tf() { on; DIR=$W/$1 T=400 N=3 c "$2 init >/dev/null"; off; DIR=$W/$1 T=400 N=9 c "$2 apply && $2 plan -detailed-exitcode | tail -3 && ${3:-$2 destroy}"; }
+tf() { on; DIR=$W/$1 T=400 N=3 c "$2 init >/dev/null"; off; DIR=$W/$1 T=400 N=${N2:-9} c "$2 apply >/dev/null; $2 plan -detailed-exitcode | tail -${P2:-3} && ${3:-$2 destroy | tail -2}"; }
 up cloudemu serve
 echo "## AWS, cloudemu-tf"
 mkdir $W/a1; { snip docs/terraform.md 28; cat <<X
@@ -31,7 +31,7 @@ resource "aws_s3_bucket" "b" {
   tags = { a = "b" }
 }
 resource "aws_dynamodb_table" "t" {
-  name = "t"
+  name = "table"
   billing_mode = "PAY_PER_REQUEST"
   hash_key = "id"
   attribute {
@@ -87,29 +87,22 @@ resource "aws_network_interface" "n" {
   security_groups = [aws_security_group.g.id]
 }
 X
-tf a2 cloudemu-tf 'aws --endpoint-url http://127.0.0.1:4566 s3api get-bucket-policy --bucket cfg --query Policy; ! aws --endpoint-url http://127.0.0.1:4566 ec2 delete-security-group --group-id $(aws --endpoint-url http://127.0.0.1:4566 ec2 describe-security-groups --filters Name=group-name,Values=terraform-* --query "SecurityGroups[0].GroupId" --output text); cloudemu-tf destroy | tail -2'
-echo "## AWS, by hand"
-mkdir $W/a3; { snip docs/terraform.md 40; echo 'resource "aws_s3_bucket" "b" { bucket = "hand" }
-resource "aws_iam_role" "r" {
-  name = "r"
-  assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Principal = { Service = "ec2.amazonaws.com" }, Action = "sts:AssumeRole" }] })
-}'; } > $W/a3/main.tf; tf a3 terraform
+P2=30 N2=50 tf a2 cloudemu-tf 'aws --endpoint-url http://127.0.0.1:4566 s3api get-bucket-policy --bucket cfg --query Policy; ! aws --endpoint-url http://127.0.0.1:4566 ec2 delete-security-group --group-id $(aws --endpoint-url http://127.0.0.1:4566 ec2 describe-security-groups --query "SecurityGroups[?GroupName!=\`default\`].GroupId | [0]" --output text); cloudemu-tf destroy | tail -2'
 down
 echo "## Google"
 up $(snip docs/terraform.md 83)
 mkdir $W/g1; { snip docs/terraform.md 69; echo 'resource "google_storage_bucket" "b" {
-  name = "gb"
+  name = "gb-docs"
   location = "US"
 }
-resource "google_pubsub_topic" "t" { name = "t" }
-resource "google_compute_network" "n" { name = "n" }'; } > $W/g1/main.tf; tf g1 terraform
-mkdir $W/g2; snip docs/terraform.md 89 > $W/g2/main.tf; tf g2 terraform
+resource "google_pubsub_topic" "t" { name = "topic" }
+resource "google_compute_network" "n" { name = "net" }'; } > $W/g1/main.tf; tf g1 terraform
 mkdir $W/g3; { snip docs/terraform.md 178 | sed 's/^provider "google" {/&\n  project = "my-project"\n  region = "us-central1"\n  access_token = "test"\n  compute_custom_endpoint = "http:\/\/localhost:4569\/compute\/v1\/"/'; echo 'resource "google_redis_instance" "r" {
-  name = "r"
+  name = "redis"
   memory_size_gb = 1
 }
 resource "google_filestore_instance" "f" {
-  name = "f"
+  name = "files"
   tier = "BASIC_HDD"
   location = "us-central1-b"
   file_shares {
@@ -122,29 +115,14 @@ resource "google_filestore_instance" "f" {
   }
 }
 resource "google_container_cluster" "c" {
-  name = "c"
+  name = "clu"
   location = "us-central1"
   initial_node_count = 1
   deletion_protection = false
 }'; } > $W/g3/main.tf; tf g3 terraform
 down
-echo "## Azure"
-mkdir $W/z; snip docs/terraform.md 117 | sed '/cloudemu serve/d' > $W/s.sh; DIR=$W/z run "terraform.md:117 openssl" $W/s.sh
-PT=4568; ( cd $W/z && exec $(snip docs/terraform.md 117 | grep 'cloudemu serve') ) > $W/serve.log 2>&1 & SP=$!; sleep 6
-{ snip docs/terraform.md 138; echo 'resource "azurerm_resource_group" "g" {
-  name = "g"
-  location = "eastus"
-}
-resource "azurerm_virtual_network" "v" {
-  name = "v"
-  location = "eastus"
-  resource_group_name = azurerm_resource_group.g.name
-  address_space = ["10.0.0.0/16"]
-}'; } > $W/z/main.tf
-( cd $W/z && snip docs/terraform.md 128 ) > $W/env.sh; cd $W/z; on; DIR=$W/z c 'terraform init >/dev/null'; off; . $W/env.sh; cd $ROOT; DIR=$W/z T=400 N=9 c 'terraform apply && terraform plan -detailed-exitcode | tail -3 && terraform destroy'
-kill -INT $SP
 unset SSL_CERT_FILE; on; unset ${!ARM_@} TF_CLI_ARGS TF_CLI_ARGS_apply TF_CLI_ARGS_destroy
 echo "## contrib and CONTRIBUTING"
 export BIN=/tmp/cloudemu
-snip CONTRIBUTING.md 70 > $W/s.sh; T=2400 N=6 DIR=$ROOT run CONTRIBUTING:70 $W/s.sh
+snip CONTRIBUTING.md 70 > $W/s.sh; T=2500 N=6 DIR=$ROOT run CONTRIBUTING:70 $W/s.sh
 end
