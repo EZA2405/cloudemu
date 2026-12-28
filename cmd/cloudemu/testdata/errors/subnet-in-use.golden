@@ -1,0 +1,9 @@
+status: 400
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "InUseSubnetCannotBeDeleted",
+    "message": "Subnet conflict-subnet is in use by ?"
+  }
+}

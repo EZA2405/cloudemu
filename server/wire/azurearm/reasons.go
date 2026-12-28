@@ -14,6 +14,7 @@ const (
 	ReasonBadRequest                                         = "BadRequest"
 	ReasonConflict                                           = "Conflict"
 	ReasonConflictError                                      = "ConflictError"
+	ReasonConflictingUserInput                               = "ConflictingUserInput"
 	ReasonContainerNotFound                                  = "ContainerNotFound"
 	ReasonContainerOperationFailure                          = "ContainerOperationFailure"
 	ReasonDeploymentCannotBeCancelled                        = "DeploymentCannotBeCancelled"
@@ -69,6 +70,7 @@ const (
 	ReasonPropertyChangeNotAllowed                           = "PropertyChangeNotAllowed"
 	ReasonPublicIPAddressCannotBeAssignedToMultipleIPConfigs = "PublicIPAddressCannotBeAssignedToMultipleIpConfigs"
 	ReasonPublicIPAddressCannotBeDeleted                     = "PublicIPAddressCannotBeDeleted"
+	ReasonPublicIPAddressInUse                               = "PublicIPAddressInUse"
 	ReasonQueueNameInvalid                                   = "QueueNameInvalid"
 	ReasonQueueNotFound                                      = "QueueNotFound"
 	ReasonRequestEntityTooLarge                              = "RequestEntityTooLarge"
@@ -128,6 +130,7 @@ func providerReasons() wire.Table[Entry] {
 			ReasonOutOfRangeInput,
 			ReasonPublicIPAddressCannotBeAssignedToMultipleIPConfigs,
 			ReasonPublicIPAddressCannotBeDeleted,
+			ReasonPublicIPAddressInUse,
 			ReasonQueueNameInvalid,
 			ReasonSecurityRuleConflict,
 			ReasonSecurityRuleInvalidPriority,
@@ -165,6 +168,7 @@ func providerReasons() wire.Table[Entry] {
 		http.StatusConflict: {
 			ReasonConflict,
 			ReasonConflictError,
+			ReasonConflictingUserInput,
 			ReasonDeploymentCannotBeCancelled,
 			ReasonInvalidResourceGroupLocation,
 			ReasonInvalidResourceLocation,
