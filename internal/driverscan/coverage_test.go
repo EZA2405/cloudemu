@@ -101,7 +101,7 @@ import (
 type Mock struct{}
 
 func (m *Mock) Send(ctx context.Context) error  { return nil }
-func (m *Mock) Purge(ctx context.Context) error { return nil }
+func (m *Mock) Move(ctx context.Context) error { return nil }
 func (m *Mock) SetClock(now func() int64)       {}
 
 //cloudemu:nointercept probe
@@ -113,8 +113,8 @@ func (m *Mock) Peek(ctx context.Context) bool { return false }
 		t.Fatal(err)
 	}
 
-	if len(got) != 1 || got[0].Name != "Purge" {
-		t.Errorf("OperationsOutsideDriver = %+v, want Purge", got)
+	if len(got) != 1 || got[0].Name != "Move" {
+		t.Errorf("OperationsOutsideDriver = %+v, want Move", got)
 	}
 
 	if _, err := OperationsOutsideDriver(root, filepath.Join(root, "missing")); err == nil {
