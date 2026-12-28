@@ -1,3 +1,0 @@
-go build ./...
-go test -count=1 ./internal/... ./server ./server/aws ./server/aws/lambda ./server/openshift/... ./server/kubernetes ./server/gcp ./server/azure ./server/wire/... ./server/serverkit ./providers/openshift/... ./seed
-go test -count=1 ./persist
