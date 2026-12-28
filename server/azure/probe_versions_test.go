@@ -8,11 +8,12 @@ import (
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
 )
 
 func TestProbeWire(t *testing.T) {
-	ts := httptest.NewServer(azureserver.New(azureserver.DriversFrom(cloudemu.NewAzure())))
+	ts := httptest.NewServer(azureserver.New(azureserver.DriversFrom(cloudemu.NewAzure(config.WithAzureSubscriptions("00000000-0000-0000-0000-000000000000")))))
 	defer ts.Close()
 	sub := "/subscriptions/00000000-0000-0000-0000-000000000000"
 	do := func(m, p, b string) {

@@ -15,7 +15,7 @@ import (
 
 func TestProbeEventGridOutage(t *testing.T) {
 	eng := chaos.New(config.RealClock{})
-	p := cloudemu.NewAzure(config.WithInterceptors(eng))
+	p := cloudemu.NewAzure(config.WithInterceptors(eng), config.WithAzureSubscriptions("00000000-0000-0000-0000-000000000000"))
 	ts := httptest.NewServer(azureserver.New(azureserver.DriversFrom(p)))
 	defer ts.Close()
 	rg := ts.URL + "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg"
