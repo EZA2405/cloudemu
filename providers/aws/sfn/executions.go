@@ -134,7 +134,12 @@ func (m *Mock) lambdaInvoker() asl.LambdaInvoker {
 		return nil
 	}
 
-	return m.lambdaSync.InvokeSync
+	return func(ctx context.Context, functionARN string, payload []byte) (output []byte, functionError string, err error) {
+		ctx, done := taskCall(ctx)
+		defer done()
+
+		return m.lambdaSync.InvokeSync(ctx, functionARN, payload)
+	}
 }
 
 // interpret parses and runs a definition. A definition accepted at create time
