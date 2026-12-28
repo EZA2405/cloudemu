@@ -9,9 +9,9 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
-	eksdriver "github.com/stackshy/cloudemu/v2/providers/aws/eks/driver"
 	"github.com/stackshy/cloudemu/v2/server/authctx"
 	"github.com/stackshy/cloudemu/v2/server/wire/sigv4"
+	eksdriver "github.com/stackshy/cloudemu/v2/services/eks/driver"
 )
 
 // parseMaxResults reads the EKS maxResults query param (0 = server default).
