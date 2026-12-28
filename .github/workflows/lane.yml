@@ -12,63 +12,8 @@
   "actions": "read"
  },
  "jobs": {
-  "old": {
-   "name": "old",
-   "runs-on": "ubuntu-latest",
-   "timeout-minutes": 75,
-   "steps": [
-    {
-     "uses": "actions/checkout@v4",
-     "with": {
-      "fetch-depth": 0,
-      "persist-credentials": false
-     }
-    },
-    {
-     "uses": "actions/setup-go@v5",
-     "with": {
-      "go-version": "1.25",
-      "cache": false
-     }
-    },
-    {
-     "name": "seed gomod",
-     "continue-on-error": true,
-     "uses": "actions/download-artifact@v4",
-     "with": {
-      "name": "gomod",
-      "path": "/tmp/seed",
-      "run-id": "51916309101",
-      "github-token": "${{ github.token }}"
-     }
-    },
-    {
-     "name": "seed gocache",
-     "continue-on-error": true,
-     "uses": "actions/download-artifact@v4",
-     "with": {
-      "name": "gocache",
-      "path": "/tmp/seed",
-      "run-id": "51916309101",
-      "github-token": "${{ github.token }}"
-     }
-    },
-    {
-     "name": "unpack the seed",
-     "run": "mkdir -p ~/go/pkg/mod ~/.cache/go-build\nfor f in /tmp/seed/*.tar.zst; do [ -f \"$f\" ] || continue; tar --zstd -xf \"$f\" -C ~ && rm -f \"$f\"; done\ntrue"
-    },
-    {
-     "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 1977576a57a148316c264fa8e89fe42fe9f61600\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
-    },
-    {
-     "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" script \"$RUNNER_TEMP/lane/old.sh\""
-    }
-   ]
-  },
-  "race": {
-   "name": "race",
+  "gcp": {
+   "name": "gcp",
    "runs-on": "ubuntu-latest",
    "timeout-minutes": 75,
    "steps": [
@@ -114,16 +59,16 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 1977576a57a148316c264fa8e89fe42fe9f61600\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 77bcac0a5a645fa61d647dbd0fd0fe46235cd130\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/race.sh\""
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/gcp.sh\""
     }
    ]
   },
-  "rows": {
-   "name": "rows",
+  "aws": {
+   "name": "aws",
    "runs-on": "ubuntu-latest",
    "timeout-minutes": 75,
    "steps": [
@@ -169,17 +114,66 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 1977576a57a148316c264fa8e89fe42fe9f61600\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
-    },
-    {
-     "uses": "opentofu/setup-opentofu@v1",
-     "with": {
-      "tofu_wrapper": false
-     }
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 77bcac0a5a645fa61d647dbd0fd0fe46235cd130\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/rows.sh\""
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/aws.sh\""
+    }
+   ]
+  },
+  "compat": {
+   "name": "compat",
+   "runs-on": "ubuntu-latest",
+   "timeout-minutes": 75,
+   "steps": [
+    {
+     "uses": "actions/checkout@v4",
+     "with": {
+      "fetch-depth": 0,
+      "persist-credentials": false
+     }
+    },
+    {
+     "uses": "actions/setup-go@v5",
+     "with": {
+      "go-version": "1.25",
+      "cache": false
+     }
+    },
+    {
+     "name": "seed gomod",
+     "continue-on-error": true,
+     "uses": "actions/download-artifact@v4",
+     "with": {
+      "name": "gomod",
+      "path": "/tmp/seed",
+      "run-id": "51916309101",
+      "github-token": "${{ github.token }}"
+     }
+    },
+    {
+     "name": "seed gocache",
+     "continue-on-error": true,
+     "uses": "actions/download-artifact@v4",
+     "with": {
+      "name": "gocache",
+      "path": "/tmp/seed",
+      "run-id": "51916309101",
+      "github-token": "${{ github.token }}"
+     }
+    },
+    {
+     "name": "unpack the seed",
+     "run": "mkdir -p ~/go/pkg/mod ~/.cache/go-build\nfor f in /tmp/seed/*.tar.zst; do [ -f \"$f\" ] || continue; tar --zstd -xf \"$f\" -C ~ && rm -f \"$f\"; done\ntrue"
+    },
+    {
+     "name": "make the tree equal to the lane",
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 77bcac0a5a645fa61d647dbd0fd0fe46235cd130\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+    },
+    {
+     "name": "run",
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/compat.sh\""
     }
    ]
   },
@@ -230,7 +224,7 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 1977576a57a148316c264fa8e89fe42fe9f61600\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 77bcac0a5a645fa61d647dbd0fd0fe46235cd130\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "golangci-lint v2.16.0",

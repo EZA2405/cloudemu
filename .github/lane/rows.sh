@@ -1,3 +1,0 @@
-go build -o /tmp/cloudemu ./cmd/cloudemu
-CLOUDEMU_BIN=/tmp/cloudemu go test -timeout 30m -count=1 ./cmd/cloudemu -run "TestStateRoundTrip"
-CLOUDEMU_BIN=/tmp/cloudemu go -C contrib/terraform test -timeout 30m -count=1 -v -run "TestTerraformLifecycle/^gcp-services$" ./...

@@ -145,21 +145,17 @@ func (a *API) GCPList(ctx context.Context, kind string, parent string, filter st
 		func(ctx context.Context) ([]map[string]any, error) { return a.Mock.GCPList(ctx, kind, parent, filter) })
 }
 
-func (a *API) GCPListPage(ctx context.Context, kind string, parent string, filter string, arg4 string, size int) (*driver.GCPResourcePage, error) {
+func (a *API) GCPListOrder(ctx context.Context, kind string, parent string) (map[string]uint64, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
 
 	if a.chain == nil {
-		return a.Mock.GCPListPage(ctx, kind, parent, filter, arg4, size)
+		return a.Mock.GCPListOrder(ctx, kind, parent)
 	}
 
-	return intercept.Call1(ctx, a.chain, config.Op{Service: "monitoring", Native: a.native, Operation: "GCPListPage", CanFail: true},
-		func() map[string]any {
-			return map[string]any{"kind": kind, "parent": parent, "filter": filter, "token": arg4, "size": size}
-		},
-		func(ctx context.Context) (*driver.GCPResourcePage, error) {
-			return a.Mock.GCPListPage(ctx, kind, parent, filter, arg4, size)
-		})
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "monitoring", Native: a.native, Operation: "GCPListOrder", CanFail: true},
+		func() map[string]any { return map[string]any{"kind": kind, "parent": parent} },
+		func(ctx context.Context) (map[string]uint64, error) { return a.Mock.GCPListOrder(ctx, kind, parent) })
 }
 
 func (a *API) GCPListTimeSeries(ctx context.Context, q *driver.GCPTimeSeriesQuery) ([]driver.GCPTimeSeries, error) {

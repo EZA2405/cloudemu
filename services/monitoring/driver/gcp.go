@@ -86,13 +86,6 @@ type GCPTimeSeriesQuery struct {
 	Secondary   *GCPAggregation
 }
 
-// GCPResourcePage is one page of a resource list.
-type GCPResourcePage struct {
-	Items         []map[string]any
-	NextPageToken string
-	Total         int // resources on all pages
-}
-
 // Key identifies the series among those of its project; time series are listed
 // in its order.
 func (s *GCPTimeSeries) Key() string {
@@ -120,9 +113,9 @@ type GCPMonitoring interface {
 	GCPCreate(ctx context.Context, kind, parent, id string, doc map[string]any) (map[string]any, error)
 	GCPGet(ctx context.Context, kind, name string) (map[string]any, error)
 	GCPList(ctx context.Context, kind, parent, filter string) ([]map[string]any, error)
-	// GCPListPage is GCPList in pages of size resources, all of them when size
-	// is zero. The next page starts after the last resource of this one.
-	GCPListPage(ctx context.Context, kind, parent, filter, token string, size int) (*GCPResourcePage, error)
+	// GCPListOrder returns the place of each resource GCPList lists, by name, in
+	// the order of creation. It is empty for a kind listed in name order.
+	GCPListOrder(ctx context.Context, kind, parent string) (map[string]uint64, error)
 	// GCPUpdate applies doc to the named resource. An empty mask replaces it.
 	GCPUpdate(ctx context.Context, kind, name string, doc map[string]any, mask []string) (map[string]any, error)
 	GCPDelete(ctx context.Context, kind, name string, force bool) error

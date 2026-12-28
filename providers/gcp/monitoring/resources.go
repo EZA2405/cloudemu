@@ -13,7 +13,6 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
-	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	"github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 )
 
@@ -148,58 +147,13 @@ func (m *Mock) GCPGet(_ context.Context, kind, name string) (map[string]any, err
 
 // GCPList returns the resources of kind under parent in creation order.
 func (m *Mock) GCPList(_ context.Context, kind, parent, filter string) ([]map[string]any, error) {
-	m.gcpMu.Lock()
-	defer m.gcpMu.Unlock()
-
-	return m.listMatchingLocked(kind, parent, filter)
-}
-
-// GCPListPage is GCPList in pages.
-func (m *Mock) GCPListPage(
-	_ context.Context, kind, parent, filter, token string, size int,
-) (*driver.GCPResourcePage, error) {
-	m.gcpMu.Lock()
-	defer m.gcpMu.Unlock()
-
-	docs, err := m.listMatchingLocked(kind, parent, filter)
-	if err != nil {
-		return nil, err
-	}
-
-	page, next, err := pagination.SortedPage(docs, m.listPositionLocked(kind), pagination.Ascending, token, size)
-	if err != nil {
-		return nil, cerrors.New(cerrors.InvalidArgument, "Field page_token had an invalid value.")
-	}
-
-	return &driver.GCPResourcePage{Items: page, NextPageToken: next, Total: len(docs)}, nil
-}
-
-// listPositionLocked returns the position of a resource in the lists of kind:
-// its place in the order of creation, or its name for the kinds listed by name.
-func (m *Mock) listPositionLocked(kind string) func(doc map[string]any) []string {
-	switch kind {
-	case driver.GCPMonitoredResourceDescriptors, driver.GCPChannelDescriptors,
-		driver.GCPNotificationChannels, driver.GCPMetricDescriptors:
-		return func(doc map[string]any) []string { return []string{str(doc, fieldName)} }
-	}
-
-	return func(doc map[string]any) []string {
-		name := str(doc, fieldName)
-
-		var seq uint64
-		if r, ok := m.resources.Get(name); ok {
-			seq = r.Seq
-		}
-
-		return []string{pagination.IntPosition(int64(seq)), name} //nolint:gosec // a counter, far below the limit
-	}
-}
-
-func (m *Mock) listMatchingLocked(kind, parent, filter string) ([]map[string]any, error) {
 	clauses, err := parseFilter(filter)
 	if err != nil {
 		return nil, err
 	}
+
+	m.gcpMu.Lock()
+	defer m.gcpMu.Unlock()
 
 	var docs []map[string]any
 
@@ -228,6 +182,28 @@ func (m *Mock) listMatchingLocked(kind, parent, filter string) ([]map[string]any
 
 		if ok {
 			out = append(out, d)
+		}
+	}
+
+	return out, nil
+}
+
+// GCPListOrder returns the order of creation of the resources under parent.
+func (m *Mock) GCPListOrder(_ context.Context, kind, parent string) (map[string]uint64, error) {
+	out := map[string]uint64{}
+
+	switch kind {
+	case driver.GCPMonitoredResourceDescriptors, driver.GCPChannelDescriptors,
+		driver.GCPNotificationChannels, driver.GCPMetricDescriptors:
+		return out, nil
+	}
+
+	m.gcpMu.Lock()
+	defer m.gcpMu.Unlock()
+
+	for name, r := range m.resources.All() {
+		if r.Kind == kind && r.Parent == parent {
+			out[name] = r.Seq
 		}
 	}
 

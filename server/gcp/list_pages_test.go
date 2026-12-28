@@ -164,6 +164,28 @@ func TestListPagesContinueAfterTheLastItem(t *testing.T) {
 
 			return listpages.List{Want: want, Page: paged(t, docs+"?orderBy=score%20desc", "documents", "name"), Delete: deleter(t, "/v1/")}
 		}},
+		{"firestore documents by a field of every type", func(t *testing.T) listpages.List {
+			const mixed = "/v1/" + project + "/databases/(default)/documents/mixed"
+
+			// In ascending order; the ids are the other way round.
+			for i, v := range []string{
+				`{"nullValue":null}`, `{"booleanValue":true}`,
+				`{"doubleValue":"NaN"}`, `{"doubleValue":1}`, `{"integerValue":"3"}`,
+				`{"timestampValue":"2026-01-01T12:00:00+05:30"}`, `{"timestampValue":"2026-01-01T07:00:00Z"}`,
+				`{"stringValue":"a"}`, `{"bytesValue":"YQ=="}`, `{"geoPointValue":{"latitude":1,"longitude":2}}`,
+				`{"arrayValue":{"values":[{"geoPointValue":{"latitude":1,"longitude":2}}]}}`,
+				`{"mapValue":{"fields":{"at":{"geoPointValue":{"latitude":1,"longitude":2}}}}}`,
+			} {
+				call(t, http.MethodPost, fmt.Sprintf("%s?documentId=d%02d", mixed, 50-i), `{"fields":{"v":`+v+`}}`)
+			}
+
+			var want []string
+			for i := range 12 {
+				want = append(want, fmt.Sprintf("%s/databases/(default)/documents/mixed/d%02d", project, 50-i))
+			}
+
+			return listpages.List{Want: want, Page: paged(t, mixed+"?orderBy=v", "documents", "name"), Delete: deleter(t, "/v1/")}
+		}},
 		{"monitoring groups in the order of creation", func(t *testing.T) listpages.List {
 			var want []string
 

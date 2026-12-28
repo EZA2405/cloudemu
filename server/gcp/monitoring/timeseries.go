@@ -105,20 +105,27 @@ func listTimeSeries(w http.ResponseWriter, r *http.Request, gcp mondriver.GCPMon
 func pagePoints(
 	w http.ResponseWriter, r *http.Request, series []mondriver.GCPTimeSeries,
 ) (page []mondriver.GCPTimeSeries, next string, ok bool) {
-	type ref struct{ series, point int }
+	type ref struct{ series, point, same int } // same counts the points before it with its end time
 
 	var refs []ref
 
 	for i := range series {
 		for j := range series[i].Points {
-			refs = append(refs, ref{i, j})
+			c := ref{series: i, point: j}
+			if j > 0 && series[i].Points[j-1].EndTime.Equal(series[i].Points[j].EndTime) {
+				c.same = refs[len(refs)-1].same + 1
+			}
+
+			refs = append(refs, c)
 		}
 	}
 
 	cut, next, ok := pageOf(w, r, refs, func(c ref) []string {
 		s := &series[c.series]
 
-		return []string{s.Key(), pagination.IntPosition(^s.Points[c.point].EndTime.UnixNano())} // newest point first
+		return []string{ // newest point first
+			s.Key(), pagination.IntPosition(^s.Points[c.point].EndTime.UnixNano()), pagination.IntPosition(int64(c.same)),
+		}
 	})
 	if !ok {
 		return nil, "", false

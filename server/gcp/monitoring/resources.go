@@ -129,33 +129,25 @@ func listFilter(r *http.Request, kind string) string {
 	return filter
 }
 
-// pageSize reads the size of the requested page, zero for all items.
-func pageSize(w http.ResponseWriter, r *http.Request) (size int, ok bool) {
-	s := r.URL.Query().Get("pageSize")
-	if s == "" {
-		return 0, true
-	}
-
-	n, err := strconv.Atoi(s)
-	if err != nil || n < 0 {
-		writeError(w, http.StatusBadRequest, statusInvalid, "Field page_size had an invalid value: "+s)
-		return 0, false
-	}
-
-	return n, true
-}
-
 // pageOf cuts the requested page out of items, in the order of the positions
-// pos returns.
+// pos returns. A zero pageSize returns all.
 func pageOf[T any](
 	w http.ResponseWriter, r *http.Request, items []T, pos func(T) []string,
 ) (page []T, next string, ok bool) {
-	size, ok := pageSize(w, r)
-	if !ok {
-		return nil, "", false
+	q := r.URL.Query()
+	size := 0
+
+	if s := q.Get("pageSize"); s != "" {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < 0 {
+			writeError(w, http.StatusBadRequest, statusInvalid, "Field page_size had an invalid value: "+s)
+			return nil, "", false
+		}
+
+		size = n
 	}
 
-	page, next, err := pagination.SortedPage(items, pos, pagination.Ascending, r.URL.Query().Get("pageToken"), size)
+	page, next, err := pagination.SortedPage(items, pos, pagination.Ascending, q.Get("pageToken"), size)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, statusInvalid, "Field page_token had an invalid value.")
 		return nil, "", false
@@ -165,25 +157,35 @@ func pageOf[T any](
 }
 
 func listResources(w http.ResponseWriter, r *http.Request, gcp mondriver.GCPMonitoring, rt route) {
-	size, ok := pageSize(w, r)
-	if !ok {
-		return
-	}
-
-	page, err := gcp.GCPListPage(r.Context(), rt.kind, rt.parent, listFilter(r, rt.kind), r.URL.Query().Get("pageToken"), size)
+	items, err := gcp.GCPList(r.Context(), rt.kind, rt.parent, listFilter(r, rt.kind))
 	if err != nil {
 		writeErr(w, err)
 		return
 	}
 
-	out := map[string]any{}
-	if len(page.Items) > 0 {
-		out[listField(rt.kind)] = page.Items
-		out["totalSize"] = page.Total
+	order, err := gcp.GCPListOrder(r.Context(), rt.kind, rt.parent)
+	if err != nil {
+		writeErr(w, err)
+		return
 	}
 
-	if page.NextPageToken != "" {
-		out["nextPageToken"] = page.NextPageToken
+	page, next, ok := pageOf(w, r, items, func(doc map[string]any) []string {
+		name, _ := doc["name"].(string)
+
+		return []string{pagination.IntPosition(int64(order[name])), name} //nolint:gosec // a counter, far below the limit
+	})
+	if !ok {
+		return
+	}
+
+	out := map[string]any{}
+	if len(page) > 0 {
+		out[listField(rt.kind)] = page
+		out["totalSize"] = len(items)
+	}
+
+	if next != "" {
+		out["nextPageToken"] = next
 	}
 
 	writeJSON(w, http.StatusOK, out)

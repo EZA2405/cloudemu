@@ -120,6 +120,9 @@ func (h *Handler) listSNVpcAssocs(w http.ResponseWriter, r *http.Request) {
 	writeItems(w, r, as, snVpcPosition, snVpcToWire)
 }
 
+// snVpcPosition orders the associations by id.
+//
+//nolint:gocritic // hugeParam: the signature is fixed by pagination.
 func snVpcPosition(a driver.SNVpcAssociation) []string { return []string{a.ID} }
 
 func (h *Handler) serveSNVpcEndpointAssociations(w http.ResponseWriter, r *http.Request, rest []string) {
