@@ -146,7 +146,8 @@ func resolveMasterTarget(requested, channel, current string) (string, error) {
 
 func validChannel(c string) bool {
 	switch c {
-	case "", gkedriver.ChannelUnspecified, gkedriver.ChannelRapid, gkedriver.ChannelRegular, gkedriver.ChannelStable, gkedriver.ChannelExtended:
+	case "", gkedriver.ChannelUnspecified, gkedriver.ChannelRapid, gkedriver.ChannelRegular, gkedriver.ChannelStable,
+		gkedriver.ChannelExtended:
 		return true
 	}
 

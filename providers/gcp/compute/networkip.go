@@ -36,6 +36,11 @@ func (m *Mock) leaseIP(ctx context.Context, subnet, want, holder string) (string
 	return m.network.ReserveSubnetIP(ctx, subnet, want, holder)
 }
 
+// HoldsSubnetIP reports whether an instance leases a subnet IP as holder.
+func (m *Mock) HoldsSubnetIP(holder string) bool {
+	return m.instances.Any(func(_ string, inst *instanceData) bool { return inst.LeasedIP != "" && inst.LeaseHolder == holder })
+}
+
 // ipLease is a subnet IP an instance holds, under the name holder.
 type ipLease struct {
 	subnet, ip, holder string
@@ -152,11 +157,13 @@ func (m *Mock) resolveMove(ctx context.Context, inst *instanceData, u *InstanceU
 	}
 
 	to, err := m.resolveNetwork(ctx, inst.Tags, network, subnet, u.PrivateIP)
-	if err != nil {
+	required := cerrors.ReasonOf(err) == netdriver.ReasonGCPSubnetworkRequired
+
+	if err != nil && !required {
 		return nil, err
 	}
 
-	if m.network != nil && u.NetworkID != "" && to.SubnetworkID == "" {
+	if required || (m.network != nil && u.NetworkID != "" && to.SubnetworkID == "") {
 		return nil, cerrors.New(cerrors.InvalidArgument, "Required field 'resource.subnetwork' not specified")
 	}
 

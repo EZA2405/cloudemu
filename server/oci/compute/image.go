@@ -30,10 +30,6 @@ func (h *Handler) createImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.requireCompartment(w, r, req.CompartmentID) {
-		return
-	}
-
 	if req.InstanceID == "" {
 		ocirest.WriteError(w, r, http.StatusNotImplemented, codeNotImplemented,
 			"only instanceId-sourced images are emulated; imageSourceDetails imports from Object Storage")

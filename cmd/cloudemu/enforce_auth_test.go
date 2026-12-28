@@ -97,6 +97,21 @@ func enforceAuthRows() []serveRow {
 			Opts: append(auth, servetest.WithProviders(servetest.Azure, servetest.K8s)),
 			Run:  openshiftOAuthToken,
 		},
+		{
+			Name: "openshift/auth/oauth-wrong-password",
+			Opts: append(auth, servetest.WithProviders(servetest.Azure, servetest.K8s)),
+			Run:  oauthWrongPassword,
+		},
+		{
+			Name: "openshift/auth/oauth-kubeadmin",
+			Opts: append(auth, servetest.WithProviders(servetest.Azure, servetest.K8s)),
+			Run:  oauthKubeadmin,
+		},
+		{
+			Name: "openshift/auth/oauth-htpasswd-user",
+			Opts: append(auth, servetest.WithProviders(servetest.AWS, servetest.K8s)),
+			Run:  oauthHTPasswdUser,
+		},
 		{Name: "admin/auth", Leg: servetest.LegOther, Opts: auth, Run: adminAuth},
 		{
 			Name: "k8s/auth/eks-get-token",

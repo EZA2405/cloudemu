@@ -556,7 +556,9 @@ func defaultPoolSpec(input *gkedriver.CreateClusterInput) gkedriver.NodePoolSpec
 	return spec
 }
 
-func nodePoolFromSpec(spec *gkedriver.NodePoolSpec, clusterName, location string, clusterLocations []string, now time.Time) gkedriver.NodePool {
+func nodePoolFromSpec(
+	spec *gkedriver.NodePoolSpec, clusterName, location string, clusterLocations []string, now time.Time,
+) gkedriver.NodePool {
 	// Honor an explicit count (including 0 for autoscale-from-zero); only
 	// backfill the GKE default when the field was genuinely absent (nil).
 	count := int64(defaultNodeCount)

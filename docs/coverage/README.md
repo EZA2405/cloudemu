@@ -26,7 +26,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `appsync` | [AppSync](./aws/appsync.md) | - | - | - | 49 |
 | `aps` | [APS](./aws/aps.md) | - | - | - | 21 |
 | `armdeployments` | - | [ARMDeployments](./azure/armdeployments.md) | - | - | 5 |
-| `aro` | - | [ARO](./azure/aro.md) | - | - | 10 |
+| `aro` | - | [ARO](./azure/aro.md) | - | - | 11 |
 | `athena` | [Athena](./aws/athena.md) | - | - | - | 38 |
 | `azureai` | - | [AI](./azure/ai.md) | - | - | 92 |
 | `azurefirewall` | - | [Firewall](./azure/firewall.md) | - | - | 12 |
@@ -113,7 +113,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `kinesis` | [Kinesis](./aws/kinesis.md) | - | - | - | 39 |
 | `kinesisvideo` | [KinesisVideo](./aws/kinesisvideo.md) | - | - | - | 17 |
 | `kms` | [KMS](./aws/kms.md) | - | - | - | 54 |
-| `kms-gcp` | - | - | [KMS](./gcp/kms.md) | - | 22 |
+| `kms-gcp` | - | - | [KMS](./gcp/kms.md) | - | 23 |
 | `kusto` | - | [Kusto](./azure/kusto.md) | - | - | 15 |
 | `loadbalancer` | [ELB](./aws/elb.md) | [LB](./azure/lb.md) | [LB](./gcp/lb.md) | - | 19 |
 | `loadtesting` | - | [LoadTesting](./azure/loadtesting.md) | - | - | 5 |
@@ -140,7 +140,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `networking` | [VPC](./aws/vpc.md) | [VNet](./azure/vnet.md) | [VPC](./gcp/vpc.md) | [VCN](./oci/vcn.md) | 57 |
 | `notification` | [SNS](./aws/sns.md) | [NotificationHubs](./azure/notificationhubs.md) | [FCM](./gcp/fcm.md) | [Notifications](./oci/notifications.md) | 9 |
 | `oauth` | - | - | [OAuth](./gcp/oauth.md) | - | 1 |
-| `ocm` | - | - | - | - | 8 |
+| `ocm` | - | - | - | - | 17 |
 | `opensearch` | [OpenSearch](./aws/opensearch.md) | - | - | - | 96 |
 | `operations` | - | - | - | - | 4 |
 | `operations-azure` | - | [Operations](./azure/operations.md) | - | - | 2 |
@@ -161,7 +161,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `resourcegroups` | - | [ResourceGroups](./azure/resourcegroups.md) | - | - | 7 |
 | `resourcegroupstaggingapi` | [Resourcegroupstaggingapi](./aws/resourcegroupstaggingapi.md) | - | - | - | 5 |
 | `resourceiam` | - | - | [ResourceIAM](./gcp/resourceiam.md) | - | 4 |
-| `resourcemanager` | - | - | [ResourceManager](./gcp/resourcemanager.md) | - | 11 |
+| `resourcemanager` | - | - | [ResourceManager](./gcp/resourcemanager.md) | - | 15 |
 | `route53resolver` | [Route53Resolver](./aws/route53resolver.md) | - | - | - | 72 |
 | `rpregistration` | - | [RPRegistration](./azure/rpregistration.md) | - | - | 4 |
 | `s3control` | [S3Control](./aws/s3control.md) | - | - | - | 3 |

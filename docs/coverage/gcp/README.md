@@ -42,7 +42,7 @@ Services cloudemu emulates for GCP, by native name. Back to the [cross-provider 
 | [GKEBackup](./gkebackup.md) | `gkebackup` | 11 |
 | [GKEHub](./gkehub.md) | `gkehub` | 16 |
 | [IAM](./iam.md) | `iam` | 40 |
-| [KMS](./kms.md) | (provider-native) | 22 |
+| [KMS](./kms.md) | (provider-native) | 23 |
 | [LB](./lb.md) | `loadbalancer` | 19 |
 | [LRO](./lro.md) | (provider-native) | 1 |
 | [ManagedKafka](./managedkafka.md) | `managedkafka` | 13 |
@@ -53,7 +53,7 @@ Services cloudemu emulates for GCP, by native name. Back to the [cross-provider 
 | [PrivateCA](./privateca.md) | `privateca` | 26 |
 | [PubSub](./pubsub.md) | `messagequeue` | 14 |
 | [ResourceIAM](./resourceiam.md) | `resourceiam` | 4 |
-| [ResourceManager](./resourcemanager.md) | `resourcemanager` | 11 |
+| [ResourceManager](./resourcemanager.md) | `resourcemanager` | 15 |
 | [Scheduler](./scheduler.md) | `scheduler` | 8 |
 | [SecretManager](./secretmanager.md) | `secrets` | 7 |
 | [SecureSourceManager](./securesourcemanager.md) | `securesourcemanager` | 19 |
