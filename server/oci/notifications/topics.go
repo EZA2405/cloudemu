@@ -73,10 +73,6 @@ func (h *Handler) createTopic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.requireCompartment(w, r, req.CompartmentID) {
-		return
-	}
-
 	info, err := h.notif.CreateTopic(r.Context(), notifdriver.TopicConfig{
 		Name:        req.Name,
 		DisplayName: req.Description,
@@ -196,10 +192,6 @@ func (h *Handler) changeTopicCompartment(w http.ResponseWriter, r *http.Request,
 
 	if req.CompartmentID == "" {
 		ocirest.WriteError(w, r, http.StatusBadRequest, codeInvalidParameter, "compartmentId is required")
-		return
-	}
-
-	if !h.requireCompartment(w, r, req.CompartmentID) {
 		return
 	}
 

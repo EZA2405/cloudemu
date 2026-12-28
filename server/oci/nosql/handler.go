@@ -118,25 +118,7 @@ type Extras interface {
 
 // Handler serves OCI NoSQL Database against a database driver.
 type Handler struct {
-	extras            Extras
-	compartmentExists func(id string) bool
-}
-
-// SetCompartmentChecker wires a compartment-existence check so a request into
-// a compartment that does not exist is rejected with 404
-// NotAuthorizedOrNotFound, as real OCI does. When unset the check is skipped.
-func (h *Handler) SetCompartmentChecker(fn func(id string) bool) { h.compartmentExists = fn }
-
-// requireCompartment reports whether compartmentID exists; if not it writes
-// the OCI 404 and returns false. A nil checker allows the request.
-func (h *Handler) requireCompartment(w http.ResponseWriter, r *http.Request, compartmentID string) bool {
-	if h.compartmentExists == nil || compartmentID == "" || h.compartmentExists(compartmentID) {
-		return true
-	}
-
-	ocirest.WriteError(w, r, http.StatusNotFound, codeNotFound, compartmentID+" not found")
-
-	return false
+	extras Extras
 }
 
 // New returns a NoSQL handler. work records the asynchronous table and index
