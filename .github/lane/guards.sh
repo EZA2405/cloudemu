@@ -1,3 +1,0 @@
-go run ./internal/platformcheck ./cmd/cloudemu linux/arm64 darwin/amd64 windows/amd64
-go test -count=1 ./internal/platformcheck ./internal/archguard
-golangci-lint run --timeout=20m --new-from-rev=origin/development ./internal/platformcheck/... ./internal/archguard/...

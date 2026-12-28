@@ -221,12 +221,12 @@ func TestShardsCoverEveryPackageCatches(t *testing.T) {
 		}, "which shardFlags does not list"},
 		"vet-off": {func(wf *ciWorkflow) {
 			editJob(wf, testLegName, func(j *ciJob) {
-				editRunSteps(j, "go test", func(st *ciStep) { st.Run = strings.Replace(st.Run, vetFlag, "-vet=off", 1) })
+				editRunSteps(j, "go test", func(st *ciStep) { st.Run = strings.Replace(st.Run, "-count=1 "+vetFlag, "-count=1 -vet=off", 1) })
 			})
 		}, "without " + vetFlag},
 		"vet-some-checks": {func(wf *ciWorkflow) {
 			editJob(wf, testLegName, func(j *ciJob) {
-				editRunSteps(j, "go test", func(st *ciStep) { st.Run = strings.Replace(st.Run, " "+vetFlag, "", 1) })
+				editRunSteps(j, "go test", func(st *ciStep) { st.Run = strings.Replace(st.Run, "-count=1 "+vetFlag, "-count=1", 1) })
 			})
 		}, "without " + vetFlag},
 	} {

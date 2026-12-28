@@ -231,15 +231,20 @@ jobs:
           find ~/.cache/go-build -type f -exec touch -d '2 days ago' {} +
       - name: compile what the jobs compile
         run: |
+          list='{{if not (or .Standard .ForTest)}}{{with .Module}}{{if not .Main}}{{$.ImportPath}}{{end}}{{end}}{{end}}'
+          libs="$(go list -deps -test -f "$list" ./...)"
           go build ./...
-          go vet ./...
-          go test -count=1 -exec true -vet=off -ldflags=-w -coverprofile="$RUNNER_TEMP/coverage.out" ./... > /dev/null
+          # shellcheck disable=SC2086 # word-splitting the package list is intended
+          go build $libs
+          # The findings in other people's code don't matter here, the facts vet
+          # caches about it do.
+          # shellcheck disable=SC2086 # word-splitting the package list is intended
+          go vet $libs > /dev/null 2>&1 || true
           for mod in contrib/*/go.mod; do
             dir="$(dirname "$mod")"
             go -C "$dir" mod download
             go -C "$dir" build ./...
             go -C "$dir" vet ./...
-            go -C "$dir" test -count=1 -exec true ./... > /dev/null
           done
       - name: drop what was not used
         run: |
@@ -944,10 +949,12 @@ jobs:
           set -euo pipefail
           shard=$(( ${{ strategy.job-index }} + 1 ))
           total=${{ strategy.job-total }}
-          # The slowest test packages are spread one per shard first; every
-          # other package goes by line number modulo total. Each package lands
-          # in exactly one shard either way.
-          heavy="server/azure/monitor cmd/cloudemu server/serverkit server/azure/cosmosdb internal/coveragegen server/aws/cloudwatchlogs"
+          # The packages with the slowest tests, by measured time, go to the
+          # shards in turn: the slowest first, then the next six from short to
+          # long, so each shard gets about the same. Every other package goes by
+          # line number modulo total. Each package lands in exactly one shard.
+          heavy="internal/servetest server internal/archguard cmd/cloudemu internal/coveragegen server/serverkit"
+          heavy="$heavy server/aws/cloudwatchlogs providers/aws/sns providers/aws/eks persist internal/interceptgen server/azure"
           pkgs="$(go list ./... | awk -v s="$shard" -v t="$total" -v heavy="$heavy" '
             BEGIN { n = split(heavy, h, " "); for (i = 1; i <= n; i++) slot["github.com/stackshy/cloudemu/v2/" h[i]] = (i - 1) % t + 1 }
             { if ($0 in slot) { if (slot[$0] == s) print; next } ; k++; if ((k - 1) % t + 1 == s) print }')"
