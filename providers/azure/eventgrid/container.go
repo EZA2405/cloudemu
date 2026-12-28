@@ -65,14 +65,14 @@ func (m *Mock) AllSystemTopics() []driver.EventGridSystemTopic {
 
 // AllNamespaces returns every namespace of every subscription, for the resource
 // inventory.
-func (m *Mock) AllNamespaces() []*Namespace {
+func (m *Mock) AllNamespaces() []driver.EventGridNamespace {
 	s := m.namespaces
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	out := make([]*Namespace, 0, len(s.byID))
+	out := make([]driver.EventGridNamespace, 0, len(s.byID))
 	for _, key := range slices.Sorted(maps.Keys(s.byID)) {
-		out = append(out, cloneNamespace(s.byID[key]))
+		out = append(out, *s.byID[key].view())
 	}
 
 	return out
