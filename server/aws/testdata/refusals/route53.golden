@@ -1,0 +1,16 @@
+== change no type
+400 application/xml
+<?xml version="1.0" encoding="UTF-8"?>
+<ErrorResponse xmlns="https://route53.amazonaws.com/doc/2013-04-01/"><Error><Type>Sender</Type><Code>InvalidInput</Code><Message>record set name and type are required</Message></Error><RequestId><request id></RequestId></ErrorResponse>
+== change in no zone
+404 application/xml
+<?xml version="1.0" encoding="UTF-8"?>
+<ErrorResponse xmlns="https://route53.amazonaws.com/doc/2013-04-01/"><Error><Type>Sender</Type><Code>NoSuchHostedZone</Code><Message>zone &#34;ZNONE&#34; not found</Message></Error><RequestId><request id></RequestId></ErrorResponse>
+== associate no zone
+404 application/xml
+<?xml version="1.0" encoding="UTF-8"?>
+<ErrorResponse xmlns="https://route53.amazonaws.com/doc/2013-04-01/"><Error><Type>Sender</Type><Code>NoSuchHostedZone</Code><Message>zone &#34;ZNONE&#34; not found</Message></Error><RequestId><request id></RequestId></ErrorResponse>
+== disassociate no zone
+404 application/xml
+<?xml version="1.0" encoding="UTF-8"?>
+<ErrorResponse xmlns="https://route53.amazonaws.com/doc/2013-04-01/"><Error><Type>Sender</Type><Code>NoSuchHostedZone</Code><Message>zone &#34;ZNONE&#34; not found</Message></Error><RequestId><request id></RequestId></ErrorResponse>

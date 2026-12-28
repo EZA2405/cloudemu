@@ -31,10 +31,14 @@ func (m *Mock) ApplyRecordChanges(_ context.Context, zoneID string, changes []dr
 		return errors.Newf(errors.NotFound, "zone %q not found", zoneID)
 	}
 
+	if err := validateChanges(zone.Name, changes); err != nil {
+		return err
+	}
+
 	b := m.newBatch(zoneID)
 
 	for i := range changes {
-		if err := b.check(&changes[i]); err != nil {
+		if err := b.fold(changes[i].Action, &changes[i].Record); err != nil {
 			return err
 		}
 	}
@@ -87,27 +91,7 @@ func foldKey(name, rtype, setID string) string {
 	return strings.ToLower(name) + "|" + strings.ToUpper(rtype) + "|" + setID
 }
 
-// check validates one change against the batch's view and folds its effect
-// into the view.
-func (b *batch) check(ch *driver.RecordChange) error {
-	rr := &ch.Record
-
-	if rr.Name == "" || rr.Type == "" {
-		return errors.New(errors.InvalidArgument, "record set name and type are required")
-	}
-
-	if err := b.fold(ch.Action, rr); err != nil {
-		return err
-	}
-
-	if ch.Action != driver.RecordDelete {
-		return driver.ValidateAddresses(rr.Type, rr.Values)
-	}
-
-	return nil
-}
-
-// fold checks the change's action against the record set's presence and
+// fold checks a change's action against the record set's presence and
 // records its effect.
 func (b *batch) fold(action driver.RecordChangeAction, rr *driver.RecordConfig) error {
 	key := foldKey(rr.Name, rr.Type, rr.SetID)

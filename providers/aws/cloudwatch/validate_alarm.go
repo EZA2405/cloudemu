@@ -304,10 +304,15 @@ func validateAlarmStatistic(cfg *driver.AlarmConfig) error {
 			"' at 'statistic' failed to satisfy constraint: Member must satisfy enum value set: "+
 			"[Maximum, SampleCount, Sum, Minimum, Average]")
 	case cfg.ExtendedStatistic != "":
-		if _, err := alarmeval.ParseExtendedStatistic(cfg.ExtendedStatistic); err != nil {
-			return refuse(reasonValidation, "The value "+cfg.ExtendedStatistic+
-				" for parameter ExtendedStatistic is not supported.")
-		}
+		return validateExtendedStatistic(cfg.ExtendedStatistic)
+	}
+
+	return nil
+}
+
+func validateExtendedStatistic(stat string) error {
+	if _, err := alarmeval.ParseExtendedStatistic(stat); err != nil {
+		return refuse(reasonValidation, "The value "+stat+" for parameter ExtendedStatistic is not supported.")
 	}
 
 	return nil

@@ -148,6 +148,8 @@ cloud := cloudemu.NewAWS(config.WithInterceptors(rec))
 
 **A server needs its drivers.** `NewFromProvider` sets everything, so prefer it. If you fill `Drivers` by hand, a service you leave out is not served, where some used to get an empty store. `server.New` now takes the gates and all handlers and returns an error; `server.MustNew` panics instead.
 
+**AWS providers check the request.** Rules that only the server applied now hold for direct calls too. A CloudWatch alarm on one metric needs a `Stat` or an `ExtendedStatistic`, a secret name follows the Secrets Manager rules, a Route 53 change needs a TTL and a value, and SQS batch entries need different ids. The error says what to add.
+
 **Clocks are explicit.** `recorder.New`, `metrics.NewCollector`, `ratelimit.New` and `chaos.New` panic without a clock, and `timetravel.New` and recording with `vcr.New` fail without one. A provider's `New` needs options from `config.NewOptions`.
 
 Some calls also behave differently from Go, because they follow the same rules as the server:

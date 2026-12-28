@@ -233,7 +233,7 @@ func TestDeleteAlarm(t *testing.T) {
 func TestSetAlarmState(t *testing.T) {
 	m := newTestMock()
 	ctx := context.Background()
-	_ = m.CreateAlarm(ctx, driver.AlarmConfig{Name: "a1", Namespace: "NS", MetricName: "M"})
+	_ = m.CreateAlarm(ctx, driver.AlarmConfig{Name: "a1", Namespace: "NS", MetricName: "M", Stat: "Sum"})
 
 	t.Run("success", func(t *testing.T) {
 		err := m.SetAlarmState(ctx, "a1", "ALARM", "manual trigger")

@@ -8,9 +8,6 @@ import (
 	logdriver "github.com/stackshy/cloudemu/v2/services/logging/driver"
 )
 
-// maxListLogGroupsLimit is the largest ListLogGroups limit AWS accepts.
-const maxListLogGroupsLimit = 1000
-
 func (h *Handler) putRetentionPolicy(w http.ResponseWriter, r *http.Request) {
 	ext, ok := h.awsLogs(w, "PutRetentionPolicy")
 	if !ok {
@@ -93,16 +90,10 @@ func (h *Handler) listLogGroups(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.Limit < 0 || req.Limit > maxListLogGroupsLimit {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "1 validation error detected: Value at 'limit' failed to satisfy constraint: "+
-			"Member must have value between 1 and 1000"))
-
-		return
-	}
-
 	filter := logdriver.ListLogGroupsFilter{
 		NamePattern:   req.LogGroupNamePattern,
 		LogGroupClass: req.LogGroupClass,
+		PageSize:      int(req.Limit),
 	}
 
 	for _, t := range req.LogGroupTags {

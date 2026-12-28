@@ -62,8 +62,6 @@ func passwordClasses(cfg *driver.PasswordConfig) []string {
 // toggles. When RequireEachIncludedType is set the result is guaranteed to carry
 // at least one character from every included class, and a length shorter than
 // the number of included classes is rejected.
-//
-//nolint:gocritic // hugeParam: the driver interface takes the config by value.
 func (*Mock) GetRandomPassword(_ context.Context, cfg driver.PasswordConfig) (string, error) {
 	classes := passwordClasses(&cfg)
 	if len(classes) == 0 {

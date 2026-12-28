@@ -419,13 +419,13 @@ func (h *Handler) putSecretValue(w http.ResponseWriter, r *http.Request) {
 
 	name := resolveSecretID(req.SecretID)
 
-	info, err := h.secrets.GetSecret(r.Context(), name)
+	ver, err := h.putSecretVersion(r, name, &req)
 	if err != nil {
 		writeErr(w, err)
 		return
 	}
 
-	ver, err := h.putSecretVersion(r, name, &req)
+	info, err := h.secrets.GetSecret(r.Context(), name)
 	if err != nil {
 		writeErr(w, err)
 		return
