@@ -145,7 +145,7 @@ func TestComputeInsertOperation(t *testing.T) {
 				t.Helper()
 
 				_, err := p.GCE.RunInstances(t.Context(), computedriver.InstanceConfig{
-					ImageID: "debian-12", InstanceType: "e2-small", Tags: map[string]string{compute.NameTag: "vm"},
+					ImageID: "debian-12", InstanceType: "e2-small", Tags: map[string]string{computedriver.GCPNameTag: "vm"},
 				}, 1)
 
 				return err
@@ -168,7 +168,7 @@ func TestComputeInsertOperation(t *testing.T) {
 			insert: func(t *testing.T, p *gcp.Provider) error {
 				t.Helper()
 
-				return p.GCE.CreateInstanceTemplateGCP(t.Context(), compute.InstanceTemplate{Name: "tpl"})
+				return p.GCE.CreateInstanceTemplateGCP(t.Context(), computedriver.GCPInstanceTemplate{Name: "tpl"})
 			},
 			parent: global, path: "instanceTemplates/tpl",
 		},
