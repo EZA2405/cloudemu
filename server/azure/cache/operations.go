@@ -179,12 +179,23 @@ func (h *Handler) regenerateKey(w http.ResponseWriter, r *http.Request, rp *azur
 		return
 	}
 
+	keys, ok := h.cache.(cachedriver.AccessKeys)
+	if !ok {
+		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "access keys are not supported by this cache driver"))
+		return
+	}
+
 	var body regenerateKeyRequest
 	if !azurearm.DecodeJSON(w, r, &body) {
 		return
 	}
 
-	primary, secondary, err := redis.RegenerateKeyInScope(r.Context(), rp.ResourceName, requestScope(rp), body.KeyType)
+	if err := redis.CheckKeyRequest(r.Context(), rp.ResourceName, requestScope(rp), body.KeyType); err != nil {
+		azurearm.WriteCErr(w, err)
+		return
+	}
+
+	primary, secondary, err := keys.RegenerateCacheKey(r.Context(), rp.ResourceName, body.KeyType)
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return

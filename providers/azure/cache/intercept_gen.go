@@ -359,21 +359,6 @@ func (a *API) RegenerateCacheKey(ctx context.Context, name string, keyType strin
 		})
 }
 
-func (a *API) RegenerateKeyInScope(ctx context.Context, name string, in scope.Scope, keyType string) (string, string, error) {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.RegenerateKeyInScope(ctx, name, in, keyType)
-	}
-
-	return intercept.Call2(ctx, a.chain, config.Op{Service: "cache", Native: a.native, Operation: "RegenerateKeyInScope", CanFail: true},
-		func() map[string]any { return map[string]any{"name": name, "in": in, "keyType": keyType} },
-		func(ctx context.Context) (string, string, error) {
-			return a.Mock.RegenerateKeyInScope(ctx, name, in, keyType)
-		})
-}
-
 func (a *API) Set(ctx context.Context, cacheName string, key string, value []byte, ttl time.Duration) error {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()

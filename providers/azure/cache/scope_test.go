@@ -39,7 +39,7 @@ func TestCacheIsFoundOnlyInItsResourceGroup(t *testing.T) {
 			_, err := m.UpdateCacheInScope(ctx, driver.CacheConfig{Name: "c1", Scope: otherGroup})
 			return err
 		}, outside},
-		"regenerate": {func() error { _, _, err := m.RegenerateKeyInScope(ctx, "c1", otherGroup, keyPrimary); return err }, outside},
+		"regenerate": {func() error { return m.CheckKeyRequest(ctx, "c1", otherGroup, keyPrimary) }, outside},
 		"parent": {func() error { _, err := m.ParentCache(ctx, "c1", otherGroup); return err },
 			"Can not perform requested operation on nested resource. Parent resource 'c1' not found."},
 	}
@@ -68,8 +68,7 @@ func TestCacheRefusals(t *testing.T) {
 			return err
 		}},
 		{Name: "unknown key", Reason: "InvalidParameterValue", Message: "keyType must be Primary or Secondary", Call: func() error {
-			_, _, err := m.RegenerateKeyInScope(ctx, "ghost", otherGroup, "Third")
-			return err
+			return m.CheckKeyRequest(ctx, "ghost", otherGroup, "Third")
 		}},
 		{Name: "no patch schedule entries", Reason: reasonInvalidBody, Message: "properties.scheduleEntries is required", Call: func() error {
 			_, err := m.SetPatchSchedule(ctx, "c1", nil)

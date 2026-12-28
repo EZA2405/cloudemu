@@ -60,42 +60,35 @@ func (m *Mock) UpdateVaultInScope(
 	})
 }
 
-// UpdateAccessPoliciesInScope applies an accessPolicies/{kind} update to a
-// vault of the resource group of in and returns the vault.
-func (m *Mock) UpdateAccessPoliciesInScope(
-	ctx context.Context, name string, in scope.Scope, kind string, entries []driver.KVAccessPolicy,
-) (*driver.KVVaultInfo, error) {
+// AccessPolicyVault judges an accessPolicies/{kind} update of a vault of the
+// resource group of in.
+//
+//cloudemu:nointercept UpdateVaultAccessPolicies is the operation
+func (m *Mock) AccessPolicyVault(
+	ctx context.Context, name string, in scope.Scope, kind string,
+) (*driver.KVVaultInfo, driver.KVAccessPolicyUpdateKind, error) {
 	update := driver.KVAccessPolicyUpdateKind(strings.ToLower(kind))
 
 	switch update {
 	case driver.KVAccessPolicyAdd, driver.KVAccessPolicyReplace, driver.KVAccessPolicyRemove:
 	default:
-		return nil, errors.NewReasonf(errors.InvalidArgument, "BadRequest",
+		return nil, "", errors.NewReasonf(errors.InvalidArgument, "BadRequest",
 			"The access policy update kind '%s' is invalid. Valid values are add, replace and remove.", kind)
 	}
 
 	info, err := m.GetVault(ctx, name)
 	if err != nil || !inResourceGroup(info, in) {
-		return nil, notInResourceGroup(name, in)
+		return nil, "", notInResourceGroup(name, in)
 	}
 
-	info.Properties.AccessPolicies, err = m.UpdateVaultAccessPolicies(ctx, name, update, entries)
-	if err != nil {
-		return nil, err
-	}
-
-	return info, nil
+	return info, update, nil
 }
 
-// CheckVaultDataPlane refuses a call to a soft-deleted vault. Its DNS name no
-// longer resolves on Azure; the closest HTTP answer is a 404.
+// SoftDeletedVaultError is the answer to a call to a soft-deleted vault. Its DNS
+// name no longer resolves on Azure; the closest HTTP answer is a 404.
 //
-//cloudemu:nointercept a check before every data-plane call; no Azure operation
-func (m *Mock) CheckVaultDataPlane(name string) error {
-	if !m.IsVaultSoftDeleted(name) {
-		return nil
-	}
-
+//cloudemu:nointercept the wording of a refusal; no Azure operation
+func (*Mock) SoftDeletedVaultError(name string) error {
 	return errors.NewReasonf(errors.NotFound, "VaultNotFound", "The vault '%s' is deleted.", name)
 }
 

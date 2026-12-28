@@ -613,9 +613,9 @@ type RedisInstances interface {
 	ParentCache(ctx context.Context, name string, in scope.Scope) (*CacheInfo, error)
 	// UpdateCacheInScope updates the cache when it lives in cfg.Scope.
 	UpdateCacheInScope(ctx context.Context, cfg CacheConfig) (*CacheInfo, error)
-	// RegenerateKeyInScope is RegenerateCacheKey for a cache of the resource
-	// group.
-	RegenerateKeyInScope(ctx context.Context, name string, in scope.Scope, keyType string) (primary, secondary string, err error)
+	// CheckKeyRequest refuses a key rotation of an unknown key, or of a cache
+	// outside the resource group.
+	CheckKeyRequest(ctx context.Context, name string, in scope.Scope, keyType string) error
 }
 
 // NoStartHour is the StartHourUTC of an entry whose request named no hour.

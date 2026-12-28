@@ -70,7 +70,7 @@
 {"error":{"code":"InvalidRequestBody","message":"startHourUtc -1 must be between 0 and 23"}}
 == patch schedule
 201 application/json
-{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Cache/redis/c1/patchSchedules/default","name":"c1/default","type":"Microsoft.Cache/Redis/PatchSchedules","properties":{"scheduleEntries":[{"dayOfWeek":"Monday","startHourUtc":2,"maintenanceWindow":"PT5H"}]}}
+{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Cache/redis/c1/patchSchedules/default","name":"c1/default","type":"Microsoft.Cache/Redis/PatchSchedules","location":"eastus","properties":{"scheduleEntries":[{"dayOfWeek":"Monday","startHourUtc":2,"maintenanceWindow":"PT5H"}]}}
 == firewall rule without properties
 400 application/json
 {"error":{"code":"InvalidRequestBody","message":"properties.startIP and endIP are required"}}

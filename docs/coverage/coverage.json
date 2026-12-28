@@ -4479,16 +4479,16 @@
         "doc": "RedisInstances is the optional ARM view of Azure Cache for Redis: a cache is",
         "operations": [
           {
+            "name": "CheckKeyRequest",
+            "doc": "CheckKeyRequest refuses a key rotation of an unknown key, or of a cache"
+          },
+          {
             "name": "GetCacheInScope",
             "doc": "GetCacheInScope returns the cache when it lives in the resource group."
           },
           {
             "name": "ParentCache",
             "doc": "ParentCache is GetCacheInScope for a request about a child of the cache."
-          },
-          {
-            "name": "RegenerateKeyInScope",
-            "doc": "RegenerateKeyInScope is RegenerateCacheKey for a cache of the resource"
           },
           {
             "name": "UpdateCacheInScope",
@@ -8053,9 +8053,61 @@
         ]
       },
       {
+        "name": "CosmosAccounts",
+        "doc": "CosmosAccounts keeps the records of Cosmos DB accounts and checks their names,",
+        "operations": [
+          {
+            "name": "AccountNameExists",
+            "doc": "AccountNameExists answers not found for a name no account has."
+          },
+          {
+            "name": "AccountTables",
+            "doc": "AccountTables lists the accounts, without the containers that share the"
+          },
+          {
+            "name": "CheckAccount",
+            "doc": "CheckAccount refuses a name that is no registered account."
+          },
+          {
+            "name": "CheckAccountName",
+            "doc": "CheckAccountName refuses the name of an account another subscription or"
+          },
+          {
+            "name": "CheckAccountScope",
+            "doc": "CheckAccountScope answers not found for an account that is not in in."
+          },
+          {
+            "name": "RegenerateAccountKey",
+            "doc": "RegenerateAccountKey replaces one of the four keys of an account. kind is"
+          },
+          {
+            "name": "SetTableAttributes"
+          },
+          {
+            "name": "TableAttributes"
+          },
+          {
+            "name": "UpdateTableAttributes",
+            "doc": "UpdateTableAttributes changes a record in one step, so that no concurrent"
+          }
+        ]
+      },
+      {
         "name": "CosmosDocuments",
         "doc": "CosmosDocuments is the Azure Cosmos DB document surface. Each call checks and",
         "operations": [
+          {
+            "name": "CheckDocumentSize",
+            "doc": "CheckDocumentSize refuses a document body of more than"
+          },
+          {
+            "name": "CheckNewDocument",
+            "doc": "CheckNewDocument refuses a document without an id, or whose partition key"
+          },
+          {
+            "name": "CheckReplacement",
+            "doc": "CheckReplacement refuses a document that would move to another partition."
+          },
           {
             "name": "DeleteDocument",
             "doc": "DeleteDocument returns the document it deleted."
@@ -8075,6 +8127,37 @@
         "doc": "CosmosMeta is the Cosmos resource state beside the item tables: databases,",
         "operations": [
           {
+            "name": "CheckContainerID"
+          },
+          {
+            "name": "CheckDatabase",
+            "doc": "CheckDatabase answers not found for a database that is not recorded."
+          },
+          {
+            "name": "CheckDatabaseID",
+            "doc": "CheckDatabaseID and CheckContainerID refuse a missing or invalid id."
+          },
+          {
+            "name": "CheckOffer",
+            "doc": "CheckOffer answers not found for a resource without its own throughput."
+          },
+          {
+            "name": "CheckResourceNames",
+            "doc": "CheckResourceNames checks the id in the body of an ARM request and the"
+          },
+          {
+            "name": "CheckScriptID",
+            "doc": "CheckScriptID refuses a replace whose body names another script."
+          },
+          {
+            "name": "CheckScriptResource",
+            "doc": "CheckScriptResource refuses an ARM write without a script (nil) or with"
+          },
+          {
+            "name": "CheckThroughput",
+            "doc": "CheckThroughput refuses an update that sets no throughput; o is nil when"
+          },
+          {
             "name": "ContainerSettings"
           },
           {
@@ -8085,6 +8168,10 @@
           },
           {
             "name": "DatabaseKeys"
+          },
+          {
+            "name": "DatabaseTaken",
+            "doc": "DatabaseTaken is the refusal of a database that RegisterDatabase found."
           },
           {
             "name": "DatabaseUpdatedAt"
@@ -10511,7 +10598,7 @@
           },
           {
             "name": "ReceiveFromNamespaceSubscription",
-            "doc": "ReceiveFromNamespaceSubscription locks and returns up to maxEvents events."
+            "doc": "ReceiveFromNamespaceSubscription locks and returns up to maxEvents events,"
           },
           {
             "name": "RegenerateDomainKey",
@@ -10536,6 +10623,10 @@
           {
             "name": "SettleNamespaceEvents",
             "doc": "SettleNamespaceEvents applies one of the EventGridSettle actions to the"
+          },
+          {
+            "name": "SubscriptionURL",
+            "doc": "SubscriptionURL returns the endpoint in the properties of an event"
           },
           {
             "name": "TopicKeys",
@@ -10615,7 +10706,7 @@
           },
           {
             "name": "ReceiveFromNamespaceSubscription",
-            "doc": "ReceiveFromNamespaceSubscription locks and returns up to maxEvents events."
+            "doc": "ReceiveFromNamespaceSubscription locks and returns up to maxEvents events,"
           },
           {
             "name": "SettleNamespaceEvents",
@@ -10722,6 +10813,10 @@
           {
             "name": "PutScopedSubscription",
             "doc": "PutScopedSubscription creates or replaces an event subscription."
+          },
+          {
+            "name": "SubscriptionURL",
+            "doc": "SubscriptionURL returns the endpoint in the properties of an event"
           },
           {
             "name": "UpdateScopedSubscription",
@@ -13046,16 +13141,16 @@
         "doc": "AzureRoleAssignments is an optional capability: Azure RBAC role assignments,",
         "operations": [
           {
+            "name": "CheckRoleAssignmentScope",
+            "doc": "CheckRoleAssignmentScope refuses a for a request at another scope than"
+          },
+          {
             "name": "DeleteRoleAssignment",
             "doc": "DeleteRoleAssignment removes an assignment and returns it, or NotFound."
           },
           {
             "name": "GetRoleAssignment",
             "doc": "GetRoleAssignment returns the assignment with the id, or NotFound."
-          },
-          {
-            "name": "GetRoleAssignmentAt",
-            "doc": "GetRoleAssignmentAt returns the assignment with the id when it was made at"
           },
           {
             "name": "ListRoleAssignments",
@@ -23418,16 +23513,16 @@
         "doc": "KeyVaultVaults is the Azure Key Vault control-plane (ARM) surface",
         "operations": [
           {
+            "name": "AccessPolicyVault",
+            "doc": "AccessPolicyVault returns the vault of the resource group whose access"
+          },
+          {
             "name": "CheckDeletedManagedHSM",
             "doc": "CheckDeletedManagedHSM reports whether a Managed HSM of that name is"
           },
           {
             "name": "CheckManagedHSMNameAvailability",
             "doc": "CheckManagedHSMNameAvailability does the same for a Managed HSM name."
-          },
-          {
-            "name": "CheckVaultDataPlane",
-            "doc": "CheckVaultDataPlane refuses a data-plane call to a soft-deleted vault."
           },
           {
             "name": "CheckVaultNameAvailability",
@@ -23470,8 +23565,8 @@
             "doc": "PurgeDeletedVault permanently removes a soft-deleted vault and its"
           },
           {
-            "name": "UpdateAccessPoliciesInScope",
-            "doc": "UpdateAccessPoliciesInScope is UpdateVaultAccessPolicies for a vault of"
+            "name": "SoftDeletedVaultError",
+            "doc": "SoftDeletedVaultError is the answer to a data-plane call to a soft-deleted"
           },
           {
             "name": "UpdateVault",
@@ -25184,8 +25279,28 @@
             "doc": "ChangeLease changes the blob's lease ID."
           },
           {
+            "name": "CheckAccessLevel",
+            "doc": "CheckAccessLevel refuses an unknown public access level. Empty is private."
+          },
+          {
             "name": "CheckBlobLease",
             "doc": "CheckBlobLease validates a write/delete request's x-ms-lease-id header"
+          },
+          {
+            "name": "CheckContainer",
+            "doc": "CheckContainer returns NotFound for a container that does not exist."
+          },
+          {
+            "name": "CheckContainerName",
+            "doc": "CheckContainerName refuses a name no container can have."
+          },
+          {
+            "name": "CheckReadConditions",
+            "doc": "CheckReadConditions judges the conditional headers of a read. notModified"
+          },
+          {
+            "name": "CheckWriteConditions",
+            "doc": "CheckWriteConditions judges the conditional headers of a write against"
           },
           {
             "name": "CommitBlockList",
@@ -25398,6 +25513,39 @@
         "doc": "AzureStorageAccounts is an OPTIONAL Azure-only capability, discovered by type",
         "operations": [
           {
+            "name": "CheckAccountSAS",
+            "doc": "CheckAccountSAS and CheckServiceSAS refuse a request for a shared access"
+          },
+          {
+            "name": "CheckContainerResource",
+            "doc": "CheckContainerResource, CheckQueueResource and CheckTableResource refuse the"
+          },
+          {
+            "name": "CheckManagementPolicy",
+            "doc": "CheckManagementPolicy returns NotFound for an account without a"
+          },
+          {
+            "name": "CheckManagementPolicyName",
+            "doc": "CheckManagementPolicyName returns NotFound for any policy but \"default\"."
+          },
+          {
+            "name": "CheckQueueResource"
+          },
+          {
+            "name": "CheckServiceSAS"
+          },
+          {
+            "name": "CheckStorageAccountName",
+            "doc": "CheckStorageAccountName refuses a name no storage account can have."
+          },
+          {
+            "name": "CheckStorageAccountSKU",
+            "doc": "CheckStorageAccountSKU refuses a missing or unknown SKU name."
+          },
+          {
+            "name": "CheckTableResource"
+          },
+          {
             "name": "ContainerEncryptionScope"
           },
           {
@@ -25423,7 +25571,15 @@
             "name": "ListStorageAccounts"
           },
           {
+            "name": "SASKey",
+            "doc": "SASKey returns the value of the key a signature is made with: the one"
+          },
+          {
             "name": "SetContainerEncryptionScope"
+          },
+          {
+            "name": "StorageAccountInScope",
+            "doc": "StorageAccountInScope returns the account of that name, or NotFound when"
           }
         ]
       },

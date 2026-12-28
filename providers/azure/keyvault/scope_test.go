@@ -40,12 +40,12 @@ func TestVaultRulesOfTheResourceGroup(t *testing.T) {
 		{"get", "", outside, errors.NotFound, func() error { _, err := m.GetVaultInScope(ctx, "first-kv", other); return err }},
 		{"update", "", outside, errors.NotFound, func() error { _, err := m.UpdateVaultInScope(ctx, "first-kv", other, keep); return err }},
 		{"policies", "", outside, errors.NotFound, func() error {
-			_, err := m.UpdateAccessPoliciesInScope(ctx, "first-kv", other, "Add", nil)
+			_, _, err := m.AccessPolicyVault(ctx, "first-kv", other, "Add")
 			return err
 		}},
 		{"policy kind", "BadRequest", "The access policy update kind 'Merge' is invalid. Valid values are add, replace and remove.",
 			errors.InvalidArgument, func() error {
-				_, err := m.UpdateAccessPoliciesInScope(ctx, "ghost", home, "Merge", nil)
+				_, _, err := m.AccessPolicyVault(ctx, "ghost", home, "Merge")
 				return err
 			}},
 		{"move", "Conflict", "vault first-kv already exists in another resource group", errors.FailedPrecondition, func() error {
@@ -82,15 +82,19 @@ func TestSoftDeletedVaultHasNoDataPlane(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := m.CheckVaultDataPlane("first-kv"); err != nil {
-		t.Fatalf("live vault: %v", err)
+	if m.IsVaultSoftDeleted("first-kv") {
+		t.Fatal("a live vault is soft-deleted")
 	}
 
 	if err := m.DeleteVault(ctx, "first-kv"); err != nil {
 		t.Fatal(err)
 	}
 
-	err := m.CheckVaultDataPlane("first-kv")
+	if !m.IsVaultSoftDeleted("first-kv") {
+		t.Error("the deleted vault is not soft-deleted")
+	}
+
+	err := m.SoftDeletedVaultError("first-kv")
 	if errors.ReasonOf(err) != "VaultNotFound" || errors.Message(err) != "The vault 'first-kv' is deleted." {
 		t.Errorf("deleted vault: err = %v, want VaultNotFound", err)
 	}

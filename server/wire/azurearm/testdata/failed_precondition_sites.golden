@@ -32,6 +32,7 @@ providers/azure/blobstorage checkAppendConditions | FailedPrecondition | MaxBlob
 providers/azure/blobstorage checkLockedPolicy | FailedPrecondition |  | table of server/azure/blobstorage | a locked immutability policy cannot be changed to unlocked
 providers/azure/blobstorage checkLockedPolicy | FailedPrecondition |  | table of server/azure/blobstorage | a locked immutability policy retain-until date can only be extended
 providers/azure/blobstorage containerBeingDeleted | FailedPrecondition | ContainerBeingDeleted | table of server/azure/blobstorage | The specified container is being deleted.
+providers/azure/blobstorage errConditionNotMet | Aborted |  | table of server/azure/blobstorage | the condition specified using HTTP conditional header(s) is not met
 providers/azure/blobstorage immutabilityBlock | FailedPrecondition | BlobImmutableDueToLegalHold | table of server/azure/blobstorage | This operation is not permitted as the blob is immutable due to one or more legal holds.
 providers/azure/blobstorage immutabilityBlock | FailedPrecondition | BlobImmutableDueToPolicy | table of server/azure/blobstorage | This operation is not permitted as the blob is immutable due to a policy.
 providers/azure/blobstorage leaseManagementError | FailedPrecondition | (reason) | table of server/azure/blobstorage | ...
@@ -118,15 +119,12 @@ server/azure Check | FailedPrecondition | MissingSubscriptionRegistration | 409 
 server/azure Check | FailedPrecondition | ScopeLocked | 409 ScopeLocked | The scope '%s' cannot perform '%s' operation because the following scope(s) are locked: '%s'. Please remove the lock and try again.
 server/azure/apimanagement writeErr | FailedPrecondition | InvalidResourceLocation | 409 InvalidResourceLocation | ...
 server/azure/apimanagement writeErr | FailedPrecondition | MethodNotAllowedInPricingTier | 400 MethodNotAllowedInPricingTier | ...
-server/azure/blobstorage emptyContainer | FailedPrecondition |  | table of server/azure/blobstorage | container %q kept receiving blobs during delete
-server/azure/blobstorage errConditionNotMet | Aborted |  | table of server/azure/blobstorage | the condition specified using HTTP conditional header(s) is not met
 server/azure/deployments cancel | FailedPrecondition | DeploymentCannotBeCancelled | 409 DeploymentCannotBeCancelled | The deployment '...' cannot be canceled because it is in the terminal state '...'.
 server/azure/firewall deletePolicy | FailedPrecondition | FirewallPolicyInUse | 400 FirewallPolicyInUse | Firewall policy ... is referenced by Azure Firewall ... and cannot be deleted. Remove the association first.
 server/azure/functions createOrUpdate | FailedPrecondition | Conflict | 409 Conflict | Website with given name ... already exists.
 server/azure/keyvault writeDeletedVaultErr | FailedPrecondition | ConflictError | table of server/azure/keyvault | ...
 server/azure/servicebus serveDeadLetter | FailedPrecondition | InvalidOperation | 400 InvalidOperation | cannot send to the dead-letter sub-queue
 server/azure/servicebus serveSubscriptionData | FailedPrecondition | InvalidOperation | 400 InvalidOperation | cannot send to a subscription; send to the parent topic
-server/azure/storageaccount writeCreateError | FailedPrecondition | StorageAccountInAnotherResourceGroup | 409 StorageAccountInAnotherResourceGroup | The account ... is already in another resource group in this subscription.
 server/azure/virtualmachines capture | FailedPrecondition | OperationNotAllowed | table of server/azure/virtualmachines | the virtual machine must be generalized before it can be captured
 server/azure/virtualmachines createOrUpdate | FailedPrecondition | PropertyChangeNotAllowed | table of server/azure/virtualmachines | Changing property 'availabilitySet.id' is not allowed.
 server/azure/virtualmachines deleteProximityPlacementGroup | FailedPrecondition | OperationNotAllowed | table of server/azure/virtualmachines | Proximity Placement Group '...' cannot be deleted because it is in use by virtual machines or availability sets. Remove them from the group first.
@@ -158,6 +156,7 @@ services/resourcegroups/driver BeingDeleted | FailedPrecondition | ResourceGroup
 services/resourcegroups/driver BeingMoved | FailedPrecondition | ResourcesBeingMoved | 409 ResourcesBeingMoved | The resource group '%s' is being updated and cannot perform this operation.
 services/storage/driver CheckPublicAccess | FailedPrecondition | PublicAccessNotPermitted | 409 Conflict | Public access is not permitted on this storage account.
 services/storage/driver CheckRead | FailedPrecondition | conditionNotMet | 409 Conflict | ...
+services/storage/driver Refusal | FailedPrecondition | StorageAccountInAnotherResourceGroup | 409 StorageAccountInAnotherResourceGroup | The account ... is already in another resource group in this subscription.
 services/storage/driver var | FailedPrecondition |  | 409 Conflict | Object restore is already in progress
 services/storage/driver var | FailedPrecondition |  | 409 Conflict | This action is not allowed against this storage tier.
 services/storage/driver var | FailedPrecondition |  | 409 Conflict | Versioning must be 'Enabled' on the bucket to apply a Object Lock configuration

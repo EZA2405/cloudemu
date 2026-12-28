@@ -137,11 +137,21 @@ type dataPlaneRoutes struct {
 // vaultCheckOf returns the soft-delete check of a backend that models
 // deleted vaults, or nil.
 func vaultCheckOf(kv any) func(string) error {
-	if c, ok := kv.(interface{ CheckVaultDataPlane(string) error }); ok {
-		return c.CheckVaultDataPlane
+	vaults, ok := kv.(interface {
+		IsVaultSoftDeleted(name string) bool
+		SoftDeletedVaultError(name string) error
+	})
+	if !ok {
+		return nil
 	}
 
-	return nil
+	return func(name string) error {
+		if !vaults.IsVaultSoftDeleted(name) {
+			return nil
+		}
+
+		return vaults.SoftDeletedVaultError(name)
+	}
 }
 
 // serveDataPlane runs the shared Key Vault data-plane preamble: bearer

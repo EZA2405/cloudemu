@@ -451,21 +451,6 @@ func (a *API) GetRoleAssignment(ctx context.Context, id string) (*driver.RoleAss
 		})
 }
 
-func (a *API) GetRoleAssignmentAt(ctx context.Context, at string, id string) (*driver.RoleAssignmentInfo, error) {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.GetRoleAssignmentAt(ctx, at, id)
-	}
-
-	return intercept.Call1(ctx, a.chain, config.Op{Service: "iam", Native: a.native, Operation: "GetRoleAssignmentAt", CanFail: true},
-		func() map[string]any { return map[string]any{"at": at, "id": id} },
-		func(ctx context.Context) (*driver.RoleAssignmentInfo, error) {
-			return a.Mock.GetRoleAssignmentAt(ctx, at, id)
-		})
-}
-
 func (a *API) GetRoleDefinition(ctx context.Context, at string, id string) (*driver.AzureRoleDefinition, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()

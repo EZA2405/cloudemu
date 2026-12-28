@@ -130,13 +130,12 @@ type KeyVaultVaults interface {
 	GetVaultInScope(ctx context.Context, name string, in scope.Scope) (*KVVaultInfo, error)
 	// UpdateVaultInScope is UpdateVault for a vault of the resource group.
 	UpdateVaultInScope(ctx context.Context, name string, in scope.Scope, mutate func(*KVVaultInfo) error) (*KVVaultInfo, error)
-	// UpdateAccessPoliciesInScope is UpdateVaultAccessPolicies for a vault of
-	// the resource group. kind is as the request spells it; the updated vault
-	// is returned.
-	UpdateAccessPoliciesInScope(ctx context.Context, name string, in scope.Scope, kind string,
-		entries []KVAccessPolicy) (*KVVaultInfo, error)
-	// CheckVaultDataPlane refuses a data-plane call to a soft-deleted vault.
-	CheckVaultDataPlane(name string) error
+	// AccessPolicyVault returns the vault of the resource group whose access
+	// policies a request changes, and what the kind the request spells means.
+	AccessPolicyVault(ctx context.Context, name string, in scope.Scope, kind string) (*KVVaultInfo, KVAccessPolicyUpdateKind, error)
+	// SoftDeletedVaultError is the answer to a data-plane call to a soft-deleted
+	// vault.
+	SoftDeletedVaultError(name string) error
 	// CheckDeletedManagedHSM reports whether a Managed HSM of that name is
 	// soft-deleted: none is modeled, so it answers NotFound.
 	CheckDeletedManagedHSM(ctx context.Context, name string) error

@@ -175,7 +175,7 @@ func (m *Mock) GetRoleAssignment(_ context.Context, id string) (*driver.RoleAssi
 
 	a, ok := m.roleAssignments[id]
 	if !ok {
-		return nil, cerrors.Newf(cerrors.NotFound, "role assignment %q not found", id)
+		return nil, roleAssignmentNotFound(id)
 	}
 
 	out := *a
@@ -183,20 +183,20 @@ func (m *Mock) GetRoleAssignment(_ context.Context, id string) (*driver.RoleAssi
 	return &out, nil
 }
 
-// GetRoleAssignmentAt returns the role assignment with the given id that was
-// made at the scope at. The same id asked for at another scope is not found.
-func (m *Mock) GetRoleAssignmentAt(_ context.Context, at, id string) (*driver.RoleAssignmentInfo, error) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-
-	a, ok := m.roleAssignments[id]
-	if !ok || !strings.EqualFold(driver.CanonicalScope(a.Scope), driver.CanonicalScope(at)) {
-		return nil, cerrors.NewReason(cerrors.NotFound, "RoleAssignmentNotFound", "The role assignment '"+id+"' is not found.")
+// CheckRoleAssignmentScope refuses the role assignment a for a request at
+// another scope than its own: the same id is not found there.
+//
+//cloudemu:nointercept GetRoleAssignment is the operation
+func (*Mock) CheckRoleAssignmentScope(a *driver.RoleAssignmentInfo, at string) error {
+	if strings.EqualFold(driver.CanonicalScope(a.Scope), driver.CanonicalScope(at)) {
+		return nil
 	}
 
-	out := *a
+	return roleAssignmentNotFound(a.ID)
+}
 
-	return &out, nil
+func roleAssignmentNotFound(id string) error {
+	return cerrors.NewReason(cerrors.NotFound, "RoleAssignmentNotFound", "The role assignment '"+id+"' is not found.")
 }
 
 // DeleteRoleAssignment removes a role assignment and returns the deleted

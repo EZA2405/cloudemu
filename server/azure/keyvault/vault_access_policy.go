@@ -44,8 +44,14 @@ func (h *VaultARMHandler) serveAccessPolicy(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	vault, err := h.vaults.UpdateAccessPoliciesInScope(r.Context(), rp.ResourceName, requestScope(rp), rp.SubResourceName,
-		accessPoliciesFromJSON(body.Properties.AccessPolicies))
+	vault, update, err := h.vaults.AccessPolicyVault(r.Context(), rp.ResourceName, requestScope(rp), rp.SubResourceName)
+	if err != nil {
+		azurearm.WriteCErr(w, err)
+		return
+	}
+
+	vault.Properties.AccessPolicies, err = h.vaults.UpdateVaultAccessPolicies(
+		r.Context(), rp.ResourceName, update, accessPoliciesFromJSON(body.Properties.AccessPolicies))
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return

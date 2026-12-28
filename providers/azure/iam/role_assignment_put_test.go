@@ -232,11 +232,15 @@ func TestRoleAssignmentIsFoundOnlyAtItsScope(t *testing.T) {
 	_, _, err := m.PutRoleAssignment(ctx, &cfg)
 	require.NoError(t, err)
 
-	got, err := m.GetRoleAssignmentAt(ctx, putTestScope, putTestID)
+	got, err := m.GetRoleAssignment(ctx, putTestID)
 	require.NoError(t, err)
 	assert.Equal(t, putTestUser, got.PrincipalID)
+	require.NoError(t, m.CheckRoleAssignmentScope(got, putTestScope))
 
-	_, err = m.GetRoleAssignmentAt(ctx, "/subscriptions/s1", putTestID)
+	_, err = m.GetRoleAssignment(ctx, "ghost")
+	assert.Equal(t, "RoleAssignmentNotFound", cerrors.ReasonOf(err))
+
+	err = m.CheckRoleAssignmentScope(got, "/subscriptions/s1")
 	assert.Equal(t, "RoleAssignmentNotFound", cerrors.ReasonOf(err))
 	assert.Equal(t, "The role assignment '"+putTestID+"' is not found.", cerrors.Message(err))
 }

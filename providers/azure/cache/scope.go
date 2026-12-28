@@ -59,17 +59,16 @@ func (m *Mock) UpdateCacheInScope(ctx context.Context, cfg driver.CacheConfig) (
 	return m.UpdateCache(ctx, cfg)
 }
 
-// RegenerateKeyInScope rotates a key of a cache of the resource group of in.
-func (m *Mock) RegenerateKeyInScope(
-	ctx context.Context, name string, in scope.Scope, keyType string,
-) (primary, secondary string, err error) {
+// CheckKeyRequest judges the rotation of a key of a cache of the resource group
+// of in.
+//
+//cloudemu:nointercept RegenerateCacheKey is the operation
+func (m *Mock) CheckKeyRequest(ctx context.Context, name string, in scope.Scope, keyType string) error {
 	if err := checkKeyType(keyType); err != nil {
-		return "", "", err
+		return err
 	}
 
-	if _, err := m.GetCacheInScope(ctx, name, in); err != nil {
-		return "", "", err
-	}
+	_, err := m.GetCacheInScope(ctx, name, in)
 
-	return m.RegenerateCacheKey(ctx, name, keyType)
+	return err
 }

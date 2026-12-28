@@ -978,21 +978,6 @@ func (a *API) UnwrapKey(ctx context.Context, vault string, name string, version 
 		})
 }
 
-func (a *API) UpdateAccessPoliciesInScope(ctx context.Context, name string, in scope.Scope, kind string, entries []driver.KVAccessPolicy) (*driver.KVVaultInfo, error) {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.UpdateAccessPoliciesInScope(ctx, name, in, kind, entries)
-	}
-
-	return intercept.Call1(ctx, a.chain, config.Op{Service: "secrets", Native: a.native, Operation: "UpdateAccessPoliciesInScope", CanFail: true},
-		func() map[string]any { return map[string]any{"name": name, "in": in, "kind": kind, "entries": entries} },
-		func(ctx context.Context) (*driver.KVVaultInfo, error) {
-			return a.Mock.UpdateAccessPoliciesInScope(ctx, name, in, kind, entries)
-		})
-}
-
 func (a *API) UpdateCertificate(ctx context.Context, vault string, name string, version string, patch *driver.KVCertificatePatch) (*driver.KVCertificate, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()

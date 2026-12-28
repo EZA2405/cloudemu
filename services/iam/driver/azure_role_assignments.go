@@ -15,9 +15,9 @@ type AzureRoleAssignments interface {
 	PutRoleAssignment(ctx context.Context, cfg *RoleAssignmentConfig) (*RoleAssignmentInfo, bool, error)
 	// GetRoleAssignment returns the assignment with the id, or NotFound.
 	GetRoleAssignment(ctx context.Context, id string) (*RoleAssignmentInfo, error)
-	// GetRoleAssignmentAt returns the assignment with the id when it was made at
-	// scope, or NotFound: Azure addresses an assignment by scope and name.
-	GetRoleAssignmentAt(ctx context.Context, scope, id string) (*RoleAssignmentInfo, error)
+	// CheckRoleAssignmentScope refuses a for a request at another scope than
+	// its own.
+	CheckRoleAssignmentScope(a *RoleAssignmentInfo, at string) error
 	// DeleteRoleAssignment removes an assignment and returns it, or NotFound.
 	DeleteRoleAssignment(ctx context.Context, id string) (*RoleAssignmentInfo, error)
 	// ListRoleAssignments returns every assignment, ordered by id.

@@ -1,6 +1,7 @@
 package iam
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -84,8 +85,18 @@ func (h *Handler) createRoleAssignment(
 	writeARMJSON(w, status, buildRoleAssignmentEnvelope(info))
 }
 
+// roleAssignmentAt returns the role assignment id when scope is its own.
+func (h *Handler) roleAssignmentAt(ctx context.Context, scope, id string) (*iamdriver.RoleAssignmentInfo, error) {
+	info, err := h.iam.GetRoleAssignment(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return info, h.iam.CheckRoleAssignmentScope(info, scope)
+}
+
 func (h *Handler) getRoleAssignment(w http.ResponseWriter, r *http.Request, scope, id string) {
-	info, err := h.iam.GetRoleAssignmentAt(r.Context(), scope, id)
+	info, err := h.roleAssignmentAt(r.Context(), scope, id)
 	if err != nil {
 		writeCErr(w, err)
 		return
@@ -126,7 +137,7 @@ func (h *Handler) listRoleAssignments(w http.ResponseWriter, r *http.Request, sc
 
 func (h *Handler) deleteRoleAssignment(w http.ResponseWriter, r *http.Request, scope, id string) {
 	// Real Azure answers 204 for an assignment that is not there.
-	if _, err := h.iam.GetRoleAssignmentAt(r.Context(), scope, id); err != nil {
+	if _, err := h.roleAssignmentAt(r.Context(), scope, id); err != nil {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
