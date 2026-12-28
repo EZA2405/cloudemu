@@ -115,7 +115,7 @@ func TestZZProbe(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, pk := range []string{"a", "m", "z"} {
-		if _, err := e.cloud.TableStorage.InsertEntity(ctx, key, map[string]any{"PartitionKey": pk, "RowKey": "r", "Secret": "S-" + pk}); err != nil {
+		if _, err := e.cloud.TableStorage.InsertEntity(ctx, key, pk, "r", map[string]any{"PartitionKey": pk, "RowKey": "r", "Secret": "S-" + pk}); err != nil {
 			t.Fatal(err)
 		}
 	}
