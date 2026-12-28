@@ -84,7 +84,7 @@ const (
 	raceJobName       = "Race (${{ matrix.shard }}/${{ strategy.job-total }})"
 	nightlyRaceRun    = "go test -race -count=1 -timeout 40m $tree"
 	changesJobName    = "Detect changes"
-	goCacheJobName    = "Go cache"
+	goCacheJobName    = "Go cache (${{ matrix.cache }})"
 	ratchetJobName    = "Ratchets"
 	serveGuards       = "guards" // CLOUDEMU_SERVE value: serve starts only for guards
 	enginesDockerfile = "contrib/server/Dockerfile"

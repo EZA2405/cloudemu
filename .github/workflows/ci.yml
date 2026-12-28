@@ -193,13 +193,23 @@ jobs:
   # The module cache and the build cache every other job restores. It is one
   # job, on development only: GitHub keeps 10 GB of caches for the repository,
   # and one cache per job was more than twice that, so most jobs found none and
-  # compiled every SDK again. It compiles what the other jobs compile, with the
-  # same flags, and runs no test (-exec true). It checks nothing, so no gate
-  # reports on it.
+  # compiled every SDK again. A build cache holds the binary, every library
+  # the code and the tests import, and the contrib modules. The compiled test
+  # packages stay out: they are 30 GB, and most change with every merge. This job
+  # checks nothing, so no gate reports on it.
   go-cache:
-    name: Go cache
+    name: Go cache (${{ matrix.cache }})
     runs-on: ubuntu-latest
     if: ${{ github.ref == 'refs/heads/development' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # gorace is for the Race job: -race compiles everything differently.
+        include:
+          - cache: gobuild
+            flags: ""
+          - cache: gorace
+            flags: "-race"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -219,9 +229,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/go-build
-          key: gobuild-${{ runner.os }}-${{ github.sha }}
+          key: ${{ matrix.cache }}-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
-            gobuild-${{ runner.os }}-
+            ${{ matrix.cache }}-${{ runner.os }}-
       # Go marks each cache file it uses with the current time. Everything
       # restored gets an old time first, so what is still old at the end was
       # not used and is left out of the new cache.
@@ -230,16 +240,20 @@ jobs:
           mkdir -p ~/.cache/go-build
           find ~/.cache/go-build -type f -exec touch -d '2 days ago' {} +
       - name: compile what the jobs compile
+        env:
+          FLAGS: ${{ matrix.flags }}
         run: |
           list='{{if not (or .Standard .ForTest)}}{{with .Module}}{{if not .Main}}{{$.ImportPath}}{{end}}{{end}}{{end}}'
           libs="$(go list -deps -test -f "$list" ./...)"
-          go build ./...
-          # shellcheck disable=SC2086 # word-splitting the package list is intended
-          go build $libs
+          # shellcheck disable=SC2086 # word-splitting the flags and package list is intended
+          go build $FLAGS ./...
+          # shellcheck disable=SC2086 # word-splitting the flags and package list is intended
+          go build $FLAGS $libs
           # The findings in other people's code don't matter here, the facts vet
           # caches about it do.
-          # shellcheck disable=SC2086 # word-splitting the package list is intended
-          go vet $libs > /dev/null 2>&1 || true
+          # shellcheck disable=SC2086 # word-splitting the flags and package list is intended
+          go vet $FLAGS $libs > /dev/null 2>&1 || true
+          [ -z "$FLAGS" ] || exit 0
           for mod in contrib/*/go.mod; do
             dir="$(dirname "$mod")"
             go -C "$dir" mod download
@@ -257,7 +271,7 @@ jobs:
           path: ~/.cache/go-build
           key: ${{ steps.gobuild.outputs.cache-primary-key }}
       - name: save Go module cache
-        if: ${{ github.ref == 'refs/heads/development' && steps.gomod.outputs.cache-hit != 'true' }}
+        if: ${{ github.ref == 'refs/heads/development' && steps.gomod.outputs.cache-hit != 'true' && matrix.cache == 'gobuild' }}
         uses: actions/cache/save@v4
         with:
           path: ~/go/pkg/mod
@@ -1440,8 +1454,13 @@ jobs:
           key: gomod-${{ runner.os }}-${{ hashFiles('**/go.sum') }}
           restore-keys: |
             gomod-${{ runner.os }}-
-      # No Go build cache: one with -race is larger than what the repository's
-      # cache quota leaves, and restoring it takes the disk the build needs.
+      - name: Go build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/go-build
+          key: gorace-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            gorace-${{ runner.os }}-
       # The contrib/server and contrib/realengine races start embedded
       # Postgres; its binary cache uses the Contrib (server) job's key.
       - name: embedded Postgres cache
