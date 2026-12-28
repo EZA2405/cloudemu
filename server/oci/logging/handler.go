@@ -250,9 +250,12 @@ func parsePath(urlPath string) (route, bool) {
 	return rt, true
 }
 
+// foreignPage ends the refusal of a page cursor no listing issued.
+const foreignPage = "is not a cursor this API returned in opc-next-page"
+
 // paginate applies OCI's limit and page cursor to a listing.
 func paginate[T any](w http.ResponseWriter, r *http.Request, items []T) ([]T, bool) {
-	return ocirest.Paginate(w, r, items, "is not a cursor this API returned in opc-next-page")
+	return ocirest.Paginate(w, r, items, foreignPage)
 }
 
 // methodNotAllowed is the response for a verb a collection does not serve.

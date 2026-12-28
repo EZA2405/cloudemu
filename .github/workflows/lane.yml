@@ -12,8 +12,8 @@
   "actions": "read"
  },
  "jobs": {
-  "t1": {
-   "name": "t1",
+  "t2": {
+   "name": "t2",
    "runs-on": "ubuntu-latest",
    "timeout-minutes": 75,
    "steps": [
@@ -63,7 +63,7 @@
     },
     {
      "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/t1.sh\""
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/t2.sh\""
     }
    ]
   }
