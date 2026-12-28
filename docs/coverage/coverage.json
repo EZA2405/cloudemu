@@ -20631,6 +20631,18 @@
         ]
       },
       {
+        "name": "ScopedInstances",
+        "doc": "ScopedInstances is an OPTIONAL capability, discovered by type assertion, of",
+        "operations": [
+          {
+            "name": "GetInstanceInScope"
+          },
+          {
+            "name": "ModifyInstanceInScope"
+          }
+        ]
+      },
+      {
         "name": "ServerConnectionPolicies",
         "doc": "ServerConnectionPolicies is an OPTIONAL Azure SQL capability: a server's",
         "operations": [
@@ -20745,6 +20757,15 @@
           },
           {
             "name": "ListVNetRules"
+          }
+        ]
+      },
+      {
+        "name": "VulnerabilityAssessments",
+        "doc": "VulnerabilityAssessments is an OPTIONAL capability (Azure SQL), discovered by",
+        "operations": [
+          {
+            "name": "GetVulnerabilityAssessment"
           }
         ]
       }

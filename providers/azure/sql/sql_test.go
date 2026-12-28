@@ -945,3 +945,20 @@ func TestCreateDatabaseValidatesElasticPool(t *testing.T) {
 		t.Error("ModifyInstance into a nonexistent pool: expected NotFound")
 	}
 }
+
+func TestGetVulnerabilityAssessment(t *testing.T) {
+	m := newTestMock()
+
+	if _, err := m.GetVulnerabilityAssessment(t.Context(), "srv"); !cerrors.IsNotFound(err) || cerrors.Message(err) != "server srv not found" {
+		t.Errorf("missing server: err = %v, want NotFound", err)
+	}
+
+	srv, err := m.CreateCluster(t.Context(), rdsdriver.ClusterConfig{ID: "srv"})
+	if err != nil || srv.EngineVersion != "12.0" {
+		t.Fatalf("server = %+v, %v; want version 12.0", srv, err)
+	}
+
+	if va, err := m.GetVulnerabilityAssessment(t.Context(), "srv"); err != nil || va.State != "Disabled" {
+		t.Errorf("assessment = %+v, %v; want Disabled", va, err)
+	}
+}

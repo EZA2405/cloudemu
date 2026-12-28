@@ -35,6 +35,7 @@ type Store interface {
 		ctx context.Context, sub, rg, name string, in *driver.Input,
 	) (driver.ConfigurationStore, bool, error)
 	Get(ctx context.Context, sub, rg, name string) (driver.ConfigurationStore, error)
+	RegenerateKey(ctx context.Context, sub, rg, name, id string) (driver.ConfigurationStore, driver.AccessKey, error)
 	Delete(ctx context.Context, sub, rg, name string) (bool, error)
 	ListByResourceGroup(ctx context.Context, sub, rg string) ([]driver.ConfigurationStore, error)
 	ListBySubscription(ctx context.Context, sub string) ([]driver.ConfigurationStore, error)
@@ -210,9 +211,7 @@ func (h *Handler) listKeys(w http.ResponseWriter, r *http.Request, rp *azurearm.
 }
 
 // regenerateKey returns the single ApiKey named by the request body's "id"
-// field. The emulator's keys are deterministic and stable, so the returned key
-// value is unchanged; only the ARM wire shape (a single ApiKey, not the listKeys
-// envelope) and the id selection matter for client compatibility.
+// field, not the listKeys envelope.
 func (h *Handler) regenerateKey(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	var body struct {
 		ID string `json:"id"`
@@ -222,20 +221,13 @@ func (h *Handler) regenerateKey(w http.ResponseWriter, r *http.Request, rp *azur
 		_ = json.NewDecoder(r.Body).Decode(&body)
 	}
 
-	s, err := h.store.Get(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName)
+	s, key, err := h.store.RegenerateKey(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName, body.ID)
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return
 	}
 
-	for i := range s.Keys {
-		if s.Keys[i].Name == body.ID {
-			azurearm.WriteJSON(w, http.StatusOK, toKeyWire(&s, &s.Keys[i]))
-			return
-		}
-	}
-
-	azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonKeyNotFound, "access key "+body.ID+" not found"))
+	azurearm.WriteJSON(w, http.StatusOK, toKeyWire(&s, &key))
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {

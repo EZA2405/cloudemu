@@ -117,7 +117,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	serveDataPlane(w, r, kvPath, h.kv == nil, "Key Vault secrets backend unavailable", dataPlaneRoutes{
 		deletedPrefix: deletedPrefix,
 		mainPrefix:    pathPrefix,
-		softDeleted:   softDeletedFunc(h.kv),
+		checkVault:    vaultCheckOf(h.kv),
 		routeDeleted:  func(tail string) { h.routeDeleted(w, r, tail) },
 		routeMain:     func(tail string) { h.routeSecrets(w, r, tail) },
 	})
@@ -130,15 +130,15 @@ type dataPlaneRoutes struct {
 	mainPrefix    string
 	routeDeleted  func(tail string)
 	routeMain     func(tail string)
-	// softDeleted, when set, reports whether a vault name is soft-deleted.
-	softDeleted func(vault string) bool
+	// checkVault, when set, refuses calls to a vault without a data plane.
+	checkVault func(vault string) error
 }
 
-// softDeletedFunc returns the soft-delete check of a backend that models
+// vaultCheckOf returns the soft-delete check of a backend that models
 // deleted vaults, or nil.
-func softDeletedFunc(kv any) func(string) bool {
-	if c, ok := kv.(interface{ IsVaultSoftDeleted(string) bool }); ok {
-		return c.IsVaultSoftDeleted
+func vaultCheckOf(kv any) func(string) error {
+	if c, ok := kv.(interface{ CheckVaultDataPlane(string) error }); ok {
+		return c.CheckVaultDataPlane
 	}
 
 	return nil
@@ -157,11 +157,11 @@ func serveDataPlane(
 		return
 	}
 
-	// A soft-deleted vault has no data plane: on real Azure its DNS name stops
-	// resolving. The closest HTTP answer is a 404 VaultNotFound.
-	if routes.softDeleted != nil && routes.softDeleted(vaultFromRequest(r)) {
-		writeCErr(w, cerrors.NewReason(cerrors.NotFound, codeVaultNotFound, "The vault '"+vaultFromRequest(r)+"' is deleted."))
-		return
+	if routes.checkVault != nil {
+		if err := routes.checkVault(vaultFromRequest(r)); err != nil {
+			writeCErr(w, err)
+			return
+		}
 	}
 
 	if path == routes.deletedPrefix || strings.HasPrefix(path, routes.deletedPrefix+"/") {
