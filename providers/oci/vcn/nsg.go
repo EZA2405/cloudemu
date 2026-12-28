@@ -230,8 +230,8 @@ func addRule(
 }
 
 // dropRule removes the rule equal to want, reporting whether it was there. A
-// snapshot of an older version can hold a rule without a source, so a rule that
-// is equal only once both have their default source counts too.
+// restored rule can lack a source, so a rule that is equal only once both have
+// their default source counts too.
 func dropRule(rules []driver.SecurityRule, want driver.SecurityRule) ([]driver.SecurityRule, bool) {
 	i := slices.IndexFunc(rules, func(r driver.SecurityRule) bool { return r.Equal(&want) })
 
