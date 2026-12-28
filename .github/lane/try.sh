@@ -14,9 +14,9 @@ timeout 60 v/bin/python g.py
 cat > a.py <<'P'
 import boto3
 d=boto3.client("dynamodb")
-d.create_table(TableName="t",KeySchema=[{"AttributeName":"id","KeyType":"HASH"}],AttributeDefinitions=[{"AttributeName":"id","AttributeType":"S"}],BillingMode="PAY_PER_REQUEST")
-d.transact_write_items(TransactItems=[{"Put":{"TableName":"t","Item":{"id":{"S":"1"}}}}])
-r=d.transact_get_items(TransactItems=[{"Get":{"TableName":"t","Key":{"id":{"S":"1"}}}}]); assert r["Responses"][0]["Item"]; print("dynamodb transactions ok")
+d.create_table(TableName="demo",KeySchema=[{"AttributeName":"id","KeyType":"HASH"}],AttributeDefinitions=[{"AttributeName":"id","AttributeType":"S"}],BillingMode="PAY_PER_REQUEST")
+d.transact_write_items(TransactItems=[{"Put":{"TableName":"demo","Item":{"id":{"S":"1"}}}}])
+r=d.transact_get_items(TransactItems=[{"Get":{"TableName":"demo","Key":{"id":{"S":"1"}}}}]); assert r["Responses"][0]["Item"]; print("dynamodb transactions ok")
 P
 AWS_ENDPOINT_URL=http://127.0.0.1:4566 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1 timeout 60 v/bin/python a.py
 mkdir n; cd n; npm init -y >/dev/null; npm i --silent @google-cloud/storage
