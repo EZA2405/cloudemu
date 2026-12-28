@@ -49,21 +49,26 @@ const AuthScheme server.AuthScheme = "azure-event-grid"
 
 // AccessKeys returns the shared access keys publishers to topic sign with.
 // checked is false when the bus keeps no keys or has no such topic.
-func (p *PublishHandler) AccessKeys(ctx context.Context, topic string) (keys []string, checked bool) {
+func (p *PublishHandler) AccessKeys(ctx context.Context, topic string) (keys []string, checked bool, err error) {
 	if p.keys == nil || topic == "" {
-		return nil, false
+		return nil, false, nil
 	}
 
-	if _, err := p.bus.GetEventBus(ctx, topic); err != nil {
-		return nil, false
+	_, err = p.bus.GetEventBus(ctx, topic)
+	if cerrors.IsNotFound(err) {
+		return nil, false, nil
+	}
+
+	if err != nil {
+		return nil, true, err
 	}
 
 	k, err := p.keys.TopicKeys(ctx, topic)
 	if err != nil {
-		return nil, true
+		return nil, true, err
 	}
 
-	return []string{k.Key1, k.Key2}, true
+	return []string{k.Key1, k.Key2}, true, nil
 }
 
 // claims accepts POST requests to the /api/events publish path.

@@ -33,7 +33,7 @@ const (
 // keys of the topic or namespace name. checked is false for a name without
 // keys: one that does not exist, or a backend that keeps none.
 type eventGridKeys interface {
-	AccessKeys(ctx context.Context, name string) (keys []string, checked bool)
+	AccessKeys(ctx context.Context, name string) (keys []string, checked bool, err error)
 }
 
 // eventGridAuthenticator checks the callers of an Event Grid endpoint: an access
@@ -54,7 +54,11 @@ func (a eventGridAuthenticator) Scope(r *http.Request, c *server.Call) error {
 
 	p, _ := a.dataPlane.parent(c.Route, r)
 
-	keys, checked := h.AccessKeys(r.Context(), p.Key)
+	keys, checked, err := h.AccessKeys(r.Context(), p.Key)
+	if err != nil {
+		return err
+	}
+
 	if !checked || publishAuthorized(r, keys, a.clock.Now()) {
 		return nil
 	}

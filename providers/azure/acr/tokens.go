@@ -22,7 +22,7 @@ const (
 )
 
 const (
-	refreshTokenUse = "refresh_token"
+	refreshTokenUse = "refresh_token" //nolint:gosec // a claim value, not a credential
 	accessTokenUse  = "access_token"
 
 	signingKeyBytes = 32

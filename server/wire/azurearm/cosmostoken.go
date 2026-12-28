@@ -95,9 +95,9 @@ func cosmosResource(path string) (resourceType, link string) {
 		return strings.ToLower(segs[last]), strings.Join(segs[:last], "/")
 	}
 
-	if segs[0] == "offers" {
-		return "offers", strings.ToLower(segs[last])
+	if resourceType = strings.ToLower(segs[last-1]); resourceType == "offers" {
+		return resourceType, strings.ToLower(segs[last])
 	}
 
-	return strings.ToLower(segs[last-1]), path
+	return resourceType, path
 }

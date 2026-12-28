@@ -7,7 +7,7 @@
 //
 // ACR has no "create repository" data-plane call. Repositories appear when an
 // image is pushed, so this handler is list/get/delete oriented. ACR uses
-// challenge-based bearer auth (see auth.go). Without --enforce-auth any
+// challenge-based bearer auth (see tokens.go). Without --enforce-auth any
 // credential is accepted.
 //
 // Coverage:

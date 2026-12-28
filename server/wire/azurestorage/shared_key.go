@@ -127,6 +127,7 @@ func canonicalHeaders(h http.Header) string {
 // parameter on a line of its own.
 func canonicalResource(account string, u *url.URL) string {
 	params := map[string][]string{}
+
 	for name, values := range u.Query() {
 		name = strings.ToLower(name)
 		params[name] = append(params[name], values...)

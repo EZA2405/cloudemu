@@ -1,6 +1,9 @@
 package azure
 
 import (
+	"context"
+	"net/http"
+
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/acr"
 	"github.com/stackshy/cloudemu/v2/server/azure/blobstorage"
@@ -63,6 +66,11 @@ func newAuthenticators(d *Drivers, dataPlane dataPlaneScope) map[server.AuthSche
 		cosmosdb.AuthScheme:     cosmosAuthenticator{tokens: d.Tokens, accounts: cosmos, dataPlane: dataPlane, clock: d.Clock},
 		keyvaultsrv.AuthScheme:  vaultAuthenticator{tokens: d.Tokens},
 		eventgridsrv.AuthScheme: eventGridAuthenticator{tokens: d.Tokens, dataPlane: dataPlane, clock: d.Clock},
-		acr.AuthScheme:          registryAuthenticator{tokens: d.Tokens, registry: registry},
+		acr.AuthScheme: registryAuthenticator{
+			registry: registry,
+			entra: func(r *http.Request, token string) (context.Context, error) {
+				return bearerContext(r, d.Tokens, token, "")
+			},
+		},
 	}
 }

@@ -12,8 +12,8 @@
   "actions": "read"
  },
  "jobs": {
-  "tf": {
-   "name": "tf",
+  "root": {
+   "name": "root",
    "runs-on": "ubuntu-latest",
    "timeout-minutes": 75,
    "steps": [
@@ -59,22 +59,16 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q ff1e6adaf44a7897bbcbabaf96b47e947ce789b5\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
-    },
-    {
-     "uses": "opentofu/setup-opentofu@v1",
-     "with": {
-      "tofu_wrapper": false
-     }
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q eb9cab5ac516d384a955d756408e09dc3b987c3e\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/tf.sh\""
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/root.sh\""
     }
    ]
   },
-  "unit": {
-   "name": "unit",
+  "svc": {
+   "name": "svc",
    "runs-on": "ubuntu-latest",
    "timeout-minutes": 75,
    "steps": [
@@ -120,11 +114,11 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q ff1e6adaf44a7897bbcbabaf96b47e947ce789b5\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q eb9cab5ac516d384a955d756408e09dc3b987c3e\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/unit.sh\""
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/svc.sh\""
     }
    ]
   },
@@ -175,7 +169,7 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q ff1e6adaf44a7897bbcbabaf96b47e947ce789b5\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q eb9cab5ac516d384a955d756408e09dc3b987c3e\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
@@ -183,8 +177,8 @@
     }
    ]
   },
-  "lint": {
-   "name": "lint",
+  "rows": {
+   "name": "rows",
    "runs-on": "ubuntu-latest",
    "timeout-minutes": 75,
    "steps": [
@@ -230,15 +224,11 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q ff1e6adaf44a7897bbcbabaf96b47e947ce789b5\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
-    },
-    {
-     "name": "golangci-lint v2.16.0",
-     "run": "set -o pipefail\nfor i in 1 2 3; do curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/golangci/golangci-lint/v2.16.0/install.sh | sh -s -- -b \"$(go env GOPATH)/bin\" v2.16.0 && exit 0; sleep 10; done; exit 1"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q eb9cab5ac516d384a955d756408e09dc3b987c3e\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/lint.sh\""
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/rows.sh\""
     }
    ]
   }

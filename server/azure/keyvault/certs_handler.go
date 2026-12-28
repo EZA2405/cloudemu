@@ -68,7 +68,8 @@ func NewCerts(s secretsdriver.Secrets) *CertsHandler {
 // Routes declares the certificate collections on a vault host and, on the bare host, under
 // the vault name.
 func (*CertsHandler) Routes() []server.Route {
-	return server.WithCodec(azurearm.DataPlane(errorTable("CertificateNotFound")).WithChallenge(challenge), vaultRoutes(certsPrefix, deletedCertsPrefix))
+	return server.WithCodec(azurearm.DataPlane(errorTable("CertificateNotFound")).WithChallenge(challenge),
+		vaultRoutes(certsPrefix, deletedCertsPrefix))
 }
 
 // ServeHTTP routes on the vault-stripped path and method.

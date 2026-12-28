@@ -9,15 +9,15 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/authctx"
 	"github.com/stackshy/cloudemu/v2/server/azure/acr"
 	crdriver "github.com/stackshy/cloudemu/v2/services/containerregistry/driver"
-	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
 )
 
 // registryAuthenticator checks the callers of a container registry: an access
 // token the registry issued, and at its token endpoints the token the caller
 // gives for a new one.
 type registryAuthenticator struct {
-	tokens   iamdriver.AzureTokens
 	registry crdriver.AzureRegistryTokens
+	// entra checks the Entra token of an exchange.
+	entra func(r *http.Request, token string) (context.Context, error)
 }
 
 // Scope implements server.Authenticator. The SDK sends its first call without
@@ -39,7 +39,7 @@ func (registryAuthenticator) Scope(r *http.Request, _ *server.Call) error {
 func (a registryAuthenticator) Authenticate(r *http.Request, _ *server.Call) (context.Context, error) {
 	req, ok := acr.ParseTokenRequest(r)
 	if ok && req.Exchange {
-		return bearerContext(r, a.tokens, req.Token, "")
+		return a.entra(r, req.Token)
 	}
 
 	if a.registry == nil {

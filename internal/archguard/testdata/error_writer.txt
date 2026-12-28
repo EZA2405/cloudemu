@@ -37,7 +37,7 @@ server/oci/objectstorage/errors.go	debt	F1	WS3-14
 server/oci/objectstorage/handler.go	debt	F1	WS3-14	7
 server/oci/objectstorage/multipart.go	debt	F1	WS3-14	6
 server/oci/objectstorage/object.go	debt	F1	WS3-14	8
-server/oci/objectstorage/par.go	debt	F1	WS3-14	5
+server/oci/objectstorage/par.go	debt	F1	WS3-14	2
 server/oci/objectstorage/retention.go	debt	F1	WS3-14
 server/oci/vault/bundle.go	debt	F1	WS3-14
 server/oci/vault/crypto.go	debt	F1	WS3-14	3

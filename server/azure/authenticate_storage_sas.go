@@ -113,21 +113,16 @@ func blobNeed(r *storageRequest) sasNeed {
 	case blob == "":
 		n.accountSAS = true
 		n.any = managePermission(r.Method)
-	case isRead(r.Method):
-		n.any = sasRead
-	case r.Method == http.MethodDelete:
-		n.any = sasDelete
 	case r.Method == http.MethodPut && comp == compAppendBlock:
 		n.any = sasAdd + sasWrite
-	case r.Method == http.MethodPut:
-		n.any = sasWrite + sasCreate
+	default:
+		n.any = managePermission(r.Method)
 	}
 
 	return n
 }
 
-// managePermission is the permission of an operation on the account, or on a
-// container or queue itself.
+// managePermission is the permission a read, a delete or a write needs.
 func managePermission(method string) string {
 	switch method {
 	case http.MethodGet, http.MethodHead:
