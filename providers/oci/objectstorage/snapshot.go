@@ -316,7 +316,7 @@ func (m *Mock) restoreBucket(seg *snapshot.Segment, bs *bucketSnapshot, namespac
 	}
 
 	for name, os := range bs.Objects {
-		saved := content{size: os.Size, md5: os.ContentMD5, multipartMD5: os.MultipartMD5}
+		saved := &content{size: os.Size, md5: os.ContentMD5, multipartMD5: os.MultipartMD5}
 
 		c, err := restoreContent(seg, os.Body, saved, m.oldRef(bs.Name, name, os.VersionID))
 		if err != nil {
@@ -377,13 +377,13 @@ type content struct {
 // were left out of the snapshot comes back empty, with the MD5 of no bytes. at is
 // where an older build, which saves no ref then, put the bytes in the
 // StorageEngine.
-func restoreContent(seg *snapshot.Segment, ref *snapshot.BodyRef, saved content, at config.StorageRef) (content, error) {
+func restoreContent(seg *snapshot.Segment, ref *snapshot.BodyRef, saved *content, at config.StorageRef) (content, error) {
 	if ref == nil {
 		if saved.size > 0 {
 			saved.body = memstore.StoredBody(memstore.StoredRef(at), saved.size)
 		}
 
-		return saved, nil
+		return *saved, nil
 	}
 
 	body, omitted, err := seg.Body(*ref)
@@ -393,7 +393,7 @@ func restoreContent(seg *snapshot.Segment, ref *snapshot.BodyRef, saved content,
 
 	saved.body, saved.size = body, body.Len()
 
-	return saved, err
+	return *saved, err
 }
 
 func (m *Mock) restoreVersions(seg *snapshot.Segment, bkt *bucketData, bs *bucketSnapshot) error {
@@ -401,7 +401,7 @@ func (m *Mock) restoreVersions(seg *snapshot.Segment, bkt *bucketData, bs *bucke
 		out := make([]*objectVersion, 0, len(chain))
 
 		for _, v := range chain {
-			c, err := restoreContent(seg, v.Body, content{size: v.Size, md5: v.ContentMD5, multipartMD5: v.MultipartMD5},
+			c, err := restoreContent(seg, v.Body, &content{size: v.Size, md5: v.ContentMD5, multipartMD5: v.MultipartMD5},
 				m.oldRef(bs.Name, name, v.VersionID))
 			if err != nil {
 				return fmt.Errorf("object %s version %s: %w", name, v.VersionID, err)

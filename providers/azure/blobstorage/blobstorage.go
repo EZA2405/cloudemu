@@ -19,6 +19,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idempotency"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 	"github.com/stackshy/cloudemu/v2/services/storage/driver"
@@ -261,7 +262,7 @@ func (m *Mock) SetMonitoring(mon mondriver.Monitoring) {
 	m.monitoring = mon
 }
 
-func (m *Mock) emitMetric(container string, metrics map[string]float64) {
+func (m *Mock) emitMetric(ctx context.Context, container string, metrics map[string]float64) {
 	if m.monitoring == nil {
 		return
 	}
@@ -280,7 +281,7 @@ func (m *Mock) emitMetric(container string, metrics map[string]float64) {
 		})
 	}
 
-	_ = m.monitoring.PutMetricData(context.Background(), data)
+	lifecycle.Defer(ctx, func(ctx context.Context) { _ = m.monitoring.PutMetricData(ctx, data) })
 }
 
 // metricUnit is the Azure Monitor unit of a storage account metric. Ingress
@@ -583,7 +584,7 @@ func (m *Mock) putBlockBlobInternal(
 
 	m.storeBlob(ctx, ctr, obj)
 
-	m.emitMetric(bucket, map[string]float64{metricTransactions: 1, metricIngress: float64(size)})
+	m.emitMetric(ctx, bucket, map[string]float64{metricTransactions: 1, metricIngress: float64(size)})
 	m.emitBlobCreated(ctx, obj, bucket)
 	m.dispatchFunctionTrigger(ctx, obj, bucket)
 
@@ -606,7 +607,7 @@ func (m *Mock) GetObject(ctx context.Context, bucket, key string) (*driver.Objec
 		return nil, err
 	}
 
-	m.emitMetric(bucket, map[string]float64{metricTransactions: 1, metricEgress: float64(obj.Size)})
+	m.emitMetric(ctx, bucket, map[string]float64{metricTransactions: 1, metricEgress: float64(obj.Size)})
 
 	return &driver.Object{
 		Info: objectInfo(obj),
@@ -737,7 +738,7 @@ func (m *Mock) DeleteObject(ctx context.Context, bucket, key string) error {
 	// below is skipped precisely because the bytes must survive.
 	if retentionDays, soft := m.softDeleteActive(bucket); soft {
 		m.editBlob(ctx, ctr, key, func() { m.softDeleteObject(ctr, key, retentionDays) })
-		m.emitMetric(bucket, map[string]float64{metricTransactions: 1})
+		m.emitMetric(ctx, bucket, map[string]float64{metricTransactions: 1})
 		m.emitBlobDeleted(ctx, obj, bucket)
 
 		return nil
@@ -745,7 +746,7 @@ func (m *Mock) DeleteObject(ctx context.Context, bucket, key string) error {
 
 	m.editBlob(ctx, ctr, key, func() { ctr.objects.Delete(key) })
 
-	m.emitMetric(bucket, map[string]float64{metricTransactions: 1})
+	m.emitMetric(ctx, bucket, map[string]float64{metricTransactions: 1})
 	m.emitBlobDeleted(ctx, obj, bucket)
 
 	return nil
@@ -837,7 +838,7 @@ func (m *Mock) copyBlobInternal(
 
 	m.storeBlob(ctx, dstCtr, dstObj)
 
-	m.emitMetric(dstBucket, map[string]float64{metricTransactions: 1})
+	m.emitMetric(ctx, dstBucket, map[string]float64{metricTransactions: 1})
 	m.emitBlobCreatedAPI(ctx, dstObj, dstBucket, blobEventAPICopyBlob)
 	m.dispatchFunctionTrigger(ctx, dstObj, dstBucket)
 
@@ -1089,7 +1090,7 @@ func (m *Mock) CompleteMultipartUpload(
 
 	ctr.multiparts.Delete(uploadID)
 
-	m.emitMetric(bucket, map[string]float64{metricTransactions: 1, metricIngress: float64(size)})
+	m.emitMetric(ctx, bucket, map[string]float64{metricTransactions: 1, metricIngress: float64(size)})
 
 	return nil
 }
