@@ -1723,6 +1723,12 @@ func (h *Handler) completeMultipartUpload(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	if len(req.Parts) == 0 {
+		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "MalformedXML",
+			"the CompleteMultipartUpload request must contain at least one part"))
+		return
+	}
+
 	parts := make([]driver.UploadPart, 0, len(req.Parts))
 	for _, p := range req.Parts {
 		parts = append(parts, driver.UploadPart{

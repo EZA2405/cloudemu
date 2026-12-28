@@ -1462,11 +1462,6 @@ func (m *Mock) ListParts(_ context.Context, bucket, key, uploadID string) ([]dri
 }
 
 func (m *Mock) CompleteMultipartUpload(ctx context.Context, bucket, key, uploadID string, parts []driver.UploadPart) error {
-	if len(parts) == 0 {
-		return cerrors.NewReason(cerrors.InvalidArgument, reasonMalformedXML,
-			"the CompleteMultipartUpload request must contain at least one part")
-	}
-
 	bkt, ok := m.buckets.Get(bucket)
 	if !ok {
 		return cerrors.Newf(cerrors.NotFound, "bucket %q not found", bucket)

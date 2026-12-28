@@ -20,12 +20,6 @@ func TestRefusals(t *testing.T) {
 			Message: "the versioning status must be Enabled or Suspended",
 		},
 		{
-			Name:    "complete without parts",
-			Call:    func() error { return m.CompleteMultipartUpload(ctx, "ghost", "k", "u", nil) },
-			Reason:  reasonMalformedXML,
-			Message: "the CompleteMultipartUpload request must contain at least one part",
-		},
-		{
 			Name: "unknown restore tier",
 			Call: func() error {
 				_, err := m.RestoreObject(ctx, "ghost", "k", "", driver.RestoreRequest{Tier: "Fast"})
