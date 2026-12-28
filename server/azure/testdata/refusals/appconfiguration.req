@@ -2,7 +2,7 @@
 PUT rg:Microsoft.AppConfiguration/configurationStores/st?api-version=2023-03-01
 {"location":"eastus","sku":{"name":"standard"}}
 
-# regenerate a key
+# setup regenerate a key
 POST rg:Microsoft.AppConfiguration/configurationStores/st/regenerateKey?api-version=2023-03-01
 {"id":"Primary"}
 
