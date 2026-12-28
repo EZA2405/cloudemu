@@ -1234,6 +1234,7 @@ services/cognito/driver.Cognito embeds userAPI
 services/cognito/driver.Cognito embeds userPoolAPI
 services/cognito/driver.Cognito embeds userPoolClientAPI
 services/cognito/driver.Cognito embeds userPoolDomainAPI
+services/cognito/driver.KeySetProvider.SigningKeys(context.Context, string) (string, jwtsign.JWKSet, error)
 services/composer/driver.Composer.CreateEnvironment(context.Context, *CreateEnvironmentConfig) (*Environment, *Operation, error)
 services/composer/driver.Composer.DeleteEnvironment(context.Context, string, string, string) (*Operation, error)
 services/composer/driver.Composer.GetEnvironment(context.Context, string, string, string) (*Environment, error)
