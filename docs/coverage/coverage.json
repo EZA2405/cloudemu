@@ -13181,6 +13181,20 @@
         ]
       },
       {
+        "name": "PolicyChecks",
+        "doc": "PolicyChecks is the optional AWS capability that checks policy documents and",
+        "operations": [
+          {
+            "name": "CheckAuthorizationDetailsFilter",
+            "doc": "CheckAuthorizationDetailsFilter checks the entity kinds a"
+          },
+          {
+            "name": "CheckPolicyDocument",
+            "doc": "CheckPolicyDocument checks the document of a policy of that kind. An"
+          }
+        ]
+      },
+      {
         "name": "PolicyInspector",
         "doc": "PolicyInspector is an optional capability: an IAM implementation that can",
         "operations": [
@@ -13199,12 +13213,38 @@
         ]
       },
       {
+        "name": "SessionSubjects",
+        "doc": "SessionSubjects names who a temporary session acts as. A request without a name gets a fixed one, so it still gets",
+        "operations": [
+          {
+            "name": "AssumedRole",
+            "doc": "AssumedRole returns the role a role ARN names and the session name to use"
+          },
+          {
+            "name": "FederatedUser",
+            "doc": "FederatedUser returns the name of a federated user."
+          },
+          {
+            "name": "WebIdentityProvider",
+            "doc": "WebIdentityProvider returns the provider a web identity token is from."
+          }
+        ]
+      },
+      {
         "name": "Sessions",
         "doc": "Sessions is an optional, AWS-only capability: the temporary security",
         "operations": [
           {
+            "name": "AssumedRole",
+            "doc": "AssumedRole returns the role a role ARN names and the session name to use"
+          },
+          {
             "name": "AuthenticateSession",
             "doc": "AuthenticateSession returns the session of a temporary access key id that"
+          },
+          {
+            "name": "FederatedUser",
+            "doc": "FederatedUser returns the name of a federated user."
           },
           {
             "name": "IssueSession",
@@ -13213,6 +13253,10 @@
           {
             "name": "SessionOwner",
             "doc": "SessionOwner returns who a temporary access key id acts as. It checks"
+          },
+          {
+            "name": "WebIdentityProvider",
+            "doc": "WebIdentityProvider returns the provider a web identity token is from."
           }
         ]
       },
