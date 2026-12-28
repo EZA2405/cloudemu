@@ -323,19 +323,12 @@ func (m *Mock) PutRule(_ context.Context, cfg *driver.RuleConfig) (*driver.Rule,
 		return nil, errors.Newf(errors.NotFound, "event bus %q not found", busName)
 	}
 
-	// Reject a structurally invalid event pattern at deploy time. Without this a
-	// typo'd pattern (e.g. a non-array leaf) would store "successfully" and then
-	// silently match nothing, so targets never fire, the worst failure mode for
-	// an event-driven app.
 	pattern := cfg.EventPattern
 	if pattern != "" {
-		if err := eventmatch.ValidatePattern(pattern); err != nil {
-			return nil, errors.New(errors.InvalidArgument, err.Error())
-		}
 		// Real EventBridge normalizes the stored pattern to compact JSON (no
 		// insignificant whitespace), so DescribeRule/ListRules echo it back
 		// reformatted rather than verbatim. compactPattern falls back to the
-		// original string on error, but ValidatePattern above already proved
+		// original string on error, but validateRuleInput already proved
 		// it's well-formed JSON.
 		pattern = compactPattern(pattern)
 	}

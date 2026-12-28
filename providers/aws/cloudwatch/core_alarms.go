@@ -322,7 +322,7 @@ func validateExtendedStatistic(stat string) error {
 //
 //nolint:gochecknoglobals // fixed lookup table for a closed enum.
 var validStatistics = map[string]bool{
-	"SampleCount": true, "Average": true, "Sum": true, "Minimum": true, "Maximum": true,
+	"SampleCount": true, "Average": true, statSum: true, "Minimum": true, "Maximum": true,
 }
 
 // How far back, in seconds, EvaluationPeriods * Period may reach: one day

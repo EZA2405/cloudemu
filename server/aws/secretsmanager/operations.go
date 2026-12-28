@@ -262,31 +262,6 @@ func (h *Handler) cancelRotateSecret(w http.ResponseWriter, r *http.Request) {
 	wire.WriteJSON(w, rotateSecretResponse{ARN: info.ResourceID, Name: info.Name, VersionID: versionID})
 }
 
-func (h *Handler) getRandomPassword(w http.ResponseWriter, r *http.Request) {
-	gen, ok := h.secrets.(secretsdriver.PasswordGenerator)
-	if !ok {
-		writeErr(w, errNotSupported)
-		return
-	}
-
-	var req getRandomPasswordRequest
-	if !wire.DecodeJSON(w, r, &req) {
-		return
-	}
-
-	pw, err := gen.GetRandomPassword(r.Context(), secretsdriver.PasswordConfig{
-		Length: req.PasswordLength, ExcludeCharacters: req.ExcludeCharacters, ExcludeNumbers: req.ExcludeNumbers,
-		ExcludePunctuation: req.ExcludePunctuation, ExcludeUppercase: req.ExcludeUppercase, ExcludeLowercase: req.ExcludeLowercase,
-		IncludeSpace: req.IncludeSpace, RequireEachIncludedType: req.RequireEachIncludedType,
-	})
-	if err != nil {
-		writeErr(w, err)
-		return
-	}
-
-	wire.WriteJSON(w, getRandomPasswordResponse{RandomPassword: pw})
-}
-
 func (h *Handler) listSecrets(w http.ResponseWriter, r *http.Request) {
 	var req listSecretsRequest
 	if !wire.DecodeJSON(w, r, &req) {

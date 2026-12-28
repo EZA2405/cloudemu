@@ -28,6 +28,11 @@ type dashboardStore interface {
 // errInvalidParameterInput is the query code of DashboardInvalidInputError.
 const errInvalidParameterInput = "InvalidParameterInput"
 
+// putDashboardCore stores a dashboard, for both protocols.
+func putDashboardCore(ctx context.Context, store dashboardStore, name, body string) error {
+	return store.PutDashboard(ctx, name, body)
+}
+
 type putDashboardInput struct {
 	DashboardName string `cbor:"DashboardName"`
 	DashboardBody string `cbor:"DashboardBody"`
@@ -57,7 +62,7 @@ func (h *Handler) putDashboard(w http.ResponseWriter, r *http.Request, body []by
 		return
 	}
 
-	if err := store.PutDashboard(r.Context(), in.DashboardName, in.DashboardBody); err != nil {
+	if err := putDashboardCore(r.Context(), store, in.DashboardName, in.DashboardBody); err != nil {
 		writeDriverErr(w, err)
 		return
 	}

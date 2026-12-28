@@ -66,3 +66,43 @@ X-Amzn-Errortype: ValidationException
 400 application/x-amz-json-1.0
 X-Amzn-Errortype: ResourceNotFoundException
 {"Message":"table none not found","__type":"ResourceNotFoundException"}
+== query select
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"Unknown value for Select: X","__type":"ValidationException"}
+== query select nothing
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"Select type SPECIFIC_ATTRIBUTES requires a ProjectionExpression to be specified","__type":"ValidationException"}
+== query select no index
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"Select type ALL_PROJECTED_ATTRIBUTES is only valid when querying or scanning an index","__type":"ValidationException"}
+== query select count and projection
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"Cannot specify both ProjectionExpression and Select, unless Select is SPECIFIC_ATTRIBUTES","__type":"ValidationException"}
+== query select index no table
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ResourceNotFoundException
+{"Message":"table none not found","__type":"ResourceNotFoundException"}
+== query select no table
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ResourceNotFoundException
+{"Message":"table none not found","__type":"ResourceNotFoundException"}
+== scan select
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"Unknown value for Select: X","__type":"ValidationException"}
+== scan select nothing
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"Select type SPECIFIC_ATTRIBUTES requires a ProjectionExpression to be specified","__type":"ValidationException"}
+== scan select no index
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"Select type ALL_PROJECTED_ATTRIBUTES is only valid when querying or scanning an index","__type":"ValidationException"}
+== scan select all and projection
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"Cannot specify both ProjectionExpression and Select, unless Select is SPECIFIC_ATTRIBUTES","__type":"ValidationException"}

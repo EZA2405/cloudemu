@@ -17,7 +17,7 @@ import (
 const (
 	maxBatchWriteItems = 25  // BatchWriteItem: total put/delete requests per call
 	maxBatchGetItems   = 100 // BatchGetItem: total keys per call
-	maxTransactItems   = 100 // TransactWriteItems / TransactGetItems: operations per call
+	maxTransactItems   = 100 // TransactGetItems: operations per call
 )
 
 // updateItem handles UpdateItem. Supports the common cases:
@@ -375,7 +375,9 @@ func (h *Handler) transactGetItems(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(req.TransactItems) > maxTransactItems {
-		writeTransactItemsTooLong(w)
+		writeErr(w, cerrors.New(cerrors.InvalidArgument, "1 validation error detected: Value at 'transactItems' "+
+			"failed to satisfy constraint: Member must have length less than or equal to 100"))
+
 		return
 	}
 
@@ -484,18 +486,8 @@ func (h *Handler) transactWriteItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if len(req.TransactItems) > maxTransactItems {
-		writeTransactItemsTooLong(w)
-		return
-	}
-
 	ctx := r.Context()
 	ops := normalizeTransactItems(req.TransactItems)
-
-	if err := h.checkTransactDuplicates(ctx, ops); err != nil {
-		writeErr(w, err)
-		return
-	}
 
 	// The whole transaction (every ConditionExpression check and every write)
 	// runs under a single hold of the provider's table lock, so it is atomic
@@ -517,13 +509,6 @@ func (h *Handler) transactWriteItems(w http.ResponseWriter, r *http.Request) {
 	}
 
 	wire.WriteJSON(w, map[string]any{})
-}
-
-// writeTransactItemsTooLong rejects a transaction whose TransactItems array
-// exceeds the 100-operation limit, matching real DynamoDB's ValidationException.
-func writeTransactItemsTooLong(w http.ResponseWriter) {
-	writeErr(w, cerrors.New(cerrors.InvalidArgument, "1 validation error detected: Value at 'transactItems' failed to satisfy constraint: "+
-		"Member must have length less than or equal to 100"))
 }
 
 // toDriverTransactOps maps the decoded wire operations onto the provider's
@@ -618,36 +603,6 @@ func buildKeyedOp(kind string, o *transactOpJSON) txOp {
 		names:     o.ExpressionAttributeNames,
 		values:    fromWireItem(o.ExpressionAttributeValues),
 	}
-}
-
-// checkTransactDuplicates rejects a transaction that targets the same item more
-// than once, matching DynamoDB's "Transaction request cannot include multiple
-// operations on one item" ValidationException.
-func (h *Handler) checkTransactDuplicates(ctx context.Context, ops []txOp) error {
-	cfgs := map[string]*dbdriver.TableConfig{}
-	seen := make(map[string]struct{}, len(ops))
-
-	for i := range ops {
-		cfg, ok := cfgs[ops[i].table]
-		if !ok {
-			c, err := h.db.DescribeTable(ctx, ops[i].table)
-			if err != nil {
-				return err
-			}
-
-			cfg, cfgs[ops[i].table] = c, c
-		}
-
-		id := ops[i].table + "\x00" + keyIdentity(cfg, ops[i].keySrc)
-		if _, dup := seen[id]; dup {
-			return cerrors.New(cerrors.InvalidArgument,
-				"Transaction request cannot include multiple operations on one item")
-		}
-
-		seen[id] = struct{}{}
-	}
-
-	return nil
 }
 
 // writeTransactionCancelled emits the TransactionCanceledException carrying the
