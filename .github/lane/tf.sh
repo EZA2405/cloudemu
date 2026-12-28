@@ -51,8 +51,9 @@ resource "aws_launch_template" "vol" {
 resource "aws_instance" "a" {
   launch_template {
     id      = aws_launch_template.vol.id
-    version = "$Latest"
+    version = aws_launch_template.vol.latest_version
   }
+  tags = { a = "1" }
 }
 data "aws_ebs_volumes" "a" {
   filter {
@@ -70,6 +71,7 @@ test "$(tofu output -raw tagged_volumes)" = 1
 echo "== plan 1"; tofu plan -detailed-exitcode -no-color | tail -40
 export TF_VAR_tag_value=v2
 echo "== update"; tofu apply -auto-approve -no-color | grep -E '^ +[#~+-]|Apply|Error'
+test "$(tofu output -raw tagged_volumes)" = 1
 echo "== plan 2"; tofu plan -detailed-exitcode -no-color | tail -40
 tofu show -no-color | grep -A6 tag_specifications
 echo "== destroy"; tofu destroy -auto-approve -no-color | tail -2

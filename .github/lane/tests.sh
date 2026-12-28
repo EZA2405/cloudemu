@@ -1,0 +1,3 @@
+go vet ./...
+CLOUDEMU_RATCHET_BASE=origin/development go test -count=1 ./internal/archguard/
+go test -count=1 ./internal/coveragegen/ ./internal/interceptgen/ ./persist/... ./server/wire/... ./services/relationaldb/dbengine/
