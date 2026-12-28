@@ -171,3 +171,12 @@ type Documents interface {
 	UntagDocument(ctx context.Context, name string, keys []string) error
 	ListDocumentTags(ctx context.Context, name string) (map[string]string, error)
 }
+
+// ResourceTags is an OPTIONAL capability, discovered by type assertion: the
+// tags of an SSM resource, which its type (Parameter, Document, ...) and id
+// name.
+type ResourceTags interface {
+	AddTagsToResource(ctx context.Context, resourceType, resourceID string, tags map[string]string) error
+	RemoveTagsFromResource(ctx context.Context, resourceType, resourceID string, keys []string) error
+	ListTagsForResource(ctx context.Context, resourceType, resourceID string) (map[string]string, error)
+}

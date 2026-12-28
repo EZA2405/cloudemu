@@ -1,7 +1,6 @@
 package ssm
 
 import (
-	"context"
 	"net/http"
 	"sort"
 
@@ -9,63 +8,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	ssmdriver "github.com/stackshy/cloudemu/v2/services/parameterstore/driver"
 )
-
-// parameterTagger is the AWS-specific parameter-tagging surface. It's not part
-// of the portable ParameterStore driver, so the handler type-asserts for it.
-type parameterTagger interface {
-	TagParameter(ctx context.Context, name string, tags map[string]string) error
-	UntagParameter(ctx context.Context, name string, keys []string) error
-	ListParameterTags(ctx context.Context, name string) (map[string]string, error)
-}
-
-// resourceTagger tags one SSM resource type.
-type resourceTagger interface {
-	tag(ctx context.Context, id string, tags map[string]string) error
-	untag(ctx context.Context, id string, keys []string) error
-	list(ctx context.Context, id string) (map[string]string, error)
-}
-
-type paramTags struct{ t parameterTagger }
-
-func (p paramTags) tag(ctx context.Context, id string, tags map[string]string) error {
-	return p.t.TagParameter(ctx, id, tags)
-}
-
-func (p paramTags) untag(ctx context.Context, id string, keys []string) error {
-	return p.t.UntagParameter(ctx, id, keys)
-}
-
-func (p paramTags) list(ctx context.Context, id string) (map[string]string, error) {
-	return p.t.ListParameterTags(ctx, id)
-}
-
-type documentTags struct{ d ssmdriver.Documents }
-
-func (p documentTags) tag(ctx context.Context, id string, tags map[string]string) error {
-	return p.d.TagDocument(ctx, id, tags)
-}
-
-func (p documentTags) untag(ctx context.Context, id string, keys []string) error {
-	return p.d.UntagDocument(ctx, id, keys)
-}
-
-func (p documentTags) list(ctx context.Context, id string) (map[string]string, error) {
-	return p.d.ListDocumentTags(ctx, id)
-}
-
-// noResources stands in for a valid resource type the emulator does not hold
-// yet: every id is unknown, as it would be in an account with none of them.
-type noResources struct{}
-
-func (noResources) tag(context.Context, string, map[string]string) error { return errNoResource() }
-func (noResources) untag(context.Context, string, []string) error        { return errNoResource() }
-func (noResources) list(context.Context, string) (map[string]string, error) {
-	return nil, errNoResource()
-}
-
-func errNoResource() error {
-	return cerrors.New(cerrors.NotFound, "The resource ID isn't valid. Verify that you entered the correct ID and try again.")
-}
 
 // tagOps is the tagging family, routed by ResourceType.
 func tagOps() map[string]handlerFunc {
@@ -76,30 +18,15 @@ func tagOps() map[string]handlerFunc {
 	}
 }
 
-// taggerFor routes a ResourceType to its tagger. A value outside the SSM
-// ResourceTypeForTagging enum is InvalidResourceType.
-func (h *Handler) taggerFor(w http.ResponseWriter, resourceType string) (resourceTagger, bool) {
-	switch resourceType {
-	case "Parameter":
-		if t, ok := h.store.(parameterTagger); ok {
-			return paramTags{t}, true
-		}
-	case "Document":
-		if d, ok := h.store.(ssmdriver.Documents); ok {
-			return documentTags{d}, true
-		}
-	case "ManagedInstance", "MaintenanceWindow", "PatchBaseline", "OpsItem", "OpsMetadata",
-		"Automation", "Association":
-		return noResources{}, true
-	default:
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument,
-			"InvalidResourceType", "The resource type isn't valid. For example, if you are attempting to tag an EC2 instance, "+
-				"the instance must be a registered managed node."))
-
-		return nil, false
+// resourceTags returns the store as the tagging capability, or writes an error
+// and returns false.
+func (h *Handler) resourceTags(w http.ResponseWriter) (ssmdriver.ResourceTags, bool) {
+	t, ok := h.store.(ssmdriver.ResourceTags)
+	if !ok {
+		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, "UnsupportedOperationException", "this driver does not support tags"))
 	}
 
-	return noResources{}, true
+	return t, ok
 }
 
 type ssmTag struct {
@@ -133,7 +60,7 @@ func (h *Handler) addTagsToResource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tagger, ok := h.taggerFor(w, req.ResourceType)
+	tagger, ok := h.resourceTags(w)
 	if !ok {
 		return
 	}
@@ -143,7 +70,7 @@ func (h *Handler) addTagsToResource(w http.ResponseWriter, r *http.Request) {
 		tags[t.Key] = t.Value
 	}
 
-	if err := tagger.tag(r.Context(), req.ResourceID, tags); err != nil {
+	if err := tagger.AddTagsToResource(r.Context(), req.ResourceType, req.ResourceID, tags); err != nil {
 		writeTagErr(w, err)
 		return
 	}
@@ -162,12 +89,12 @@ func (h *Handler) removeTagsFromResource(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	tagger, ok := h.taggerFor(w, req.ResourceType)
+	tagger, ok := h.resourceTags(w)
 	if !ok {
 		return
 	}
 
-	if err := tagger.untag(r.Context(), req.ResourceID, req.TagKeys); err != nil {
+	if err := tagger.RemoveTagsFromResource(r.Context(), req.ResourceType, req.ResourceID, req.TagKeys); err != nil {
 		writeTagErr(w, err)
 		return
 	}
@@ -185,12 +112,12 @@ func (h *Handler) listTagsForResource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tagger, ok := h.taggerFor(w, req.ResourceType)
+	tagger, ok := h.resourceTags(w)
 	if !ok {
 		return
 	}
 
-	tags, err := tagger.list(r.Context(), req.ResourceID)
+	tags, err := tagger.ListTagsForResource(r.Context(), req.ResourceType, req.ResourceID)
 	if err != nil {
 		writeTagErr(w, err)
 		return
