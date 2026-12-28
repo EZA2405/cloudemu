@@ -1,0 +1,3 @@
+git fetch -q origin development
+golangci-lint run --timeout=20m --new-from-rev=origin/development ./internal/librarytest/... .
+golangci-lint run --timeout=20m --enable-only unused ./internal/librarytest/...
