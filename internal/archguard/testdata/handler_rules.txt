@@ -45,7 +45,6 @@ server/azure/aad	debt	G1	G1-def-server-rules
 server/azure/acr	debt	G1	G1-def-server-rules
 server/azure/appconfiguration	debt	G1	G1-def-server-rules
 server/azure/appinsights	debt	G1	G1-def-server-rules
-server/azure/batch	debt	G1	G1-def-server-rules
 server/azure/blobstorage	debt	G1	G1-def-server-rules	20
 server/azure/cache	debt	G1	G1-def-server-rules	12
 server/azure/cosmosaccount	debt	G1	G1-def-server-rules	11
@@ -69,7 +68,6 @@ server/azure/monitor	debt	G1	G1-def-server-rules	6
 server/azure/mysqlflex	debt	G1	G1-def-server-rules	4
 server/azure/notificationhubs	debt	G1	G1-def-server-rules	7
 server/azure/postgresflex	debt	G1	G1-def-server-rules	4
-server/azure/privatedns	debt	G1	G1-def-server-rules
 server/azure/queue	debt	G1	G1-def-server-rules	13
 server/azure/resourcegraph	debt	G1	G1-def-server-rules	8
 server/azure/servicebus	debt	G1	G1-def-server-rules	5
