@@ -1,3 +1,3 @@
-go test -race -count=1 ./providers/aws/dynamodb ./providers/aws/eks ./providers/aws/kmscrypto ./providers/aws/sagemaker
+go test -race -count=1 ./providers/azure/ai ./providers/azure/search ./providers/azure/cache ./providers/azure/notificationhubs ./providers/azure/sql
 go test -count=1 ./internal/archguard
-go test -count=1 -run TestSDK ./server/aws/sagemaker
+golangci-lint run --timeout=9m --new-from-rev=HEAD~1 ./providers/azure/... ./server/azure/... ./internal/archguard
