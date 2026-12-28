@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/stackshy/cloudemu/v2/internal/gcsobject"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 

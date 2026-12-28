@@ -32,6 +32,7 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/gcsobject"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
@@ -237,7 +238,7 @@ func (h *Handler) Routes() []server.Route {
 	)
 
 	// Every other path is the XML API: /{bucket}/{object}.
-	return server.WithCodec(gcprest.LegacyAPI, append(routes, server.Route{
+	return server.WithCodec(gcprest.StorageAPI, append(routes, server.Route{
 		Service: serviceName, Catchall: true, Owns: h.claims, Codec: gcsxml.Codec{},
 	}))
 }

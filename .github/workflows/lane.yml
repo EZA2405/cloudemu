@@ -59,7 +59,7 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q c1c675b85d1391a73a915d0845d870ac6814adb6\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 6b27d4467b66908ebb82bf2d297bca8649a12af5\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
@@ -114,7 +114,7 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q c1c675b85d1391a73a915d0845d870ac6814adb6\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 6b27d4467b66908ebb82bf2d297bca8649a12af5\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
@@ -169,7 +169,7 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q c1c675b85d1391a73a915d0845d870ac6814adb6\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 6b27d4467b66908ebb82bf2d297bca8649a12af5\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "golangci-lint v2.16.0",
@@ -181,8 +181,8 @@
     }
    ]
   },
-  "old": {
-   "name": "old",
+  "race": {
+   "name": "race",
    "runs-on": "ubuntu-latest",
    "timeout-minutes": 75,
    "steps": [
@@ -212,11 +212,11 @@
      }
     },
     {
-     "name": "seed gocache",
+     "name": "seed gocache-race",
      "continue-on-error": true,
      "uses": "actions/download-artifact@v4",
      "with": {
-      "name": "gocache",
+      "name": "gocache-race",
       "path": "/tmp/seed",
       "run-id": "51916309101",
       "github-token": "${{ github.token }}"
@@ -228,11 +228,11 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q c1c675b85d1391a73a915d0845d870ac6814adb6\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 6b27d4467b66908ebb82bf2d297bca8649a12af5\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/old.sh\""
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/race.sh\""
     }
    ]
   }

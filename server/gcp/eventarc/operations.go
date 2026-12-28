@@ -214,9 +214,9 @@ func (h *Handler) newMeta(ctx context.Context, rt *route, body *triggerJSON) (tr
 	}
 
 	meta.Topic = body.Transport.Pubsub.Topic
-	if typ, _ := filterValue(body.EventFilters, filterAttrType); typ != eventTypePubsubPublished {
+	if typ, _ := filterValue(body.EventFilters, filterAttrType); typ != ebdriver.EventarcPubsubPublished {
 		return meta, cerrors.Newf(cerrors.InvalidArgument,
-			"transport.pubsub.topic can only be set for %s triggers", eventTypePubsubPublished)
+			"transport.pubsub.topic can only be set for %s triggers", ebdriver.EventarcPubsubPublished)
 	}
 
 	if h.transport != nil && !h.transport.TopicExists(ctx, meta.Topic) {

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/gcsobject"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 

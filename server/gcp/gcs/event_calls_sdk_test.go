@@ -30,7 +30,7 @@ func TestSDKUploadRecordsOnlyStorageCalls(t *testing.T) {
 
 	t.Cleanup(func() { _ = client.Close() })
 
-	if _, err := cloud.PubSub.CreateTopic(t.Context(), "t", &mqdriver.PubSubTopicSettings{}); err != nil {
+	if _, err := cloud.PubSub.CreateTopic(t.Context(), "changes", &mqdriver.PubSubTopicSettings{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -40,7 +40,7 @@ func TestSDKUploadRecordsOnlyStorageCalls(t *testing.T) {
 	}
 
 	if _, err := bucket.AddNotification(t.Context(), &storage.Notification{
-		TopicProjectID: notifProject, TopicID: "t", PayloadFormat: storage.JSONPayload,
+		TopicProjectID: notifProject, TopicID: "changes", PayloadFormat: storage.JSONPayload,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestSDKUploadRecordsOnlyStorageCalls(t *testing.T) {
 		}
 	}
 
-	if log := cloud.PubSub.TopicLog(notifProject, "t"); len(log.Messages) != 1 {
+	if log := cloud.PubSub.TopicLog(notifProject, "changes"); len(log.Messages) != 1 {
 		t.Errorf("the topic holds %d messages, want the event of the upload", len(log.Messages))
 	}
 }

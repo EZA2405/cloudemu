@@ -1,0 +1,1 @@
+go test -race -count=1 ./providers/gcp ./providers/gcp/gcs ./providers/gcp/cloudfunctions ./providers/gcp/eventarc ./providers/gcp/pubsub ./server/gcp/gcs ./server/gcp/pubsub ./server/gcp/eventarc ./server/gcp/cloudfunctions

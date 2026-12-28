@@ -1,6 +1,10 @@
 package gcs
 
-import "encoding/json"
+import (
+	"encoding/json"
+
+	"github.com/stackshy/cloudemu/v2/internal/gcsobject"
+)
 
 // GCS REST JSON shapes (https://cloud.google.com/storage/docs/json_api).
 // Names map directly to the wire format the SDK expects.

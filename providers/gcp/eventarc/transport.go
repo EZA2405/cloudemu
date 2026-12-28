@@ -13,12 +13,8 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
-const (
-	// eventTypePubsubPublished is the event type of a trigger fed by a topic.
-	eventTypePubsubPublished = "google.cloud.pubsub.topic.v1.messagePublished"
-	// triggerNameParts counts projects/{p}/locations/{l}/triggers/{id}.
-	triggerNameParts = 6
-)
+// triggerNameParts counts projects/{p}/locations/{l}/triggers/{id}.
+const triggerNameParts = 6
 
 // CloudEvent attributes of an event carried on a Pub/Sub transport topic, in
 // the CloudEvents Pub/Sub binding.
@@ -117,7 +113,7 @@ func publishedEvent(msg *transportMessage, topic, subscription string, raw []byt
 	return &ebdriver.Event{
 		ID:         msg.MessageID,
 		Source:     "//pubsub.googleapis.com/" + topic,
-		DetailType: eventTypePubsubPublished,
+		DetailType: ebdriver.EventarcPubsubPublished,
 		Detail:     string(data),
 		Time:       at,
 	}

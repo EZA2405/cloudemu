@@ -9,6 +9,9 @@ import (
 // EventarcMatchPathPattern is the one eventFilter operator Eventarc defines.
 const EventarcMatchPathPattern = "match-path-pattern"
 
+// EventarcPubsubPublished is the event type of a trigger fed by a Pub/Sub topic.
+const EventarcPubsubPublished = "google.cloud.pubsub.topic.v1.messagePublished"
+
 // EventarcTriggerRef names a trigger by its backing bus and id.
 type EventarcTriggerRef struct {
 	Bus  string
