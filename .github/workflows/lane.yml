@@ -59,7 +59,7 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q e2786fc260f4e96cae860e5b72e25d953b82dff0\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q b9eecf2a89cc551c0f0f691698b874d56dd67aea\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "golangci-lint v2.16.0",
