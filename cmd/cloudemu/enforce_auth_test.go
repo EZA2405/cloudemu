@@ -78,6 +78,8 @@ func enforceAuthRows() []serveRow {
 		{Name: "aws/auth/query-forms", Opts: auth, Run: awsQueryFormsAuthorized},
 		{Name: "aws/auth/lambda-layer-download", Opts: auth, Run: awsLayerDownloadUnsigned},
 		{Name: "aws/auth/unknown-route-unauthenticated", Opts: auth, Run: awsUnknownRouteUnauthenticated},
+		{Name: "aws/auth/ocm-shape", Opts: auth, Run: ocmAuthShape},
+		{Name: "aws/auth/ocm-tokens", Opts: auth, Run: ocmTokens},
 		{Name: "azure/auth/bearer", Opts: auth, Run: azureBearer},
 		{Name: "azure/auth/poll-url", Opts: auth, Run: azurePollNeedsToken},
 		{Name: "azure/auth/unknown-route-unauthenticated", Opts: auth, Run: azureUnknownRouteUnauthenticated},
@@ -94,6 +96,21 @@ func enforceAuthRows() []serveRow {
 			Name: "openshift/auth/oauth",
 			Opts: append(auth, servetest.WithProviders(servetest.Azure, servetest.K8s)),
 			Run:  openshiftOAuthToken,
+		},
+		{
+			Name: "openshift/auth/oauth-wrong-password",
+			Opts: append(auth, servetest.WithProviders(servetest.Azure, servetest.K8s)),
+			Run:  oauthWrongPassword,
+		},
+		{
+			Name: "openshift/auth/oauth-kubeadmin",
+			Opts: append(auth, servetest.WithProviders(servetest.Azure, servetest.K8s)),
+			Run:  oauthKubeadmin,
+		},
+		{
+			Name: "openshift/auth/oauth-htpasswd-user",
+			Opts: append(auth, servetest.WithProviders(servetest.AWS, servetest.K8s)),
+			Run:  oauthHTPasswdUser,
 		},
 		{Name: "admin/auth", Leg: servetest.LegOther, Opts: auth, Run: adminAuth},
 		{
