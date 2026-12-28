@@ -15,6 +15,9 @@ import (
 // EventTrigger.EventType for a Pub/Sub-triggered gen2 function.
 const pubsubCloudEventType = "google.cloud.pubsub.topic.v1.messagePublished"
 
+// invokeAsync is the invoke type of an event delivery.
+const invokeAsync = "Event"
+
 // pubsubMessageEvent is the PubsubMessage JSON that InvokeForTopic gets as its
 // event.
 type pubsubMessageEvent struct {
@@ -77,7 +80,7 @@ func (m *Mock) InvokeForTopic(ctx context.Context, project, topic string, event 
 	gen1Targets, gen2Targets := m.pubsubTargets(ctx, project, topic)
 
 	for _, name := range gen1Targets {
-		_, _ = m.Invoke(ctx, driver.InvokeInput{FunctionName: name, Payload: event, InvokeType: "Event"})
+		_, _ = m.Invoke(ctx, driver.InvokeInput{FunctionName: name, Payload: event, InvokeType: invokeAsync})
 	}
 
 	m.invokeGen2Targets(ctx, project, topic, gen2Targets, event)
@@ -128,7 +131,7 @@ func (m *Mock) invokeGen2Targets(ctx context.Context, project, topic string, tar
 			continue
 		}
 
-		_, _ = m.Invoke(ctx, driver.InvokeInput{FunctionName: name, Payload: payload, InvokeType: "Event"})
+		_, _ = m.Invoke(ctx, driver.InvokeInput{FunctionName: name, Payload: payload, InvokeType: invokeAsync})
 	}
 }
 
@@ -220,7 +223,7 @@ func (m *Mock) InvokeForObjectEvent(ctx context.Context, bucket, eventType strin
 	ctx = recursionguard.WithDepth(ctx, depth+1)
 
 	for _, name := range targets {
-		_, _ = m.Invoke(ctx, driver.InvokeInput{FunctionName: name, Payload: payload, InvokeType: "Event"})
+		_, _ = m.Invoke(ctx, driver.InvokeInput{FunctionName: name, Payload: payload, InvokeType: invokeAsync})
 	}
 }
 
