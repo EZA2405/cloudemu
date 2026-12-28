@@ -107,7 +107,7 @@ func (s *ClusterState) userOfIdentityLocked(idp loginProvider, login string) str
 
 // The mapping methods of an identity provider: what a first login does when a
 // User of the same name exists.
-// https://docs.redhat.com/en/documentation/openshift_container_platform/4.17/html/authentication_and_authorization/understanding-identity-provider
+// See "Understanding identity provider configuration" in the OpenShift docs.
 const (
 	mappingClaim    = "claim"    // refuse it
 	mappingLookup   = "lookup"   // always refuse it: an admin makes the User and the Identity
