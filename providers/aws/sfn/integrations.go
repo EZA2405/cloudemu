@@ -125,8 +125,8 @@ func (i *integrations) AwaitExecution(ctx context.Context, arn string) (asl.Chil
 	}
 
 	if run := i.m.runs.get(ed.gen); run != nil {
-		if err = awaitRun(ctx, run); err != nil {
-			return asl.ChildOutcome{}, err
+		if waitErr := awaitRun(ctx, run); waitErr != nil {
+			return asl.ChildOutcome{}, waitErr
 		}
 	}
 
