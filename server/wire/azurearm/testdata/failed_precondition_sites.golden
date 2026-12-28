@@ -146,6 +146,7 @@ server/azure/vnet deleteRouteTable | FailedPrecondition | InUseRouteTableCannotB
 server/azure/vnet deleteVNet | FailedPrecondition | InUseSubnetCannotBeDeleted | 400 InUseSubnetCannotBeDeleted | virtual network ... has a subnet in use by a network interface
 server/azure/vnet resolveNATGatewayAllocation | FailedPrecondition | PublicIPAddressInUse | 400 PublicIPAddressInUse | public IP %q is already associated with %s %q
 server/azure/vnet subnetFree | FailedPrecondition | InUseSubnetCannotBeDeleted | 400 InUseSubnetCannotBeDeleted | Subnet ... is in use by ... and cannot be deleted. In order to delete the subnet, delete all the resources within the subnet. See aka.ms/deletesubnet.
+services/compute/driver var | FailedPrecondition | conditionNotMet | 409 Conflict | Supplied fingerprint does not match current fingerprint.
 services/iam/driver StaleRevision | Aborted | staleRevision | 412 PreconditionFailed | role %s was modified since it was read
 services/networking/driver AzureNICInUse | FailedPrecondition | NicInUse | 400 NicInUse | network interface %s is used by existing resource %s
 services/resourcediscovery driverAs | FailedPrecondition |  | 409 Conflict | %s driver does not support tagging
