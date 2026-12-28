@@ -30,7 +30,6 @@ import (
 	"regexp"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
@@ -133,9 +132,7 @@ func (*Handler) claims(r *http.Request) bool {
 // Routes declares the projects, the policy verbs of an organization and the
 // operations.
 func (h *Handler) Routes() []server.Route {
-	refusal := &server.ProjectRefusal{
-		Code: cerrors.PermissionDenied, Message: "The caller does not have permission", Answers: answersForProject,
-	}
+	refusal := gcprest.ResourceManagerProject(answersForProject)
 
 	return server.WithProjectRefusal(refusal, server.WithCodec(gcprest.OnePlatform, append(sharedpath.Routes(serviceLabel, h.claims,
 		v1Projects,

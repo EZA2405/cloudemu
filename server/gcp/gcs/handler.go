@@ -256,10 +256,7 @@ func (h *Handler) Routes() []server.Route {
 	)
 
 	// Every other path is the XML API: /{bucket}/{object}.
-	// https://cloud.google.com/storage/docs/json_api/v1/status-codes
-	refusal := &server.ProjectRefusal{Code: cerrors.InvalidArgument, Message: "Unknown project id: {project}"}
-
-	return server.WithProjectRefusal(refusal, server.WithCodec(gcprest.LegacyAPI, append(routes, server.Route{
+	return server.WithProjectRefusal(gcprest.StorageProject(), server.WithCodec(gcprest.LegacyAPI, append(routes, server.Route{
 		Service: serviceName, Catchall: true, Owns: h.claims, Codec: gcsxml.Codec{},
 	})))
 }
