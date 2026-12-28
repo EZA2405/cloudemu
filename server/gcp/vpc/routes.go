@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcplist"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
@@ -31,14 +32,14 @@ func (h *Handler) routeRoutes(w http.ResponseWriter, r *http.Request, rp gcprest
 		case http.MethodGet:
 			h.listRoutes(w, r, rp)
 		default:
-			gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
+			gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
 		}
 
 		return
 	}
 
 	if rp.Action != "" {
-		gcprest.WriteError(w, http.StatusNotFound, "notFound", "unknown route action "+rp.Action)
+		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unknown route action "+rp.Action))
 		return
 	}
 
@@ -48,14 +49,14 @@ func (h *Handler) routeRoutes(w http.ResponseWriter, r *http.Request, rp gcprest
 	case http.MethodDelete:
 		h.deleteRoute(w, r, rp)
 	default:
-		gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
+		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
 	}
 }
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) insertRoute(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
 	if rp.Scope != gcprest.ScopeGlobal {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "routes are global")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "routes are global"))
 		return
 	}
 
@@ -69,8 +70,8 @@ func (h *Handler) insertRoute(w http.ResponseWriter, r *http.Request, rp gcprest
 		return
 	}
 
-	if _, exists := h.routes.get(rp.Project, gcprest.ScopeGlobal, name); exists {
-		gcprest.WriteError(w, http.StatusConflict, "alreadyExists", "route "+name+" already exists")
+	if err := h.routes.checkFree(r.Context(), rp.Project, gcprest.ScopeGlobal, name, kindRoute); err != nil {
+		writeNetError(w, err)
 		return
 	}
 
@@ -84,14 +85,14 @@ func (h *Handler) insertRoute(w http.ResponseWriter, r *http.Request, rp gcprest
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) getRoute(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
-	body, ok := h.routes.get(rp.Project, gcprest.ScopeGlobal, rp.ResourceName)
-	if !ok {
-		if sr, found := h.findSystemRoute(r.Context(), rp, hostOf(r)); found {
+	body, err := h.routes.get(r.Context(), rp.Project, gcprest.ScopeGlobal, rp.ResourceName)
+	if err != nil {
+		if sr, found := h.findSystemRoute(r.Context(), rp, hostOf(r)); found && cerrors.IsNotFound(err) {
 			gcprest.WriteJSON(w, http.StatusOK, sr.body)
 			return
 		}
 
-		gcprest.WriteError(w, http.StatusNotFound, "notFound", "route "+rp.ResourceName+" not found")
+		writeLookupError(w, err, kindRoute, rp.ResourceName)
 
 		return
 	}
@@ -101,7 +102,13 @@ func (h *Handler) getRoute(w http.ResponseWriter, r *http.Request, rp gcprest.Re
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) listRoutes(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
-	page, next, ok := gcplist.FilterPage(w, r, h.allRoutes(r.Context(), rp, hostOf(r)), rawName)
+	all, err := h.allRoutes(r.Context(), rp, hostOf(r))
+	if err != nil {
+		writeNetError(w, err)
+		return
+	}
+
+	page, next, ok := gcplist.FilterPage(w, r, all, rawName)
 	if !ok {
 		return
 	}
@@ -123,7 +130,7 @@ func (h *Handler) deleteRoute(w http.ResponseWriter, r *http.Request, rp gcprest
 			return
 		}
 
-		gcprest.WriteError(w, http.StatusNotFound, "notFound", "route "+rp.ResourceName+" not found")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "route "+rp.ResourceName+" not found"))
 
 		return
 	}
@@ -196,7 +203,7 @@ type routeBody struct {
 func (h *Handler) checkRouteBody(w http.ResponseWriter, r *http.Request, raw json.RawMessage) bool {
 	var b routeBody
 	if err := json.Unmarshal(raw, &b); err != nil {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "malformed route body")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed route body"))
 		return false
 	}
 
@@ -205,7 +212,8 @@ func (h *Handler) checkRouteBody(w http.ResponseWriter, r *http.Request, raw jso
 	}
 
 	if b.Network == "" {
-		gcprest.WriteError(w, http.StatusBadRequest, "required", "Required field 'resource.network' not specified")
+		gcprest.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, gcprest.ReasonRequired,
+			"Required field 'resource.network' not specified"))
 		return false
 	}
 
@@ -243,8 +251,8 @@ func checkRouteFields(w http.ResponseWriter, b *routeBody) bool {
 	}
 
 	if hops != 1 {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid",
-			"Exactly one of nextHopInstance, nextHopIp, nextHopVpnTunnel, nextHopGateway or nextHopIlb must be specified.")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument,
+			"Exactly one of nextHopInstance, nextHopIp, nextHopVpnTunnel, nextHopGateway or nextHopIlb must be specified."))
 
 		return false
 	}
@@ -316,7 +324,7 @@ func (h *Handler) checkNextHopInstance(w http.ResponseWriter, r *http.Request, r
 		}
 	}
 
-	gcprest.WriteError(w, http.StatusNotFound, "notFound", "The resource '"+relativeRef(ref)+"' was not found")
+	gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "The resource '"+relativeRef(ref)+"' was not found"))
 
 	return false
 }

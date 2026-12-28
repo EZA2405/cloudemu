@@ -12,7 +12,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/awseventstream"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	kinesisdriver "github.com/stackshy/cloudemu/v2/services/kinesis/driver"
 )
 
@@ -50,7 +49,7 @@ func (h *Handler) subscribeToShard(w http.ResponseWriter, r *http.Request) {
 	var req subscribeToShardRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		awsjson.WriteError(w, http.StatusBadRequest, "InvalidArgumentException", err.Error())
+		writeErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
 
 		return
 	}
@@ -158,11 +157,6 @@ func writeSubscribeEvent(es *awseventstream.Writer, res *kinesisdriver.Subscribe
 // ResourceInUseException, ... members), which the SDK surfaces from Err().
 func writeException(es *awseventstream.Writer, err error) {
 	exType := streamErrorTable().Resolve(err).Type
-
-	var apiErr *kinesisdriver.APIError
-	if errors.As(err, &apiErr) {
-		exType = apiErr.Exception
-	}
 
 	payload, mErr := json.Marshal(map[string]string{"message": cerrors.Message(err)})
 	if mErr != nil {

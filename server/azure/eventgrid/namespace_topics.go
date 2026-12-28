@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	ebdriver "github.com/stackshy/cloudemu/v2/services/eventbus/driver"
 )
@@ -39,7 +40,8 @@ func (h *Handler) serveNamespaceTopicPath(w http.ResponseWriter, r *http.Request
 	case len(rest) == 3 && strings.EqualFold(rest[1], subEventSubscriptions):
 		h.serveNamespaceSubscription(w, r, np, rest[0], rest[2])
 	default:
-		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "unsupported Event Grid namespace topic sub-resource")
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath,
+			"unsupported Event Grid namespace topic sub-resource"))
 	}
 }
 
@@ -60,7 +62,7 @@ func (h *Handler) serveNamespaceTopic(w http.ResponseWriter, r *http.Request, np
 
 		azurearm.WriteJSON(w, http.StatusOK, namespaceTopicJSON(np, t.Name, t.Properties))
 	case http.MethodDelete:
-		writeDeleteStatus(w, h.namespaces.DeleteNamespaceTopic(np.sub, np.rg, np.name, topic))
+		writeDeleteStatus(w, h.namespaces.DeleteNamespaceTopic(r.Context(), np.sub, np.rg, np.name, topic))
 	default:
 		writeMethodNotAllowed(w)
 	}
@@ -144,7 +146,7 @@ func (h *Handler) serveNamespaceSubscription(w http.ResponseWriter, r *http.Requ
 
 		azurearm.WriteJSON(w, http.StatusOK, namespaceSubscriptionJSON(np, topic, es.Name, es.Properties))
 	case http.MethodDelete:
-		writeDeleteStatus(w, h.namespaces.DeleteNamespaceSubscription(np.sub, np.rg, np.name, topic, name))
+		writeDeleteStatus(w, h.namespaces.DeleteNamespaceSubscription(r.Context(), np.sub, np.rg, np.name, topic, name))
 	default:
 		writeMethodNotAllowed(w)
 	}
@@ -270,5 +272,5 @@ func createdStatus(created bool) int {
 
 // writeChildNotFound answers a read of a missing child resource.
 func writeChildNotFound(w http.ResponseWriter, typ, id string) {
-	azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound", "The Resource '"+typ+"' with id '"+id+"' was not found.")
+	azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "The Resource '"+typ+"' with id '"+id+"' was not found."))
 }

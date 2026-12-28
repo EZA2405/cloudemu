@@ -2251,7 +2251,7 @@ services/gke/driver.GKE.GetNodePool(context.Context, string, string, string) (*N
 services/gke/driver.GKE.GetOperation(context.Context, string, string) (*Operation, error)
 services/gke/driver.GKE.HasClusterNamed(string) bool
 services/gke/driver.GKE.HasClusters(string) bool
-services/gke/driver.GKE.HasOperation(string) bool
+services/gke/driver.GKE.HasOperation(context.Context, string) bool
 services/gke/driver.GKE.ListClusters(context.Context, string) ([]Cluster, error)
 services/gke/driver.GKE.ListNodePools(context.Context, string, string) ([]NodePool, error)
 services/gke/driver.GKE.ListOperations(context.Context, string) ([]Operation, error)
@@ -2476,6 +2476,7 @@ services/iam/driver.AzureRoleDefinitions.ListRoleDefinitions(context.Context, st
 services/iam/driver.AzureRoleDefinitions.UpsertRoleDefinition(context.Context, *AzureRoleDefinitionConfig) (*AzureRoleDefinition, error)
 services/iam/driver.AzureTokens.IssueToken(AzureTokenGrant) AzureAccessToken
 services/iam/driver.AzureTokens.VerifyToken(string, string) (AzureTokenPrincipal, error)
+services/iam/driver.AzureTokens.VerifyTokenFor(string, string) (AzureTokenPrincipal, error)
 services/iam/driver.ContextualAuthorizer.CheckPermissionWithContext(context.Context, string, string, string, map[string]string) (bool, error)
 services/iam/driver.GCPExtras.AccessKeyDisabled(string) bool
 services/iam/driver.GCPExtras.DeleteRoleAt(context.Context, string, int) error
@@ -4326,6 +4327,11 @@ services/route53resolver/driver.Tagging.TagResource(context.Context, string, []T
 services/route53resolver/driver.Tagging.UntagResource(context.Context, string, []string) error
 services/rpregistration/driver.Admission.AdmitWrite(string, string, string) error
 services/rpregistration/driver.Admission.RegisterForDeployment(string, string)
+services/rpregistration/driver.Catalog.CheckAPIVersion(string, string, string) error
+services/rpregistration/driver.Catalog.GetProvider(string) (*Provider, bool)
+services/rpregistration/driver.Catalog.InitialState(string) (string, string, bool)
+services/rpregistration/driver.Catalog.LatestAPIVersion(string) string
+services/rpregistration/driver.Catalog.ListProviders() []Provider
 services/rpregistration/driver.Registrations.GetRegistration(context.Context, string, string) (*Registration, error)
 services/rpregistration/driver.Registrations.ListRegistrations(context.Context, string) ([]Registration, error)
 services/rpregistration/driver.Registrations.RegisterProvider(context.Context, string, string) (*Registration, error)

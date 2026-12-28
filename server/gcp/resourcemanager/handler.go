@@ -30,6 +30,7 @@ import (
 	"regexp"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
@@ -132,7 +133,7 @@ func (*Handler) claims(r *http.Request) bool {
 // Routes declares the projects, the policy verbs of an organization and the
 // operations.
 func (h *Handler) Routes() []server.Route {
-	return server.WithCodec(gcprest.OnePlatform, append(sharedpath.Routes(serviceLabel, h.claims,
+	return server.WithCodec(gcprest.ProjectsAPI{Answers: answersForProject}, append(sharedpath.Routes(serviceLabel, h.claims,
 		v1Projects,
 		v1Projects+"/{project}",
 		v3Projects,
@@ -142,6 +143,15 @@ func (h *Handler) Routes() []server.Route {
 	),
 		sharedpath.RootOperations().Choose(serviceLabel, h.claims),
 	))
+}
+
+// answersForProject reports whether the handler answers for a missing project
+// itself: a call on the project, such as get and undelete. The IAM policy is
+// only for an active project.
+func answersForProject(path string) bool {
+	rt, ok := parse(path)
+
+	return ok && !gcpiam.IsVerb(rt.verb)
 }
 
 // served reports whether this handler serves method on the route.
@@ -191,10 +201,6 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func writeAPIError(w http.ResponseWriter, e *apiError) {
-	gcprest.WriteError(w, e.status, e.reason, e.msg)
-}
-
 func methodNotAllowed(w http.ResponseWriter) {
-	gcprest.WriteError(w, http.StatusMethodNotAllowed, "methodNotAllowed", "method not allowed")
+	gcprest.WriteCErr(w, cerrors.NewReason(cerrors.Unimplemented, gcprest.ReasonMethodNotAllowed, "method not allowed"))
 }

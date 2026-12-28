@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"maps"
-	"net/http"
 	"slices"
 	"sort"
 	"strconv"
@@ -1253,7 +1252,7 @@ func etagMatches(header, etag string) bool {
 // GeneratePresignedURL generates a mock presigned URL.
 // Note: expiry is tracked in the URL but not enforced on use: this is a mock limitation.
 func (m *Mock) GeneratePresignedURL(_ context.Context, req driver.PresignedURLRequest) (*driver.PresignedURL, error) {
-	if req.Method != http.MethodGet && req.Method != http.MethodPut {
+	if req.Method != driver.PresignedMethodGet && req.Method != driver.PresignedMethodPut {
 		return nil, cerrors.Newf(cerrors.InvalidArgument, "method must be GET or PUT, got %q", req.Method)
 	}
 
@@ -1634,17 +1633,17 @@ func (m *Mock) ListMultipartUploads(_ context.Context, bucket string) ([]driver.
 // SetBucketVersioning enables (Enabled) or, when disabled, suspends versioning.
 // Real S3 has no "off" once configured, only Suspended. Prefer
 // SetVersioningStatus for the full tri-state.
-func (m *Mock) SetBucketVersioning(_ context.Context, bucket string, enabled bool) error {
+func (m *Mock) SetBucketVersioning(ctx context.Context, bucket string, enabled bool) error {
 	status := versioningSuspended
 	if enabled {
 		status = versioningEnabled
 	}
 
-	return m.SetVersioningStatus(context.Background(), bucket, status)
+	return m.SetVersioningStatus(ctx, bucket, status)
 }
 
-func (m *Mock) GetBucketVersioning(_ context.Context, bucket string) (bool, error) {
-	status, err := m.VersioningStatus(context.Background(), bucket)
+func (m *Mock) GetBucketVersioning(ctx context.Context, bucket string) (bool, error) {
+	status, err := m.VersioningStatus(ctx, bucket)
 	if err != nil {
 		return false, err
 	}

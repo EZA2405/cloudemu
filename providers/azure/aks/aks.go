@@ -22,6 +22,7 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/services/aks/driver"
@@ -177,7 +178,7 @@ func copyTaints(src []string) []string {
 }
 
 // emitClusterMetrics emits Microsoft.ContainerService/managedClusters metrics.
-func (m *Mock) emitClusterMetrics(subscription, rg, cluster string, nodeCount, podCount float64) {
+func (m *Mock) emitClusterMetrics(ctx context.Context, subscription, rg, cluster string, nodeCount, podCount float64) {
 	if m.monitoring == nil {
 		return
 	}
@@ -186,7 +187,7 @@ func (m *Mock) emitClusterMetrics(subscription, rg, cluster string, nodeCount, p
 	resourceID := driver.ClusterResourceID(subscription, rg, cluster)
 	dims := map[string]string{"resourceId": resourceID}
 
-	_ = m.monitoring.PutMetricData(context.Background(), []mondriver.MetricDatum{
+	data := []mondriver.MetricDatum{
 		{Namespace: "Microsoft.ContainerService/managedClusters", MetricName: "cpu_usage",
 			Value: cpuMetricRunning * 100, Unit: "Percent", Dimensions: dims, Timestamp: now},
 		{Namespace: "Microsoft.ContainerService/managedClusters", MetricName: "memory_usage",
@@ -195,14 +196,16 @@ func (m *Mock) emitClusterMetrics(subscription, rg, cluster string, nodeCount, p
 			Value: nodeCount, Unit: "Count", Dimensions: dims, Timestamp: now},
 		{Namespace: "Microsoft.ContainerService/managedClusters", MetricName: "pod_count",
 			Value: podCount, Unit: "Count", Dimensions: dims, Timestamp: now},
-	})
+	}
+
+	lifecycle.Defer(ctx, func(ctx context.Context) { _ = m.monitoring.PutMetricData(ctx, data) })
 }
 
 // CreateOrUpdateCluster creates a new managed cluster or updates an existing
 // one. The semantics mirror Azure ARM PUT: full replace, idempotent on no-op.
 //
 //nolint:gocritic // input mirrors the public API surface; pointer would invite caller mutation.
-func (m *Mock) CreateOrUpdateCluster(_ context.Context, input driver.ClusterInput) (*driver.ManagedCluster, error) {
+func (m *Mock) CreateOrUpdateCluster(ctx context.Context, input driver.ClusterInput) (*driver.ManagedCluster, error) {
 	if input.Name == "" {
 		return nil, cerrors.New(cerrors.InvalidArgument, "cluster name is required")
 	}
@@ -228,6 +231,11 @@ func (m *Mock) CreateOrUpdateCluster(_ context.Context, input driver.ClusterInpu
 	}
 
 	resolveClusterFields(&cluster, input, existing)
+
+	if err := resolveSignIn(&cluster, &input); err != nil {
+		return nil, err
+	}
+
 	cluster.UpdatedAt = now
 
 	// Reconcile inline pools by NAME: never wipe. A PUT that omits
@@ -250,11 +258,12 @@ func (m *Mock) CreateOrUpdateCluster(_ context.Context, input driver.ClusterInpu
 		// A PUT that changes kubernetesVersion is an AKS upgrade, so /version
 		// follows it.
 		m.k8sAPI.SetClusterVersion(uid, k8sdriver.DistributionAKS, cluster.KubernetesVersion)
+		m.k8sAPI.SetClusterSignIn(uid, k8sdriver.SignIn{Entra: cluster.AADProfile != nil, NoLocalAccounts: cluster.DisableLocalAccounts})
 	}
 
 	m.clusters.Set(key, cluster)
 
-	m.emitClusterMetrics(input.Subscription, input.ResourceGroup, input.Name,
+	m.emitClusterMetrics(ctx, input.Subscription, input.ResourceGroup, input.Name,
 		float64(totalNodeCount(input.AgentPools)), podMetricRunning)
 
 	out := cluster
@@ -1075,13 +1084,8 @@ func (m *Mock) Kubeconfig(rg, name string) []byte {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	if m.k8sAPI != nil {
-		key := clusterKey(rg, name)
-		if uid, ok := m.k8sUIDs[key]; ok {
-			if base := m.k8sAPI.BaseURL(); base != "" {
-				return kubernetes.RenderKubeconfig(base, uid, name, m.k8sAPI.ClusterToken(uid), m.opts.ClusterCAData())
-			}
-		}
+	if base, uid := m.dataPlaneLocked(rg, name); base != "" {
+		return kubernetes.RenderKubeconfig(base, uid, name, m.k8sAPI.ClusterToken(uid), m.opts.ClusterCAData())
 	}
 
 	// Even on the Wave-1 fallback path (no wired data plane), advertise the

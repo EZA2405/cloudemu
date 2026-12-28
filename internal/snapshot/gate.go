@@ -36,7 +36,15 @@ type Gate struct {
 	// it reads paused, and Pause stores paused before it reads the scopes, so
 	// one of the two always sees the other. Pauses run one after the other.
 	paused atomic.Pointer[pause]
+
+	// ownedDone runs when the scope of an EnterOwned ended.
+	ownedDone func()
 }
+
+// SetOwnedDone makes fn run each time the scope of an EnterOwned ends: nobody
+// else sees the end of background work, which may have changed state after its
+// request was over. Call it before the Gate is in use.
+func (g *Gate) SetOwnedDone(fn func()) { g.ownedDone = fn }
 
 // pause is one Pause call.
 type pause struct {
@@ -127,7 +135,15 @@ func (g *Gate) EnterContext(ctx context.Context, label string) (scoped context.C
 // closed is the Done channel of the owner's context; the end of ctx alone, for
 // example one canceled job, does not end the wait.
 func (g *Gate) EnterOwned(ctx context.Context, closed <-chan struct{}, label string) (scoped context.Context, exit func()) {
-	return g.enter(ctx, label, closed)
+	scoped, end := g.enter(ctx, label, closed)
+	if g == nil || g.ownedDone == nil {
+		return scoped, end
+	}
+
+	return scoped, func() {
+		end()
+		g.ownedDone()
+	}
 }
 
 // Detach starts a scope of its own for a goroutine that may outlive the scope
