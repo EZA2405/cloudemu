@@ -30,10 +30,6 @@ func (h *Handler) createBootVolume(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.requireCompartment(w, r, req.CompartmentID) {
-		return
-	}
-
 	source := toSourceDetails(req.SourceDetails)
 	if source.SourceType == "" {
 		ocirest.WriteError(w, r, http.StatusBadRequest, codeInvalidParameter,
