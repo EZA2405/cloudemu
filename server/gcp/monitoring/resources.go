@@ -129,54 +129,61 @@ func listFilter(r *http.Request, kind string) string {
 	return filter
 }
 
-// pageOf cuts the requested page out of items. A zero pageSize returns all.
-func pageOf[T any](w http.ResponseWriter, r *http.Request, items []T) (page []T, next string, ok bool) {
-	q := r.URL.Query()
-	size := 0
-
-	if s := q.Get("pageSize"); s != "" {
-		n, err := strconv.Atoi(s)
-		if err != nil || n < 0 {
-			writeError(w, http.StatusBadRequest, statusInvalid, "Field page_size had an invalid value: "+s)
-			return nil, "", false
-		}
-
-		size = n
+// pageSize reads the size of the requested page, zero for all items.
+func pageSize(w http.ResponseWriter, r *http.Request) (size int, ok bool) {
+	s := r.URL.Query().Get("pageSize")
+	if s == "" {
+		return 0, true
 	}
 
-	if size == 0 {
-		size = max(len(items), 1)
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 0 {
+		writeError(w, http.StatusBadRequest, statusInvalid, "Field page_size had an invalid value: "+s)
+		return 0, false
 	}
 
-	p, err := pagination.Paginate(items, q.Get("pageToken"), size)
+	return n, true
+}
+
+// pageOf cuts the requested page out of items, in the order of the positions
+// pos returns.
+func pageOf[T any](
+	w http.ResponseWriter, r *http.Request, items []T, pos func(T) []string,
+) (page []T, next string, ok bool) {
+	size, ok := pageSize(w, r)
+	if !ok {
+		return nil, "", false
+	}
+
+	page, next, err := pagination.SortedPage(items, pos, pagination.Ascending, r.URL.Query().Get("pageToken"), size)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, statusInvalid, "Field page_token had an invalid value.")
 		return nil, "", false
 	}
 
-	return p.Items, p.NextPageToken, true
+	return page, next, true
 }
 
 func listResources(w http.ResponseWriter, r *http.Request, gcp mondriver.GCPMonitoring, rt route) {
-	items, err := gcp.GCPList(r.Context(), rt.kind, rt.parent, listFilter(r, rt.kind))
+	size, ok := pageSize(w, r)
+	if !ok {
+		return
+	}
+
+	page, err := gcp.GCPListPage(r.Context(), rt.kind, rt.parent, listFilter(r, rt.kind), r.URL.Query().Get("pageToken"), size)
 	if err != nil {
 		writeErr(w, err)
 		return
 	}
 
-	page, next, ok := pageOf(w, r, items)
-	if !ok {
-		return
-	}
-
 	out := map[string]any{}
-	if len(page) > 0 {
-		out[listField(rt.kind)] = page
-		out["totalSize"] = len(items)
+	if len(page.Items) > 0 {
+		out[listField(rt.kind)] = page.Items
+		out["totalSize"] = page.Total
 	}
 
-	if next != "" {
-		out["nextPageToken"] = next
+	if page.NextPageToken != "" {
+		out["nextPageToken"] = page.NextPageToken
 	}
 
 	writeJSON(w, http.StatusOK, out)
