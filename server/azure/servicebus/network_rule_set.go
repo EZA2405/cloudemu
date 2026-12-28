@@ -87,7 +87,7 @@ func (h *Handler) serveDRConfigs(w http.ResponseWriter, r *http.Request, sp sbPa
 			return nil, err
 		})
 	case r.Method == http.MethodGet:
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "disaster recovery config not found: "+strings.Join(sp.segs[1:], "/")))
+		azurearm.WriteCErr(w, h.sb.CheckDisasterRecoveryConfig(r.Context(), sp.ref(), strings.Join(sp.segs[1:], "/")))
 	default:
 		notImplemented(w)
 	}

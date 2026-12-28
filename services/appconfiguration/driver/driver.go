@@ -4,7 +4,11 @@
 // service, so it has a single provider implementation.
 package driver
 
-import "github.com/stackshy/cloudemu/v2/internal/idgen"
+import (
+	"context"
+
+	"github.com/stackshy/cloudemu/v2/internal/idgen"
+)
 
 const (
 	// ProviderNamespace is the ARM provider namespace.
@@ -52,6 +56,13 @@ type Encryption struct {
 type DataPlaneProxy struct {
 	AuthenticationMode    string `json:"authenticationMode,omitempty"`
 	PrivateLinkDelegation string `json:"privateLinkDelegation,omitempty"`
+}
+
+// KeyRegenerator regenerates the access keys of a store.
+type KeyRegenerator interface {
+	// RegenerateKey returns the store and its key with the given id, or
+	// NotFound.
+	RegenerateKey(ctx context.Context, sub, rg, name, id string) (ConfigurationStore, AccessKey, error)
 }
 
 // AccessKey is one of the four minted access keys. Value is the shared secret;

@@ -1,6 +1,7 @@
 package blobstorage
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strings"
@@ -12,9 +13,10 @@ import (
 var _ driver.AccountServiceSettings = (*Mock)(nil)
 
 // settingKey keys one account's settings document. Account names cannot hold
-// "/", so the key is unambiguous and a "name/" prefix bounds one account.
+// "/", so the key is unambiguous and a "name/" prefix bounds one account. A
+// request that names no account is for the default one.
 func settingKey(account, kind string) string {
-	return account + "/" + strings.ToLower(kind)
+	return cmp.Or(account, driver.AzureDefaultStorageAccount) + "/" + strings.ToLower(kind)
 }
 
 // SetAccountSetting implements driver.AccountServiceSettings. The document

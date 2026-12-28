@@ -31,11 +31,11 @@ const (
 // Store is the minimal configuration-store backend the handler needs.
 // *appconfiguration.Mock satisfies it.
 type Store interface {
+	driver.KeyRegenerator
 	CreateOrUpdate(
 		ctx context.Context, sub, rg, name string, in *driver.Input,
 	) (driver.ConfigurationStore, bool, error)
 	Get(ctx context.Context, sub, rg, name string) (driver.ConfigurationStore, error)
-	RegenerateKey(ctx context.Context, sub, rg, name, id string) (driver.ConfigurationStore, driver.AccessKey, error)
 	Delete(ctx context.Context, sub, rg, name string) (bool, error)
 	ListByResourceGroup(ctx context.Context, sub, rg string) ([]driver.ConfigurationStore, error)
 	ListBySubscription(ctx context.Context, sub string) ([]driver.ConfigurationStore, error)
