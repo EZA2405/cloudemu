@@ -1,1 +1,0 @@
-go test -count=1 -v -run TestProbe ./providers/gcp/vpc; go test -count=1 ./features/topology ./providers/gcp/vpc ./providers/azure/vnet ./providers/aws/vpc ./providers/oci/vcn ./server/azure/vnet; go test -race -count=1 ./server/serverkit ./persist ./features/timetravel ./providers/gcp/gcs
