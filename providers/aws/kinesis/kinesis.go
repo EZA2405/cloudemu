@@ -65,9 +65,10 @@ type streamData struct {
 	tags      map[string]string
 	// consumerTags holds tags on stream consumers, keyed by consumer name.
 	consumerTags map[string]map[string]string
-	// lastSubscribe is when each consumer+shard last opened a fresh
-	// SubscribeToShard subscription (transient, not snapshotted).
-	lastSubscribe map[string]time.Time
+	// lastSubscribe is the last SubscribeToShard subscription each
+	// consumer+shard opened (transient, not snapshotted). Copies share the map,
+	// so a writer replaces it.
+	lastSubscribe map[string]*subscription //clonegen:share
 	policy        string
 	maxRecKiB     int32
 	warmMiBps     int32
@@ -115,6 +116,9 @@ type Mock struct {
 	monitoring mondriver.Monitoring
 
 	opts *config.Options
+
+	// closed ends the open subscriptions.
+	closed *signal
 }
 
 // New creates a new Kinesis mock with the given configuration options.
@@ -124,6 +128,7 @@ func New(opts *config.Options) *Mock {
 		arnToName: memstore.New[string](),
 		settings:  driver.AccountSettings{CommitmentStatus: "DISABLED"},
 		opts:      opts,
+		closed:    newSignal(),
 	}
 }
 
