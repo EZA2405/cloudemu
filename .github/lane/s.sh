@@ -1,4 +1,5 @@
-go vet ./internal/ciselect
-go test -count=1 ./internal/ciselect
-golangci-lint run --timeout=20m ./internal/ciselect/...
-for c in $(git log --format=%h -30 origin/development); do echo "== $(git log -1 --format='%h %s' $c | cut -c1-90)"; go run ./internal/ciselect -base $c~1 -head $c 2>&1 | grep -v "^$\|^Nothing" ; done
+go vet ./internal/ciselect ./internal/archguard
+go test -count=1 ./internal/ciselect ./internal/archguard
+(cd contrib/terraform && go test -count=1 -run 'TestGuard' ./...)
+golangci-lint run --timeout=20m --new-from-rev=origin/development ./internal/ciselect/... ./internal/archguard/...
+go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -color=false .github/workflows/ci.yml

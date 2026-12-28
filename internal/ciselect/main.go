@@ -10,6 +10,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -164,7 +165,7 @@ func changed(ctx context.Context, root, base, head string) ([]change, error) {
 
 	for _, f := range strings.Split(strings.Trim(names, "\x00"), "\x00") {
 		if f != "" {
-			docker := path.Ext(f) == ".md" && (dockerDoc(ctx, root, base, f) || dockerDoc(ctx, root, head, f))
+			docker := path.Ext(f) == markdown && (dockerDoc(ctx, root, base, f) || dockerDoc(ctx, root, head, f))
 			out = append(out, change{file: f, docker: docker})
 		}
 	}
@@ -210,6 +211,12 @@ func (p *plan) outputs() string {
 	}
 
 	fmt.Fprintf(&b, "tests=%s\n", strings.Join(paths(p.Tests), " "))
+	fmt.Fprintf(&b, "realuser=%t\n", len(p.Legs) > 0)
+
+	// No cloud is an answer too: an empty line would mean all of them.
+	if !full {
+		fmt.Fprintf(&b, "clouds=%s\n", cmp.Or(strings.Join(p.Clouds, " "), "none"))
+	}
 
 	shards := maxShards
 	if !full {
