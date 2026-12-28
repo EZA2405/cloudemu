@@ -34,6 +34,14 @@ const (
 	errMsgDetectorDoesntExist = "The anomaly detector does not exist."
 )
 
+type singleMetricAnomalyDetectorCBR struct {
+	AccountID  string         `cbor:"AccountId,omitempty"`
+	Namespace  string         `cbor:"Namespace,omitempty"`
+	MetricName string         `cbor:"MetricName,omitempty"`
+	Dimensions []dimensionCBR `cbor:"Dimensions,omitempty"`
+	Stat       string         `cbor:"Stat,omitempty"`
+}
+
 type metricMathAnomalyDetectorCBR struct {
 	MetricDataQueries []metricDataQueryCBR `cbor:"MetricDataQueries,omitempty"`
 }

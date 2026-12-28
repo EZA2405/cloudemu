@@ -5,7 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/monitoring/alarmeval"
 	"github.com/stackshy/cloudemu/v2/internal/monitoring/metricmath"
 	"github.com/stackshy/cloudemu/v2/internal/monitoring/metricstore"
@@ -15,16 +14,6 @@ import (
 // A metric-math alarm watches the one Metrics entry that returns data. Its
 // series is computed with metricmath and each point becomes one datum, so
 // alarmeval applies the same M-of-N rule as for a plain metric.
-
-// validateMetricMath rejects a Metrics list that has an expression AWS would
-// not accept, so the library and the wire server agree.
-func validateMetricMath(queries []driver.MetricDataQuery, opts metricmath.ValidateOptions) error {
-	if err := metricmath.Validate(queries, opts); err != nil {
-		return errors.New(errors.InvalidArgument, err.Error())
-	}
-
-	return nil
-}
 
 // watchedQuery returns the entry a math alarm watches, or nil.
 func watchedQuery(a *alarmData) *driver.MetricDataQuery {

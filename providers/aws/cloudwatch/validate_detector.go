@@ -19,14 +19,6 @@ const (
 var detectorStatPattern = regexp.MustCompile(
 	`^((SampleCount|Average|Sum|Minimum|Maximum|IQM|(p|tc|tm|ts|wm)(\d{1,2}(\.\d{0,10})?|100))(_E|_L|_H)?|(TM|TC|TS|WM|PR)\(.+\))$`)
 
-type singleMetricAnomalyDetectorCBR struct {
-	AccountID  string         `cbor:"AccountId,omitempty"`
-	Namespace  string         `cbor:"Namespace,omitempty"`
-	MetricName string         `cbor:"MetricName,omitempty"`
-	Dimensions []dimensionCBR `cbor:"Dimensions,omitempty"`
-	Stat       string         `cbor:"Stat,omitempty"`
-}
-
 // validateSingleDetector checks a detector on one metric.
 func validateSingleDetector(s *driver.AnomalyDetector) error {
 	for _, f := range []struct{ name, v string }{{"Namespace", s.Namespace}, {"MetricName", s.MetricName}, {"Stat", s.Stat}} {

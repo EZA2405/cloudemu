@@ -283,11 +283,8 @@ func expressionRefsKnown(queries []driver.MetricDataQuery, ids map[string]bool) 
 	return nil
 }
 
-// EvaluateLowSampleCountPercentile values.
-const (
-	lowSampleEvaluate = "evaluate"
-	lowSampleIgnore   = "ignore"
-)
+// lowSampleEvaluate is the default EvaluateLowSampleCountPercentile value.
+const lowSampleEvaluate = "evaluate"
 
 // validateAlarmStatistic applies the PutMetricAlarm rule for an alarm on
 // MetricName: "you must specify either Statistic or ExtendedStatistic but not
@@ -320,7 +317,7 @@ func validateAlarmStatistic(cfg *driver.AlarmConfig) error {
 //
 //nolint:gochecknoglobals // fixed lookup table for a closed enum.
 var validStatistics = map[string]bool{
-	statSampleCount: true, statAverage: true, statSum: true, statMinimum: true, statMaximum: true,
+	"SampleCount": true, "Average": true, "Sum": true, "Minimum": true, "Maximum": true,
 }
 
 // How far back, in seconds, EvaluationPeriods * Period may reach: one day
