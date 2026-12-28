@@ -167,8 +167,10 @@ func (m *Mock) DescribeTrainingJob(ctx context.Context, name string) (*driver.Tr
 // observed state.
 //
 //nolint:dupl,gocritic // per-resource shim mirrors the SDK shape; large value params mirror the driver interface
-func (m *Mock) ListTrainingJobs(_ context.Context, opts driver.ListOptions) (driver.ListPage[driver.TrainingJob], error) {
-	return listObserved(m.trainingJobs, m.observeTrainingJob, listSpec[driver.TrainingJob]{
+func (m *Mock) ListTrainingJobs(ctx context.Context, opts driver.ListOptions) (driver.ListPage[driver.TrainingJob], error) {
+	observe := func(j *driver.TrainingJob) *driver.TrainingJob { return m.observeTrainingJob(ctx, j) }
+
+	return listObserved(m.trainingJobs, observe, listSpec[driver.TrainingJob]{
 		name:     func(t *driver.TrainingJob) string { return t.JobName },
 		status:   func(t *driver.TrainingJob) string { return t.Status },
 		created:  func(t *driver.TrainingJob) string { return t.CreationTime },
@@ -280,8 +282,10 @@ func (m *Mock) DescribeProcessingJob(ctx context.Context, name string) (*driver.
 }
 
 //nolint:dupl,gocritic // per-resource shim mirrors the SDK shape; large value params mirror the driver interface
-func (m *Mock) ListProcessingJobs(_ context.Context, opts driver.ListOptions) (driver.ListPage[driver.ProcessingJob], error) {
-	return listObserved(m.processingJobs, m.observeProcessingJob, listSpec[driver.ProcessingJob]{
+func (m *Mock) ListProcessingJobs(ctx context.Context, opts driver.ListOptions) (driver.ListPage[driver.ProcessingJob], error) {
+	observe := func(j *driver.ProcessingJob) *driver.ProcessingJob { return m.observeProcessingJob(ctx, j) }
+
+	return listObserved(m.processingJobs, observe, listSpec[driver.ProcessingJob]{
 		name:     func(t *driver.ProcessingJob) string { return t.JobName },
 		status:   func(t *driver.ProcessingJob) string { return t.Status },
 		created:  func(t *driver.ProcessingJob) string { return t.CreationTime },
@@ -384,8 +388,10 @@ func (m *Mock) DescribeTransformJob(ctx context.Context, name string) (*driver.T
 }
 
 //nolint:gocritic // per-resource shim mirrors the SDK shape; large value params mirror the driver interface
-func (m *Mock) ListTransformJobs(_ context.Context, opts driver.ListOptions) (driver.ListPage[driver.TransformJob], error) {
-	return listObserved(m.transformJobs, m.observeTransformJob, listSpec[driver.TransformJob]{
+func (m *Mock) ListTransformJobs(ctx context.Context, opts driver.ListOptions) (driver.ListPage[driver.TransformJob], error) {
+	observe := func(j *driver.TransformJob) *driver.TransformJob { return m.observeTransformJob(ctx, j) }
+
+	return listObserved(m.transformJobs, observe, listSpec[driver.TransformJob]{
 		name:     func(t *driver.TransformJob) string { return t.JobName },
 		status:   func(t *driver.TransformJob) string { return t.Status },
 		created:  func(t *driver.TransformJob) string { return t.CreationTime },
@@ -496,8 +502,12 @@ func (m *Mock) DescribeHyperParameterTuningJob(ctx context.Context, name string)
 }
 
 //nolint:dupl,gocritic,lll // per-resource shim mirrors the SDK shape; large value params mirror the driver interface; SDK-shaped literal
-func (m *Mock) ListHyperParameterTuningJobs(_ context.Context, opts driver.ListOptions) (driver.ListPage[driver.HyperParameterTuningJob], error) {
-	return listObserved(m.tuningJobs, m.observeTuningJob, listSpec[driver.HyperParameterTuningJob]{
+func (m *Mock) ListHyperParameterTuningJobs(ctx context.Context, opts driver.ListOptions) (driver.ListPage[driver.HyperParameterTuningJob], error) {
+	observe := func(j *driver.HyperParameterTuningJob) *driver.HyperParameterTuningJob {
+		return m.observeTuningJob(ctx, j)
+	}
+
+	return listObserved(m.tuningJobs, observe, listSpec[driver.HyperParameterTuningJob]{
 		name:     func(t *driver.HyperParameterTuningJob) string { return t.JobName },
 		status:   func(t *driver.HyperParameterTuningJob) string { return t.Status },
 		created:  func(t *driver.HyperParameterTuningJob) string { return t.CreationTime },

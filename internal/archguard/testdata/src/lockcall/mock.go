@@ -195,9 +195,9 @@ func (d *database) Rename(ctx context.Context, id string) {
 	_ = d.Resize(ctx, id)           // want
 }
 
-// record hands the metric to the boundary of the call, so its callers may hold
+// recordLater hands the metric to the boundary of the call, so its callers may hold
 // the lock.
-func (m *Mock) record(ctx context.Context) {
+func (m *Mock) recordLater(ctx context.Context) {
 	lifecycle.Defer(ctx, func(ctx context.Context) { _ = m.monitoring.PutMetricData(ctx, nil) })
 }
 
@@ -205,7 +205,7 @@ func (m *Mock) CreateRecorded(ctx context.Context) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	m.record(ctx)
+	m.recordLater(ctx)
 	lifecycle.Defer(ctx, m.emit)
 	func() { _ = m.monitoring.PutMetricData(ctx, nil) }() // want
 }

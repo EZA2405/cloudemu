@@ -8,12 +8,17 @@ import (
 )
 
 // backgroundCtxScope is every provider that gets its context from its caller.
-func backgroundCtxScope() []string { return []string{"providers/aws/"} }
+func backgroundCtxScope() []string { return []string{"providers/aws/", "providers/azure/"} }
 
-// rootContexts are the functions that make the context of work that outlives
-// the call that starts it: their owner cancels it on reset and shutdown.
+// rootContexts are the functions that make a context of their own: newRunGroup
+// for work its owner cancels on reset and shutdown, the others because the
+// driver method that calls them takes none. No caller of those holds a lock.
 func rootContexts() []string {
-	return []string{"providers/aws/sfn/background.go:newRunGroup"}
+	return []string{
+		"providers/aws/sfn/background.go:newRunGroup",
+		"providers/azure/cosmosdb/container.go:Mock.childDeleted",
+		"providers/azure/monitor/activitylog.go:Mock.publishResourceEvent",
+	}
 }
 
 // TestGuardNoBackgroundContextInProviders finds context.Background() and

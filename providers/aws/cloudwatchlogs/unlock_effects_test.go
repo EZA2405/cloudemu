@@ -30,7 +30,7 @@ func TestUnlockEffects(t *testing.T) {
 	base := testEventTime()
 
 	lifecycletest.Deferred(t, &store.Reentrant, func(ctx context.Context) error {
-		_, err := f.logs.CreateExportTask(ctx, driver.CreateExportTaskInput{
+		_, err := f.logs.CreateExportTask(ctx, &driver.CreateExportTaskInput{
 			LogGroupName: "g", From: base, To: base.Add(time.Hour), Destination: exportBucket,
 		})
 

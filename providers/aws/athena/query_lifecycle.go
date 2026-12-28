@@ -286,8 +286,6 @@ func (m *Mock) GetQueryRuntimeStatistics(ctx context.Context, id string) (*drive
 // terminal states and their metrics appear without a client polling. It has the
 // config.Tickable signature and reports whether anything changed.
 func (m *Mock) Tick(ctx context.Context, now time.Time) bool {
-	ctx := ctx
-
 	changed := m.settleDue(ctx, now)
 
 	if m.settleCatalogs(now) {

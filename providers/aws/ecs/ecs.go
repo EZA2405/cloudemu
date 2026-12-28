@@ -4,6 +4,7 @@
 package ecs
 
 import (
+	"context"
 	"strings"
 	"sync"
 	"sync/atomic"
