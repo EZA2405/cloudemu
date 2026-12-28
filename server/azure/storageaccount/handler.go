@@ -796,8 +796,8 @@ func (h *Handler) deleteAccount(w http.ResponseWriter, r *http.Request, rp *azur
 		return
 	}
 
-	a, err := h.accounts.GetStorageAccount(r.Context(), rp.ResourceName)
-	if cerrors.IsNotFound(err) || (err == nil && !inScope(&a, rp)) {
+	a, err := h.accountOf(r.Context(), rp)
+	if cerrors.IsNotFound(err) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -846,21 +846,25 @@ func (h *Handler) lookup(w http.ResponseWriter, r *http.Request, rp *azurearm.Re
 		return storagedriver.StorageAccountRef{}, false
 	}
 
-	a, err := h.accounts.GetStorageAccount(r.Context(), rp.ResourceName)
-	if err != nil && !cerrors.IsNotFound(err) {
-		azurearm.WriteCErr(w, err)
-		return storagedriver.StorageAccountRef{}, false
-	}
-
-	a, err = h.accounts.StorageAccountInScope(&storagedriver.StorageAccountRef{
-		Name: rp.ResourceName, Subscription: rp.Subscription, ResourceGroup: rp.ResourceGroup,
-	})
+	a, err := h.accountOf(r.Context(), rp)
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return storagedriver.StorageAccountRef{}, false
 	}
 
 	return a, true
+}
+
+// accountOf returns the account rp addresses in its subscription and resource
+// group.
+func (h *Handler) accountOf(ctx context.Context, rp *azurearm.ResourcePath) (storagedriver.StorageAccountRef, error) {
+	if _, err := h.accounts.GetStorageAccount(ctx, rp.ResourceName); err != nil && !cerrors.IsNotFound(err) {
+		return storagedriver.StorageAccountRef{}, err
+	}
+
+	return h.accounts.StorageAccountInScope(&storagedriver.StorageAccountRef{
+		Name: rp.ResourceName, Subscription: rp.Subscription, ResourceGroup: rp.ResourceGroup,
+	})
 }
 
 // writeCreateError maps a CreateStorageAccount failure to the real ARM error.

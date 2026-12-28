@@ -359,6 +359,10 @@ func TestManagementPolicyAndKeyDefaults(t *testing.T) {
 		t.Errorf("no policy: err = %v", err)
 	}
 
+	if err := m.CheckManagementPolicyName("first", "other"); cerrors.ReasonOf(err) != "ManagementPolicyNotFound" {
+		t.Errorf("another name: err = %v", err)
+	}
+
 	if _, err := m.SetAccountSetting(context.Background(), "first", driver.AzureManagementPolicyKind, []byte(`{"policy":{}}`)); err != nil {
 		t.Fatal(err)
 	}

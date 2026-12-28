@@ -2,7 +2,6 @@ package storageaccount
 
 import (
 	"net/http"
-	"strings"
 	"time"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"

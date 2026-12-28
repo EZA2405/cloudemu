@@ -8,6 +8,7 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
+	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
 
 const (
@@ -205,8 +206,8 @@ func (h *Handler) serveManagementPolicy(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 
-	if !strings.EqualFold(rp.SubResourceName, serviceDefaultName) {
-		writePolicyNotFound(w, rp)
+	if err := h.accounts.CheckManagementPolicyName(rp.ResourceName, rp.SubResourceName); err != nil {
+		azurearm.WriteCErr(w, err)
 		return
 	}
 

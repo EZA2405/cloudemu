@@ -69,6 +69,22 @@ func (m *Mock) CheckManagementPolicy(account string) error {
 		return nil
 	}
 
+	return policyNotFound(account)
+}
+
+// CheckManagementPolicyName returns NotFound for any policy but "default", the
+// only one an account has.
+//
+//cloudemu:nointercept a check of the policy's name; no Azure operation
+func (*Mock) CheckManagementPolicyName(account, name string) error {
+	if strings.EqualFold(name, "default") {
+		return nil
+	}
+
+	return policyNotFound(account)
+}
+
+func policyNotFound(account string) error {
 	return cerrors.NewReason(cerrors.NotFound, "ManagementPolicyNotFound", "No ManagementPolicy found for account "+account)
 }
 
