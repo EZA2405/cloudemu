@@ -50,7 +50,12 @@ func TestLienBlocksDelete(t *testing.T) {
 	opts := config.NewOptions(config.WithClock(config.NewFakeClock(time.Date(2025, 6, 2, 0, 0, 0, 0, time.UTC))))
 	restored := New(opts, operations.New(opts.Clock, operations.Limits{}))
 
-	if err := restored.Restore(ctx, snapshot.Segment{State: snapshottest.State(t, api.Mock)}); err != nil {
+	seg, err := snapshottest.Take(ctx, api.Mock, snapshot.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := restored.Restore(ctx, seg); err != nil {
 		t.Fatal(err)
 	}
 

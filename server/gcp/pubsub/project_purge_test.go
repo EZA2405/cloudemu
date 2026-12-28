@@ -39,13 +39,13 @@ func TestTopicGoneAfterProjectPurge(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	const topic = "projects/purged/topics/t"
+	const topic = "projects/purged/topics/purged-topic"
 
 	if _, err := svc.Projects.Topics.Create(topic, &pubsubv1.Topic{}).Context(ctx).Do(); err != nil {
 		t.Fatal(err)
 	}
 
-	for _, sub := range []string{"projects/purged/subscriptions/s", "projects/other/subscriptions/s"} {
+	for _, sub := range []string{"projects/purged/subscriptions/sub-1", "projects/other/subscriptions/sub-1"} {
 		if _, err := svc.Projects.Subscriptions.Create(sub, &pubsubv1.Subscription{Topic: topic}).Context(ctx).Do(); err != nil {
 			t.Fatal(err)
 		}
@@ -74,11 +74,11 @@ func TestTopicGoneAfterProjectPurge(t *testing.T) {
 		t.Errorf("topic still exists after the purge: %v", err)
 	}
 
-	if _, err := svc.Projects.Subscriptions.Get("projects/purged/subscriptions/s").Context(ctx).Do(); httpCode(err) != http.StatusNotFound {
+	if _, err := svc.Projects.Subscriptions.Get("projects/purged/subscriptions/sub-1").Context(ctx).Do(); httpCode(err) != http.StatusNotFound {
 		t.Errorf("subscription still exists after the purge: %v", err)
 	}
 
-	kept, err := svc.Projects.Subscriptions.Get("projects/other/subscriptions/s").Context(ctx).Do()
+	kept, err := svc.Projects.Subscriptions.Get("projects/other/subscriptions/sub-1").Context(ctx).Do()
 	if err != nil || kept.Topic != "_deleted-topic_" {
 		t.Errorf("subscription of the other project = %+v, %v", kept, err)
 	}
