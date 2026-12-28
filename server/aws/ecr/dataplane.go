@@ -297,7 +297,7 @@ func (*DataPlane) Routes() []server.Route {
 		routes[i].Owns, routes[i].Auth = claimsRegistry, AuthBasic
 	}
 
-	routes = append(routes, server.Route{Service: iamServiceName, Owns: claimsLayerDownload, Public: isPresignedLayer})
+	routes = append(routes, server.Route{Service: iamServiceName, Owns: claimsLayerDownload, Public: claimsLayerDownload})
 
 	return server.WithCodec(server.PickCodec(codecOf), routes)
 }
@@ -307,7 +307,9 @@ func claimsRegistry(r *http.Request) bool {
 }
 
 // claimsLayerDownload reports whether r fetches a layer from the bucket a
-// registry redirects to. The URL carries its own signature.
+// registry redirects to. The URL carries its own signature, which the provider
+// checks with its expiry: a client that follows the redirect sends no other
+// credential, also under --enforce-auth.
 func claimsLayerDownload(r *http.Request) bool {
 	return StarportBucketRegion(r.URL.Path) != "" && claimsRequest(r)
 }
@@ -338,24 +340,6 @@ func claimsRequest(r *http.Request) bool {
 	}
 
 	return !foreignRequest(r, rt)
-}
-
-// isPresignedLayer reports whether r is a presigned starport layer download
-// request carrying a query-string signature. Under --enforce-auth, clients
-// following a 307 redirect strip the registry Authorization header and
-// GetDownloadUrlForLayer callers fetch the returned URL directly without AWS
-// SigV4 headers; the handler itself validates the cryptographic signature and
-// expiry on the URL. Registry /v2/ routes remain protected.
-func isPresignedLayer(r *http.Request) bool {
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		return false
-	}
-
-	if !claimsRequest(r) || StarportBucketRegion(r.URL.Path) == "" {
-		return false
-	}
-
-	return r.URL.Query().Get("X-Amz-Signature") != ""
 }
 
 // foreignRoots are the first path segments other AWS services serve under

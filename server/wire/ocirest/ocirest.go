@@ -73,6 +73,9 @@ const (
 	codeTooManyRequests         = "TooManyRequests"
 )
 
+// ReasonPARScope is a call outside what a pre-authenticated request opens.
+const ReasonPARScope = "PreauthenticatedRequestScope"
+
 // Errors holds the OCI answer of every cerrors code.
 // https://docs.oracle.com/en-us/iaas/Content/API/References/apierrors.htm
 //
@@ -93,6 +96,8 @@ func Errors() wire.Table[Entry] {
 		cerrors.Unavailable:        {http.StatusServiceUnavailable, "ServiceUnavailable"},
 		cerrors.Unauthenticated:    {http.StatusUnauthorized, "NotAuthenticated"},
 		cerrors.Aborted:            {http.StatusPreconditionFailed, "NoEtagMatch"},
+	}, Reasons: map[string]Entry{
+		ReasonPARScope: {http.StatusForbidden, "NotAuthenticated"},
 	}}
 }
 

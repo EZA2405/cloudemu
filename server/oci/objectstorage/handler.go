@@ -88,7 +88,6 @@ const (
 	codeMethodNotAllowed = "MethodNotAllowed"
 	codeNotImplemented   = "NotImplemented"
 	codeNotFound         = "NotAuthorizedOrNotFound"
-	codeNotAuthorized    = "NotAuthenticated"
 	codeInvalidRange     = "InvalidRange"
 )
 
