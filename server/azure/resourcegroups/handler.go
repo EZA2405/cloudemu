@@ -21,6 +21,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/stackshy/cloudemu/v2/config"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	azrg "github.com/stackshy/cloudemu/v2/providers/azure/resourcegroups"
 	"github.com/stackshy/cloudemu/v2/server"
@@ -31,15 +32,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/resourcegroups/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
-
-// templateAPIVersion is the apiVersion stamped onto every resource entry in an
-// exported template. Real ARM resolves this per resource type from the
-// provider's registered API versions; the emulator has no such registry, so,
-// mirroring the same fixed-apiVersion approach the VM capture template already
-// uses (server/azure/virtualmachines/instances.go's captureResult), every
-// entry gets one reasonable, recent Resource Manager API version rather than a
-// second per-type table to maintain.
-const templateAPIVersion = "2021-04-01"
 
 const resourceGroupType = "Microsoft.Resources/resourceGroups"
 
@@ -67,6 +59,14 @@ type Handler struct {
 	// from. Nil disables exportTemplate's resource enumeration (it still
 	// returns a valid, empty template): callers that don't wire discovery.
 	engine *resourcediscovery.Engine
+	// latestVersion names the newest api-version of a resource type for
+	// exportTemplate. Nil leaves apiVersion empty.
+	latestVersion func(resourceType string) string
+}
+
+// SetAPIVersions installs the lookup of a resource type's newest api-version.
+func (h *Handler) SetAPIVersions(latest func(resourceType string) string) {
+	h.latestVersion = latest
 }
 
 // New returns a resource-group handler. engine is the cross-service inventory
@@ -78,10 +78,11 @@ func New(engine *resourcediscovery.Engine) *Handler {
 
 // NewWithStore is New backed by store, so groups live wherever store keeps
 // them (the provider's snapshottable mock in a served emulator). A nil store
-// gets a private in-memory one, whose group delete reaches no service.
-func NewWithStore(store Backend, engine *resourcediscovery.Engine) *Handler {
+// gets a private in-memory one made with opts, whose group delete reaches no
+// service.
+func NewWithStore(store Backend, engine *resourcediscovery.Engine, opts ...config.Option) *Handler {
 	if store == nil {
-		store = azrg.NewDefault()
+		store = azrg.NewDefault(opts...)
 	}
 
 	return &Handler{store: store, engine: engine}
@@ -434,7 +435,7 @@ func (h *Handler) exportResources(ctx context.Context, group string, filter []st
 			continue
 		}
 
-		out = append(out, exportResourceEntry(res))
+		out = append(out, h.exportResourceEntry(res))
 	}
 
 	return out, nil
@@ -475,10 +476,15 @@ func containsFold(list []string, want string) bool {
 // not part of a template resource: a template is meant to be redeployable
 // under any subscription/resource group). properties defaults to an empty
 // object rather than being omitted, matching the shape of a real response.
-func exportResourceEntry(r *resourcediscovery.Resource) map[string]any {
+func (h *Handler) exportResourceEntry(r *resourcediscovery.Resource) map[string]any {
+	typ, version := resourcediscovery.AzureType(r.Service, r.Type), ""
+	if h.latestVersion != nil {
+		version = h.latestVersion(typ)
+	}
+
 	entry := map[string]any{
-		"type":       resourcediscovery.AzureType(r.Service, r.Type),
-		"apiVersion": templateAPIVersion,
+		"type":       typ,
+		"apiVersion": version,
 		"name":       r.ID,
 		"properties": map[string]any{},
 	}

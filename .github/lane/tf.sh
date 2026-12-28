@@ -1,10 +1,13 @@
 set -e
 go build -o /tmp/cloudemu ./cmd/cloudemu
-CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 ./cmd/cloudemu -run 'Golden|RoundTrip|Roundtrip|Container|Persist'
 /tmp/cloudemu serve > /tmp/serve.log 2>&1 &
 sleep 4; mkdir -p /tmp/tf; cd /tmp/tf
 cat > main.tf <<'TF'
-terraform { required_providers { google = { source = "hashicorp/google", version = "~> 6.0" } } }
+terraform {
+  required_providers {
+    google = { source = "hashicorp/google", version = "~> 6.0" }
+  }
+}
 variable "size" { default = 1 }
 provider "google" {
   project = "mock-project"

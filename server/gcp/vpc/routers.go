@@ -82,9 +82,8 @@ func (h *Handler) insertRouter(w http.ResponseWriter, r *http.Request, rp gcpres
 		return
 	}
 
-	if _, exists := h.routers.get(rp.Project, rp.ScopeName, req.Name); exists {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.AlreadyExists, "router "+req.Name+" already exists"))
-
+	if err := h.routers.checkFree(r.Context(), rp.Project, rp.ScopeName, req.Name, kindRouter); err != nil {
+		writeNetError(w, err)
 		return
 	}
 
@@ -99,10 +98,9 @@ func (h *Handler) insertRouter(w http.ResponseWriter, r *http.Request, rp gcpres
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) getRouter(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
-	body, ok := h.routers.get(rp.Project, rp.ScopeName, rp.ResourceName)
-	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "router "+rp.ResourceName+" not found"))
-
+	body, err := h.routers.get(r.Context(), rp.Project, rp.ScopeName, rp.ResourceName)
+	if err != nil {
+		writeLookupError(w, err, kindRouter, rp.ResourceName)
 		return
 	}
 
@@ -111,7 +109,13 @@ func (h *Handler) getRouter(w http.ResponseWriter, r *http.Request, rp gcprest.R
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) listRouters(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
-	page, next, ok := gcplist.FilterPage(w, r, h.routers.list(rp.Project, rp.ScopeName), rawName)
+	bodies, err := h.routers.list(r.Context(), rp.Project, rp.ScopeName)
+	if err != nil {
+		writeNetError(w, err)
+		return
+	}
+
+	page, next, ok := gcplist.FilterPage(w, r, bodies, rawName)
 	if !ok {
 		return
 	}
@@ -136,10 +140,9 @@ func (h *Handler) listRouters(w http.ResponseWriter, r *http.Request, rp gcprest
 //
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) patchRouter(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
-	prior, ok := h.routers.get(rp.Project, rp.ScopeName, rp.ResourceName)
-	if !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "router "+rp.ResourceName+" not found"))
-
+	prior, err := h.routers.get(r.Context(), rp.Project, rp.ScopeName, rp.ResourceName)
+	if err != nil {
+		writeLookupError(w, err, kindRouter, rp.ResourceName)
 		return
 	}
 
@@ -163,8 +166,8 @@ func (h *Handler) patchRouter(w http.ResponseWriter, r *http.Request, rp gcprest
 //
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) updateRouter(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath) {
-	if _, ok := h.routers.get(rp.Project, rp.ScopeName, rp.ResourceName); !ok {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "router "+rp.ResourceName+" not found"))
+	if _, err := h.routers.get(r.Context(), rp.Project, rp.ScopeName, rp.ResourceName); err != nil {
+		writeLookupError(w, err, kindRouter, rp.ResourceName)
 		return
 	}
 

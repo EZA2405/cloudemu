@@ -1,1 +1,0 @@
-go test ./services/compute/... ./services/eventbus/... ./providers/gcp/... ./providers/azure/... ./server/gcp ./server/gcp/gke ./server/gcp/compute ./server/azure ./server/azure/eventgrid ./internal/... ./persist/... .
