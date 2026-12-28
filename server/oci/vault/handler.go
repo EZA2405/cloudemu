@@ -101,14 +101,6 @@ const (
 	actionDisable           = "disable"
 )
 
-// Error codes the handler raises itself.
-const (
-	codeInvalidParameter = "InvalidParameter"
-	codeMethodNotAllowed = "MethodNotAllowed"
-	codeNotImplemented   = "NotImplemented"
-	codeNotFound         = "NotAuthorizedOrNotFound"
-)
-
 // maxPathSegments is /{version}/secrets/{id}/versions/{n}/actions/{action}.
 const maxPathSegments = 7
 
