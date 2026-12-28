@@ -11,7 +11,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
-	eaprov "github.com/stackshy/cloudemu/v2/providers/gcp/eventarc"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpiam"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	ebdriver "github.com/stackshy/cloudemu/v2/services/eventbus/driver"
@@ -51,7 +50,7 @@ func (h *Handler) rule(ctx context.Context, rt *route) (*ebdriver.Rule, error) {
 func (h *Handler) createTrigger(w http.ResponseWriter, r *http.Request, rt *route) {
 	triggerID := r.URL.Query().Get("triggerId")
 	if triggerID == "" {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "triggerId is required")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "triggerId is required"))
 		return
 	}
 
@@ -206,10 +205,10 @@ func (h *Handler) newMeta(ctx context.Context, rt *route, body *triggerJSON) (tr
 	}
 
 	base := "projects/" + rt.project
-	meta.Subscription = base + "/subscriptions/" + eaprov.TransportName(rt.location+"-"+rt.id+"-sub", meta.UID)
+	meta.Subscription = base + "/subscriptions/" + ebdriver.EventarcTransportName(rt.location+"-"+rt.id+"-sub", meta.UID)
 
 	if body.Transport == nil || body.Transport.Pubsub == nil || body.Transport.Pubsub.Topic == "" {
-		meta.Topic = base + "/topics/" + eaprov.TransportName(rt.location+"-"+rt.id, meta.UID)
+		meta.Topic = base + "/topics/" + ebdriver.EventarcTransportName(rt.location+"-"+rt.id, meta.UID)
 		meta.OwnsTopic = true
 
 		return meta, nil
@@ -234,7 +233,7 @@ func (h *Handler) newMeta(ctx context.Context, rt *route, body *triggerJSON) (tr
 func (h *Handler) admit(ctx context.Context, rt *route, body *triggerJSON) (ebdriver.Target, error) {
 	var none ebdriver.Target
 
-	if !eaprov.ValidResourceID(rt.id) {
+	if !ebdriver.ValidEventarcID(rt.id) {
 		return none, cerrors.Newf(cerrors.InvalidArgument, "invalid resource id %q", rt.id)
 	}
 
@@ -298,7 +297,7 @@ func (h *Handler) listTriggers(w http.ResponseWriter, r *http.Request, rt *route
 		func(a, b ebdriver.Rule) bool { return a.Name < b.Name },
 		r.URL.Query().Get("pageToken"), pageSize(r, maxTriggerPageSize))
 	if perr != nil {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "invalid pageToken")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pageToken"))
 		return
 	}
 

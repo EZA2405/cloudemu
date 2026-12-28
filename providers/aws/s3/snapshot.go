@@ -346,7 +346,7 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 	m.eventSeq.Store(snap.EventSeq)
 
 	for name, bs := range snap.Buckets {
-		bkt, err := m.restoreBucket(seg, bs)
+		bkt, err := m.restoreBucket(&seg, bs)
 		if err != nil {
 			return fmt.Errorf("s3: bucket %s: %w", name, err)
 		}
@@ -364,7 +364,7 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 // restoredBody returns the body and ETag of a saved object. An object whose bytes
 // were left out of the snapshot comes back empty. at is where an older build,
 // which saves no ref then, put the bytes in the StorageEngine.
-func restoredBody(seg snapshot.Segment, ref *snapshot.BodyRef, size int64, etag string, at config.StorageRef) (
+func restoredBody(seg *snapshot.Segment, ref *snapshot.BodyRef, size int64, etag string, at config.StorageRef) (
 	body memstore.Body, newETag string, err error,
 ) {
 	if ref == nil {
@@ -391,7 +391,7 @@ func (m *Mock) oldRef(bucket, key, version string) config.StorageRef {
 	return ref
 }
 
-func (m *Mock) restoreBucket(seg snapshot.Segment, bs *bucketSnapshot) (*bucketMeta, error) {
+func (m *Mock) restoreBucket(seg *snapshot.Segment, bs *bucketSnapshot) (*bucketMeta, error) {
 	bkt := &bucketMeta{
 		Name: bs.Name, Region: bs.Region, CreatedAt: bs.CreatedAt,
 		objects:    memstore.New[*s3Object](),
@@ -431,7 +431,7 @@ func (m *Mock) restoreBucket(seg snapshot.Segment, bs *bucketSnapshot) (*bucketM
 	return bkt, restoreMultiparts(seg, bkt, bs)
 }
 
-func restoreMultiparts(seg snapshot.Segment, bkt *bucketMeta, bs *bucketSnapshot) error {
+func restoreMultiparts(seg *snapshot.Segment, bkt *bucketMeta, bs *bucketSnapshot) error {
 	for id, mp := range bs.Multiparts {
 		parts, err := seg.Pieces(mp.Parts)
 		if err != nil {
@@ -446,7 +446,7 @@ func restoreMultiparts(seg snapshot.Segment, bkt *bucketMeta, bs *bucketSnapshot
 	return nil
 }
 
-func (m *Mock) restoreBucketVersions(seg snapshot.Segment, vs *versionState, bs *bucketSnapshot) error {
+func (m *Mock) restoreBucketVersions(seg *snapshot.Segment, vs *versionState, bs *bucketSnapshot) error {
 	if len(bs.Versions) == 0 {
 		return nil
 	}

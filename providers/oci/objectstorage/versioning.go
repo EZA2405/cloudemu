@@ -353,12 +353,10 @@ func (m *Mock) DeleteObjectIf(
 	release := m.bucketOps.HoldKeys(ctx, bucket)
 	defer release()
 
-	err = m.editObjects(ctx, bucket, func(bkt *bucketData) error {
-		var err error
+	err = m.editObjects(ctx, bucket, func(bkt *bucketData) (editErr error) {
+		deletedVersionID, deleteMarker, editErr = m.deleteRecordLocked(bkt, key, versionID, ifMatch)
 
-		deletedVersionID, deleteMarker, err = m.deleteRecordLocked(bkt, key, versionID, ifMatch)
-
-		return err
+		return editErr
 	}, key)
 	if err != nil {
 		return "", false, err

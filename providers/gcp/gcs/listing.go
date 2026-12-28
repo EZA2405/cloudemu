@@ -106,6 +106,7 @@ func (m *Mock) ListSoftDeletedGCS(ctx context.Context, bucket string, opts *driv
 
 	unlock := m.lockWrites(bkt.Name)
 	gone := m.purgeExpired(bkt)
+
 	unlock()
 
 	storageengine.Retire(ctx, m.opts.StorageEngine, gone...)

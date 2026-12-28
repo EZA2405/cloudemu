@@ -214,7 +214,7 @@ func snapshotUploads(c *containerMeta, cs *containerSnapshot, bodies *snapshot.B
 }
 
 // restoreUploads is the inverse of snapshotUploads.
-func restoreUploads(seg snapshot.Segment, c *containerMeta, cs *containerSnapshot) error {
+func restoreUploads(seg *snapshot.Segment, c *containerMeta, cs *containerSnapshot) error {
 	for id, mp := range cs.Multiparts {
 		parts, err := seg.Pieces(mp.Parts)
 		if err != nil {
@@ -253,7 +253,7 @@ func snapshotBlocks(blocks map[string][]byte, bodies *snapshot.Bodies) map[strin
 }
 
 // restoreBlocks is the inverse of snapshotBlocks.
-func restoreBlocks(seg snapshot.Segment, refs map[string]*snapshot.BodyRef) (map[string][]byte, error) {
+func restoreBlocks(seg *snapshot.Segment, refs map[string]*snapshot.BodyRef) (map[string][]byte, error) {
 	if len(refs) == 0 {
 		return nil, nil
 	}
@@ -294,7 +294,7 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 	}
 
 	for name, cs := range snap.Containers {
-		c, err := m.restoreContainer(seg, cs)
+		c, err := m.restoreContainer(&seg, cs)
 		if err != nil {
 			return fmt.Errorf("blobstorage: container %s: %w", name, err)
 		}
@@ -333,7 +333,7 @@ func (m *Mock) restoreAccountStores(snap *blobSnapshot) error {
 	return nil
 }
 
-func (m *Mock) restoreContainer(seg snapshot.Segment, cs *containerSnapshot) (*containerMeta, error) {
+func (m *Mock) restoreContainer(seg *snapshot.Segment, cs *containerSnapshot) (*containerMeta, error) {
 	c := &containerMeta{
 		Name: cs.Name, Region: cs.Region, CreatedAt: cs.CreatedAt,
 		objects:    memstore.New[*blobObject](),
@@ -378,7 +378,7 @@ func (m *Mock) restoreContainer(seg snapshot.Segment, cs *containerSnapshot) (*c
 // snapshot comes back empty: no pages, no blocks, and the ETag of no content.
 // at is where an older build, which saves no body ref then, put the bytes in the
 // StorageEngine.
-func restoreBlob(seg snapshot.Segment, os *blobObjectSnapshot, at config.StorageRef) (*blobObject, error) {
+func restoreBlob(seg *snapshot.Segment, os *blobObjectSnapshot, at config.StorageRef) (*blobObject, error) {
 	obj := &blobObject{
 		Key: os.Key, Size: os.Size, ContentType: os.ContentType,
 		ETag: os.ETag, LastModified: os.LastModified, Metadata: os.Metadata, Tags: os.Tags,

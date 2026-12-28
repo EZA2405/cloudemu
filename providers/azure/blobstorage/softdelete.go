@@ -135,6 +135,8 @@ func (m *Mock) undelete(ctr *containerMeta, container, blob string) error {
 // soft-deleted blobs matching opts.Prefix, sorted by name. Records whose
 // retention window has elapsed are purged and omitted (lazy expiry: there is no
 // background sweeper).
+//
+//nolint:gocritic // hugeParam: driver.AzureSoftDeleteBlob takes the options by value.
 func (m *Mock) ListDeletedBlobs(
 	ctx context.Context, container string, opts driver.ListOptions,
 ) (*driver.DeletedBlobListResult, error) {

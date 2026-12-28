@@ -246,7 +246,7 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 	m.notifGen.Store(snap.NotifGen)
 
 	for name, bs := range snap.Buckets {
-		bkt, err := restoreBucket(seg, bs)
+		bkt, err := restoreBucket(&seg, bs)
 		if err != nil {
 			return fmt.Errorf("gcs: bucket %s: %w", name, err)
 		}
@@ -259,14 +259,14 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 		m.hmacKeys.Set(id, &cp)
 	}
 
-	if err := m.resumables.restore(seg, snap.ResumableUploads); err != nil {
+	if err := m.resumables.restore(&seg, snap.ResumableUploads); err != nil {
 		return fmt.Errorf("gcs: %w", err)
 	}
 
 	return nil
 }
 
-func restoreBucket(seg snapshot.Segment, bs *bucketSnapshot) (*bucketMeta, error) {
+func restoreBucket(seg *snapshot.Segment, bs *bucketSnapshot) (*bucketMeta, error) {
 	s := &bucketSettings{
 		versioning: bs.Versioning, versioningSet: bs.VersioningSet,
 		lifecycle: bs.Lifecycle, gcsLifecycleRaw: bs.LifecycleRaw, policy: bs.Policy, corsConfig: bs.CORS,
@@ -320,7 +320,7 @@ func restoreBucket(seg snapshot.Segment, bs *bucketSnapshot) (*bucketMeta, error
 	return bkt, restoreMultiparts(seg, bkt, bs)
 }
 
-func restoreMultiparts(seg snapshot.Segment, bkt *bucketMeta, bs *bucketSnapshot) error {
+func restoreMultiparts(seg *snapshot.Segment, bkt *bucketMeta, bs *bucketSnapshot) error {
 	for id, mp := range bs.Multiparts {
 		parts, err := seg.Pieces(mp.Parts)
 		if err != nil {
@@ -338,7 +338,7 @@ func restoreMultiparts(seg snapshot.Segment, bkt *bucketMeta, bs *bucketSnapshot
 // snapshotToObject reconstructs a stored gcsObject from its serialized form. An
 // object whose bytes were left out of the snapshot comes back empty, with the
 // checksums of no bytes.
-func snapshotToObject(seg snapshot.Segment, bkt *bucketMeta, os *objectSnapshot) (*gcsObject, error) {
+func snapshotToObject(seg *snapshot.Segment, bkt *bucketMeta, os *objectSnapshot) (*gcsObject, error) {
 	obj := &gcsObject{
 		Key: os.Key, Size: os.Size, ContentType: os.ContentType,
 		LastModified: os.LastModified, Created: os.Created,

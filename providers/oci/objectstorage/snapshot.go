@@ -280,7 +280,7 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 	defer m.mu.Unlock()
 
 	for name, bs := range snap.Buckets {
-		bkt, err := m.restoreBucket(seg, bs, m.namespace, memstore.WithCounter(m.writes))
+		bkt, err := m.restoreBucket(&seg, bs, m.namespace, memstore.WithCounter(m.writes))
 		if err != nil {
 			return fmt.Errorf("objectstorage: bucket %s: %w", name, err)
 		}
@@ -299,7 +299,7 @@ func (m *Mock) oldRef(bucket, key, version string) config.StorageRef {
 	return ref
 }
 
-func (m *Mock) restoreBucket(seg snapshot.Segment, bs *bucketSnapshot, namespace string, counted memstore.Option) (*bucketData, error) {
+func (m *Mock) restoreBucket(seg *snapshot.Segment, bs *bucketSnapshot, namespace string, counted memstore.Option) (*bucketData, error) {
 	bkt := &bucketData{
 		ID: bs.ID, Name: bs.Name, Namespace: namespace, CompartmentID: bs.CompartmentID,
 		CreatedBy: bs.CreatedBy, TimeCreated: bs.TimeCreated, ETag: bs.ETag,
@@ -316,7 +316,9 @@ func (m *Mock) restoreBucket(seg snapshot.Segment, bs *bucketSnapshot, namespace
 	}
 
 	for name, os := range bs.Objects {
-		c, err := restoreContent(seg, os.Body, content{size: os.Size, md5: os.ContentMD5, multipartMD5: os.MultipartMD5}, m.oldRef(bs.Name, name, os.VersionID))
+		saved := content{size: os.Size, md5: os.ContentMD5, multipartMD5: os.MultipartMD5}
+
+		c, err := restoreContent(seg, os.Body, saved, m.oldRef(bs.Name, name, os.VersionID))
 		if err != nil {
 			return nil, fmt.Errorf("object %s: %w", name, err)
 		}
@@ -339,7 +341,7 @@ func (m *Mock) restoreBucket(seg snapshot.Segment, bs *bucketSnapshot, namespace
 	return bkt, restoreMultiparts(seg, bkt, bs, counted)
 }
 
-func restoreMultiparts(seg snapshot.Segment, bkt *bucketData, bs *bucketSnapshot, counted memstore.Option) error {
+func restoreMultiparts(seg *snapshot.Segment, bkt *bucketData, bs *bucketSnapshot, counted memstore.Option) error {
 	for id, ms := range bs.Multiparts {
 		mp := &multipartUpload{
 			id: id, object: ms.Object, contentType: ms.ContentType, metadata: ms.Metadata,
@@ -375,7 +377,7 @@ type content struct {
 // were left out of the snapshot comes back empty, with the MD5 of no bytes. at is
 // where an older build, which saves no ref then, put the bytes in the
 // StorageEngine.
-func restoreContent(seg snapshot.Segment, ref *snapshot.BodyRef, saved content, at config.StorageRef) (content, error) {
+func restoreContent(seg *snapshot.Segment, ref *snapshot.BodyRef, saved content, at config.StorageRef) (content, error) {
 	if ref == nil {
 		if saved.size > 0 {
 			saved.body = memstore.StoredBody(memstore.StoredRef(at), saved.size)
@@ -394,7 +396,7 @@ func restoreContent(seg snapshot.Segment, ref *snapshot.BodyRef, saved content, 
 	return saved, err
 }
 
-func (m *Mock) restoreVersions(seg snapshot.Segment, bkt *bucketData, bs *bucketSnapshot) error {
+func (m *Mock) restoreVersions(seg *snapshot.Segment, bkt *bucketData, bs *bucketSnapshot) error {
 	for name, chain := range bs.Versions {
 		out := make([]*objectVersion, 0, len(chain))
 

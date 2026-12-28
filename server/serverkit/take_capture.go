@@ -34,13 +34,7 @@ func (a *App) takeCapture(ctx context.Context, o persist.Options) (f *persist.Fr
 	a.exportMu.RLock()
 	defer a.exportMu.RUnlock()
 
-	if s := a.stuck.Load(); s != nil {
-		select {
-		case <-s.Done:
-		case <-a.clock.After(captureDrain):
-		case <-ctx.Done():
-		}
-	}
+	a.awaitStuck(ctx)
 
 	resume, err := a.gate.Pause(ctx, captureDrain)
 	if err != nil {
@@ -82,6 +76,20 @@ func (a *App) takeCapture(ctx context.Context, o persist.Options) (f *persist.Fr
 	}
 
 	return f, release, nil
+}
+
+// awaitStuck gives a freeze that was given up a while to end.
+func (a *App) awaitStuck(ctx context.Context) {
+	s := a.stuck.Load()
+	if s == nil {
+		return
+	}
+
+	select {
+	case <-s.Done:
+	case <-a.clock.After(captureDrain):
+	case <-ctx.Done():
+	}
 }
 
 // holdStorage keeps the bytes in the storage engine that the state names now,
