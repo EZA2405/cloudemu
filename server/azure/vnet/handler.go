@@ -22,7 +22,6 @@ package vnet
 
 import (
 	"context"
-	"net"
 	"net/http"
 	"strings"
 
@@ -391,11 +390,6 @@ func (h *Handler) createVNet(w http.ResponseWriter, r *http.Request, rp azurearm
 
 	prefixes := vnetPrefixes(&req)
 
-	if msg := invalidCIDRMessage(prefixes, rp.ResourceName); msg != "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidCIDRNotation, msg))
-		return
-	}
-
 	if verr := h.validateSubnetsInSpace(r.Context(), rp.ResourceGroup, rp.ResourceName, prefixes,
 		req.Properties.Subnets); verr != nil {
 		azurearm.WriteCErr(w, verr)
@@ -428,25 +422,6 @@ func (h *Handler) createVNet(w http.ResponseWriter, r *http.Request, rp azurearm
 	}
 
 	writeAcceptedAsync(w, r, h.vnetResponse(r.Context(), info, rp))
-}
-
-// invalidCIDRMessage returns the ARM message for the first prefix that is not
-// a canonical CIDR (it must parse and carry no host bits), or "" when every
-// prefix is valid.
-func invalidCIDRMessage(prefixes []string, vnetName string) string {
-	for _, p := range prefixes {
-		ip, ipNet, err := net.ParseCIDR(p)
-		if err != nil {
-			return "The address prefix " + p + " in virtual network " + vnetName + " is not a valid CIDR notation."
-		}
-
-		if !ip.Equal(ipNet.IP) {
-			return "The address prefix " + p + " in virtual network " + vnetName +
-				" is not valid. For the given prefix length, the address prefix should be " + ipNet.String() + "."
-		}
-	}
-
-	return ""
 }
 
 // vnetPrefixes extracts the full address-prefix list from a vnet request.

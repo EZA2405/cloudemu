@@ -6507,6 +6507,10 @@
         "doc": "AzureNamedStorage are the Azure calls that find a disk, snapshot or image by",
         "operations": [
           {
+            "name": "DiskByID",
+            "doc": "DiskByID returns the managed disk an ARM id names."
+          },
+          {
             "name": "FindDisk"
           },
           {
@@ -6522,6 +6526,15 @@
           {
             "name": "SnapshotSource",
             "doc": "SnapshotSource returns the volume a snapshot of sourceID is taken from. An"
+          }
+        ]
+      },
+      {
+        "name": "AzureNamedVMs",
+        "doc": "AzureNamedVMs finds a virtual machine by its ARM name. Case does not matter,",
+        "operations": [
+          {
+            "name": "FindVM"
           }
         ]
       },
@@ -7022,6 +7035,10 @@
           {
             "name": "DeleteScaleSetVM",
             "doc": "DeleteScaleSetVM removes one instance and lowers the capacity by one."
+          },
+          {
+            "name": "GetScaleSet",
+            "doc": "GetScaleSet returns one scale set. A scale set without a recorded"
           },
           {
             "name": "GetScaleSetVM",
@@ -17708,6 +17725,31 @@
           },
           {
             "name": "ListNetworkInterfaces"
+          }
+        ]
+      },
+      {
+        "name": "AzureNetworkLookup",
+        "doc": "AzureNetworkLookup is an OPTIONAL, type-asserted capability implemented by",
+        "operations": [
+          {
+            "name": "FindAzureNATGateway"
+          },
+          {
+            "name": "FindAzureNSG"
+          },
+          {
+            "name": "FindAzurePublicIP"
+          },
+          {
+            "name": "FindAzureRouteTable"
+          },
+          {
+            "name": "FindAzureSubnet",
+            "doc": "FindAzureSubnet takes the driver id of the network and the subnet's name."
+          },
+          {
+            "name": "FindAzureVNet"
           }
         ]
       },

@@ -28,9 +28,9 @@ func dynamicConfig(subnetID string) driver.AzureNICConfig {
 	return driver.AzureNICConfig{
 		Location: "eastus",
 		IPConfigs: []driver.AzureIPConfig{{
-			Name:       "ipconfig1",
-			SubnetID:   subnetID,
-			Primary:    true,
+			Name:     "ipconfig1",
+			SubnetID: subnetID,
+			Primary:  true,
 		}},
 	}
 }

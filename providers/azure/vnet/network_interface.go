@@ -70,8 +70,8 @@ func (m *Mock) CreateOrUpdateNetworkInterface(
 		return nil, err
 	}
 
-	if err = m.checkLoadBalancerRefs(ctx, requested); err != nil {
-		return nil, err
+	if lbErr := m.checkLoadBalancerRefs(ctx, requested); lbErr != nil {
+		return nil, lbErr
 	}
 
 	m.nicMu.Lock()

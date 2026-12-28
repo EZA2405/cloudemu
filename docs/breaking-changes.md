@@ -157,6 +157,8 @@ Some calls also behave differently from Go, because they follow the same rules a
 - Role assignments, VMs, disk encryption sets, Pub/Sub messages and metrics are checked, so bad input returns an error.
 - Azure resource groups, galleries, host groups, capacity reservations, disk encryption sets and proximity placement groups need a location. An Azure load balancer refuses a rule that names a frontend, pool or probe it does not have.
 - An Azure subnet, network security group, route table, NAT gateway, public IP, availability set or proximity placement group that is in use cannot be deleted. Delete what uses it first.
+- An Azure network interface needs a subnet, public IP and network security group that exist, and a public IP belongs to one network interface or NAT gateway. A Standard public IP cannot be `Dynamic`.
+- `UpsertAzureVNetPeering` needs the ID of an existing remote network and reads the remote address space from it. A new gallery image version needs a source that exists.
 - `DeleteZone` of Cloud DNS refuses a zone that still has records.
 - Queries in Cosmos DB, Firestore and OCI NoSQL tell the string `"5"` from the number 5. Cosmos DB also enforces unique keys and TTLs.
 - `topology.CanConnect` needs a networking service that implements `driver.PacketRules`. Without it you get `Unimplemented`.

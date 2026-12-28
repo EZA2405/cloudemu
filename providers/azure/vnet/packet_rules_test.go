@@ -50,7 +50,7 @@ func rulesNIC(t *testing.T, m *Mock, nsgID string, asgs ...string) (*driver.Atta
 	})
 	require.NoError(t, err)
 
-	cfg := dynamicConfig(rulesGroupPath+"virtualNetworks/net/subnets/a")
+	cfg := dynamicConfig(rulesGroupPath + "virtualNetworks/net/subnets/a")
 	cfg.NetworkSecurityGroupID = nsgID
 	cfg.IPConfigs[0].ASGIDs = asgs
 
