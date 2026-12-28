@@ -749,7 +749,7 @@ func evalNested(r *srec, n *driver.SearchNested) (bool, error) {
 // Search finds resources of one type matching an expression, sorted and paged.
 //
 //nolint:gocritic,gocyclo // large value params mirror the driver interface; validation branches mirror the service's rules
-func (m *Mock) Search(_ context.Context, req driver.SearchRequest) (*driver.SearchResult, error) {
+func (m *Mock) Search(ctx context.Context, req driver.SearchRequest) (*driver.SearchResult, error) {
 	if !searchResources[req.Resource] {
 		return nil, errors.Newf(errors.InvalidArgument, "resource %q is not a valid search resource", req.Resource)
 	}
@@ -768,15 +768,15 @@ func (m *Mock) Search(_ context.Context, req driver.SearchRequest) (*driver.Sear
 		known[k] = true
 	}
 
-	ctx := &searchCtx{resource: req.Resource, known: known}
+	props := &searchCtx{resource: req.Resource, known: known}
 	if req.Expression != nil {
-		if err := ctx.validate(req.Expression, 1); err != nil {
+		if err := props.validate(req.Expression, 1); err != nil {
 			return nil, err
 		}
 	}
 
 	sortBy := orDefault(req.SortBy, "LastModifiedTime")
-	if !ctx.knownName(sortBy) {
+	if !props.knownName(sortBy) {
 		return nil, errors.Newf(errors.InvalidArgument, "Unknown property name: %s", sortBy)
 	}
 
@@ -865,7 +865,7 @@ func sortRecs(recs []*srec, by string, desc bool) {
 
 // GetSearchSuggestions suggests searchable HyperParameters and Tags property
 // names (the ones the resources actually carry) beginning with the hint.
-func (m *Mock) GetSearchSuggestions(_ context.Context, resource, hint string) ([]string, error) {
+func (m *Mock) GetSearchSuggestions(ctx context.Context, resource, hint string) ([]string, error) {
 	if !searchResources[resource] {
 		return nil, errors.Newf(errors.InvalidArgument, "resource %q is not a valid search resource", resource)
 	}

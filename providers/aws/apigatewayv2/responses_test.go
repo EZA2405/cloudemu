@@ -1,7 +1,6 @@
 package apigatewayv2_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 
