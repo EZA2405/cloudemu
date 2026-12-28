@@ -165,6 +165,22 @@ func enforceAuthRows() []serveRow {
 				servetest.WithPersist("on-shutdown")),
 			Run: k8sTokensAfterRestore,
 		},
+		{
+			Name: "k8s/auth/aks-aad-token", Run: aksEntraToken,
+			Opts: append(auth, servetest.WithProviders(servetest.Azure, servetest.K8s)),
+		},
+		{
+			Name: "k8s/auth/aks-aad-token-wrong-audience", Run: aksEntraWrongAudience,
+			Opts: append(auth, servetest.WithProviders(servetest.Azure, servetest.K8s)),
+		},
+		{
+			Name: "k8s/auth/aks-aad-token-on-local-cluster", Run: aksEntraOnLocalCluster,
+			Opts: append(auth, servetest.WithProviders(servetest.Azure, servetest.K8s)),
+		},
+		{
+			Name: "k8s/auth/aks-local-accounts-off", Run: aksLocalAccountsOff,
+			Opts: append(auth, servetest.WithProviders(servetest.Azure, servetest.K8s)),
+		},
 	}
 }
 
@@ -661,7 +677,7 @@ func awsUnknownRouteUnauthenticated(t *testing.T, inst *servetest.Instance) erro
 // azureUnknownRouteUnauthenticated: an unknown resource provider without a
 // token answers 401, and 501 with one.
 func azureUnknownRouteUnauthenticated(t *testing.T, inst *servetest.Instance) error {
-	return unknownRouteNeedsToken(t, inst, armURL(inst, "/providers/Microsoft.Frob/x", "2021-04-01"), armHeaders()["Authorization"])
+	return unknownRouteNeedsToken(t, inst, armURL(inst, "/providers/Microsoft.Quantum/operations", "2025-12-15-preview"), armHeaders()["Authorization"])
 }
 
 // gcpUnknownRouteUnauthenticated: an unknown API without a token answers 401,
