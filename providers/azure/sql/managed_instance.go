@@ -5,7 +5,6 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
-	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 	rdsdriver "github.com/stackshy/cloudemu/v2/services/relationaldb/driver"
 )
@@ -37,7 +36,7 @@ func (m *Mock) mdbARN(instance, name string) string {
 //
 //nolint:gocritic // cfg matches the ManagedInstances capability interface signature.
 func (m *Mock) CreateManagedInstance(
-	ctx context.Context, cfg rdsdriver.ManagedInstanceConfig,
+	_ context.Context, cfg rdsdriver.ManagedInstanceConfig,
 ) (*rdsdriver.ManagedInstance, error) {
 	if cfg.Name == "" {
 		return nil, cerrors.New(cerrors.InvalidArgument, "managed instance name is required")
@@ -76,7 +75,7 @@ func (m *Mock) CreateManagedInstance(
 
 	m.managedInstances.Set(cfg.Name, mi)
 
-	m.emitManagedInstanceMetrics(ctx, cfg.Name)
+	m.emitManagedInstanceMetrics(cfg.Name)
 
 	out := mi
 	out.Tags = copyTags(mi.Tags)
@@ -87,7 +86,7 @@ func (m *Mock) CreateManagedInstance(
 // emitManagedInstanceMetrics pushes a representative datapoint set on the
 // Microsoft.Sql/managedInstances namespace, matching the instance-scoped
 // metrics real Azure Monitor surfaces (siblings emit on create too).
-func (m *Mock) emitManagedInstanceMetrics(ctx context.Context, name string) {
+func (m *Mock) emitManagedInstanceMetrics(name string) {
 	if m.monitoring == nil {
 		return
 	}
@@ -97,13 +96,11 @@ func (m *Mock) emitManagedInstanceMetrics(ctx context.Context, name string) {
 	now := m.opts.Clock.Now()
 	dims := map[string]string{"resourceId": m.miARN(name)}
 
-	data := []mondriver.MetricDatum{
+	_ = m.monitoring.PutMetricData(context.Background(), []mondriver.MetricDatum{
 		{Namespace: ns, MetricName: "avg_cpu_percent", Value: 25, Unit: "Percent", Dimensions: dims, Timestamp: now},
 		{Namespace: ns, MetricName: "storage_space_used_mb", Value: 1024, Unit: "Count", Dimensions: dims, Timestamp: now},
 		{Namespace: ns, MetricName: "virtual_core_count", Value: 4, Unit: "Count", Dimensions: dims, Timestamp: now},
-	}
-
-	lifecycle.Defer(ctx, func(ctx context.Context) { _ = m.monitoring.PutMetricData(ctx, data) })
+	})
 }
 
 // UpdateManagedInstance applies the non-zero fields of cfg to an existing
@@ -226,7 +223,7 @@ func (m *Mock) StopManagedInstance(ctx context.Context, name string) error {
 // FailoverManagedInstance fails a managed instance over to its standby. It must
 // be ready (real ECS/SQL rejects a failover on a stopped instance); it stays
 // ready afterwards and re-emits metrics.
-func (m *Mock) FailoverManagedInstance(ctx context.Context, name string) error {
+func (m *Mock) FailoverManagedInstance(_ context.Context, name string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -240,7 +237,7 @@ func (m *Mock) FailoverManagedInstance(ctx context.Context, name string) error {
 			"managed instance %q is in state %q; failover requires %q", name, mi.State, miStateReady)
 	}
 
-	m.emitManagedInstanceMetrics(ctx, name)
+	m.emitManagedInstanceMetrics(name)
 
 	return nil
 }
