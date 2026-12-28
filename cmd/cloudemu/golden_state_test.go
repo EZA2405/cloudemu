@@ -30,7 +30,8 @@ const goldenState = "testdata/state_golden.json"
 // with the same JSON type and value. Fields the export adds are allowed. The
 // golden's times are moved to now first, so state that expires does not make
 // the test fail once the file is an hour old. The end marker sums up the values,
-// so it is left out of the comparison.
+// so it is left out of the comparison. The background tick is off: it evaluates
+// an alarm again a minute after its last evaluation, which changes the state.
 func TestGoldenStateRestores(t *testing.T) {
 	servetest.SkipInShort(t, "builds and execs a binary")
 
@@ -41,7 +42,8 @@ func TestGoldenStateRestores(t *testing.T) {
 	golden := freshGoldenState(t)
 
 	inst := servetest.Start(t, servetest.WithLeg(servetest.LegOther),
-		servetest.WithProviders(servetest.AWS, servetest.Azure, servetest.GCP, servetest.OCI, servetest.K8s))
+		servetest.WithProviders(servetest.AWS, servetest.Azure, servetest.GCP, servetest.OCI, servetest.K8s),
+		servetest.WithFlags("--tick-interval", "0"))
 
 	code, body, err := inst.Admin().Restore(t.Context(), golden)
 	if err != nil || code != http.StatusOK {
