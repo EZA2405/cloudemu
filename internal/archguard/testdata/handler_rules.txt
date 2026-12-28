@@ -140,10 +140,10 @@ server/gcp/spanner	debt	G1	G1-def-server-rules	4
 server/gcp/vpc	debt	G1	G1-def-server-rules	58
 server/gcp/vpcaccess	debt	G1	G1-def-server-rules
 server/gcp/workflows	debt	G1	G1-def-server-rules
+server/oci/compute	debt	G1	G1-def-server-rules
 server/oci/identity	debt	G1	G1-def-server-rules
 server/oci/logging	debt	G1	G1-def-server-rules
 server/oci/nosql	debt	G1	G1-def-server-rules
 server/oci/objectstorage	debt	G1	G1-def-server-rules	6
 server/oci/vault	debt	G1	G1-def-server-rules	3
-server/oci/compute	debt	G1	G1-def-server-rules	36
 server/openshift/ocm	debt	G1	G1-def-server-rules	2
