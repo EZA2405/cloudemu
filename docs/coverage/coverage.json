@@ -8292,11 +8292,35 @@
         ]
       },
       {
+        "name": "StreamFinder",
+        "doc": "StreamFinder is an OPTIONAL capability, discovered by type assertion: AWS",
+        "operations": [
+          {
+            "name": "FindStream",
+            "doc": "FindStream returns the table whose enabled stream has the ARN."
+          }
+        ]
+      },
+      {
         "name": "TableAttributes",
         "doc": "TableAttributes is an OPTIONAL capability, discovered by type assertion (like",
         "operations": [
           {
             "name": "TableAttributes"
+          }
+        ]
+      },
+      {
+        "name": "TableValidator",
+        "doc": "TableValidator is an OPTIONAL capability, discovered by type assertion: the",
+        "operations": [
+          {
+            "name": "ValidateTable",
+            "doc": "ValidateTable checks a CreateTable request."
+          },
+          {
+            "name": "ValidateTableUpdate",
+            "doc": "ValidateTableUpdate checks an UpdateTable request against the table."
           }
         ]
       }

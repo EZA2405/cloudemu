@@ -1,11 +1,13 @@
 package dynamodb
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"fmt"
 	"hash/fnv"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -543,6 +545,7 @@ func (m *Mock) CreateTable(_ context.Context, cfg driver.TableConfig) error {
 		return cerrors.Newf(cerrors.AlreadyExists, "table %s already exists", cfg.Name)
 	}
 
+	fillTableDefaults(&cfg)
 	cfg.TableArn = idgen.AWSARN("dynamodb", m.opts.Region, m.opts.AccountID, "table/"+cfg.Name)
 	cfg.CreatedAtUnix = float64(m.opts.Clock.Now().Unix())
 	cfg.TableID = uuidV4()
@@ -1246,6 +1249,10 @@ func (m *Mock) UpdateThroughput(_ context.Context, table, billingMode string, rc
 		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
 	}
 
+	if err := checkNewThroughput(&td.config, billingMode, driver.Throughput{Read: rcu, Write: wcu}); err != nil {
+		return err
+	}
+
 	if billingMode != "" {
 		td.config.BillingMode = billingMode
 	}
@@ -1638,17 +1645,13 @@ func (m *Mock) CreateIndex(_ context.Context, table string, cfg driver.GSIConfig
 		return nil, cerrors.Newf(cerrors.NotFound, "table %s not found", table)
 	}
 
-	if cfg.Name == "" {
-		return nil, cerrors.New(cerrors.InvalidArgument, "index name must not be empty")
+	if err := checkNewIndex(cfg.Name, td.config.HasGSI(cfg.Name)); err != nil {
+		return nil, err
 	}
 
-	for _, gsi := range td.config.GSIs {
-		if gsi.Name == cfg.Name {
-			return nil, cerrors.Newf(cerrors.AlreadyExists, "index %s already exists", cfg.Name)
-		}
-	}
-
-	td.config.GSIs = append(td.config.GSIs, cfg)
+	cfg.Projection = cmp.Or(cfg.Projection, projectionAll)
+	// A new list: a described table shares the old one.
+	td.config.GSIs = append(slices.Clone(td.config.GSIs), cfg)
 	itemindex.Add(td.items, itemindex.Global(&td.config, &cfg))
 
 	now := m.opts.Clock.Now()
@@ -1675,7 +1678,7 @@ func (m *Mock) DeleteIndex(_ context.Context, table, indexName string) error {
 
 	for i, gsi := range td.config.GSIs {
 		if gsi.Name == indexName {
-			td.config.GSIs = append(td.config.GSIs[:i], td.config.GSIs[i+1:]...)
+			td.config.GSIs = slices.Delete(slices.Clone(td.config.GSIs), i, i+1)
 			td.items.DropView(indexName)
 
 			m.gsiSettle.Clear(gsiSettleKey(table, indexName))
@@ -1684,7 +1687,7 @@ func (m *Mock) DeleteIndex(_ context.Context, table, indexName string) error {
 		}
 	}
 
-	return cerrors.Newf(cerrors.NotFound, "index %s not found", indexName)
+	return errNoIndex(indexName)
 }
 
 // SyncAttributeDefinitions reconciles a table's attribute definitions after an
