@@ -173,9 +173,9 @@ func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp azur
 //
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) update(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
-	updater, err := h.keys()
-	if err != nil {
-		azurearm.WriteCErr(w, err)
+	updater, ok := h.compute.(computedriver.AzureSSHKeyUpdater)
+	if !ok {
+		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "sshPublicKeys update not supported"))
 		return
 	}
 
@@ -205,7 +205,13 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request, rp azurearm.Res
 
 	merged := mergeTags(userTags, rp.ResourceName, publicKey, rp.ResourceGroup, rp.Subscription)
 
-	updated, err := updater.UpdateKeyPairScoped(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName, &publicKey, merged)
+	var updated *computedriver.KeyPairInfo
+	if s, ok := h.compute.(computedriver.AzureScopedSSHKeys); ok {
+		updated, err = s.UpdateKeyPairScoped(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName, &publicKey, merged)
+	} else {
+		updated, err = updater.UpdateKeyPair(r.Context(), rp.ResourceName, &publicKey, merged)
+	}
+
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return
@@ -243,7 +249,7 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request, rp azurearm.Res
 // generateKeyPair handles POST .../sshPublicKeys/{name}/generateKeyPair. Real
 // Azure generates a fresh 2048-bit RSA pair server-side, stores the public key
 // on the resource, and returns both keys (the only time the private key is
-// disclosed). We delegate to the driver.
+// disclosed). We delegate to the driver's KeyPairGenerator when available.
 //
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) generateKeyPair(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
@@ -253,14 +259,24 @@ func (h *Handler) generateKeyPair(w http.ResponseWriter, r *http.Request, rp azu
 		return
 	}
 
-	s, err := h.keys()
-	if err != nil {
-		azurearm.WriteCErr(w, err)
+	gen, ok := h.compute.(computedriver.KeyPairGenerator)
+	if !ok {
+		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "generateKeyPair not supported"))
 
 		return
 	}
 
-	key, err := s.GenerateKeyPairScoped(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName)
+	var (
+		key *computedriver.KeyPairInfo
+		err error
+	)
+
+	if s, ok := h.compute.(computedriver.AzureScopedSSHKeys); ok {
+		key, err = s.GenerateKeyPairScoped(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName)
+	} else {
+		key, err = gen.GenerateKeyPair(r.Context(), rp.ResourceName)
+	}
+
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return

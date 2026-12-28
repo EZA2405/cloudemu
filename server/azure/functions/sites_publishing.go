@@ -135,23 +135,21 @@ func (h *Handler) serveCheckName(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.Name == "" {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest, "name is required"))
+	store, ok := h.siteStore()
+	if !ok {
+		azurearm.WriteJSON(w, http.StatusOK, checkNameResponse{NameAvailable: true})
 		return
 	}
 
 	isSite := strings.EqualFold(req.Type, "Site") || strings.EqualFold(req.Type, providerName+"/"+resourceType)
 
-	store, ok := h.siteStore()
-	if !ok || !isSite || !store.IsSiteNameTaken(r.Context(), req.Name) {
-		azurearm.WriteJSON(w, http.StatusOK, checkNameResponse{NameAvailable: true})
+	got, err := store.CheckNameAvailability(r.Context(), req.Name, isSite)
+	if err != nil {
+		azurearm.WriteCErr(w, err)
 		return
 	}
 
-	azurearm.WriteJSON(w, http.StatusOK, checkNameResponse{
-		Reason:  "AlreadyExists",
-		Message: "Hostname '" + req.Name + "' already exists. Please select a different name.",
-	})
+	azurearm.WriteJSON(w, http.StatusOK, checkNameResponse{NameAvailable: got.Available, Reason: got.Reason, Message: got.Message})
 }
 
 // rawSiteConfig extracts properties.siteConfig from a site PUT body, minus

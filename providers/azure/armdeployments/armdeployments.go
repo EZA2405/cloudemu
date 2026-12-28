@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/armdeployments/driver"
@@ -55,7 +54,7 @@ func (m *Mock) CreateOrUpdateDeployment(_ context.Context, d *driver.Deployment)
 	defer m.mu.Unlock()
 
 	stored := d.Clone()
-	fillOperations(stored)
+	fillOperations(&stored)
 
 	k := key(d.Subscription, d.ResourceGroup, d.Name)
 	existed = m.store.Has(k)

@@ -241,9 +241,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	e, err := h.store.FindProvider(namespace)
-	if err != nil {
-		azurearm.WriteCErr(w, err)
+	e, ok := h.store.GetProvider(namespace)
+	if !ok {
+		azurearm.WriteCErr(w, h.store.CheckNamespace(namespace))
 		return
 	}
 

@@ -352,14 +352,19 @@ func (h *Handler) getRecordSet(w http.ResponseWriter, r *http.Request, rp *azure
 }
 
 func (h *Handler) deleteRecordSet(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
+	name, recordType := rp.SubResourceName, recordTypeSegment(rp.SubResource)
+
 	zones, err := h.zones()
+	if err == nil {
+		err = zones.CheckRecordSetDelete(name, recordType)
+	}
+
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return
 	}
 
-	derr := zones.DeleteRecordSet(r.Context(), zoneScope(rp), rp.ResourceName,
-		rp.SubResourceName, recordTypeSegment(rp.SubResource), r.Header.Get(headerIfMatch))
+	derr := h.deleteRecord(r, zones, rp, name, recordType)
 	if derr != nil && !cerrors.IsNotFound(derr) {
 		azurearm.WriteCErr(w, derr)
 
@@ -374,6 +379,22 @@ func (h *Handler) deleteRecordSet(w http.ResponseWriter, r *http.Request, rp *az
 	}
 
 	w.WriteHeader(http.StatusOK)
+}
+
+// deleteRecord deletes the record set. An If-Match header has to be its ETag.
+func (h *Handler) deleteRecord(
+	r *http.Request, zones dnsdriver.AzureZones, rp *azurearm.ResourcePath, name, recordType string,
+) error {
+	zoneID, err := h.resolveZoneID(r.Context(), rp)
+	if err != nil {
+		return err
+	}
+
+	if ifMatch := r.Header.Get(headerIfMatch); ifMatch != "" {
+		return zones.DeleteRecordAtomic(r.Context(), zoneID, name, recordType, ifMatch)
+	}
+
+	return h.dns.DeleteRecord(r.Context(), zoneID, name, recordType)
 }
 
 // listRecordSets backs RecordSets.ListByDnsZone / ListAllByDnsZone: every

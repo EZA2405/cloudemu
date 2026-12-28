@@ -127,6 +127,16 @@ AzureGalleries is an optional Azure-only capability for Azure Compute
 - `PutGalleryImage`: PutGalleryImage creates or replaces an image definition. The gallery
 - `PutGalleryImageVersion`: PutGalleryImageVersion creates or replaces a version. The image
 
+### AzureNamedStorage
+
+AzureNamedStorage are the Azure calls that find a disk, snapshot or image by
+
+- `FindDisk`
+- `FindImage`
+- `FindSnapshot`
+- `ImageSource`: ImageSource returns the part of the image configuration src decides.
+- `SnapshotSource`: SnapshotSource returns the volume a snapshot of sourceID is taken from. An
+
 ### AzureProximityPlacementGroups
 
 AzureProximityPlacementGroups is an optional Azure-only capability for
@@ -141,6 +151,15 @@ AzureProximityPlacementGroups is an optional Azure-only capability for
 AzureSSHKeyUpdater is an optional Azure-only capability for the sshPublicKeys
 
 - `UpdateKeyPair`: UpdateKeyPair updates the public key and/or tags of an existing key pair.
+
+### AzureScopedSSHKeys
+
+AzureScopedSSHKeys are the calls on an SSH public key, whose name is unique
+
+- `DeleteKeyPairScoped`
+- `GenerateKeyPairScoped`
+- `GetKeyPairScoped`
+- `UpdateKeyPairScoped`
 
 ### AzureSnapshotController
 

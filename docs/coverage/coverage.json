@@ -1314,6 +1314,10 @@
         "doc": "GetAzureApplicationGateway returns the gateway identified by"
       },
       {
+        "name": "GetAzureApplicationGatewayChild",
+        "doc": "GetAzureApplicationGatewayChild returns the child named child of a nested"
+      },
+      {
         "name": "ListAzureApplicationGateways",
         "doc": "ListAzureApplicationGateways returns the gateways in rg, or all when rg is"
       },
@@ -1815,6 +1819,10 @@
     "interface": "Deployments",
     "operations": [
       {
+        "name": "CancelDeployment",
+        "doc": "CancelDeployment stops a running deployment. One that has finished is"
+      },
+      {
         "name": "CreateOrUpdateDeployment",
         "doc": "CreateOrUpdateDeployment stores a finished deployment and reports whether"
       },
@@ -1824,6 +1832,10 @@
       },
       {
         "name": "GetDeployment"
+      },
+      {
+        "name": "GetDeploymentOperation",
+        "doc": "GetDeploymentOperation returns an operation and its deployment. An id the"
       },
       {
         "name": "ListDeployments",
@@ -1842,6 +1854,20 @@
           {
             "name": "Recorded",
             "doc": "Recorded returns the stored deployment, if there is one."
+          }
+        ]
+      },
+      {
+        "name": "Rules",
+        "doc": "Rules checks a request before the template engine runs it. It takes no",
+        "operations": [
+          {
+            "name": "DeploymentLocation",
+            "doc": "DeploymentLocation returns the region a subscription deployment is stored"
+          },
+          {
+            "name": "DeploymentMode",
+            "doc": "DeploymentMode returns the mode in Azure's casing. Complete works for a"
           }
         ]
       }
@@ -2662,6 +2688,58 @@
     }
   },
   {
+    "service": "azurebatch",
+    "interface": "Batch",
+    "operations": [
+      {
+        "name": "CreateOrUpdateAccount"
+      },
+      {
+        "name": "CreateOrUpdatePool"
+      },
+      {
+        "name": "DeleteAccount"
+      },
+      {
+        "name": "DeletePool"
+      },
+      {
+        "name": "GetAccount"
+      },
+      {
+        "name": "GetPool"
+      },
+      {
+        "name": "ListAccountsByResourceGroup"
+      },
+      {
+        "name": "ListAccountsBySubscription"
+      },
+      {
+        "name": "ListKeys"
+      },
+      {
+        "name": "ListPoolsByAccount"
+      },
+      {
+        "name": "RegenerateKey"
+      },
+      {
+        "name": "Resize"
+      },
+      {
+        "name": "StopResize"
+      },
+      {
+        "name": "SyncAutoStorageKeys",
+        "doc": "SyncAutoStorageKeys reads the keys of the linked storage account again,"
+      }
+    ],
+    "providers": {
+      "azure": "Batch"
+    }
+  },
+  {
     "service": "azurefirewall",
     "interface": "AzureFirewalls",
     "operations": [
@@ -2683,7 +2761,7 @@
       },
       {
         "name": "DeleteFirewallPolicy",
-        "doc": "DeleteFirewallPolicy removes the policy, returning NotFound if it does not"
+        "doc": "DeleteFirewallPolicy removes the policy. It returns NotFound if it does not"
       },
       {
         "name": "DeleteRuleCollectionGroup"
@@ -3306,66 +3384,6 @@
     ],
     "providers": {
       "aws": "Batch"
-    }
-  },
-  {
-    "service": "batch-azure",
-    "interface": "provider-native",
-    "operations": [
-      {
-        "name": "AccountExists"
-      },
-      {
-        "name": "CreateOrUpdateAccount"
-      },
-      {
-        "name": "CreateOrUpdatePool"
-      },
-      {
-        "name": "DeleteAccount"
-      },
-      {
-        "name": "DeletePool"
-      },
-      {
-        "name": "DiscoverAccounts"
-      },
-      {
-        "name": "GetAccount"
-      },
-      {
-        "name": "GetPool"
-      },
-      {
-        "name": "Holds"
-      },
-      {
-        "name": "ListAccountsByResourceGroup"
-      },
-      {
-        "name": "ListAccountsBySubscription"
-      },
-      {
-        "name": "ListKeys"
-      },
-      {
-        "name": "ListPoolsByAccount"
-      },
-      {
-        "name": "Purge"
-      },
-      {
-        "name": "RegenerateKey"
-      },
-      {
-        "name": "Resize"
-      },
-      {
-        "name": "StopResize"
-      }
-    ],
-    "providers": {
-      "azure": "Batch"
     }
   },
   {
@@ -6485,6 +6503,29 @@
         ]
       },
       {
+        "name": "AzureNamedStorage",
+        "doc": "AzureNamedStorage are the Azure calls that find a disk, snapshot or image by",
+        "operations": [
+          {
+            "name": "FindDisk"
+          },
+          {
+            "name": "FindImage"
+          },
+          {
+            "name": "FindSnapshot"
+          },
+          {
+            "name": "ImageSource",
+            "doc": "ImageSource returns the part of the image configuration src decides."
+          },
+          {
+            "name": "SnapshotSource",
+            "doc": "SnapshotSource returns the volume a snapshot of sourceID is taken from. An"
+          }
+        ]
+      },
+      {
         "name": "AzureProximityPlacementGroups",
         "doc": "AzureProximityPlacementGroups is an optional Azure-only capability for",
         "operations": [
@@ -6511,6 +6552,24 @@
           {
             "name": "UpdateKeyPair",
             "doc": "UpdateKeyPair updates the public key and/or tags of an existing key pair."
+          }
+        ]
+      },
+      {
+        "name": "AzureScopedSSHKeys",
+        "doc": "AzureScopedSSHKeys are the calls on an SSH public key, whose name is unique",
+        "operations": [
+          {
+            "name": "DeleteKeyPairScoped"
+          },
+          {
+            "name": "GenerateKeyPairScoped"
+          },
+          {
+            "name": "GetKeyPairScoped"
+          },
+          {
+            "name": "UpdateKeyPairScoped"
           }
         ]
       },
@@ -9527,6 +9586,19 @@
       }
     ],
     "optionalCapabilities": [
+      {
+        "name": "AzureZones",
+        "doc": "AzureZones are the calls that name a zone the way ARM does, by subscription,",
+        "operations": [
+          {
+            "name": "DeleteRecordSet",
+            "doc": "DeleteRecordSet deletes a record set. A non-empty ifMatch has to be its"
+          },
+          {
+            "name": "FindZone"
+          }
+        ]
+      },
       {
         "name": "GCPExtras",
         "doc": "GCPExtras is the optional GCP Cloud DNS surface beyond the cross-cloud DNS",
@@ -14926,6 +14998,10 @@
           },
           {
             "name": "GetAzureLoadBalancer"
+          },
+          {
+            "name": "GetAzureLoadBalancerChild",
+            "doc": "GetAzureLoadBalancerChild returns the load balancer when it has a child of"
           },
           {
             "name": "ListAzureLoadBalancers"
@@ -21628,6 +21704,10 @@
           {
             "name": "CheckAPIVersion",
             "doc": "CheckAPIVersion refuses a request for a type with an api-version Azure"
+          },
+          {
+            "name": "FindProvider",
+            "doc": "FindProvider is GetProvider with the ARM error, ReasonInvalidNamespace,"
           },
           {
             "name": "GetProvider",

@@ -22,6 +22,17 @@ This page lists what CloudEmu can do for DNS on Azure. In Go, it is the interfac
 - `UpdateRecord`
 - `UpdateZone`: UpdateZone applies the mutable fields (tags) of an existing zone,
 
+## Optional capabilities
+
+Not every cloud has these. In Go, each one is an interface of its own, which you reach with a type assertion.
+
+### AzureZones
+
+AzureZones are the calls that name a zone the way ARM does, by subscription,
+
+- `DeleteRecordSet`: DeleteRecordSet deletes a record set. A non-empty ifMatch has to be its
+- `FindZone`
+
 ## Not in scope
 
 Nothing is written down for this service yet. The README says [what CloudEmu does not do](../../../README.md#what-it-does-not-do) in general.

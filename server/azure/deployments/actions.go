@@ -2,7 +2,6 @@ package deployments
 
 import (
 	"net/http"
-	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	template "github.com/stackshy/cloudemu/v2/internal/armtemplate"

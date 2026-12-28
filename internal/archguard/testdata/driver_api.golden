@@ -289,6 +289,7 @@ services/appflow/driver.AppFlow.UpdateFlow(context.Context, *UpdateFlowInput) (*
 services/applicationgateway/driver.AzureApplicationGateways.CreateOrUpdateAzureApplicationGateway(context.Context, string, string, AzureAppGateway) (*AzureAppGateway, bool, error)
 services/applicationgateway/driver.AzureApplicationGateways.DeleteAzureApplicationGateway(context.Context, string, string) error
 services/applicationgateway/driver.AzureApplicationGateways.GetAzureApplicationGateway(context.Context, string, string) (*AzureAppGateway, error)
+services/applicationgateway/driver.AzureApplicationGateways.GetAzureApplicationGatewayChild(context.Context, string, string, string, string) (*AzureAppGatewayChild, error)
 services/applicationgateway/driver.AzureApplicationGateways.ListAzureApplicationGateways(context.Context, string) ([]AzureAppGateway, error)
 services/applicationgateway/driver.AzureApplicationGateways.SetAzureApplicationGatewayOperationalState(context.Context, string, string, string) (*AzureAppGateway, error)
 services/apprunner/driver.AppRunner.CreateAutoScalingConfiguration(context.Context, *CreateAutoScalingConfigurationInput) (*AutoScalingConfiguration, error)
@@ -401,12 +402,16 @@ services/aps/driver.APS.TagResource(context.Context, string, map[string]string) 
 services/aps/driver.APS.UntagResource(context.Context, string, []string) error
 services/aps/driver.APS.UpdateLoggingConfiguration(context.Context, string, string) (*LoggingConfiguration, error)
 services/aps/driver.APS.UpdateWorkspaceAlias(context.Context, string, string) error
+services/armdeployments/driver.Deployments.CancelDeployment(context.Context, string, string, string) error
 services/armdeployments/driver.Deployments.CreateOrUpdateDeployment(context.Context, *Deployment) (bool, error)
 services/armdeployments/driver.Deployments.DeleteDeployment(context.Context, string, string, string) (bool, error)
 services/armdeployments/driver.Deployments.GetDeployment(context.Context, string, string, string) (*Deployment, error)
+services/armdeployments/driver.Deployments.GetDeploymentOperation(context.Context, string, string, string, string) (*Deployment, *Operation, error)
 services/armdeployments/driver.Deployments.ListDeployments(context.Context, string, string) ([]Deployment, error)
 services/armdeployments/driver.Deployments.WhatIf(context.Context, *WhatIfInput) (*WhatIfResult, error)
 services/armdeployments/driver.History.Recorded(string, string, string) (*Deployment, bool)
+services/armdeployments/driver.Rules.DeploymentLocation(string, string, string) (string, error)
+services/armdeployments/driver.Rules.DeploymentMode(string, string) (string, error)
 services/athena/driver.Athena embeds catalogAPI
 services/athena/driver.Athena embeds engineAPI
 services/athena/driver.Athena embeds namedQueryAPI
@@ -509,6 +514,20 @@ services/azureai/driver.MachineLearning.RestartCompute(context.Context, string, 
 services/azureai/driver.MachineLearning.StartCompute(context.Context, string, string, string) error
 services/azureai/driver.MachineLearning.StopCompute(context.Context, string, string, string) error
 services/azureai/driver.MachineLearning.UpdateMLWorkspace(context.Context, string, string, MLWorkspaceUpdate) (*MLWorkspace, error)
+services/azurebatch/driver.Batch.CreateOrUpdateAccount(context.Context, string, string, string, string, *AccountInput) (Account, bool, error)
+services/azurebatch/driver.Batch.CreateOrUpdatePool(context.Context, string, string, string, string, *PoolInput) (Pool, bool, error)
+services/azurebatch/driver.Batch.DeleteAccount(context.Context, string, string, string) (bool, error)
+services/azurebatch/driver.Batch.DeletePool(context.Context, string, string, string, string) (bool, error)
+services/azurebatch/driver.Batch.GetAccount(context.Context, string, string, string) (Account, error)
+services/azurebatch/driver.Batch.GetPool(context.Context, string, string, string, string) (Pool, error)
+services/azurebatch/driver.Batch.ListAccountsByResourceGroup(context.Context, string, string) ([]Account, error)
+services/azurebatch/driver.Batch.ListAccountsBySubscription(context.Context, string) ([]Account, error)
+services/azurebatch/driver.Batch.ListKeys(context.Context, string, string, string) (AccountKeys, error)
+services/azurebatch/driver.Batch.ListPoolsByAccount(context.Context, string, string, string) ([]Pool, error)
+services/azurebatch/driver.Batch.RegenerateKey(context.Context, string, string, string, string) (AccountKeys, error)
+services/azurebatch/driver.Batch.Resize(context.Context, string, string, string, string, *int, *int) (Pool, error)
+services/azurebatch/driver.Batch.StopResize(context.Context, string, string, string, string) (Pool, error)
+services/azurebatch/driver.Batch.SyncAutoStorageKeys(context.Context, string, string, string) error
 services/azurefirewall/driver.AzureFirewalls.CreateOrUpdateAzureFirewall(context.Context, string, string, AzureFirewall) (*AzureFirewall, bool, error)
 services/azurefirewall/driver.AzureFirewalls.CreateOrUpdateFirewallPolicy(context.Context, string, string, FirewallPolicy) (*FirewallPolicy, bool, error)
 services/azurefirewall/driver.AzureFirewalls.CreateOrUpdateRuleCollectionGroup(context.Context, string, string, string, RuleCollectionGroup) (*RuleCollectionGroup, bool, error)
@@ -1281,11 +1300,20 @@ services/compute/driver.AzureGalleries.ListGalleryImages(context.Context, string
 services/compute/driver.AzureGalleries.PutGallery(context.Context, AzureGallery) (*AzureGallery, error)
 services/compute/driver.AzureGalleries.PutGalleryImage(context.Context, AzureGalleryImage) (*AzureGalleryImage, error)
 services/compute/driver.AzureGalleries.PutGalleryImageVersion(context.Context, AzureGalleryImageVersion) (*AzureGalleryImageVersion, error)
+services/compute/driver.AzureNamedStorage.FindDisk(context.Context, string, string) (*VolumeInfo, error)
+services/compute/driver.AzureNamedStorage.FindImage(context.Context, string, string) (*ImageInfo, error)
+services/compute/driver.AzureNamedStorage.FindSnapshot(context.Context, string, string) (*SnapshotInfo, error)
+services/compute/driver.AzureNamedStorage.ImageSource(context.Context, AzureImageSource) (ImageConfig, error)
+services/compute/driver.AzureNamedStorage.SnapshotSource(context.Context, string) (string, error)
 services/compute/driver.AzureProximityPlacementGroups.DeleteProximityPlacementGroup(context.Context, string, string, string) error
 services/compute/driver.AzureProximityPlacementGroups.GetProximityPlacementGroup(context.Context, string, string, string) (*AzureProximityPlacementGroup, error)
 services/compute/driver.AzureProximityPlacementGroups.ListProximityPlacementGroups(context.Context, string, string) ([]AzureProximityPlacementGroup, error)
 services/compute/driver.AzureProximityPlacementGroups.PutProximityPlacementGroup(context.Context, AzureProximityPlacementGroup) (*AzureProximityPlacementGroup, error)
 services/compute/driver.AzureSSHKeyUpdater.UpdateKeyPair(context.Context, string, *string, map[string]string) (*KeyPairInfo, error)
+services/compute/driver.AzureScopedSSHKeys.DeleteKeyPairScoped(context.Context, string, string, string) error
+services/compute/driver.AzureScopedSSHKeys.GenerateKeyPairScoped(context.Context, string, string, string) (*KeyPairInfo, error)
+services/compute/driver.AzureScopedSSHKeys.GetKeyPairScoped(context.Context, string, string, string) (*KeyPairInfo, error)
+services/compute/driver.AzureScopedSSHKeys.UpdateKeyPairScoped(context.Context, string, string, string, *string, map[string]string) (*KeyPairInfo, error)
 services/compute/driver.AzureSnapshotController.GrantSnapshotAccess(context.Context, string, string, int) (string, error)
 services/compute/driver.AzureSnapshotController.RevokeSnapshotAccess(context.Context, string) error
 services/compute/driver.AzureSnapshotController.UpdateSnapshot(context.Context, string, map[string]string, int) (*SnapshotInfo, error)
@@ -1954,6 +1982,8 @@ services/digitaltwins/driver.DigitalTwins.Delete(context.Context, string, string
 services/digitaltwins/driver.DigitalTwins.Get(context.Context, string, string, string) (Instance, error)
 services/digitaltwins/driver.DigitalTwins.ListByResourceGroup(context.Context, string, string) ([]Instance, error)
 services/digitaltwins/driver.DigitalTwins.ListBySubscription(context.Context, string) ([]Instance, error)
+services/dns/driver.AzureZones.DeleteRecordSet(context.Context, scope.Scope, string, string, string, string) error
+services/dns/driver.AzureZones.FindZone(context.Context, scope.Scope, string) (*ZoneInfo, error)
 services/dns/driver.DNS.CreateHealthCheck(context.Context, HealthCheckConfig) (*HealthCheckInfo, error)
 services/dns/driver.DNS.CreateRecord(context.Context, RecordConfig) (*RecordInfo, error)
 services/dns/driver.DNS.CreateZone(context.Context, ZoneConfig) (*ZoneInfo, error)
@@ -2939,6 +2969,7 @@ services/loadbalancer/driver.AzureLoadBalancers.DeleteAzureLBBackendPool(context
 services/loadbalancer/driver.AzureLoadBalancers.DeleteAzureLBNatRule(context.Context, string, string, string) error
 services/loadbalancer/driver.AzureLoadBalancers.DeleteAzureLoadBalancer(context.Context, string, string) error
 services/loadbalancer/driver.AzureLoadBalancers.GetAzureLoadBalancer(context.Context, string, string) (*AzureLoadBalancer, error)
+services/loadbalancer/driver.AzureLoadBalancers.GetAzureLoadBalancerChild(context.Context, string, string, string, string) (*AzureLoadBalancer, error)
 services/loadbalancer/driver.AzureLoadBalancers.ListAzureLoadBalancers(context.Context, string) ([]AzureLoadBalancer, error)
 services/loadbalancer/driver.AzureLoadBalancers.PurgeAzureLoadBalancer(context.Context, string, string) error
 services/loadbalancer/driver.AzureLoadBalancers.UpsertAzureLBBackendPool(context.Context, string, string, string) (*AzureLoadBalancer, error)
@@ -4390,6 +4421,7 @@ services/route53resolver/driver.Tagging.UntagResource(context.Context, string, [
 services/rpregistration/driver.Admission.AdmitWrite(string, string, string) error
 services/rpregistration/driver.Admission.RegisterForDeployment(string, string)
 services/rpregistration/driver.Catalog.CheckAPIVersion(string, string, string) error
+services/rpregistration/driver.Catalog.FindProvider(string) (*Provider, error)
 services/rpregistration/driver.Catalog.GetProvider(string) (*Provider, bool)
 services/rpregistration/driver.Catalog.InitialState(string) (string, string, bool)
 services/rpregistration/driver.Catalog.LatestAPIVersion(string) string

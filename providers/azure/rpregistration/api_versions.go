@@ -201,16 +201,15 @@ func (*Mock) GetProvider(namespace string) (*driver.Provider, bool) {
 	return &out, true
 }
 
-// FindProvider returns one resource provider or the error ARM answers.
+// CheckNamespace refuses a namespace Azure does not have.
 //
 //cloudemu:nointercept a read of static data
-func (m *Mock) FindProvider(namespace string) (*driver.Provider, error) {
-	p, ok := m.GetProvider(namespace)
-	if !ok {
-		return nil, invalidNamespace(namespace)
+func (m *Mock) CheckNamespace(namespace string) error {
+	if _, ok := m.GetProvider(namespace); !ok {
+		return invalidNamespace(namespace)
 	}
 
-	return p, nil
+	return nil
 }
 
 // invalidNamespace is the error for a namespace Azure does not have.

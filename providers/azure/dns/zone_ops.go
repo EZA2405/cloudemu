@@ -31,18 +31,12 @@ func (m *Mock) FindZone(ctx context.Context, in scope.Scope, name string) (*driv
 	return nil, cerrors.Newf(cerrors.NotFound, "dns zone %q not found", name)
 }
 
-// DeleteRecordSet deletes a record set of the zone of that name.
-func (m *Mock) DeleteRecordSet(ctx context.Context, in scope.Scope, zone, name, recordType, ifMatch string) error {
-	if err := checkApex(name, recordType); err != nil {
-		return err
-	}
-
-	z, err := m.FindZone(ctx, in, zone)
-	if err != nil {
-		return err
-	}
-
-	return m.DeleteRecordAtomic(ctx, z.ID, name, recordType, ifMatch)
+// CheckRecordSetDelete refuses the delete of a record set Azure creates with
+// the zone.
+//
+//cloudemu:nointercept a check inside a delete, which is intercepted itself
+func (*Mock) CheckRecordSetDelete(name, recordType string) error {
+	return checkApex(name, recordType)
 }
 
 // checkApex refuses the delete of a record set Azure creates with the zone.

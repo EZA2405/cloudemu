@@ -787,6 +787,51 @@ func (a *API) ExecuteScalingPolicy(ctx context.Context, asgName string, policyNa
 		func(ctx context.Context) error { return a.Mock.ExecuteScalingPolicy(ctx, asgName, policyName) })
 }
 
+func (a *API) FindDisk(ctx context.Context, resourceGroup string, name string) (*driver.VolumeInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.FindDisk(ctx, resourceGroup, name)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "compute", Native: a.native, Operation: "FindDisk", CanFail: true},
+		func() map[string]any { return map[string]any{"resourceGroup": resourceGroup, "name": name} },
+		func(ctx context.Context) (*driver.VolumeInfo, error) {
+			return a.Mock.FindDisk(ctx, resourceGroup, name)
+		})
+}
+
+func (a *API) FindImage(ctx context.Context, resourceGroup string, name string) (*driver.ImageInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.FindImage(ctx, resourceGroup, name)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "compute", Native: a.native, Operation: "FindImage", CanFail: true},
+		func() map[string]any { return map[string]any{"resourceGroup": resourceGroup, "name": name} },
+		func(ctx context.Context) (*driver.ImageInfo, error) {
+			return a.Mock.FindImage(ctx, resourceGroup, name)
+		})
+}
+
+func (a *API) FindSnapshot(ctx context.Context, resourceGroup string, name string) (*driver.SnapshotInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.FindSnapshot(ctx, resourceGroup, name)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "compute", Native: a.native, Operation: "FindSnapshot", CanFail: true},
+		func() map[string]any { return map[string]any{"resourceGroup": resourceGroup, "name": name} },
+		func(ctx context.Context) (*driver.SnapshotInfo, error) {
+			return a.Mock.FindSnapshot(ctx, resourceGroup, name)
+		})
+}
+
 func (a *API) GeneralizeInstance(ctx context.Context, instanceID string) error {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
@@ -1122,6 +1167,19 @@ func (a *API) GrantSnapshotAccess(ctx context.Context, id string, access string,
 		func(ctx context.Context) (string, error) {
 			return a.Mock.GrantSnapshotAccess(ctx, id, access, durationSeconds)
 		})
+}
+
+func (a *API) ImageSource(ctx context.Context, src driver.AzureImageSource) (driver.ImageConfig, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.ImageSource(ctx, src)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "compute", Native: a.native, Operation: "ImageSource", CanFail: true},
+		func() map[string]any { return map[string]any{"src": src} },
+		func(ctx context.Context) (driver.ImageConfig, error) { return a.Mock.ImageSource(ctx, src) })
 }
 
 func (a *API) ListAutoScalingGroups(ctx context.Context) ([]driver.AutoScalingGroup, error) {
@@ -1799,6 +1857,19 @@ func (a *API) SetDiskDeleteOnTermination(ctx context.Context, volumeID string, d
 		func(ctx context.Context) error {
 			return a.Mock.SetDiskDeleteOnTermination(ctx, volumeID, deleteOnTermination)
 		})
+}
+
+func (a *API) SnapshotSource(ctx context.Context, sourceID string) (string, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.SnapshotSource(ctx, sourceID)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "compute", Native: a.native, Operation: "SnapshotSource", CanFail: true},
+		func() map[string]any { return map[string]any{"sourceID": sourceID} },
+		func(ctx context.Context) (string, error) { return a.Mock.SnapshotSource(ctx, sourceID) })
 }
 
 func (a *API) StartInstances(ctx context.Context, instanceIDs []string) error {

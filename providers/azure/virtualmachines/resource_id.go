@@ -227,8 +227,8 @@ func (m *Mock) sourceSize(id string) int {
 	return 0
 }
 
-// fillStorageDefaults gives disks and images saved by an older version the
-// values a create fills in now.
+// fillStorageDefaults gives restored disks and images the values that a create
+// fills in.
 func (m *Mock) fillStorageDefaults() {
 	for _, id := range m.volumes.Keys() {
 		_, _ = m.volumes.Mutate(id, func(v **driver.VolumeInfo) error {

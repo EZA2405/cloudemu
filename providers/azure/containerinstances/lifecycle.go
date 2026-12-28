@@ -191,7 +191,6 @@ func (m *Mock) ExecContainer(
 		}
 	}
 
-	// A group saved by an older version may have no region.
 	loc := cmp.Or(data.group.Location, defaultLocation)
 
 	return &driver.ExecSession{
