@@ -19,6 +19,9 @@ import (
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
 )
 
+// eventGridAudience is the resource of an Entra token for Event Grid.
+const eventGridAudience = "https://eventgrid.azure.net"
+
 const (
 	headerSASKey   = "Aeg-Sas-Key"
 	headerSASToken = "Aeg-Sas-Token" //nolint:gosec // header name, not a credential
@@ -34,6 +37,12 @@ const (
 // keys: one that does not exist, or a backend that keeps none.
 type eventGridKeys interface {
 	AccessKeys(ctx context.Context, name string) (keys []string, checked bool, err error)
+}
+
+// localAuthSwitch is a handler whose resources can refuse access keys and SAS
+// tokens.
+type localAuthSwitch interface {
+	LocalAuthDisabled(ctx context.Context, name string) bool
 }
 
 // eventGridAuthenticator checks the callers of an Event Grid endpoint: an access
@@ -66,12 +75,13 @@ func (a eventGridAuthenticator) Scope(r *http.Request, c *server.Call) error {
 	return errEventGridAuth(c)
 }
 
-// Authenticate implements server.Authenticator. Scope checked a key or a SAS
-// token; what is left is the Entra token.
+// Authenticate implements server.Authenticator. Scope checked the key or the
+// signature of a SAS token; what is left is the Entra token, the expiry in every
+// form, and a topic that takes no keys.
 func (a eventGridAuthenticator) Authenticate(r *http.Request, c *server.Call) (context.Context, error) {
 	if r.Header.Get(headerSASKey) == "" && r.Header.Get(headerSASToken) == "" {
 		if token, ok := bearerToken(r); ok {
-			return bearerContext(r, a.tokens, token, "")
+			return bearerContext(r, a.tokens, token, eventGridAudience)
 		}
 
 		if auth := r.Header.Get("Authorization"); !strings.HasPrefix(auth, sasAuthPrefix) && !strings.HasPrefix(auth, sharedKeyPrefix) {
@@ -79,7 +89,16 @@ func (a eventGridAuthenticator) Authenticate(r *http.Request, c *server.Call) (c
 		}
 	}
 
+	if token, ok := sasToken(r); ok && !sasCurrent(token, a.clock.Now()) {
+		return nil, errEventGridAuth(c)
+	}
+
 	p, _ := a.dataPlane.parent(c.Route, r)
+
+	if h, ok := handlerAs[localAuthSwitch](c); ok && h.LocalAuthDisabled(r.Context(), p.Key) {
+		return nil, cerrors.NewReason(cerrors.Unauthenticated, azurearm.ReasonUnauthorized,
+			"Local authentication is disabled for "+p.Key+". Use a Microsoft Entra token.")
+	}
 
 	return authctx.WithCaller(r.Context(), authctx.Caller{Cloud: cloudName, Kind: authctx.KindApp, ID: p.Key, Display: p.Key}), nil
 }
@@ -168,8 +187,51 @@ func sasTokenValid(token string, keys []string, now time.Time) bool {
 	return false
 }
 
+// sasToken returns the SAS token r signs in with. An access key goes first.
+func sasToken(r *http.Request) (string, bool) {
+	if r.Header.Get(headerSASKey) != "" {
+		return "", false
+	}
+
+	if t := r.Header.Get(headerSASToken); t != "" {
+		return t, true
+	}
+
+	return strings.CutPrefix(r.Header.Get("Authorization"), sasAuthPrefix)
+}
+
+// sasCurrent reports whether the expiry of a SAS token is still ahead. The
+// service takes more forms than sasExpiryLayout, and each SDK writes its own.
+// An expiry without a time zone is in UTC, and one nobody can read is refused.
+func sasCurrent(token string, now time.Time) bool {
+	unsigned, _, _ := strings.Cut(token, "&s=")
+
+	vals, err := url.ParseQuery(unsigned)
+	if err != nil {
+		return false
+	}
+
+	// Newer en-US locale data has a narrow no-break space before PM.
+	expiry := strings.ReplaceAll(vals.Get("e"), "\u202f", " ")
+
+	for _, layout := range []string{
+		"1/2/2006 3:4:5 PM",         // JavaScript, Java
+		"1/2/2006 3:4:5 PM -07:00",  // .NET
+		time.DateTime,               // Python
+		"2006-01-02 15:04:05-07:00", // Python with a time zone
+		time.RFC3339,
+	} {
+		if t, err := time.Parse(layout, expiry); err == nil {
+			return !now.After(t)
+		}
+	}
+
+	return false
+}
+
 // expired reports whether the e= value of an unsigned SAS token is in the past.
-// An expiry the emulator cannot parse is not treated as expired.
+// It runs with authentication off too, so an expiry in another form than
+// sasExpiryLayout is left to sasCurrent.
 func expired(unsigned string, now time.Time) bool {
 	vals, err := url.ParseQuery(unsigned)
 	if err != nil {
