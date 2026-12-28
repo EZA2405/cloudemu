@@ -6592,6 +6592,34 @@
         ]
       },
       {
+        "name": "AzureVMActions",
+        "doc": "AzureVMActions are the ARM actions on a VM. Only the Azure VM mock",
+        "operations": [
+          {
+            "name": "AssessPatches",
+            "doc": "AssessPatches returns when the assessment started. The VM has to run."
+          },
+          {
+            "name": "CheckCapture",
+            "doc": "CheckCapture refuses to capture a VM that is not generalized."
+          },
+          {
+            "name": "CheckCommand",
+            "doc": "CheckCommand refuses a command the VM cannot run: it has to be running,"
+          },
+          {
+            "name": "Reapply"
+          },
+          {
+            "name": "RunCommand"
+          },
+          {
+            "name": "SimulateEviction",
+            "doc": "SimulateEviction deallocates a running Spot VM and refuses any other."
+          }
+        ]
+      },
+      {
         "name": "AzureVMController",
         "doc": "AzureVMController is an optional Azure-only capability supporting the ARM",
         "operations": [
@@ -17907,6 +17935,24 @@
           {
             "name": "SetAzureSubnetNSG",
             "doc": "SetAzureSubnetNSG puts the group with ARM id nsgID on a subnet; \"\" removes it."
+          }
+        ]
+      },
+      {
+        "name": "AzureSubnetRules",
+        "doc": "AzureSubnetRules are the ARM checks of a subnet. Only the Azure VNet mock",
+        "operations": [
+          {
+            "name": "CheckSubnetRanges",
+            "doc": "CheckSubnetRanges refuses the prefixes of a subnet that are no CIDR"
+          },
+          {
+            "name": "CheckSubnetUnused",
+            "doc": "CheckSubnetUnused refuses a subnet that a network interface still uses."
+          },
+          {
+            "name": "CheckSubnetsInSpace",
+            "doc": "CheckSubnetsInSpace refuses an address space for the virtual network that"
           }
         ]
       },

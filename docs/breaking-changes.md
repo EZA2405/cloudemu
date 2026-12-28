@@ -156,6 +156,7 @@ Some calls also behave differently from Go, because they follow the same rules a
 - Deleting an Azure resource group deletes everything in it. Deleting a resource takes its tags, locks and diagnostic settings along.
 - Role assignments, VMs, disk encryption sets, Pub/Sub messages and metrics are checked, so bad input returns an error.
 - Azure resource groups, galleries, host groups, capacity reservations, disk encryption sets and proximity placement groups need a location. An Azure load balancer refuses a rule that names a frontend, pool or probe it does not have.
+- An Azure subnet, network security group, route table, NAT gateway, public IP, availability set or proximity placement group that is in use cannot be deleted. Delete what uses it first.
 - `DeleteZone` of Cloud DNS refuses a zone that still has records.
 - Queries in Cosmos DB, Firestore and OCI NoSQL tell the string `"5"` from the number 5. Cosmos DB also enforces unique keys and TTLs.
 - `topology.CanConnect` needs a networking service that implements `driver.PacketRules`. Without it you get `Unimplemented`.

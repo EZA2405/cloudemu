@@ -169,6 +169,17 @@ AzureSnapshotController is an optional Azure-only capability for the managed
 - `RevokeSnapshotAccess`: RevokeSnapshotAccess revokes any SAS previously granted on the snapshot.
 - `UpdateSnapshot`: UpdateSnapshot replaces the snapshot's tags when tags is non-nil and grows
 
+### AzureVMActions
+
+AzureVMActions are the ARM actions on a VM. Only the Azure VM mock
+
+- `AssessPatches`: AssessPatches returns when the assessment started. The VM has to run.
+- `CheckCapture`: CheckCapture refuses to capture a VM that is not generalized.
+- `CheckCommand`: CheckCommand refuses a command the VM cannot run: it has to be running,
+- `Reapply`
+- `RunCommand`
+- `SimulateEviction`: SimulateEviction deallocates a running Spot VM and refuses any other.
+
 ### AzureVMController
 
 AzureVMController is an optional Azure-only capability supporting the ARM
