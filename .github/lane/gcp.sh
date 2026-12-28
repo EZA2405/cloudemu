@@ -1,1 +1,1 @@
-go test -count=1 -v -run "TestProbeC|TestProbeF|TestProbePurgeL" ./providers/gcp
+go test -race -count=1 -v -run "TestProbeF|TestProbeE" ./providers/gcp
