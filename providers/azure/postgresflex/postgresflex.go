@@ -25,7 +25,6 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idempotency"
-	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/settle"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
@@ -123,7 +122,7 @@ func (m *Mock) SetMonitoring(mon mondriver.Monitoring) {
 // emitServerMetrics emits Microsoft.DBforPostgreSQL/flexibleServers-shaped
 // metrics. Real Azure Monitor exposes cpu_percent, memory_percent,
 // storage_percent, and active_connections at the server scope.
-func (m *Mock) emitServerMetrics(ctx context.Context, server string, cpu, conns float64) {
+func (m *Mock) emitServerMetrics(server string, cpu, conns float64) {
 	if m.monitoring == nil {
 		return
 	}
@@ -132,7 +131,7 @@ func (m *Mock) emitServerMetrics(ctx context.Context, server string, cpu, conns 
 	resourceID := flexibleServerResourceID(m.opts.Region, server)
 	dims := map[string]string{"resourceId": resourceID}
 
-	data := []mondriver.MetricDatum{
+	_ = m.monitoring.PutMetricData(context.Background(), []mondriver.MetricDatum{
 		{Namespace: "Microsoft.DBforPostgreSQL/flexibleServers", MetricName: "cpu_percent",
 			Value: cpu, Unit: "Percent", Dimensions: dims, Timestamp: now},
 		{Namespace: "Microsoft.DBforPostgreSQL/flexibleServers", MetricName: "memory_percent",
@@ -141,9 +140,7 @@ func (m *Mock) emitServerMetrics(ctx context.Context, server string, cpu, conns 
 			Value: storageMetric, Unit: "Percent", Dimensions: dims, Timestamp: now},
 		{Namespace: "Microsoft.DBforPostgreSQL/flexibleServers", MetricName: "active_connections",
 			Value: conns, Unit: "Count", Dimensions: dims, Timestamp: now},
-	}
-
-	lifecycle.Defer(ctx, func(ctx context.Context) { _ = m.monitoring.PutMetricData(ctx, data) })
+	})
 }
 
 // flexibleServerResourceID constructs the canonical Azure resource ID for a
@@ -217,7 +214,7 @@ func (m *Mock) CreateInstance(ctx context.Context, cfg rdsdriver.InstanceConfig)
 	out.State = m.settleState(cfg.ID, out.State)
 
 	release()
-	m.emitServerMetrics(ctx, cfg.ID, cpuMetricRunning, connRunning)
+	m.emitServerMetrics(cfg.ID, cpuMetricRunning, connRunning)
 
 	return &out, nil
 }
@@ -579,21 +576,21 @@ func (m *Mock) deleteChildren(server string) {
 // StartInstance moves a stopped server back to running.
 //
 //cloudemu:operation arm
-func (m *Mock) StartInstance(ctx context.Context, id string) error {
-	return m.transitionInstance(ctx, id, rdsdriver.StateStopped, rdsdriver.StateAvailable, cpuMetricRunning, connRunning, "start")
+func (m *Mock) StartInstance(_ context.Context, id string) error {
+	return m.transitionInstance(id, rdsdriver.StateStopped, rdsdriver.StateAvailable, cpuMetricRunning, connRunning, "start")
 }
 
 // StopInstance moves a running server to stopped.
 //
 //cloudemu:operation arm
-func (m *Mock) StopInstance(ctx context.Context, id string) error {
-	return m.transitionInstance(ctx, id, rdsdriver.StateAvailable, rdsdriver.StateStopped, cpuMetricStopped, 0, "stop")
+func (m *Mock) StopInstance(_ context.Context, id string) error {
+	return m.transitionInstance(id, rdsdriver.StateAvailable, rdsdriver.StateStopped, cpuMetricStopped, 0, "stop")
 }
 
 // RebootInstance cycles a running server through restart.
 //
 //cloudemu:operation arm
-func (m *Mock) RebootInstance(ctx context.Context, id string) error {
+func (m *Mock) RebootInstance(_ context.Context, id string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -614,12 +611,12 @@ func (m *Mock) RebootInstance(ctx context.Context, id string) error {
 	m.instSettle.Begin(id, rdsdriver.StateRebooting, m.opts.Clock.Now(),
 		m.opts.SettleDuration(settle.DefaultDBRebootSettle))
 
-	m.emitServerMetrics(ctx, id, cpuMetricRunning, connRunning)
+	m.emitServerMetrics(id, cpuMetricRunning, connRunning)
 
 	return nil
 }
 
-func (m *Mock) transitionInstance(ctx context.Context, id, from, to string, cpu, conns float64, verb string) error {
+func (m *Mock) transitionInstance(id, from, to string, cpu, conns float64, verb string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -644,7 +641,7 @@ func (m *Mock) transitionInstance(ctx context.Context, id, from, to string, cpu,
 	// new terminal state is observed immediately.
 	m.instSettle.Clear(id)
 
-	m.emitServerMetrics(ctx, id, cpu, conns)
+	m.emitServerMetrics(id, cpu, conns)
 
 	return nil
 }
@@ -773,7 +770,7 @@ func (m *Mock) DeleteSnapshot(_ context.Context, id string) error {
 //cloudemu:operation arm
 //nolint:gocritic // input matches the driver interface signature.
 func (m *Mock) RestoreInstanceFromSnapshot(
-	ctx context.Context, input rdsdriver.RestoreInstanceInput,
+	_ context.Context, input rdsdriver.RestoreInstanceInput,
 ) (*rdsdriver.Instance, error) {
 	if input.NewInstanceID == "" {
 		return nil, cerrors.New(cerrors.InvalidArgument, "new server name is required")
@@ -829,7 +826,7 @@ func (m *Mock) RestoreInstanceFromSnapshot(
 	m.instSettle.Begin(input.NewInstanceID, rdsdriver.StateCreating, m.opts.Clock.Now(),
 		m.opts.SettleDuration(settle.DefaultAzureDBSettle))
 
-	m.emitServerMetrics(ctx, input.NewInstanceID, cpuMetricRunning, connRunning)
+	m.emitServerMetrics(input.NewInstanceID, cpuMetricRunning, connRunning)
 
 	out := inst
 	out.State = m.settleState(input.NewInstanceID, out.State)

@@ -22,13 +22,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/vertexai/driver"
 )
 
-// Dimensions of the metrics this package emits.
-const (
-	dimLocation = "location"
-	dimEndpoint = "endpoint"
-	dimModel    = "model"
-)
-
 // Compile-time check that Mock implements the full Vertex AI surface.
 var _ driver.VertexAI = (*Mock)(nil)
 
@@ -164,12 +157,12 @@ func (*Mock) newEtag() string {
 
 // emitMetric pushes an auto-metric to the wired monitoring backend (no-op when
 // monitoring is not set). Failures never affect the control plane.
-func (m *Mock) emitMetric(ctx context.Context, metricName string, value float64, dims map[string]string) {
+func (m *Mock) emitMetric(metricName string, value float64, dims map[string]string) {
 	if m.monitoring == nil {
 		return
 	}
 
-	_ = m.monitoring.PutMetricData(ctx, []mondriver.MetricDatum{{
+	_ = m.monitoring.PutMetricData(context.Background(), []mondriver.MetricDatum{{
 		Namespace: "aiplatform.googleapis.com", MetricName: metricName, Value: value,
 		Unit: "1", Dimensions: dims, Timestamp: m.opts.Clock.Now(),
 	}})

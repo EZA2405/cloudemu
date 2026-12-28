@@ -268,7 +268,7 @@ func (m *Mock) CreateAlloyDBInstance(
 	}
 
 	release()
-	m.emitInstanceMetrics(ctx, out.ClusterID, out.ID, cpuMetricRunning, connRunning)
+	m.emitInstanceMetrics(out.ClusterID, out.ID, cpuMetricRunning, connRunning)
 
 	return out, nil
 }

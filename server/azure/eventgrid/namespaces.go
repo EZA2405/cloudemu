@@ -1,11 +1,11 @@
 package eventgrid
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	egprov "github.com/stackshy/cloudemu/v2/providers/azure/eventgrid"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	ebdriver "github.com/stackshy/cloudemu/v2/services/eventbus/driver"
@@ -26,17 +26,17 @@ const (
 type namespaceBackend interface {
 	PutNamespace(ns *egprov.Namespace) (*egprov.Namespace, bool)
 	GetNamespace(sub, rg, name string) (*egprov.Namespace, error)
-	DeleteNamespace(ctx context.Context, sub, rg, name string) bool
+	DeleteNamespace(sub, rg, name string) bool
 	ListNamespaces(sub, rg string) []*egprov.Namespace
 	NamespaceKeys(sub, rg, name string) (string, string, error)
 	RegenerateNamespaceKey(sub, rg, name, keyName string) (string, string, error)
 	PutNamespaceTopic(sub, rg, ns, topic string, props json.RawMessage) (*egprov.NamespaceTopic, bool, error)
 	GetNamespaceTopic(sub, rg, ns, topic string) (*egprov.NamespaceTopic, error)
-	DeleteNamespaceTopic(ctx context.Context, sub, rg, ns, topic string) bool
+	DeleteNamespaceTopic(sub, rg, ns, topic string) bool
 	ListNamespaceTopics(sub, rg, ns string) ([]*egprov.NamespaceTopic, error)
 	PutNamespaceSubscription(sub, rg, ns, topic, name string, props json.RawMessage) (*egprov.NamespaceSubscription, bool, error)
 	GetNamespaceSubscription(sub, rg, ns, topic, name string) (*egprov.NamespaceSubscription, error)
-	DeleteNamespaceSubscription(ctx context.Context, sub, rg, ns, topic, name string) bool
+	DeleteNamespaceSubscription(sub, rg, ns, topic, name string) bool
 	ListNamespaceSubscriptions(sub, rg, ns, topic string) ([]*egprov.NamespaceSubscription, error)
 }
 
@@ -68,7 +68,7 @@ func (np *nsPath) id() string {
 // serveNamespaces routes Microsoft.EventGrid/namespaces and its children.
 func (h *Handler) serveNamespaces(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
 	if h.namespaces == nil {
-		azurearm.WriteError(w, http.StatusNotImplemented, "NotImplemented", "Event Grid namespaces are not supported by this backend")
+		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "Event Grid namespaces are not supported by this backend"))
 		return
 	}
 
@@ -89,7 +89,8 @@ func (h *Handler) serveNamespaces(w http.ResponseWriter, r *http.Request, rp *az
 	case strings.EqualFold(np.rest[0], segTopics):
 		h.serveNamespaceTopicPath(w, r, &np)
 	default:
-		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "unsupported Event Grid namespace sub-resource")
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath,
+			"unsupported Event Grid namespace sub-resource"))
 	}
 }
 
@@ -108,7 +109,7 @@ func (h *Handler) serveNamespace(w http.ResponseWriter, r *http.Request, np *nsP
 
 		azurearm.WriteJSON(w, http.StatusOK, namespaceToJSON(ns))
 	case http.MethodDelete:
-		writeDeleteStatus(w, h.namespaces.DeleteNamespace(r.Context(), np.sub, np.rg, np.name))
+		writeDeleteStatus(w, h.namespaces.DeleteNamespace(np.sub, np.rg, np.name))
 	default:
 		writeMethodNotAllowed(w)
 	}
@@ -133,7 +134,8 @@ func (h *Handler) putNamespace(w http.ResponseWriter, r *http.Request, np *nsPat
 	}
 
 	if body.Location == "" {
-		azurearm.WriteError(w, http.StatusBadRequest, "LocationRequired", "The location property is required for this definition.")
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonLocationRequired,
+			"The location property is required for this definition."))
 		return
 	}
 
@@ -217,13 +219,13 @@ func (h *Handler) serveNamespaceKeys(w http.ResponseWriter, r *http.Request, np 
 
 		_, gerr := h.namespaces.GetNamespace(np.sub, np.rg, np.name)
 		if gerr == nil && body.KeyName != ebdriver.EventGridKey1 && body.KeyName != ebdriver.EventGridKey2 {
-			azurearm.WriteError(w, http.StatusBadRequest, "InvalidParameter", "keyName must be key1 or key2")
+			azurearm.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "keyName must be key1 or key2"))
 			return
 		}
 
 		k1, k2, err = h.namespaces.RegenerateNamespaceKey(np.sub, np.rg, np.name, body.KeyName)
 	default:
-		azurearm.WriteError(w, http.StatusBadRequest, "InvalidPath", "unsupported Event Grid namespace action")
+		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonInvalidPath, "unsupported Event Grid namespace action"))
 		return
 	}
 
@@ -280,16 +282,15 @@ func setDefault(m map[string]any, key string, value any) {
 }
 
 func writeNamespaceNotFound(w http.ResponseWriter, np *nsPath) {
-	azurearm.WriteError(w, http.StatusNotFound, "ResourceNotFound",
-		azurearm.ResourceNotFoundMessage(namespaceResourceType+"/"+np.name, np.rg))
+	azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, azurearm.ResourceNotFoundMessage(namespaceResourceType+"/"+np.name, np.rg)))
 }
 
 // writeParentNotFound answers a child write whose parent does not exist, with
 // ARM's ParentResourceNotFound.
 func writeParentNotFound(w http.ResponseWriter, childType, parentID string) {
-	azurearm.WriteError(w, http.StatusNotFound, "ParentResourceNotFound",
+	azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonParentResourceNotFound,
 		"Failed to perform 'write' on resource(s) of type '"+childType+
-			"', because the parent resource '"+parentID+"' could not be found.")
+			"', because the parent resource '"+parentID+"' could not be found."))
 }
 
 // writeDeleteStatus answers an ARM delete: 200 when something was deleted, 204
