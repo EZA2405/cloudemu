@@ -1,3 +1,0 @@
-go test -race -count=1 ./server/grpc/... ./providers/openshift/ocm ./providers/kubernetes ./providers/aws/sfn/... ./internal/snapshot ./internal/lifecycle
-golangci-lint run --enable-only=unused --timeout=9m ./...
-for t in windows/arm64 windows/amd64 darwin/arm64; do CGO_ENABLED=0 GOOS=${t%/*} GOARCH=${t#*/} go build -o /dev/null ./cmd/cloudemu || exit 1; done

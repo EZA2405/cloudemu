@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/stackshy/cloudemu/v2/config"
 )
 
 func probeDo(t *testing.T, c *http.Client, method, u, body string) (int, string) {
@@ -81,7 +83,7 @@ func TestProbeAzureGroupDelete(t *testing.T) {
 }
 
 func TestProbeGCPLeases(t *testing.T) {
-	app := newTestApp(t, Config{Providers: []string{"gcp"}, Host: "127.0.0.1", Ports: map[string]string{"gcp": "0"}, Admin: true})
+	app := newTestApp(t, Config{Providers: []string{"gcp"}, BaseOptions: []config.Option{config.WithGCPProjects("test-project")}, Host: "127.0.0.1", Ports: map[string]string{"gcp": "0"}, Admin: true})
 	srv := httptest.NewServer(app.handlerFor(app.backends["gcp"], nil))
 	t.Cleanup(srv.Close)
 	c := srv.Client()
