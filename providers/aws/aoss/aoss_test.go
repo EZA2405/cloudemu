@@ -187,7 +187,7 @@ func TestSecurityPolicyLifecycle(t *testing.T) {
 func TestPolicyDocument(t *testing.T) {
 	ctx, m := context.Background(), newMock()
 
-	message := func(err error) string {
+	message := func(t *testing.T, err error) string {
 		t.Helper()
 		assertEqual(t, cerrors.GetCode(err), cerrors.InvalidArgument)
 
@@ -206,26 +206,26 @@ func TestPolicyDocument(t *testing.T) {
 
 	for _, s := range surfaces {
 		t.Run(s.name, func(t *testing.T) {
-			in := driver.CreatePolicyInput{Type: s.policyType, Name: "p"}
+			in := driver.CreatePolicyInput{Type: s.policyType, Name: "pol"}
 			_, err := s.create(ctx, &in)
-			assertEqual(t, message(err), "policy is required")
+			assertEqual(t, message(t, err), "policy is required")
 
 			in.Policy = json.RawMessage("{")
 			_, err = s.create(ctx, &in)
-			assertEqual(t, message(err), "policy is not valid JSON")
+			assertEqual(t, message(t, err), "policy is not valid JSON")
 
 			in.Policy = json.RawMessage(" " + s.doc + " ")
 			p, err := s.create(ctx, &in)
 			requireNoError(t, err)
 			assertEqual(t, string(p.Policy), s.doc)
 
-			up := driver.UpdatePolicyInput{Type: s.policyType, Name: "p", PolicyVersion: p.PolicyVersion, Policy: json.RawMessage{}}
+			up := driver.UpdatePolicyInput{Type: s.policyType, Name: "pol", PolicyVersion: p.PolicyVersion, Policy: json.RawMessage{}}
 			_, err = s.update(ctx, &up)
-			assertEqual(t, message(err), "policy is required")
+			assertEqual(t, message(t, err), "policy is required")
 
 			up.Policy = json.RawMessage("nope")
 			_, err = s.update(ctx, &up)
-			assertEqual(t, message(err), "policy is not valid JSON")
+			assertEqual(t, message(t, err), "policy is not valid JSON")
 		})
 	}
 }

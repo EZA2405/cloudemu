@@ -34,7 +34,7 @@ func TestPolicyDocumentRefusals(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			want := `{"__type":"ValidationException","message":"` + message + `"}`
+			want := `{"Message":"` + message + `","__type":"ValidationException"}`
 			if got := strings.TrimSpace(string(body)); w.Code != http.StatusBadRequest || got != want {
 				t.Errorf("%s with policy %q = %d %s, want 400 %s", op, policy, w.Code, got, want)
 			}
