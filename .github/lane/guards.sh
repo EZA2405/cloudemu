@@ -1,7 +1,7 @@
 go build ./...
-test -z "$(gofmt -l providers server internal services)"
+test -z "$(gofmt -l providers server internal services cmd)"
 go generate ./...
 git diff --exit-code
-go test -count=1 ./internal/archguard ./providers/azure
-go test -count=1 -run 'TestUnlockEffectsSDK' ./server/azure/blobstorage ./server/azure/acr ./server/azure/aks ./server/azure/mysqlflex ./server/azure/postgresflex ./server/azure/sql ./server/azure/servicebus ./server/azure/loganalytics
-golangci-lint run --timeout=9m --new-from-rev=HEAD~1 ./providers/azure/... ./server/azure/... ./internal/archguard
+go test -count=1 ./internal/archguard ./providers/gcp ./server/gcp/gke
+go test -count=1 -run 'TestUnlockEffectsSDK' ./server/gcp/gcs ./server/gcp/pubsub ./server/gcp/cloudsql ./server/gcp/alloydb ./server/gcp/gke ./server/gcp/artifactregistry ./server/gcp/cloudlogging
+golangci-lint run --timeout=9m --new-from-rev=HEAD~1 ./providers/gcp/... ./providers/oci/... ./server/gcp/... ./internal/archguard ./cmd/cloudemu ./services/gke/...
