@@ -28,10 +28,11 @@ Not every cloud has these. In Go, each one is an interface of its own, which you
 
 ### AzureZones
 
-AzureZones are the calls that name a zone the way ARM does, by subscription,
+AzureZones are the calls of Azure DNS that the portable driver does not have.
 
-- `DeleteRecordSet`: DeleteRecordSet deletes a record set. A non-empty ifMatch has to be its
-- `FindZone`
+- `CheckRecordSetDelete`: CheckRecordSetDelete refuses the SOA and NS record sets at the apex, which
+- `DeleteRecordAtomic`: DeleteRecordAtomic deletes a record set whose ETag is ifMatch.
+- `FindZone`: FindZone returns the zone of that name, in any casing, in the resource
 
 ## Not in scope
 

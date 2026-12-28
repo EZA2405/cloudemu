@@ -51,17 +51,8 @@ type FunctionApps interface {
 	SetPublishingPolicy(ctx context.Context, subscription, resourceGroup, name, kind string, allow bool) (*SiteMeta, error)
 	// IsSiteNameTaken reports whether any site uses the name.
 	IsSiteNameTaken(ctx context.Context, name string) bool
-	// CheckNameAvailability reports whether a new resource can use the name. Only
-	// site names are unique. An empty name is refused.
-	CheckNameAvailability(ctx context.Context, name string, site bool) (NameAvailability, error)
-}
-
-// NameAvailability is the answer to a name check. Reason and Message are set
-// when the name is not available.
-type NameAvailability struct {
-	Available bool
-	Reason    string
-	Message   string
+	// CheckSiteName refuses an empty name with ReasonBadRequest.
+	CheckSiteName(name string) error
 }
 
 // The reasons of refusing a function app call.

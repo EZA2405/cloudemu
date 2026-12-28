@@ -109,23 +109,6 @@ func (a *API) DeleteRecordAtomic(ctx context.Context, zoneID string, name string
 		})
 }
 
-func (a *API) DeleteRecordSet(ctx context.Context, in scope.Scope, zone string, name string, recordType string, ifMatch string) error {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.DeleteRecordSet(ctx, in, zone, name, recordType, ifMatch)
-	}
-
-	return intercept.CallE(ctx, a.chain, config.Op{Service: "dns", Native: a.native, Operation: "DeleteRecordSet", CanFail: true},
-		func() map[string]any {
-			return map[string]any{"in": in, "zone": zone, "name": name, "recordType": recordType, "ifMatch": ifMatch}
-		},
-		func(ctx context.Context) error {
-			return a.Mock.DeleteRecordSet(ctx, in, zone, name, recordType, ifMatch)
-		})
-}
-
 func (a *API) DeleteZone(ctx context.Context, id string) error {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()

@@ -9588,14 +9588,19 @@
     "optionalCapabilities": [
       {
         "name": "AzureZones",
-        "doc": "AzureZones are the calls that name a zone the way ARM does, by subscription,",
+        "doc": "AzureZones are the calls of Azure DNS that the portable driver does not have.",
         "operations": [
           {
-            "name": "DeleteRecordSet",
-            "doc": "DeleteRecordSet deletes a record set. A non-empty ifMatch has to be its"
+            "name": "CheckRecordSetDelete",
+            "doc": "CheckRecordSetDelete refuses the SOA and NS record sets at the apex, which"
           },
           {
-            "name": "FindZone"
+            "name": "DeleteRecordAtomic",
+            "doc": "DeleteRecordAtomic deletes a record set whose ETag is ifMatch."
+          },
+          {
+            "name": "FindZone",
+            "doc": "FindZone returns the zone of that name, in any casing, in the resource"
           }
         ]
       },
@@ -21706,8 +21711,8 @@
             "doc": "CheckAPIVersion refuses a request for a type with an api-version Azure"
           },
           {
-            "name": "FindProvider",
-            "doc": "FindProvider is GetProvider with the ARM error, ReasonInvalidNamespace,"
+            "name": "CheckNamespace",
+            "doc": "CheckNamespace refuses a namespace Azure does not have with"
           },
           {
             "name": "GetProvider",
@@ -23811,6 +23816,14 @@
         "doc": "FunctionApps is an optional capability: the Azure state of a function app",
         "operations": [
           {
+            "name": "CheckNameAvailability",
+            "doc": "CheckNameAvailability reports whether a new resource can use the name. Only"
+          },
+          {
+            "name": "CheckSiteOwner",
+            "doc": "CheckSiteOwner refuses the name, with ReasonConflict, when a site of"
+          },
+          {
             "name": "CreateSiteFunction",
             "doc": "CreateSiteFunction adds a function to a site or replaces it."
           },
@@ -23861,6 +23874,10 @@
           {
             "name": "SetSiteState",
             "doc": "SetSiteState sets the running state of a site."
+          },
+          {
+            "name": "SiteConfigDocument",
+            "doc": "SiteConfigDocument returns one config/{kind} document of a site, or its"
           },
           {
             "name": "SiteNameOwnedElsewhere",

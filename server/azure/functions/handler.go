@@ -266,7 +266,8 @@ func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp azur
 
 	// Site names are global (*.azurewebsites.net): a name another resource
 	// group or subscription owns is a 409, never a rewrite of that site.
-	if store, ok := h.siteStore(); ok {
+	if store, ok := h.siteStore(); ok &&
+		store.SiteNameOwnedElsewhere(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName) {
 		if err := store.CheckSiteOwner(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName); err != nil {
 			azurearm.WriteCErr(w, err)
 			return

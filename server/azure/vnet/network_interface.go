@@ -542,16 +542,11 @@ func ipConfigResourceID(sub, rg, nicName, configName string) string {
 
 //nolint:gocritic // rp is a request-scoped value
 func toNICResponse(nic *netdriver.AzureNIC, rp azurearm.ResourcePath) nicResponse {
-	loc := nic.Location
-	if loc == "" {
-		loc = defaultLoc
-	}
-
 	out := nicResponse{
 		ID:       azurearm.BuildResourceID(rp.Subscription, rp.ResourceGroup, providerName, typeNIC, rp.ResourceName),
 		Name:     rp.ResourceName,
 		Type:     providerName + "/" + typeNIC,
-		Location: loc,
+		Location: nic.Location,
 		Tags:     nic.Tags,
 		ETag:     nic.ETag,
 		Properties: nicResponseProps{

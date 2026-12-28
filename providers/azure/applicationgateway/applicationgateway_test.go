@@ -181,7 +181,7 @@ func TestGetChildNeedsTheChild(t *testing.T) {
 	m := newTestMock()
 
 	if _, _, err := m.CreateOrUpdateAzureApplicationGateway(ctx, "rg", "gw", driver.AzureAppGateway{
-		FrontendPorts: []driver.AzureAppGatewayChild{{Name: "http"}},
+		Collections: map[string][]driver.AzureAppGatewayChild{"frontendPorts": {{Name: "http"}}},
 	}); err != nil {
 		t.Fatalf("create: %v", err)
 	}

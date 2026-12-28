@@ -214,19 +214,15 @@ func (m *Mock) CheckSiteOwner(ctx context.Context, subscription, resourceGroup, 
 	return nil
 }
 
-// CheckNameAvailability reports whether a new resource can use the name.
-func (m *Mock) CheckNameAvailability(ctx context.Context, name string, site bool) (driver.NameAvailability, error) {
+// CheckSiteName refuses a name check without a name.
+//
+//cloudemu:nointercept a check of the input alone
+func (*Mock) CheckSiteName(name string) error {
 	if name == "" {
-		return driver.NameAvailability{}, cerrors.NewReason(cerrors.InvalidArgument, driver.ReasonBadRequest, "name is required")
+		return cerrors.NewReason(cerrors.InvalidArgument, driver.ReasonBadRequest, "name is required")
 	}
 
-	if site && m.IsSiteNameTaken(ctx, name) {
-		return driver.NameAvailability{
-			Reason: "AlreadyExists", Message: "Hostname '" + name + "' already exists. Please select a different name.",
-		}, nil
-	}
-
-	return driver.NameAvailability{Available: true}, nil
+	return nil
 }
 
 // fillSite sets the defaults of a site. A restored one can miss them.

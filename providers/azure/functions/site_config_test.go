@@ -177,21 +177,9 @@ func TestSiteConfigDocument(t *testing.T) {
 	assert.True(t, cerrors.IsInvalidArgument(err), "a connection string of an unknown type: %v", err)
 }
 
-func TestCheckNameAvailability(t *testing.T) {
-	ctx := context.Background()
+func TestCheckSiteName(t *testing.T) {
 	m := newTestMock()
 
-	_, err := m.UpsertSiteMeta(ctx, driver.SiteMeta{Name: "app", Subscription: "s", ResourceGroup: "rg"})
-	require.NoError(t, err)
-
-	_, err = m.CheckNameAvailability(ctx, "", true)
-	assert.True(t, cerrors.IsInvalidArgument(err))
-
-	got, err := m.CheckNameAvailability(ctx, "APP", true)
-	require.NoError(t, err)
-	assert.False(t, got.Available)
-
-	got, err = m.CheckNameAvailability(ctx, "app", false)
-	require.NoError(t, err)
-	assert.True(t, got.Available)
+	require.NoError(t, m.CheckSiteName("app"))
+	assert.Equal(t, driver.ReasonBadRequest, cerrors.ReasonOf(m.CheckSiteName("")))
 }
