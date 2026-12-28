@@ -105,11 +105,6 @@ type Extras interface {
 // Handler serves OCI Logging against a logging driver.
 type Handler struct {
 	extras Extras
-
-	// compartmentExists reports whether a compartment OCID exists. It is nil
-	// unless SetCompartmentChecker wires it from Identity; a nil checker skips
-	// the check so handlers built without identity keep working.
-	compartmentExists func(id string) bool
 }
 
 // New returns a Logging handler. work records the asynchronous log group and
@@ -118,25 +113,6 @@ func New(l logdriver.Logging) *Handler {
 	extras, _ := l.(Extras)
 
 	return &Handler{extras: extras}
-}
-
-// SetCompartmentChecker wires a compartment-existence check so a create or a
-// move into a compartment that does not exist is rejected with 404
-// NotAuthorizedOrNotFound, as real OCI does. When unset (nil) the check is
-// skipped, so handlers constructed without identity keep working.
-func (h *Handler) SetCompartmentChecker(fn func(id string) bool) { h.compartmentExists = fn }
-
-// requireCompartment reports whether compartmentID exists; if not it writes
-// the OCI 404 NotAuthorizedOrNotFound and returns false. A nil checker (no
-// identity wired) is a no-op that allows the request.
-func (h *Handler) requireCompartment(w http.ResponseWriter, r *http.Request, compartmentID string) bool {
-	if h.compartmentExists == nil || compartmentID == "" || h.compartmentExists(compartmentID) {
-		return true
-	}
-
-	ocirest.WriteError(w, r, http.StatusNotFound, codeNotFound, compartmentID+" not found")
-
-	return false
 }
 
 // route is a parsed Logging path.
