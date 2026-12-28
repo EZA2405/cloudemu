@@ -26,14 +26,14 @@ func TestUpdateTableSettings(t *testing.T) {
 
 	// A change to one setting leaves the other untouched.
 	off := false
-	updateTable(t, m, "t", &driver.TableUpdate{DeletionProtection: &off})
+	requireNoError(t, m.UpdateTableSettings(ctx, "t", "", &off))
 
 	cfg, err = m.DescribeTable(ctx, "t")
 	requireNoError(t, err)
 	assertEqual(t, false, cfg.DeletionProtectionEnabled)
 	assertEqual(t, "STANDARD_INFREQUENT_ACCESS", cfg.TableClass)
 
-	updateTable(t, m, "t", &driver.TableUpdate{TableClass: "STANDARD"})
+	requireNoError(t, m.UpdateTableSettings(ctx, "t", "STANDARD", nil))
 	cfg, err = m.DescribeTable(ctx, "t")
 	requireNoError(t, err)
 	assertEqual(t, "STANDARD", cfg.TableClass)
@@ -42,7 +42,7 @@ func TestUpdateTableSettings(t *testing.T) {
 
 func TestUpdateTableSettingsMissingTable(t *testing.T) {
 	m := newTestMock()
-	_, err := m.UpdateTable(context.Background(), "nope", &driver.TableUpdate{TableClass: "STANDARD"})
+	err := m.UpdateTableSettings(context.Background(), "nope", "STANDARD", nil)
 	if !cerrors.IsNotFound(err) {
 		t.Fatalf("expected NotFound, got %v", err)
 	}
@@ -63,6 +63,6 @@ func TestDeleteTableDeletionProtection(t *testing.T) {
 	}
 
 	on := false
-	updateTable(t, m, "t", &driver.TableUpdate{DeletionProtection: &on})
+	requireNoError(t, m.UpdateTableSettings(ctx, "t", "", &on))
 	requireNoError(t, m.DeleteTable(ctx, "t"))
 }

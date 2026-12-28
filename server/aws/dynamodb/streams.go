@@ -79,6 +79,15 @@ func (h *StreamsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h *StreamsHandler) findStream(ctx context.Context, streamArn string) (*dbdriver.TableConfig, error) {
+	finder, ok := h.db.(dbdriver.StreamFinder)
+	if !ok {
+		return nil, cerrors.New(cerrors.Unimplemented, "DynamoDB Streams not supported")
+	}
+
+	return finder.FindStream(ctx, streamArn)
+}
+
 func (h *StreamsHandler) listStreams(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		TableName string `json:"TableName"`
@@ -125,7 +134,7 @@ func (h *StreamsHandler) describeStream(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	cfg, err := tableAPI(h.db).FindStream(r.Context(), req.StreamArn)
+	cfg, err := h.findStream(r.Context(), req.StreamArn)
 	if err != nil {
 		writeStreamsErr(w, err)
 		return
@@ -183,7 +192,7 @@ func (h *StreamsHandler) getShardIterator(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	cfg, err := tableAPI(h.db).FindStream(r.Context(), req.StreamArn)
+	cfg, err := h.findStream(r.Context(), req.StreamArn)
 	if err != nil {
 		writeStreamsErr(w, err)
 		return

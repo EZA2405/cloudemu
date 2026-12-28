@@ -3,9 +3,7 @@ package dynamodb
 import (
 	"context"
 	"encoding/json"
-	"slices"
 	"strings"
-	"sync"
 	"testing"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -13,15 +11,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
 	"github.com/stackshy/cloudemu/v2/services/database/driver"
 )
-
-func updateTable(t *testing.T, m *Mock, table string, u *driver.TableUpdate) *driver.TableConfig {
-	t.Helper()
-
-	cfg, err := m.UpdateTable(context.Background(), table, u)
-	requireNoError(t, err)
-
-	return cfg
-}
 
 func wantRefusal(t *testing.T, err error, code cerrors.Code, text string) {
 	t.Helper()
@@ -109,7 +98,7 @@ func checkTableDefaults(t *testing.T, m *Mock) {
 	assertEqual(t, projectionAll, cfg.LSIs[0].Projection)
 }
 
-func TestUpdateTableRefusals(t *testing.T) {
+func TestValidateTableUpdate(t *testing.T) {
 	m, ctx := newTestMock(), context.Background()
 	requireNoError(t, m.CreateTable(ctx, driver.TableConfig{
 		Name: "fixed", PartitionKey: "id", ReadCapacityUnits: 2, WriteCapacityUnits: 3,
@@ -130,7 +119,7 @@ func TestUpdateTableRefusals(t *testing.T) {
 		code        cerrors.Code
 		text        string
 	}{
-		{"no table", "none", driver.TableUpdate{TableClass: "STANDARD"}, cerrors.NotFound, "table none not found"},
+		{"no table", "none", driver.TableUpdate{}, cerrors.NotFound, "table none not found"},
 		{"key not defined", "fixed", driver.TableUpdate{Indexes: []driver.IndexUpdate{index("n", one)}},
 			cerrors.InvalidArgument, "Missing attributes: x"},
 		{"index capacity", "fixed", driver.TableUpdate{Attributes: defs, Indexes: []driver.IndexUpdate{index("n", driver.Throughput{})}},
@@ -148,91 +137,67 @@ func TestUpdateTableRefusals(t *testing.T) {
 		{"negative", "fixed", driver.TableUpdate{Throughput: &driver.Throughput{Read: -1}}, cerrors.InvalidArgument, "'-1'"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := m.UpdateTable(ctx, tc.table, &tc.update)
-			wantRefusal(t, err, tc.code, tc.text)
+			wantRefusal(t, m.ValidateTableUpdate(ctx, tc.table, &tc.update), tc.code, tc.text)
 		})
 	}
 
-	// A refused update changes nothing.
-	cfg, err := m.DescribeTable(ctx, "fixed")
-	requireNoError(t, err)
-	assertEqual(t, int64(2), cfg.ReadCapacityUnits)
+	// An index can take the name of one the same request deletes.
+	requireNoError(t, m.ValidateTableUpdate(ctx, "demand", &driver.TableUpdate{
+		Attributes: defs, Indexes: []driver.IndexUpdate{{Delete: "by-x"}, index("by-x", driver.Throughput{})},
+	}))
+	requireNoError(t, m.ValidateTableUpdate(ctx, "fixed", &driver.TableUpdate{Throughput: &driver.Throughput{Read: 5}}))
 }
 
-func TestUpdateTableAppliesAll(t *testing.T) {
+func TestUpdateThroughputChecks(t *testing.T) {
 	m, ctx := newTestMock(), context.Background()
-	requireNoError(t, m.CreateTable(ctx, driver.TableConfig{
-		Name: "t", PartitionKey: "id", ReadCapacityUnits: 2, WriteCapacityUnits: 3,
-		Attributes: []driver.AttributeDef{{Name: "id", Type: "S"}, {Name: "a", Type: "S"}},
-		GSIs:       []driver.GSIConfig{{Name: "by-a", PartitionKey: "a"}},
-	}))
-	requireNoError(t, m.PutItem(ctx, "t", map[string]any{"id": "1", "a": "a", "b": "b"}))
+	requireNoError(t, m.CreateTable(ctx, driver.TableConfig{Name: "t", PartitionKey: "id", BillingMode: billingPayPerRequest}))
 
-	before, err := m.DescribeTable(ctx, "t")
+	wantRefusal(t, m.UpdateThroughput(ctx, "t", billingProvisioned, 0, 0), cerrors.InvalidArgument, "must be specified when")
+	wantRefusal(t, m.UpdateThroughput(ctx, "t", "", 1, 1), cerrors.InvalidArgument, "Neither ReadCapacityUnits")
+
+	cfg, err := m.DescribeTable(ctx, "t")
+	requireNoError(t, err)
+	assertEqual(t, billingPayPerRequest, cfg.BillingMode)
+
+	requireNoError(t, m.UpdateThroughput(ctx, "t", billingProvisioned, 1, 2))
+}
+
+func TestFindStream(t *testing.T) {
+	m, ctx := newTestMock(), context.Background()
+	requireNoError(t, m.CreateTable(ctx, driver.TableConfig{Name: "t", PartitionKey: "id", StreamEnabled: true}))
+
+	cfg, err := m.DescribeTable(ctx, "t")
 	requireNoError(t, err)
 
-	on := true
-	cfg := updateTable(t, m, "t", &driver.TableUpdate{
-		Throughput: &driver.Throughput{Read: 5}, TableClass: "STANDARD_INFREQUENT_ACCESS", DeletionProtection: &on,
-		Attributes: []driver.AttributeDef{{Name: "b", Type: "S"}},
-		Indexes: []driver.IndexUpdate{
-			{Delete: "by-a"},
-			{Create: &driver.GSIConfig{Name: "by-b", PartitionKey: "b"}, Throughput: driver.Throughput{Read: 1, Write: 1}},
-		},
-		Stream: &driver.StreamConfig{Enabled: true, ViewType: ViewNewAndOld},
-	})
-
-	assertEqual(t, int64(5), cfg.ReadCapacityUnits)
-	assertEqual(t, int64(3), cfg.WriteCapacityUnits)
-	assertEqual(t, "STANDARD_INFREQUENT_ACCESS", cfg.TableClass)
-	assertEqual(t, true, cfg.DeletionProtectionEnabled)
-	assertEqual(t, true, slices.Equal(cfg.Attributes, []driver.AttributeDef{{Name: "id", Type: "S"}, {Name: "b", Type: "S"}}))
-	assertEqual(t, 1, len(cfg.GSIs))
-	assertEqual(t, projectionAll, cfg.GSIs[0].Projection)
-	assertEqual(t, "by-a", before.GSIs[0].Name)
-
-	found, err := m.Query(ctx, driver.QueryInput{
-		Table: "t", IndexName: "by-b", KeyCondition: driver.KeyCondition{PartitionKey: "b", PartitionVal: "b"},
-	})
+	found, err := m.FindStream(ctx, cfg.StreamArn)
 	requireNoError(t, err)
-	assertEqual(t, 1, len(found.Items))
+	assertEqual(t, "t", found.Name)
 
-	byStream, err := m.FindStream(ctx, cfg.StreamArn)
-	requireNoError(t, err)
-	assertEqual(t, "t", byStream.Name)
-
-	updateTable(t, m, "t", &driver.TableUpdate{Stream: &driver.StreamConfig{}})
+	requireNoError(t, m.UpdateStreamConfig(ctx, "t", driver.StreamConfig{}))
 
 	_, err = m.FindStream(ctx, cfg.StreamArn)
 	wantRefusal(t, err, cerrors.NotFound, "not found")
 }
 
-func TestUpdateTableConcurrent(t *testing.T) {
+// TestDescribedIndexesStay proves an index change does not reach a table
+// described before it.
+func TestDescribedIndexesStay(t *testing.T) {
 	m, ctx := newTestMock(), context.Background()
-	requireNoError(t, m.CreateTable(ctx, driver.TableConfig{Name: "t", PartitionKey: "id", BillingMode: billingPayPerRequest}))
+	requireNoError(t, m.CreateTable(ctx, driver.TableConfig{
+		Name: "t", PartitionKey: "id", GSIs: []driver.GSIConfig{{Name: "a", PartitionKey: "a"}, {Name: "b", PartitionKey: "b"}},
+	}))
 
-	var wg sync.WaitGroup
-
-	for _, name := range []string{"a", "b", "c", "d"} {
-		wg.Go(func() {
-			update := driver.TableUpdate{
-				Attributes: []driver.AttributeDef{{Name: name, Type: "S"}},
-				Indexes:    []driver.IndexUpdate{{Create: &driver.GSIConfig{Name: name, PartitionKey: name}}},
-			}
-			if _, err := m.UpdateTable(ctx, "t", &update); err != nil {
-				t.Error(err)
-			}
-
-			if cfg, err := m.DescribeTable(ctx, "t"); err != nil || !cfg.HasGSI(name) {
-				t.Errorf("index %s: %v, %v", name, cfg, err)
-			}
-		})
-	}
-
-	wg.Wait()
-
-	cfg, err := m.DescribeTable(ctx, "t")
+	before, err := m.DescribeTable(ctx, "t")
 	requireNoError(t, err)
-	assertEqual(t, 4, len(cfg.GSIs))
-	assertEqual(t, 4, len(cfg.Attributes))
+	requireNoError(t, m.DeleteIndex(ctx, "t", "a"))
+
+	_, err = m.CreateIndex(ctx, "t", driver.GSIConfig{Name: "c", PartitionKey: "c"})
+	requireNoError(t, err)
+	assertEqual(t, "a", before.GSIs[0].Name)
+	assertEqual(t, "b", before.GSIs[1].Name)
+
+	after, err := m.DescribeTable(ctx, "t")
+	requireNoError(t, err)
+	assertEqual(t, 2, len(after.GSIs))
+	assertEqual(t, projectionAll, after.GSIs[1].Projection)
 }

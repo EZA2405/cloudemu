@@ -1,11 +1,13 @@
 package dynamodb
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"fmt"
 	"hash/fnv"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -1215,13 +1217,6 @@ func (m *Mock) UpdateStreamConfig(_ context.Context, table string, cfg driver.St
 		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
 	}
 
-	m.setStream(td, cfg)
-
-	return nil
-}
-
-// setStream switches the change stream of a table. The caller holds mu.
-func (m *Mock) setStream(td *tableData, cfg driver.StreamConfig) {
 	td.streamConfig = cfg
 
 	// Mirror the stream state onto the table config so a describe reflects it as
@@ -1238,6 +1233,67 @@ func (m *Mock) setStream(td *tableData, cfg driver.StreamConfig) {
 		td.config.StreamArn = ""
 		td.config.StreamLabel = ""
 	}
+
+	return nil
+}
+
+// UpdateThroughput changes a table's billing mode and provisioned throughput.
+// It is an AWS-specific capability (UpdateTable), discovered by the wire handler
+// via type assertion, so it is not part of the cross-cloud Database interface.
+func (m *Mock) UpdateThroughput(_ context.Context, table, billingMode string, rcu, wcu int64) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	td, exists := m.tables[table]
+	if !exists {
+		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
+	}
+
+	if err := checkNewThroughput(&td.config, billingMode, driver.Throughput{Read: rcu, Write: wcu}); err != nil {
+		return err
+	}
+
+	if billingMode != "" {
+		td.config.BillingMode = billingMode
+	}
+
+	if rcu > 0 {
+		td.config.ReadCapacityUnits = rcu
+	}
+
+	if wcu > 0 {
+		td.config.WriteCapacityUnits = wcu
+	}
+
+	m.tableSettle.Begin(table, statusUpdating, m.opts.Clock.Now(), m.opts.SettleDuration(settleTableUpdate))
+
+	return nil
+}
+
+// UpdateTableSettings changes a table's metadata settings (table class and/or
+// deletion protection) as part of UpdateTable. An empty tableClass or nil
+// deletionProtection leaves that field untouched. AWS-specific capability,
+// discovered by the wire handler via type assertion.
+func (m *Mock) UpdateTableSettings(_ context.Context, table, tableClass string, deletionProtection *bool) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	td, exists := m.tables[table]
+	if !exists {
+		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
+	}
+
+	if tableClass != "" {
+		td.config.TableClass = tableClass
+	}
+
+	if deletionProtection != nil {
+		td.config.DeletionProtectionEnabled = *deletionProtection
+	}
+
+	m.tableSettle.Begin(table, statusUpdating, m.opts.Clock.Now(), m.opts.SettleDuration(settleTableUpdate))
+
+	return nil
 }
 
 // SetPITR toggles point-in-time recovery for a table (UpdateContinuousBackups).
@@ -1593,13 +1649,20 @@ func (m *Mock) CreateIndex(_ context.Context, table string, cfg driver.GSIConfig
 		return nil, err
 	}
 
-	m.addIndex(td, cfg)
+	cfg.Projection = cmp.Or(cfg.Projection, projectionAll)
+	// A new list: a described table shares the old one.
+	td.config.GSIs = append(slices.Clone(td.config.GSIs), cfg)
+	itemindex.Add(td.items, itemindex.Global(&td.config, &cfg))
+
+	now := m.opts.Clock.Now()
+	key := gsiSettleKey(table, cfg.Name)
+	m.gsiSettle.Begin(key, statusCreating, now, m.opts.SettleDuration(settleGSICreate))
 
 	return &driver.IndexInfo{
 		Name:         cfg.Name,
 		PartitionKey: cfg.PartitionKey,
 		SortKey:      cfg.SortKey,
-		Status:       m.gsiSettle.State(gsiSettleKey(table, cfg.Name), m.opts.Clock.Now(), statusActive),
+		Status:       m.gsiSettle.State(key, now, statusActive),
 	}, nil
 }
 
@@ -1613,21 +1676,39 @@ func (m *Mock) DeleteIndex(_ context.Context, table, indexName string) error {
 		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
 	}
 
-	if !td.config.HasGSI(indexName) {
-		return errNoIndex(indexName)
+	for i, gsi := range td.config.GSIs {
+		if gsi.Name == indexName {
+			td.config.GSIs = slices.Delete(slices.Clone(td.config.GSIs), i, i+1)
+			td.items.DropView(indexName)
+
+			m.gsiSettle.Clear(gsiSettleKey(table, indexName))
+
+			return nil
+		}
 	}
 
-	m.dropIndex(td, indexName)
-
-	return nil
+	return errNoIndex(indexName)
 }
 
-// syncAttributeDefinitions keeps the definitions equal to the attributes the
-// table and its indexes use, as DynamoDB does: defs types the new ones, and
-// one no key names any more goes.
-func syncAttributeDefinitions(cfg *driver.TableConfig, defs []driver.AttributeDef) {
-	types := make(map[string]string, len(cfg.Attributes)+len(defs))
-	for _, a := range cfg.Attributes {
+// SyncAttributeDefinitions reconciles a table's attribute definitions after an
+// UpdateTable that adds or removes secondary indexes. It merges the request's
+// AttributeDefinitions (which carry the type of any newly indexed attribute)
+// and then prunes the set to exactly those the table key or a surviving index
+// still references. Real DynamoDB keeps AttributeDefinitions equal to the
+// attributes used by the table plus its indexes: adding a GSI grows the set,
+// deleting one shrinks it. Without this an added GSI's key attribute never
+// appears in DescribeTable and an IaC client sees a perpetual diff.
+func (m *Mock) SyncAttributeDefinitions(_ context.Context, table string, defs []driver.AttributeDef) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	td, exists := m.tables[table]
+	if !exists {
+		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
+	}
+
+	types := make(map[string]string, len(td.config.Attributes)+len(defs))
+	for _, a := range td.config.Attributes {
 		types[a.Name] = a.Type
 	}
 
@@ -1635,7 +1716,7 @@ func syncAttributeDefinitions(cfg *driver.TableConfig, defs []driver.AttributeDe
 		types[a.Name] = a.Type
 	}
 
-	referenced := referencedAttributes(cfg)
+	referenced := referencedAttributes(&td.config)
 	merged := make([]driver.AttributeDef, 0, len(referenced))
 
 	appendAttr := func(name string) {
@@ -1647,7 +1728,7 @@ func syncAttributeDefinitions(cfg *driver.TableConfig, defs []driver.AttributeDe
 		delete(referenced, name)
 	}
 
-	for _, a := range cfg.Attributes {
+	for _, a := range td.config.Attributes {
 		appendAttr(a.Name)
 	}
 
@@ -1655,7 +1736,9 @@ func syncAttributeDefinitions(cfg *driver.TableConfig, defs []driver.AttributeDe
 		appendAttr(a.Name)
 	}
 
-	cfg.Attributes = merged
+	td.config.Attributes = merged
+
+	return nil
 }
 
 // referencedAttributes returns the set of attribute names the table key schema

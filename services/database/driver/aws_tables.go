@@ -26,26 +26,28 @@ type IndexUpdate struct {
 	Delete     string
 }
 
-// TableUpdate is a DynamoDB UpdateTable request. A nil or empty field leaves
-// the setting as it is.
+// TableUpdate is what a DynamoDB UpdateTable request says about capacity and
+// indexes. An empty BillingMode and a nil Throughput leave them as they are.
 type TableUpdate struct {
-	BillingMode        string
-	Throughput         *Throughput
-	Indexes            []IndexUpdate
-	Attributes         []AttributeDef
-	Stream             *StreamConfig
-	TableClass         string
-	DeletionProtection *bool
+	BillingMode string
+	Throughput  *Throughput
+	Indexes     []IndexUpdate
+	Attributes  []AttributeDef
 }
 
-// TableRequester is an OPTIONAL capability, discovered by type assertion: the
-// checks and the update of the DynamoDB table API. The portable CreateTable
-// takes tables without attribute definitions or capacity.
-type TableRequester interface {
+// TableValidator is an OPTIONAL capability, discovered by type assertion: the
+// checks of the DynamoDB table API. The portable CreateTable and CreateIndex
+// take a table without attribute definitions or capacity.
+type TableValidator interface {
 	// ValidateTable checks a CreateTable request.
 	ValidateTable(ctx context.Context, req *TableRequest) error
-	// UpdateTable applies the whole update or nothing.
-	UpdateTable(ctx context.Context, table string, update *TableUpdate) (*TableConfig, error)
+	// ValidateTableUpdate checks an UpdateTable request against the table.
+	ValidateTableUpdate(ctx context.Context, table string, update *TableUpdate) error
+}
+
+// StreamFinder is an OPTIONAL capability, discovered by type assertion: AWS
+// DynamoDB Streams names a stream by its ARN.
+type StreamFinder interface {
 	// FindStream returns the table whose enabled stream has the ARN.
 	FindStream(ctx context.Context, streamArn string) (*TableConfig, error)
 }

@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/internal/itemindex"
 	"github.com/stackshy/cloudemu/v2/services/database/driver"
 )
 
@@ -22,55 +21,40 @@ const (
 
 var tableNamePattern = regexp.MustCompile(`^[a-zA-Z0-9_.-]+$`)
 
-var _ driver.TableRequester = (*Mock)(nil)
+var (
+	_ driver.TableValidator = (*Mock)(nil)
+	_ driver.StreamFinder   = (*Mock)(nil)
+)
 
-// UpdateTable checks the whole request against the table, then applies all of
-// it.
-func (m *Mock) UpdateTable(_ context.Context, table string, u *driver.TableUpdate) (*driver.TableConfig, error) {
+// ValidateTableUpdate refuses what the UpdateTable API refuses about the
+// capacity and the indexes, before anything changes.
+func (m *Mock) ValidateTableUpdate(_ context.Context, table string, u *driver.TableUpdate) error {
 	if err := checkIndexAttributes(u); err != nil {
-		return nil, err
+		return err
 	}
 
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.mu.RLock()
+	defer m.mu.RUnlock()
 
 	td, exists := m.tables[table]
 	if !exists {
-		return nil, cerrors.Newf(cerrors.NotFound, "table %s not found", table)
+		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
 	}
 
-	if err := checkTableUpdate(&td.config, u); err != nil {
-		return nil, err
+	if err := checkIndexUpdates(&td.config, u); err != nil {
+		return err
 	}
 
-	if u.BillingMode != "" || u.Throughput != nil {
-		m.setThroughput(td, u)
+	if u.BillingMode == "" && u.Throughput == nil {
+		return nil
 	}
 
-	for i := range u.Indexes {
-		switch update := &u.Indexes[i]; {
-		case update.Create != nil:
-			m.addIndex(td, *update.Create)
-		case update.Delete != "":
-			m.dropIndex(td, update.Delete)
-		}
+	units := driver.Throughput{}
+	if u.Throughput != nil {
+		units = *u.Throughput
 	}
 
-	if len(u.Indexes) > 0 || len(u.Attributes) > 0 {
-		syncAttributeDefinitions(&td.config, u.Attributes)
-	}
-
-	if u.Stream != nil {
-		m.setStream(td, *u.Stream)
-	}
-
-	if u.TableClass != "" || u.DeletionProtection != nil {
-		m.setTableSettings(td, u)
-	}
-
-	cfg := td.config
-
-	return &cfg, nil
+	return checkNewThroughput(&td.config, u.BillingMode, units)
 }
 
 // FindStream returns the table whose enabled stream has streamArn.
@@ -200,49 +184,40 @@ func errKeyNotDefined(key string) error {
 			"Some index key attributes are not defined in AttributeDefinitions. Missing attributes: %s", key)
 }
 
-// checkTableUpdate checks the update against the table as it stands.
-func checkTableUpdate(cfg *driver.TableConfig, u *driver.TableUpdate) error {
-	mode := cmp.Or(u.BillingMode, cfg.BillingMode)
+// checkNewThroughput checks the capacity a table ends up with. The caller holds
+// mu.
+func checkNewThroughput(cfg *driver.TableConfig, mode string, units driver.Throughput) error {
+	mode = cmp.Or(mode, cfg.BillingMode)
 
+	// The old capacity must not hide units sent with a switch to on demand.
+	if mode != billingPayPerRequest {
+		units.Read = cmp.Or(units.Read, cfg.ReadCapacityUnits)
+		units.Write = cmp.Or(units.Write, cfg.WriteCapacityUnits)
+	}
+
+	return checkThroughput(mode, units)
+}
+
+// checkIndexUpdates checks the capacity of the new indexes, then follows the
+// index names through the updates in order.
+func checkIndexUpdates(cfg *driver.TableConfig, u *driver.TableUpdate) error {
 	for i := range u.Indexes {
 		if u.Indexes[i].Create == nil {
 			continue
 		}
 
-		if err := checkThroughput(mode, u.Indexes[i].Throughput); err != nil {
+		if err := checkThroughput(cmp.Or(u.BillingMode, cfg.BillingMode), u.Indexes[i].Throughput); err != nil {
 			return err
 		}
 	}
 
-	if u.BillingMode != "" || u.Throughput != nil {
-		units := driver.Throughput{}
-		if u.Throughput != nil {
-			units = *u.Throughput
-		}
-
-		// The old capacity must not hide units sent with a switch to on demand.
-		if mode != billingPayPerRequest {
-			units.Read = cmp.Or(units.Read, cfg.ReadCapacityUnits)
-			units.Write = cmp.Or(units.Write, cfg.WriteCapacityUnits)
-		}
-
-		if err := checkThroughput(mode, units); err != nil {
-			return err
-		}
-	}
-
-	return checkIndexNames(cfg, u.Indexes)
-}
-
-// checkIndexNames follows the index names through the updates in order.
-func checkIndexNames(cfg *driver.TableConfig, updates []driver.IndexUpdate) error {
 	names := make(map[string]bool, len(cfg.GSIs))
 	for i := range cfg.GSIs {
 		names[cfg.GSIs[i].Name] = true
 	}
 
-	for i := range updates {
-		switch update := &updates[i]; {
+	for i := range u.Indexes {
+		switch update := &u.Indexes[i]; {
 		case update.Create != nil:
 			if err := checkNewIndex(update.Create.Name, names[update.Create.Name]); err != nil {
 				return err
@@ -304,45 +279,4 @@ func errCapacity(units int64, kind string) error {
 	return cerrors.Newf(cerrors.InvalidArgument,
 		"1 validation error detected: Value '%d' at 'provisionedThroughput.%sCapacityUnits' "+
 			"failed to satisfy constraint: Member must have value greater than or equal to 1", units, kind)
-}
-
-// The callers of the functions below hold mu.
-
-func (m *Mock) setThroughput(td *tableData, u *driver.TableUpdate) {
-	td.config.BillingMode = cmp.Or(u.BillingMode, td.config.BillingMode)
-
-	if u.Throughput != nil {
-		td.config.ReadCapacityUnits = cmp.Or(u.Throughput.Read, td.config.ReadCapacityUnits)
-		td.config.WriteCapacityUnits = cmp.Or(u.Throughput.Write, td.config.WriteCapacityUnits)
-	}
-
-	m.beginUpdate(td.config.Name)
-}
-
-func (m *Mock) setTableSettings(td *tableData, u *driver.TableUpdate) {
-	td.config.TableClass = cmp.Or(u.TableClass, td.config.TableClass)
-
-	if u.DeletionProtection != nil {
-		td.config.DeletionProtectionEnabled = *u.DeletionProtection
-	}
-
-	m.beginUpdate(td.config.Name)
-}
-
-func (m *Mock) beginUpdate(table string) {
-	m.tableSettle.Begin(table, statusUpdating, m.opts.Clock.Now(), m.opts.SettleDuration(settleTableUpdate))
-}
-
-// addIndex and dropIndex build a new list: a described table shares the old one.
-func (m *Mock) addIndex(td *tableData, cfg driver.GSIConfig) {
-	cfg.Projection = cmp.Or(cfg.Projection, projectionAll)
-	td.config.GSIs = append(slices.Clone(td.config.GSIs), cfg)
-	itemindex.Add(td.items, itemindex.Global(&td.config, &cfg))
-	m.gsiSettle.Begin(gsiSettleKey(td.config.Name, cfg.Name), statusCreating, m.opts.Clock.Now(), m.opts.SettleDuration(settleGSICreate))
-}
-
-func (m *Mock) dropIndex(td *tableData, name string) {
-	td.config.GSIs = slices.DeleteFunc(slices.Clone(td.config.GSIs), func(g driver.GSIConfig) bool { return g.Name == name })
-	td.items.DropView(name)
-	m.gsiSettle.Clear(gsiSettleKey(td.config.Name, name))
 }

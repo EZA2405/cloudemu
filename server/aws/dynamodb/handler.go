@@ -116,14 +116,15 @@ func (h *Handler) writer() conditionalWriter {
 	return w
 }
 
-// tableAPI returns the table API of DynamoDB, which the AWS mock always has.
-func tableAPI(db dbdriver.Database) dbdriver.TableRequester {
-	t, ok := db.(dbdriver.TableRequester)
+// tableChecks returns the checks of the table API, which the AWS mock always
+// has.
+func tableChecks(db dbdriver.Database) dbdriver.TableValidator {
+	v, ok := db.(dbdriver.TableValidator)
 	if !ok {
-		panic("dynamodb: driver does not implement TableRequester")
+		panic("dynamodb: driver does not implement TableValidator")
 	}
 
-	return t
+	return v
 }
 
 // writeConditionalCheckFailed emits the ConditionalCheckFailedException. When the
@@ -289,7 +290,7 @@ func (h *Handler) createTable(w http.ResponseWriter, r *http.Request) {
 
 	table := tableRequest(&req)
 
-	if err := tableAPI(h.db).ValidateTable(r.Context(), table); err != nil {
+	if err := tableChecks(h.db).ValidateTable(r.Context(), table); err != nil {
 		writeErr(w, err)
 		return
 	}
