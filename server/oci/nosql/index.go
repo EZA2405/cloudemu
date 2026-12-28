@@ -3,7 +3,6 @@ package nosql
 import (
 	"net/http"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/ocirest"
 	dbdriver "github.com/stackshy/cloudemu/v2/services/database/driver"
 )
@@ -43,22 +42,11 @@ func (h *Handler) createIndex(w http.ResponseWriter, r *http.Request, tableID st
 	spec := dbdriver.OCIIndexSpec{Name: req.Name}
 
 	for _, k := range req.Keys {
-		if k.JSONPath != "" || k.JSONFieldType != "" {
-			ocirest.WriteDriverError(w, r, cerrors.New(cerrors.InvalidArgument,
-				"JSON-path index keys (jsonPath, jsonFieldType) are not supported; CloudEmu indexes declared columns"))
-
-			return
-		}
-
+		spec.JSONKeys = spec.JSONKeys || k.JSONPath != "" || k.JSONFieldType != ""
 		spec.Columns = append(spec.Columns, k.ColumnName)
 	}
 
 	compartmentID := compartmentOf(r, req.CompartmentID)
-
-	if _, err := h.findTable(r, compartmentID, tableID); err != nil {
-		ocirest.WriteDriverError(w, r, err)
-		return
-	}
 
 	if _, err := h.extras.CreateOCIIndex(r.Context(), compartmentID, tableID, spec, req.IsIfNotExists); err != nil {
 		ocirest.WriteDriverError(w, r, err)
@@ -76,7 +64,7 @@ func (h *Handler) listIndexes(w http.ResponseWriter, r *http.Request, tableID st
 		return
 	}
 
-	table, err := h.findTable(r, compartmentID, tableID)
+	table, err := h.extras.GetOCITable(r.Context(), compartmentID, tableID)
 	if err != nil {
 		ocirest.WriteDriverError(w, r, err)
 		return
@@ -99,7 +87,7 @@ func (h *Handler) listIndexes(w http.ResponseWriter, r *http.Request, tableID st
 func (h *Handler) getIndex(w http.ResponseWriter, r *http.Request, tableID, name string) {
 	compartmentID := ocirest.CompartmentID(r)
 
-	table, err := h.findTable(r, compartmentID, tableID)
+	table, err := h.extras.GetOCITable(r.Context(), compartmentID, tableID)
 	if err != nil {
 		ocirest.WriteDriverError(w, r, err)
 		return
@@ -117,11 +105,6 @@ func (h *Handler) getIndex(w http.ResponseWriter, r *http.Request, tableID, name
 func (h *Handler) deleteIndex(w http.ResponseWriter, r *http.Request, tableID, name string) {
 	compartmentID := ocirest.CompartmentID(r)
 
-	if _, err := h.findTable(r, compartmentID, tableID); err != nil {
-		ocirest.WriteDriverError(w, r, err)
-		return
-	}
-
 	ifExists := isIfExists(r)
 
 	if err := h.extras.DeleteOCIIndex(r.Context(), compartmentID, tableID, name, ifExists); err != nil {
@@ -130,10 +113,4 @@ func (h *Handler) deleteIndex(w http.ResponseWriter, r *http.Request, tableID, n
 	}
 
 	accepted(w, r)
-}
-
-// notFound is the error a table hidden by a compartment filter reports, which
-// WriteDriverError collapses into OCI's single NotAuthorizedOrNotFound.
-func notFound(id string) error {
-	return cerrors.Newf(cerrors.NotFound, "table %q not found", id)
 }

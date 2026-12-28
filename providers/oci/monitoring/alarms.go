@@ -384,6 +384,8 @@ func (rec *alarmRecord) info() *driver.OCIAlarm {
 // validateSpec rejects an alarm OCI would reject and fills its defaults.
 func validateSpec(spec *driver.OCIAlarmSpec) error {
 	switch {
+	case len(spec.Unsupported) > 0:
+		return cerrors.Newf(cerrors.InvalidArgument, "alarm %s is not supported by this emulator", spec.Unsupported[0])
 	case spec.DisplayName == "":
 		return cerrors.New(cerrors.InvalidArgument, "displayName is required")
 	case spec.CompartmentID == "":

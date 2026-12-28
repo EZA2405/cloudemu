@@ -1,0 +1,1 @@
+P=\"./providers/oci/... ./server/oci/... ./seed ./server/serverkit ./services/operations/... ./internal/ocierr ./server/wire/ocirest\"; go vet $P 2>&1 | head -60; go test $P 2>&1 | grep -vE \"^ok|no test files\" | cut -c1-230 | head -200

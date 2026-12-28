@@ -40,7 +40,6 @@ package vcn
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"strings"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -382,36 +381,9 @@ func parsePath(urlPath string) (route, bool) {
 	return rt, true
 }
 
-// paginate applies OCI's limit and opaque page cursor, stamping the cursor for
-// the next page. The cursor is the offset the next page starts at. A cursor
-// this handler never issued is a 400, not a silent restart from page one, so
-// a client holding a corrupted cursor cannot loop forever.
+// paginate applies OCI's limit and page cursor to a listing.
 func paginate[T any](w http.ResponseWriter, r *http.Request, items []T) ([]T, bool) {
-	start := 0
-
-	if token := ocirest.Page(r); token != "" {
-		n, err := strconv.Atoi(token)
-		if err != nil || n < 0 {
-			ocirest.WriteDriverError(w, r, cerrors.New(cerrors.InvalidArgument,
-				"page "+strconv.Quote(token)+" is not a page token this listing issued"))
-
-			return nil, false
-		}
-
-		start = n
-	}
-
-	// items[:0] rather than nil: an empty page is [] on the wire, not null.
-	if start >= len(items) {
-		return items[:0], true
-	}
-
-	end := min(start+ocirest.Limit(r), len(items))
-	if end < len(items) {
-		ocirest.SetNextPage(w, strconv.Itoa(end))
-	}
-
-	return items[start:end], true
+	return ocirest.Paginate(w, r, items, "is not a page token this listing issued")
 }
 
 // methodNotAllowed is the response for a verb a collection does not serve.

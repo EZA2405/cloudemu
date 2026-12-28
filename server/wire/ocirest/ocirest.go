@@ -206,3 +206,35 @@ func setRequestID(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set(HeaderRequestID, idgen.GenerateID("cloudemu"))
 }
+
+// Paginate cuts one page out of a full listing by OCI's limit and page
+// parameters and stamps opc-next-page when more remain. The cursor is the
+// offset the next page starts at. A cursor the listing never issued is a 400
+// ending in foreign, not a silent restart from page one, which would loop a
+// paginating client forever.
+func Paginate[T any](w http.ResponseWriter, r *http.Request, items []T, foreign string) ([]T, bool) {
+	start := 0
+
+	if token := Page(r); token != "" {
+		n, err := strconv.Atoi(token)
+		if err != nil || n < 0 {
+			WriteDriverError(w, r, cerrors.New(cerrors.InvalidArgument, "page "+strconv.Quote(token)+" "+foreign))
+
+			return nil, false
+		}
+
+		start = n
+	}
+
+	// items[:0] rather than nil: an empty page is [] on the wire, not null.
+	if start >= len(items) {
+		return items[:0], true
+	}
+
+	end := min(start+Limit(r), len(items))
+	if end < len(items) {
+		SetNextPage(w, strconv.Itoa(end))
+	}
+
+	return items[start:end], true
+}

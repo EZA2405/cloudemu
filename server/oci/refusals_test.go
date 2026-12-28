@@ -27,7 +27,7 @@ type refusal struct {
 	body    string
 	header  string // "Key: value"
 	// save makes the row a setup step: the request succeeds, and a field of its
-	// answer is kept: "vcn" keeps the id as $vcn, "vnic=vnicId" keeps vnicId.
+	// answer is kept: "vcn" keeps the id as $vcn, "vnic=vnicId" keeps vnicId, "-" keeps nothing.
 	save string
 }
 
@@ -39,7 +39,7 @@ func TestRefusalsGolden(t *testing.T) {
 		config.WithRegion("us-ashburn-1"),
 		config.WithClock(config.NewFakeClock(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))))))
 
-	saved := []string{"$c", config.DefaultTenancyOCID}
+	saved := []string{"$compartment", config.DefaultTenancyOCID}
 
 	var got bytes.Buffer
 
@@ -53,7 +53,9 @@ func TestRefusalsGolden(t *testing.T) {
 
 			if row.save != "" {
 				name, value := savedID(t, row, rec)
-				saved = append(saved, name, value)
+				if value != "-" {
+					saved = append(saved, name, value)
+				}
 
 				continue
 			}
@@ -96,9 +98,17 @@ func send(t *testing.T, h http.Handler, fill *strings.Replacer, row refusal) *ht
 func savedID(t *testing.T, row refusal, rec *httptest.ResponseRecorder) (name, value string) {
 	t.Helper()
 
-	var answer any
-	if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil || rec.Code >= http.StatusBadRequest {
+	if rec.Code >= http.StatusBadRequest {
 		t.Fatalf("%s: %d %s, want the setup to work", row.name, rec.Code, rec.Body)
+	}
+
+	if row.save == "-" {
+		return "$-", "-"
+	}
+
+	var answer any
+	if err := json.Unmarshal(rec.Body.Bytes(), &answer); err != nil {
+		t.Fatalf("%s: %v in %q", row.name, err, rec.Body)
 	}
 
 	name, field, ok := strings.Cut(row.save, "=")
@@ -157,13 +167,15 @@ func identityRefusals() []refusal {
 	const v = "/20160918"
 
 	return []refusal{
+		{name: "another compartment", request: "POST " + v + "/compartments", save: "other",
+			body: `{"compartmentId":"$compartment","name":"other","description":"d"}`},
 		{name: "api key without a key", request: "POST " + v + "/users/ocid1.user.oc1..x/apiKeys", body: `{}`},
 		{name: "compartment without a parent", request: "POST " + v + "/compartments", body: `{"name":"a","description":"d"}`},
-		{name: "compartment without a description", request: "POST " + v + "/compartments", body: `{"compartmentId":"$c","name":"a","description":" "}`},
-		{name: "compartment without a name", request: "POST " + v + "/compartments", body: `{"compartmentId":"$c","description":"d"}`},
-		{name: "compartments in an unknown state", request: "GET " + v + "/compartments?compartmentId=$c&lifecycleState=GONE"},
+		{name: "compartment without a description", request: "POST " + v + "/compartments", body: `{"compartmentId":"$compartment","name":"a","description":" "}`},
+		{name: "compartment without a name", request: "POST " + v + "/compartments", body: `{"compartmentId":"$compartment","description":"d"}`},
+		{name: "compartments in an unknown state", request: "GET " + v + "/compartments?compartmentId=$compartment&lifecycleState=GONE"},
 		{name: "dynamic group without a compartment", request: "POST " + v + "/dynamicGroups", body: `{"name":"a","description":"d","matchingRule":"r"}`},
-		{name: "dynamic group without a rule", request: "POST " + v + "/dynamicGroups", body: `{"compartmentId":"$c","name":"a","description":"d","matchingRule":" "}`},
+		{name: "dynamic group without a rule", request: "POST " + v + "/dynamicGroups", body: `{"compartmentId":"$compartment","name":"a","description":"d","matchingRule":" "}`},
 		{name: "unknown identity action", request: "POST " + v + "/users/ocid1.user.oc1..x/actions/frob", body: `{}`},
 		{name: "membership without a user", request: "POST " + v + "/userGroupMemberships", body: `{"groupId":"g"}`},
 		{name: "membership without a group", request: "POST " + v + "/userGroupMemberships", body: `{"userId":"u"}`},
@@ -180,7 +192,7 @@ func loggingRefusals() []refusal {
 	return []refusal{
 		{name: "log group without a compartment", request: "POST " + v + "/logGroups", body: `{"displayName":"a"}`},
 		{name: "move of a log group to nowhere", request: "POST " + v + "/logGroups/ocid1.loggroup.oc1..x/actions/changeCompartment", body: `{}`},
-		{name: "log groups with a foreign page token", request: "GET " + v + "/logGroups?compartmentId=$c&page=zz"},
+		{name: "log groups with a foreign page token", request: "GET " + v + "/logGroups?compartmentId=$compartment&page=zz"},
 		{name: "entries without a specversion", request: "POST /20200831/logs/ocid1.log.oc1..x/actions/push", body: `{"logEntryBatches":[]}`},
 		{name: "move of a log to nowhere", request: "POST " + v + "/logGroups/g/logs/l/actions/changeLogGroup", body: `{}`},
 	}
@@ -189,16 +201,16 @@ func loggingRefusals() []refusal {
 func monitoringRefusals() []refusal {
 	const v = "/20180401"
 
-	entry := `{"namespace":"ns","name":"m","compartmentId":"$c","dimensions":{"a":"b"},"datapoints":[{"timestamp":"2026-01-02T03:04:05Z","value":1}]}`
+	entry := `{"namespace":"ns","name":"m","compartmentId":"$compartment","dimensions":{"a":"b"},"datapoints":[{"timestamp":"2026-01-02T03:04:05Z","value":1}]}`
 	many := strings.TrimSuffix(strings.Repeat(entry+",", 51), ",") //nolint:mnd // one more than a request accepts
 
 	return []refusal{
-		{name: "alarm with a suppression", request: "POST " + v + "/alarms", body: `{"compartmentId":"$c","displayName":"a","suppression":{}}`},
-		{name: "alarm with overrides", request: "POST " + v + "/alarms", body: `{"compartmentId":"$c","displayName":"a","overrides":[]}`},
+		{name: "alarm with a suppression", request: "POST " + v + "/alarms", body: `{"compartmentId":"$compartment","displayName":"a","suppression":{}}`},
+		{name: "alarm with overrides", request: "POST " + v + "/alarms", body: `{"compartmentId":"$compartment","displayName":"a","overrides":[]}`},
 		{name: "no metric data", request: "POST " + v + "/metrics", body: `{}`},
 		{name: "too much metric data", request: "POST " + v + "/metrics", body: `{"metricData":[` + many + `]}`},
 		{name: "metric data without a compartment", request: "POST " + v + "/metrics", body: `{"metricData":[{"namespace":"ns","name":"m"}]}`},
-		{name: "summary without a query", request: "POST " + v + "/metrics/actions/summarizeMetricsData?compartmentId=$c", body: `{"namespace":"ns"}`},
+		{name: "summary without a query", request: "POST " + v + "/metrics/actions/summarizeMetricsData?compartmentId=$compartment", body: `{"namespace":"ns"}`},
 	}
 }
 
@@ -208,24 +220,24 @@ func nosqlRefusals() []refusal {
 	limits := `"tableLimits":{"maxReadUnits":1,"maxWriteUnits":1,"maxStorageInGBs":1}`
 
 	return []refusal{
-		{name: "table t", request: "POST " + v + "/tables", save: "table",
-			body: `{"compartmentId":"$c","name":"t","ddlStatement":"CREATE TABLE t (id INTEGER, PRIMARY KEY(id))",` + limits + `}`},
+		{name: "table t", request: "POST " + v + "/tables", save: "-",
+			body: `{"compartmentId":"$compartment","name":"t","ddlStatement":"CREATE TABLE t (id INTEGER, PRIMARY KEY(id))",` + limits + `}`},
 		{name: "table without a compartment", request: "POST " + v + "/tables", body: `{"name":"a","ddlStatement":"x",` + limits + `}`},
-		{name: "table without limits", request: "POST " + v + "/tables", body: `{"compartmentId":"$c","name":"a","ddlStatement":"x"}`},
-		{name: "table without a name", request: "POST " + v + "/tables", body: `{"compartmentId":"$c","ddlStatement":"x",` + limits + `}`},
-		{name: "tables by an unknown key", request: "GET " + v + "/tables?compartmentId=$c&sortBy=size"},
-		{name: "tables in an unknown order", request: "GET " + v + "/tables?compartmentId=$c&sortOrder=UP"},
-		{name: "tables in an unknown state", request: "GET " + v + "/tables?compartmentId=$c&lifecycleState=GONE"},
-		{name: "move of a table to nowhere", request: "POST " + v + "/tables/t/actions/changeCompartment", body: `{"fromCompartmentId":"$c"}`},
-		{name: "table of another compartment", request: "GET " + v + "/tables/t?compartmentId=ocid1.compartment.oc1..other"},
+		{name: "table without limits", request: "POST " + v + "/tables", body: `{"compartmentId":"$compartment","name":"a","ddlStatement":"x"}`},
+		{name: "table without a name", request: "POST " + v + "/tables", body: `{"compartmentId":"$compartment","ddlStatement":"x",` + limits + `}`},
+		{name: "tables by an unknown key", request: "GET " + v + "/tables?compartmentId=$compartment&sortBy=size"},
+		{name: "tables in an unknown order", request: "GET " + v + "/tables?compartmentId=$compartment&sortOrder=UP"},
+		{name: "tables in an unknown state", request: "GET " + v + "/tables?compartmentId=$compartment&lifecycleState=GONE"},
+		{name: "move of a table to nowhere", request: "POST " + v + "/tables/t/actions/changeCompartment", body: `{"fromCompartmentId":"$compartment"}`},
+		{name: "table of another compartment", request: "GET " + v + "/tables/t?compartmentId=$other"},
 		{name: "index on a JSON path", request: "POST " + v + "/tables/t/indexes",
-			body: `{"compartmentId":"$c","name":"i","keys":[{"columnName":"id","jsonPath":"a.b"}]}`},
+			body: `{"compartmentId":"$compartment","name":"i","keys":[{"columnName":"id","jsonPath":"a.b"}]}`},
 		{name: "query without a compartment", request: "POST " + v + "/query", body: `{"statement":"SELECT * FROM t"}`},
-		{name: "query without a statement", request: "POST " + v + "/query", body: `{"compartmentId":"$c"}`},
-		{name: "row without a value", request: "PUT " + v + "/tables/t/rows", body: `{"compartmentId":"$c"}`},
-		{name: "row without a key", request: "GET " + v + "/tables/t/rows?compartmentId=$c"},
-		{name: "row with a malformed key", request: "GET " + v + "/tables/t/rows?compartmentId=$c&key=id"},
-		{name: "delete of a row without a key", request: "DELETE " + v + "/tables/t/rows?compartmentId=$c"},
+		{name: "query without a statement", request: "POST " + v + "/query", body: `{"compartmentId":"$compartment"}`},
+		{name: "row without a value", request: "PUT " + v + "/tables/t/rows", body: `{"compartmentId":"$compartment"}`},
+		{name: "row without a key", request: "GET " + v + "/tables/t/rows?compartmentId=$compartment"},
+		{name: "row with a malformed key", request: "GET " + v + "/tables/t/rows?compartmentId=$compartment&key=id"},
+		{name: "delete of a row without a key", request: "DELETE " + v + "/tables/t/rows?compartmentId=$compartment"},
 	}
 }
 
@@ -233,30 +245,30 @@ func notificationsRefusals() []refusal {
 	const v = "/20181201"
 
 	return []refusal{
-		{name: "topic", request: "POST " + v + "/topics", body: `{"compartmentId":"$c","name":"t"}`, save: "topic=topicId"},
-		{name: "subscription", request: "POST " + v + "/subscriptions", save: "sub",
-			body: `{"compartmentId":"$c","topicId":"$topic","protocol":"EMAIL","endpoint":"a@example.com"}`},
+		{name: "topic", request: "POST " + v + "/topics", body: `{"compartmentId":"$compartment","name":"t"}`, save: "topic=topicId"},
+		{name: "subscription", request: "POST " + v + "/subscriptions", save: "subscription",
+			body: `{"compartmentId":"$compartment","topicId":"$topic","protocol":"EMAIL","endpoint":"a@example.com"}`},
 		{name: "topic without a compartment", request: "POST " + v + "/topics", body: `{"name":"a"}`},
 		{name: "move of a topic to nowhere", request: "POST " + v + "/topics/$topic/actions/changeCompartment", body: `{}`},
-		{name: "topics by an unknown key", request: "GET " + v + "/topics?compartmentId=$c&sortBy=NAME"},
-		{name: "topics in an unknown order", request: "GET " + v + "/topics?compartmentId=$c&sortOrder=UP"},
-		{name: "topics with a foreign page token", request: "GET " + v + "/topics?compartmentId=$c&page=zz"},
+		{name: "topics by an unknown key", request: "GET " + v + "/topics?compartmentId=$compartment&sortBy=NAME"},
+		{name: "topics in an unknown order", request: "GET " + v + "/topics?compartmentId=$compartment&sortOrder=UP"},
+		{name: "topics with a foreign page token", request: "GET " + v + "/topics?compartmentId=$compartment&page=zz"},
 		{name: "subscription without a compartment", request: "POST " + v + "/subscriptions", body: `{"topicId":"$topic","protocol":"EMAIL","endpoint":"a@example.com"}`},
-		{name: "subscription without a topic", request: "POST " + v + "/subscriptions", body: `{"compartmentId":"$c","protocol":"EMAIL","endpoint":"a@example.com"}`},
-		{name: "confirmation without a token", request: "GET " + v + "/subscriptions/$sub/confirmation?protocol=EMAIL"},
-		{name: "confirmation without a protocol", request: "GET " + v + "/subscriptions/$sub/confirmation?token=x"},
-		{name: "unsubscription without a token", request: "GET " + v + "/subscriptions/$sub/unsubscription?protocol=EMAIL"},
+		{name: "subscription without a topic", request: "POST " + v + "/subscriptions", body: `{"compartmentId":"$compartment","protocol":"EMAIL","endpoint":"a@example.com"}`},
+		{name: "confirmation without a token", request: "GET " + v + "/subscriptions/$subscription/confirmation?protocol=EMAIL"},
+		{name: "confirmation without a protocol", request: "GET " + v + "/subscriptions/$subscription/confirmation?token=x"},
+		{name: "unsubscription without a token", request: "GET " + v + "/subscriptions/$subscription/unsubscription?protocol=EMAIL"},
 	}
 }
 
 func objectStorageRefusals() []refusal {
-	const b = "/n/$ns/b/bkt"
+	const b = "/n/$namespace/b/bkt"
 
 	return []refusal{
-		{name: "namespace", request: "GET /n", save: "ns"},
-		{name: "bucket", request: "POST /n/$ns/b", body: `{"compartmentId":"$c","name":"bkt"}`, save: "bucket=name"},
+		{name: "namespace", request: "GET /n", save: "namespace"},
+		{name: "bucket", request: "POST /n/$namespace/b", body: `{"compartmentId":"$compartment","name":"bkt"}`, save: "bucket=name"},
 		{name: "upload", request: "POST " + b + "/u", body: `{"object":"o"}`, save: "upload=uploadId"},
-		{name: "bucket without a compartment", request: "POST /n/$ns/b", body: `{"name":"a"}`},
+		{name: "bucket without a compartment", request: "POST /n/$namespace/b", body: `{"name":"a"}`},
 		{name: "bucket in another namespace", request: "POST " + b, body: `{"namespace":"other"}`},
 		{name: "unknown namespace", request: "GET /n/other/b/bkt"},
 		{name: "part without an upload", request: "PUT " + b + "/u/o?uploadPartNum=1", body: "x"},
@@ -266,7 +278,7 @@ func objectStorageRefusals() []refusal {
 		{name: "part with another MD5", request: "PUT " + b + "/u/o?uploadId=$upload&uploadPartNum=1", body: "x", header: "Content-MD5: AAAA"},
 		{name: "copy without a destination", request: "POST " + b + "/actions/copyObject", body: `{"sourceObjectName":"o"}`},
 		{name: "copy to another region", request: "POST " + b + "/actions/copyObject",
-			body: `{"sourceObjectName":"o","destinationRegion":"eu-frankfurt-1","destinationNamespace":"$ns","destinationBucket":"bkt","destinationObjectName":"p"}`},
+			body: `{"sourceObjectName":"o","destinationRegion":"eu-frankfurt-1","destinationNamespace":"$namespace","destinationBucket":"bkt","destinationObjectName":"p"}`},
 		{name: "copy to another namespace", request: "POST " + b + "/actions/copyObject",
 			body: `{"sourceObjectName":"o","destinationRegion":"us-ashburn-1","destinationNamespace":"other","destinationBucket":"bkt","destinationObjectName":"p"}`},
 		{name: "tier without an object", request: "POST " + b + "/actions/updateObjectStorageTier", body: `{"storageTier":"Archive"}`},
@@ -275,12 +287,13 @@ func objectStorageRefusals() []refusal {
 }
 
 func objectReadRefusals() []refusal {
-	const b = "/n/$ns/b/bkt"
+	const b = "/n/$namespace/b/bkt"
 
 	return []refusal{
 		{name: "pre-authenticated request", request: "POST " + b + "/p", save: "par=accessUri",
 			body: `{"name":"p","accessType":"AnyObjectRead","timeExpires":"2027-01-02T03:04:05Z"}`},
-		{name: "copy of an object that is not there", request: "GET " + b + "/o/none"},
+		{name: "object r", request: "PUT " + b + "/o/r", body: "text", save: "-"},
+		{name: "unknown object", request: "GET " + b + "/o/none"},
 		{name: "read with a stale etag", request: "GET " + b + "/o/r", header: "If-Match: stale"},
 		{name: "read of two ranges", request: "GET " + b + "/o/r", header: "Range: bytes=0-0,1-1"},
 		{name: "read beyond the end", request: "GET " + b + "/o/r", header: "Range: bytes=9-10"},
@@ -292,12 +305,12 @@ func vaultRefusals() []refusal {
 	const v = "/20180608"
 
 	return []refusal{
-		{name: "vault", request: "POST " + v + "/vaults", body: `{"compartmentId":"$c","displayName":"v","vaultType":"DEFAULT"}`, save: "vault"},
+		{name: "vault", request: "POST " + v + "/vaults", body: `{"compartmentId":"$compartment","displayName":"v","vaultType":"DEFAULT"}`, save: "vault"},
 		{name: "vault without a compartment", request: "POST " + v + "/vaults", body: `{"displayName":"v","vaultType":"DEFAULT"}`},
-		{name: "vault with defined tags", request: "POST " + v + "/vaults", body: `{"compartmentId":"$c","definedTags":{"a":{"b":"c"}}}`},
-		{name: "vault from a file", request: "POST " + v + "/vaults", body: `{"compartmentId":"$c","restoreFromFile":{}}`},
-		{name: "vault from an object", request: "POST " + v + "/vaults", body: `{"compartmentId":"$c","restoreFromObjectStore":{}}`},
-		{name: "external vault", request: "POST " + v + "/vaults", body: `{"compartmentId":"$c","externalKeyManagerMetadata":{}}`},
+		{name: "vault with defined tags", request: "POST " + v + "/vaults", body: `{"compartmentId":"$compartment","definedTags":{"a":{"b":"c"}}}`},
+		{name: "vault from a file", request: "POST " + v + "/vaults", body: `{"compartmentId":"$compartment","restoreFromFile":{}}`},
+		{name: "vault from an object", request: "POST " + v + "/vaults", body: `{"compartmentId":"$compartment","restoreFromObjectStore":{}}`},
+		{name: "external vault", request: "POST " + v + "/vaults", body: `{"compartmentId":"$compartment","externalKeyManagerMetadata":{}}`},
 		{name: "update of a vault with defined tags", request: "PUT " + v + "/vaults/$vault", body: `{"definedTags":{"a":{"b":"c"}}}`},
 		{name: "move of a vault to nowhere", request: "POST " + v + "/vaults/$vault/actions/changeCompartment", body: `{}`},
 	}
@@ -312,13 +325,13 @@ func keyRefusals() []refusal {
 	return []refusal{
 		{name: "vault endpoint", request: "GET " + v + "/vaults/$vault", save: "endpoint=managementEndpoint"},
 		{name: "key", request: "POST " + v + "/keys", save: "key", header: host,
-			body: `{"compartmentId":"$c","displayName":"k","keyShape":{"algorithm":"AES","length":32}}`},
+			body: `{"compartmentId":"$compartment","displayName":"k","keyShape":{"algorithm":"AES","length":32}}`},
 		{name: "key without a compartment", request: "POST " + v + "/keys", header: host, body: `{"displayName":"k","keyShape":{"algorithm":"AES","length":32}}`},
-		{name: "key without a shape", request: "POST " + v + "/keys", header: host, body: `{"compartmentId":"$c","displayName":"k"}`},
-		{name: "key with defined tags", request: "POST " + v + "/keys", header: host, body: `{"compartmentId":"$c","definedTags":{"a":{"b":"c"}}}`},
-		{name: "key with a rotation schedule", request: "POST " + v + "/keys", header: host, body: `{"compartmentId":"$c","autoKeyRotationDetails":{}}`},
-		{name: "external key", request: "POST " + v + "/keys", header: host, body: `{"compartmentId":"$c","externalKeyReference":{}}`},
-		{name: "key in a wanted state", request: "POST " + v + "/keys", header: host, body: `{"compartmentId":"$c","desiredState":"DISABLED"}`},
+		{name: "key without a shape", request: "POST " + v + "/keys", header: host, body: `{"compartmentId":"$compartment","displayName":"k"}`},
+		{name: "key with defined tags", request: "POST " + v + "/keys", header: host, body: `{"compartmentId":"$compartment","definedTags":{"a":{"b":"c"}}}`},
+		{name: "key with a rotation schedule", request: "POST " + v + "/keys", header: host, body: `{"compartmentId":"$compartment","autoKeyRotationDetails":{}}`},
+		{name: "external key", request: "POST " + v + "/keys", header: host, body: `{"compartmentId":"$compartment","externalKeyReference":{}}`},
+		{name: "key in a wanted state", request: "POST " + v + "/keys", header: host, body: `{"compartmentId":"$compartment","desiredState":"DISABLED"}`},
 		{name: "update of a key's shape", request: "PUT " + v + "/keys/$key", body: `{"keyShape":{"algorithm":"AES","length":16}}`},
 		{name: "encryption without a key", request: "POST " + v + "/encrypt", body: `{"plaintext":"YQ=="}`},
 		{name: "encryption of nothing", request: "POST " + v + "/encrypt", body: `{"keyId":"$key"}`},
@@ -342,7 +355,7 @@ func secretRefusals() []refusal {
 	const v = "/20180608"
 
 	content := `"secretContent":{"contentType":"BASE64","content":"YQ=="}`
-	base := `{"compartmentId":"$c","vaultId":"$vault","keyId":"$key","secretName":"s"`
+	base := `{"compartmentId":"$compartment","vaultId":"$vault","keyId":"$key","secretName":"s"`
 
 	return []refusal{
 		{name: "secret", request: "POST " + v + "/secrets", body: base + "," + content + "}", save: "secret"},
@@ -363,39 +376,39 @@ func computeRefusals() []refusal {
 	const v = "/20160918"
 
 	return []refusal{
-		{name: "image", request: "GET " + v + "/images?compartmentId=$c&limit=1", save: "image"},
-		{name: "vcn", request: "POST " + v + "/vcns", body: `{"compartmentId":"$c","cidrBlock":"10.0.0.0/16"}`, save: "vcn"},
-		{name: "subnet", request: "POST " + v + "/subnets", body: `{"compartmentId":"$c","vcnId":"$vcn","cidrBlock":"10.0.1.0/24"}`, save: "subnet"},
+		{name: "image", request: "GET " + v + "/images?compartmentId=$compartment&limit=1", save: "image"},
+		{name: "vcn", request: "POST " + v + "/vcns", body: `{"compartmentId":"$compartment","cidrBlock":"10.0.0.0/16"}`, save: "vcn"},
+		{name: "subnet", request: "POST " + v + "/subnets", body: `{"compartmentId":"$compartment","vcnId":"$vcn","cidrBlock":"10.0.1.0/24"}`, save: "subnet"},
 		{name: "instance", request: "POST " + v + "/instances", save: "instance",
-			body: `{"compartmentId":"$c","availabilityDomain":"cloudemu:US-ASHBURN-1-AD-1","shape":"VM.Standard.E4.Flex","shapeConfig":{"ocpus":1,"memoryInGBs":16},` +
+			body: `{"compartmentId":"$compartment","availabilityDomain":"cloudemu:US-ASHBURN-1-AD-1","shape":"VM.Standard.E4.Flex","shapeConfig":{"ocpus":1,"memoryInGBs":16},` +
 				`"imageId":"$image","createVnicDetails":{"subnetId":"$subnet"}}`},
 		{name: "volume", request: "POST " + v + "/volumes", save: "volume",
-			body: `{"compartmentId":"$c","availabilityDomain":"cloudemu:US-ASHBURN-1-AD-1","sizeInGBs":50}`},
+			body: `{"compartmentId":"$compartment","availabilityDomain":"cloudemu:US-ASHBURN-1-AD-1","sizeInGBs":50}`},
 		{name: "backup", request: "POST " + v + "/volumeBackups", body: `{"volumeId":"$volume"}`, save: "backup"},
 		{name: "backup of no volume", request: "POST " + v + "/volumeBackups", body: `{}`},
 		{name: "backup of no boot volume", request: "POST " + v + "/bootVolumeBackups", body: `{}`},
 		{name: "volume backup read as a boot volume backup", request: "GET " + v + "/bootVolumeBackups/$backup"},
 		{name: "unknown volume backup", request: "GET " + v + "/volumeBackups/ocid1.volumebackup.oc1.iad.x"},
 		{name: "boot volume without a compartment", request: "POST " + v + "/bootVolumes", body: `{}`},
-		{name: "boot volume from nothing", request: "POST " + v + "/bootVolumes", body: `{"compartmentId":"$c"}`},
+		{name: "boot volume from nothing", request: "POST " + v + "/bootVolumes", body: `{"compartmentId":"$compartment"}`},
 		{name: "boot volume attached to no instance", request: "POST " + v + "/bootVolumeAttachments", body: `{"bootVolumeId":"x"}`},
 		{name: "no boot volume attached", request: "POST " + v + "/bootVolumeAttachments", body: `{"instanceId":"$instance"}`},
 		{name: "move of an instance to nowhere", request: "POST " + v + "/instances/$instance/actions/changeCompartment", body: `{}`},
-		{name: "move of a volume as an instance", request: "POST " + v + "/instances/$volume/actions/changeCompartment", body: `{"compartmentId":"$c"}`},
-		{name: "move of an unknown volume", request: "POST " + v + "/volumes/ocid1.volume.oc1.iad.x/actions/changeCompartment", body: `{"compartmentId":"$c"}`},
+		{name: "move of a volume as an instance", request: "POST " + v + "/instances/$volume/actions/changeCompartment", body: `{"compartmentId":"$compartment"}`},
+		{name: "move of an unknown volume", request: "POST " + v + "/volumes/ocid1.volume.oc1.iad.x/actions/changeCompartment", body: `{"compartmentId":"$compartment"}`},
 		{name: "image without a compartment", request: "POST " + v + "/images", body: `{"instanceId":"$instance"}`},
 		{name: "instance configuration without a compartment", request: "POST " + v + "/instanceConfigurations", body: `{}`},
-		{name: "instance configuration without launch details", request: "POST " + v + "/instanceConfigurations", body: `{"compartmentId":"$c","instanceDetails":{}}`},
+		{name: "instance configuration without launch details", request: "POST " + v + "/instanceConfigurations", body: `{"compartmentId":"$compartment","instanceDetails":{}}`},
 		{name: "update of the launch details", request: "PUT " + v + "/instanceConfigurations/x", body: `{"instanceDetails":{}}`},
 		{name: "pool without a compartment", request: "POST " + v + "/instancePools", body: `{}`},
-		{name: "pool without a configuration", request: "POST " + v + "/instancePools", body: `{"compartmentId":"$c"}`},
+		{name: "pool without a configuration", request: "POST " + v + "/instancePools", body: `{"compartmentId":"$compartment"}`},
 	}
 }
 
 func launchRefusals() []refusal {
 	const (
 		v    = "/20160918/instances"
-		head = `{"compartmentId":"$c"`
+		head = `{"compartmentId":"$compartment"`
 		ad   = `,"availabilityDomain":"cloudemu:US-ASHBURN-1-AD-1"`
 		rest = `,"createVnicDetails":{"subnetId":"$subnet"}`
 		flex = `,"shape":"VM.Standard.E4.Flex"`
@@ -417,8 +430,8 @@ func launchRefusals() []refusal {
 		launch("too much memory per OCPU", head+flex+`,"shapeConfig":{"ocpus":1,"memoryInGBs":512}`+ad+rest),
 		{name: "resize beyond the shape", request: "PUT " + v + "/$instance", body: `{"shapeConfig":{"ocpus":9999}}`},
 		{name: "resize to a fixed shape with a size", request: "PUT " + v + "/$instance", body: `{"shape":"VM.Standard2.1","shapeConfig":{"ocpus":1}}`},
-		{name: "instances by an unknown key", request: "GET " + v + "?compartmentId=$c&sortBy=SIZE"},
-		{name: "instances in an unknown order", request: "GET " + v + "?compartmentId=$c&sortOrder=UP"},
+		{name: "instances by an unknown key", request: "GET " + v + "?compartmentId=$compartment&sortBy=SIZE"},
+		{name: "instances in an unknown order", request: "GET " + v + "?compartmentId=$compartment&sortOrder=UP"},
 		{name: "instance without an action", request: "POST " + v + "/$instance"},
 		{name: "update of an unknown instance", request: "PUT " + v + "/ocid1.instance.oc1.iad.x", body: `{"faultDomain":"FAULT-DOMAIN-2"}`},
 		{name: "unknown instance", request: "GET " + v + "/ocid1.instance.oc1.iad.x"},
@@ -444,28 +457,28 @@ func vcnRefusals() []refusal {
 	const v = "/20160918"
 
 	return []refusal{
-		{name: "VNIC", request: "GET " + v + "/vnicAttachments?compartmentId=$c&instanceId=$instance", save: "vnic=vnicId"},
+		{name: "VNIC", request: "GET " + v + "/vnicAttachments?compartmentId=$compartment&instanceId=$instance", save: "vnic=vnicId"},
 		{name: "VCN without a compartment", request: "POST " + v + "/vcns", body: `{"cidrBlock":"10.0.0.0/16"}`},
-		{name: "VCN with a bad DNS label", request: "POST " + v + "/vcns", body: `{"compartmentId":"$c","cidrBlock":"10.0.0.0/16","dnsLabel":"1a"}`},
-		{name: "VCN with two CIDR fields", request: "POST " + v + "/vcns", body: `{"compartmentId":"$c","cidrBlock":"10.0.0.0/16","cidrBlocks":["10.0.0.0/16"]}`},
-		{name: "VCN without a CIDR", request: "POST " + v + "/vcns", body: `{"compartmentId":"$c"}`},
-		{name: "VCNs in an unknown state", request: "GET " + v + "/vcns?compartmentId=$c&lifecycleState=GONE"},
+		{name: "VCN with a bad DNS label", request: "POST " + v + "/vcns", body: `{"compartmentId":"$compartment","cidrBlock":"10.0.0.0/16","dnsLabel":"1a"}`},
+		{name: "VCN with two CIDR fields", request: "POST " + v + "/vcns", body: `{"compartmentId":"$compartment","cidrBlock":"10.0.0.0/16","cidrBlocks":["10.0.0.0/16"]}`},
+		{name: "VCN without a CIDR", request: "POST " + v + "/vcns", body: `{"compartmentId":"$compartment"}`},
+		{name: "VCNs in an unknown state", request: "GET " + v + "/vcns?compartmentId=$compartment&lifecycleState=GONE"},
 		{name: "added CIDR that is empty", request: "POST " + v + "/vcns/$vcn/actions/addCidr", body: `{}`},
 		{name: "removed CIDR that is empty", request: "POST " + v + "/vcns/$vcn/actions/removeCidr", body: `{}`},
 		{name: "move of a VCN to nowhere", request: "POST " + v + "/vcns/$vcn/actions/changeCompartment", body: `{}`},
-		{name: "VCNs with a foreign page token", request: "GET " + v + "/vcns?compartmentId=$c&page=zz"},
+		{name: "VCNs with a foreign page token", request: "GET " + v + "/vcns?compartmentId=$compartment&page=zz"},
 		{name: "subnet without a compartment", request: "POST " + v + "/subnets", body: `{"vcnId":"$vcn","cidrBlock":"10.0.2.0/24"}`},
-		{name: "subnet with a bad DNS label", request: "POST " + v + "/subnets", body: `{"compartmentId":"$c","vcnId":"$vcn","cidrBlock":"10.0.2.0/24","dnsLabel":"a-b"}`},
+		{name: "subnet with a bad DNS label", request: "POST " + v + "/subnets", body: `{"compartmentId":"$compartment","vcnId":"$vcn","cidrBlock":"10.0.2.0/24","dnsLabel":"a-b"}`},
 		{name: "route table without a compartment", request: "POST " + v + "/routeTables", body: `{"vcnId":"$vcn"}`},
 		{name: "security list without a compartment", request: "POST " + v + "/securityLists", body: `{"vcnId":"$vcn"}`},
 		{name: "DHCP options without a compartment", request: "POST " + v + "/dhcps", body: `{"vcnId":"$vcn"}`},
 		{name: "security group without a compartment", request: "POST " + v + "/networkSecurityGroups", body: `{"vcnId":"$vcn"}`},
-		{name: "security group", request: "POST " + v + "/networkSecurityGroups", body: `{"compartmentId":"$c","vcnId":"$vcn"}`, save: "nsg"},
+		{name: "security group", request: "POST " + v + "/networkSecurityGroups", body: `{"compartmentId":"$compartment","vcnId":"$vcn"}`, save: "nsg"},
 		{name: "update of an unknown security rule", request: "POST " + v + "/networkSecurityGroups/$nsg/actions/updateSecurityRules",
 			body: `{"securityRules":[{"id":"x","direction":"INGRESS","protocol":"6","source":"10.0.0.0/8"}]}`},
 		{name: "removal of an unknown security rule", request: "POST " + v + "/networkSecurityGroups/$nsg/actions/removeSecurityRules",
 			body: `{"securityRuleIds":["x"]}`},
-		{name: "VNIC without a compartment", request: "GET " + v + "/vnics/ocid1.vnic.oc1.iad.x"},
+		{name: "unknown VNIC", request: "GET " + v + "/vnics/ocid1.vnic.oc1.iad.x"},
 		{name: "private IP on no VNIC", request: "POST " + v + "/privateIps", body: `{}`},
 		{name: "private IPs of nothing", request: "GET " + v + "/privateIps"},
 	}
@@ -478,22 +491,22 @@ func gatewayRefusals() []refusal {
 		{name: "internet gateway without a compartment", request: "POST " + v + "/internetGateways", body: `{"vcnId":"$vcn","isEnabled":true}`},
 		{name: "NAT gateway without a compartment", request: "POST " + v + "/natGateways", body: `{"vcnId":"$vcn"}`},
 		{name: "service gateway without a compartment", request: "POST " + v + "/serviceGateways", body: `{"vcnId":"$vcn","services":[{"serviceId":"x"}]}`},
-		{name: "service gateway without a service", request: "POST " + v + "/serviceGateways", body: `{"compartmentId":"$c","vcnId":"$vcn","services":[]}`},
+		{name: "service gateway without a service", request: "POST " + v + "/serviceGateways", body: `{"compartmentId":"$compartment","vcnId":"$vcn","services":[]}`},
 		{name: "peering gateway without a compartment", request: "POST " + v + "/localPeeringGateways", body: `{"vcnId":"$vcn"}`},
 		{name: "peering with no gateway", request: "POST " + v + "/localPeeringGateways/x/actions/connect", body: `{}`},
 		{name: "public IP without a compartment", request: "POST " + v + "/publicIps", body: `{"lifetime":"RESERVED"}`},
-		{name: "ephemeral public IP on nothing", request: "POST " + v + "/publicIps", body: `{"compartmentId":"$c","lifetime":"EPHEMERAL"}`},
+		{name: "ephemeral public IP on nothing", request: "POST " + v + "/publicIps", body: `{"compartmentId":"$compartment","lifetime":"EPHEMERAL"}`},
 		{name: "private IP", request: "POST " + v + "/privateIps", body: `{"vnicId":"$vnic"}`, save: "privateIp"},
 		{name: "ephemeral public IP", request: "POST " + v + "/publicIps", save: "publicIp",
-			body: `{"compartmentId":"$c","lifetime":"EPHEMERAL","privateIpId":"$privateIp"}`},
+			body: `{"compartmentId":"$compartment","lifetime":"EPHEMERAL","privateIpId":"$privateIp"}`},
 		{name: "move of an ephemeral public IP", request: "PUT " + v + "/publicIps/$publicIp", body: `{"privateIpId":""}`},
-		{name: "private subnet", request: "POST " + v + "/subnets", save: "closed",
-			body: `{"compartmentId":"$c","vcnId":"$vcn","cidrBlock":"10.0.3.0/24","prohibitPublicIpOnVnic":true}`},
-		{name: "VNIC in the private subnet", request: "POST " + v + "/vnicAttachments", save: "closedVnic=vnicId",
-			body: `{"instanceId":"$instance","createVnicDetails":{"subnetId":"$closed"}}`},
-		{name: "private IP in the private subnet", request: "POST " + v + "/privateIps", body: `{"vnicId":"$closedVnic"}`, save: "closedIp"},
+		{name: "private subnet", request: "POST " + v + "/subnets", save: "noPublic",
+			body: `{"compartmentId":"$compartment","vcnId":"$vcn","cidrBlock":"10.0.3.0/24","prohibitPublicIpOnVnic":true}`},
+		{name: "VNIC in the private subnet", request: "POST " + v + "/vnicAttachments", save: "hiddenVnic=vnicId",
+			body: `{"instanceId":"$instance","createVnicDetails":{"subnetId":"$noPublic"}}`},
+		{name: "private IP in the private subnet", request: "POST " + v + "/privateIps", body: `{"vnicId":"$hiddenVnic"}`, save: "hiddenIp"},
 		{name: "public IP in a private subnet", request: "POST " + v + "/publicIps",
-			body: `{"compartmentId":"$c","lifetime":"RESERVED","privateIpId":"$closedIp"}`},
+			body: `{"compartmentId":"$compartment","lifetime":"RESERVED","privateIpId":"$hiddenIp"}`},
 	}
 }
 

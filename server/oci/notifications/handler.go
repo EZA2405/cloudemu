@@ -72,6 +72,8 @@ const maxPathSegments = 5
 // *providers/oci/notifications.Mock satisfies it; any driver that does not is
 // served 501 for every path this handler claims.
 type Extras interface {
+	notifdriver.OCITopics
+
 	TopicDetails(id string) (notifdriver.OCITopicDetails, bool)
 	UpdateTopicIfMatch(
 		ctx context.Context, cfg notifdriver.TopicConfig, ifMatch string,
