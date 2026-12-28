@@ -435,7 +435,7 @@ func TestUnsubscribe(t *testing.T) {
 	topicID := newTopic(t, m, "alerts", compartment)
 
 	sub, err := m.Subscribe(t.Context(), driver.SubscriptionConfig{
-		TopicID: topicID, CompartmentID: compartment, Protocol: "email", Endpoint: "ops@example.com",
+		TopicID: topicID, Protocol: "email", Endpoint: "ops@example.com",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, notifications.StatusPending, sub.Status)
@@ -643,7 +643,7 @@ func TestSubscriptionCountTracksTopic(t *testing.T) {
 	assert.Equal(t, 0, info.SubscriptionCount)
 
 	_, err = m.Subscribe(t.Context(), driver.SubscriptionConfig{
-		TopicID: topicID, CompartmentID: compartment, Protocol: "EMAIL", Endpoint: "a@example.com",
+		TopicID: topicID, Protocol: "EMAIL", Endpoint: "a@example.com",
 	})
 	require.NoError(t, err)
 
