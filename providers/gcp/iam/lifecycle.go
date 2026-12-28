@@ -247,17 +247,9 @@ func (m *Mock) SetAccessKeyDisabled(_ context.Context, userName, accessKeyID str
 	m.life.Lock()
 	defer m.life.Unlock()
 
-	if !m.users.Has(userName) {
-		return cerrors.Newf(cerrors.NotFound, "service account %q not found", userName)
-	}
-
 	ak, ok := m.accessKeys.Get(accessKeyID)
 	if !ok || ak.UserName != userName {
 		return cerrors.Newf(cerrors.NotFound, "service account key %q not found", accessKeyID)
-	}
-
-	if err := checkKeyMutable(ak); err != nil {
-		return err
 	}
 
 	next := *ak
@@ -464,7 +456,8 @@ func (m *Mock) PatchRole(ctx context.Context, name string, rev int, doc string) 
 		return nil, err
 	}
 
-	if err = checkRoleDefinition(doc); err != nil {
+	err = checkRoleDefinition(doc)
+	if err != nil {
 		return nil, err
 	}
 

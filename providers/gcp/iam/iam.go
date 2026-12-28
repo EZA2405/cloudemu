@@ -1084,7 +1084,7 @@ func (m *Mock) DeleteAccessKey(
 		)
 	}
 
-	if err := checkKeyMutable(ak); err != nil {
+	if err := checkKeyDelete(ak); err != nil {
 		return err
 	}
 

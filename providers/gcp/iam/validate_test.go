@@ -85,6 +85,5 @@ func TestGoogleManagedKeyIsKept(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.True(t, cerrors.IsFailedPrecondition(m.DeleteAccessKey(t.Context(), "sa", key.AccessKeyID)))
-	assert.True(t, cerrors.IsFailedPrecondition(m.SetAccessKeyDisabled(t.Context(), "sa", key.AccessKeyID, true)))
 	require.ErrorContains(t, m.DeleteAccessKey(t.Context(), "none", "k"), `service account "none" not found`)
 }

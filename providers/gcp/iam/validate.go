@@ -122,8 +122,8 @@ func checkRoleDefinition(doc string) error {
 	return nil
 }
 
-// checkKeyMutable refuses a change of a Google-managed key by the user.
-func checkKeyMutable(ak *accessKeyData) error {
+// checkKeyDelete refuses the delete of a Google-managed key.
+func checkKeyDelete(ak *accessKeyData) error {
 	if strings.Contains(ak.SecretAccessKey, systemKeyMarker) {
 		return cerrors.New(cerrors.FailedPrecondition,
 			"Google-managed service account keys cannot be deleted, disabled or enabled.")

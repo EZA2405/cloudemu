@@ -713,6 +713,24 @@ func (h *Handler) deleteKey(w http.ResponseWriter, r *http.Request, email, keyID
 	writeJSON(w, struct{}{})
 }
 
+// mutableKey keeps a client from disabling a Google-managed key. The Go driver
+// can do it, to stand for a key Google took out of use; delete is refused there.
+func (h *Handler) mutableKey(w http.ResponseWriter, r *http.Request, email, keyID string) bool {
+	keys, err := h.iam.ListAccessKeys(r.Context(), email)
+	if err != nil {
+		writeCErr(w, err)
+		return false
+	}
+
+	if k := keyByID(keys, keyID); k != nil && keyTypeOf(k.SecretAccessKey) == keyTypeSystemManaged {
+		writeError(w, http.StatusBadRequest, "FAILED_PRECONDITION",
+			"Google-managed service account keys cannot be deleted, disabled or enabled.")
+		return false
+	}
+
+	return true
+}
+
 // isKeyDisabled reports whether keyID currently carries the disabled bit set
 // via keys.disable (and not since cleared by keys.enable).
 func (h *Handler) isKeyDisabled(keyID string) bool {
