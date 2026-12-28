@@ -147,6 +147,9 @@ func lifecycleRows() []lifecycleRow {
 		}},
 		{Name: "aws-servicequotas", Leg: legAWS, Backends: both, Steps: quotaSteps(), Services: []string{"aws@<region>/servicequotas"}},
 		{Name: "azure-aro", Leg: legAzure, Backends: serve, Services: []string{"azure/aro", "azure/vnet"}},
+		{Name: "azure-conflicts", Leg: legAzure, Backends: serve, Services: []string{
+			"azure/dns", "azure/virtualmachines", "azure/vnet",
+		}},
 		{Name: "azure-containers-events", Leg: legAzure, Backends: serve, Services: []string{
 			"azure/acr", "azure/aks", "azure/eventgrid", "azure/iothub", "azure/servicebus",
 		}},
@@ -154,6 +157,7 @@ func lifecycleRows() []lifecycleRow {
 			"azure/blobstorage", "azure/keyvault", "azure/operations", "azure/propertyoverlay", "azure/resourcegroups",
 			"azure/rpregistration", "azure/servicebus", "azure/vnet",
 		}},
+		{Name: "azure-core-enforce-auth", Fixture: "azure-core", EnforceAuth: true, Leg: legAzure, Backends: serve},
 		{Name: "azure-cosmosdb", Leg: legAzure, Backends: serve, Services: []string{"azure/cosmosdb"}},
 		{Name: "azure-deployment", Leg: legAzure, Backends: serve, Services: []string{"azure/armdeployments", "azure/vnet"}},
 		{Name: "azure-disk", Leg: legAzure, Backends: serve, Steps: stepsWithoutImport(), Services: []string{"azure/virtualmachines"}},
@@ -1254,6 +1258,8 @@ func importMissingErrors() map[string]string {
 		// The importer reads the cluster's SKU first and reports the API's
 		// error. The resource group is destroyed too, and ARM checks it first.
 		"azurerm_kubernetes_cluster": "unexpected status 404 (404 Not Found) with error: ResourceGroupNotFound",
+		// The importer reads the VM first and reports its absence itself.
+		"azurerm_virtual_machine_data_disk_attachment": "was not found therefore Data Disk Attachment cannot be imported",
 		// The importer reads the VM first to check its operating system, with
 		// the same API error.
 		"azurerm_linux_virtual_machine": "unexpected status 404 (404 Not Found) with error: ResourceGroupNotFound",

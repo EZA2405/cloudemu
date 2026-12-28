@@ -43,9 +43,12 @@ func TestCLI(t *testing.T) {
 		{Name: "CL2/get-missing-configmap", Leg: servetest.LegOther, Opts: []servetest.Option{servetest.WithProviders(servetest.AWS, servetest.K8s)},
 			Run: cliKubectlMissingConfigMap},
 		{Name: "CL4", Leg: servetest.LegAzure, Run: cliAz},
+		{Name: "CL4/subnet-delete-in-use", Leg: servetest.LegAzure, Run: cliAzSubnetInUse},
 		{Name: "CL4/vnet-show-unavailable", Leg: servetest.LegAzure, Run: cliAzVNetUnavailable},
 		{Name: "CL4/keyvault-secret-missing", Leg: servetest.LegAzure, Run: cliAzKeyVaultSecretMissing},
 		{Name: "CL4/activity-log-failed", Leg: servetest.LegAzure, Run: cliAzActivityFailed},
+		{Name: "CL4/storage-container-account-key", Leg: servetest.LegAzure, Run: cliAzContainerAccountKey,
+			Opts: []servetest.Option{servetest.WithEnforceAuth("")}},
 		{Name: "CL5", Leg: servetest.LegGCP, Run: cliGcloud},
 		{Name: "CL5/storage-ls-missing", Leg: servetest.LegGCP, Run: cliGcloudMissingBucket},
 		{Name: "CL5/disk-delete-attached", Leg: servetest.LegGCP, Run: cliGcloudDeleteAttachedDisk},
@@ -1532,6 +1535,32 @@ func cliAz(t *testing.T, inst *servetest.Instance) error {
 	return nil
 }
 
+// cliAzSubnetInUse deletes a subnet an interface still uses: az prints the code
+// Azure documents for it.
+func cliAzSubnetInUse(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+
+	if err := attachNIC(ctx, inst, newCapture(inst)); err != nil {
+		return err
+	}
+
+	az, err := azCLI(ctx, t, inst)
+	if err != nil {
+		return err
+	}
+
+	r, err := az.fails(ctx, "network", "vnet", "subnet", "delete", "-n", conflictSubnet, "--vnet-name", conflictVNet, "-g", conflictRG)
+	if err != nil {
+		return err
+	}
+
+	if !strings.Contains(r.errOut, "InUseSubnetCannotBeDeleted") {
+		return fmt.Errorf("%w: az network vnet subnet delete exited %d: %s", errUnexpected, r.code, r.errOut)
+	}
+
+	return nil
+}
+
 // cliAzVNetUnavailable shows a virtual network while the VNet service is
 // down. It goes through az rest because the command group's client retries a
 // 5xx ten times with a growing wait, seven minutes in all.
@@ -1567,6 +1596,54 @@ func cliAzVNetUnavailable(t *testing.T, inst *servetest.Instance) error {
 
 	if !strings.Contains(r.errOut, `"ServiceUnavailable"`) || !strings.Contains(r.errOut, "injected outage") {
 		return fmt.Errorf("%w: az rest of the vnet: %s", errUnexpected, r.errOut)
+	}
+
+	return nil
+}
+
+// cliAzContainerAccountKey creates a blob container under --enforce-auth with
+// the account key az reads from ARM, and fails with another key.
+func cliAzContainerAccountKey(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+	if err := ensureAzureSubscription(ctx, inst, azureSub); err != nil {
+		return err
+	}
+
+	az, err := azCLI(ctx, t, inst)
+	if err != nil {
+		return err
+	}
+
+	for _, args := range [][]string{
+		{"group", "create", "-n", "cl4-key-rg", "-l", "eastus"},
+		{"storage", "account", "create", "-n", "cl4keyacct", "-g", "cl4-key-rg", "-l", "eastus", "--sku", "Standard_LRS"},
+	} {
+		if _, err := az.ok(ctx, args...); err != nil {
+			return err
+		}
+	}
+
+	var keys []struct{ Value string }
+	if err := az.json(ctx, &keys, "storage", "account", "keys", "list", "-n", "cl4keyacct", "-g", "cl4-key-rg", "-o", "json"); err != nil {
+		return err
+	}
+
+	if len(keys) == 0 {
+		return fmt.Errorf("%w: storage account keys list is empty", errUnexpected)
+	}
+
+	create := []string{"storage", "container", "create", "-n", "ctr", "--account-name", "cl4keyacct", "--account-key"}
+	if _, err := az.ok(ctx, append(create, keys[0].Value)...); err != nil {
+		return err
+	}
+
+	r, err := az.fails(ctx, append(create, wrongDataKey)...)
+	if err != nil {
+		return err
+	}
+
+	if !strings.Contains(r.errOut, "AuthenticationFailed") && !strings.Contains(r.errOut, "Authentication failure") {
+		return fmt.Errorf("%w: az storage container create with a wrong key: %s", errUnexpected, r.errOut)
 	}
 
 	return nil

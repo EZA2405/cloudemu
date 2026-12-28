@@ -57,6 +57,7 @@ SDKs, CLIs and Terraform keep working. You notice a change if you send raw reque
 - `GET /subscriptions/{id}/providers` lists all resource providers of Azure with their real versions. Before, it was a short list.
 - The kubeconfig of an AKS cluster with `aadProfile` runs `kubelogin`, as on Azure. Use `az aks get-credentials --admin` if you need a token in the file. With `disableLocalAccounts` that one is refused.
 - Creating or changing something in a resource group that is being deleted answers 409 `ResourceGroupBeingDeleted`. During a move it is 409 `ResourcesBeingMoved`. Wait until the first operation is done.
+- A change the state of a resource does not allow is 409 `Conflict`. The code was `PreconditionFailed`, which now only comes with a 412 for an outdated etag. Deleting an attached disk is 409 `OperationNotAllowed`, attaching a disk another VM has is 409 `ConflictingUserInput`, and a NAT gateway with a public IP that is in use is 400 `PublicIPAddressInUse`. Adjust code that compares these codes.
 - A VM needs a network interface that exists.
 - Cosmos DB checks `If-Match` on upserts and answers 412 when the document has changed. Read it again and retry. Documents also expire by their TTL.
 - Kusto needs a cluster, database and table that exist: 404 for the cluster, 400 for the other two. Create them first.
@@ -64,6 +65,7 @@ SDKs, CLIs and Terraform keep working. You notice a change if you send raw reque
 - What-If shows a resource it cannot read as `Unsupported`, where it said `Create`.
 - The Activity Log has a `Started` event and a `Succeeded` or `Failed` event for each write, and names operations after the innermost resource, such as `Microsoft.Network/virtualNetworks/subnets/write`. Adjust filters that count events or match names.
 - More kinds of resources show up in resource lists and in Resource Graph, so counts can go up.
+- A SAS token for a queue or a table is held to its permissions, its time window and its table, and one that names a stored access policy to the limits of that policy. A SAS token for a container or a queue cannot create or delete it. Sign one with the permissions you need, or use the account key.
 
 ### Google Cloud
 
@@ -89,6 +91,9 @@ SDKs, CLIs and Terraform keep working. You notice a change if you send raw reque
 
 ### With `--enforce-auth`
 
+- **Azure Storage** takes the account keys and the SAS tokens signed with them. A wrong key or a changed SAS token gets 403 `AuthenticationFailed`. An Entra token has to be for `https://storage.azure.com`.
+- **Azure Key Vault and Cosmos DB** refuse an Entra token for another service, such as Resource Manager. Ask for one for `https://vault.azure.net` or `https://cosmos.azure.com`. Cosmos DB also takes its master keys.
+- **Azure Container Registry** takes only the access tokens it issued itself. The SDK gets one by itself. With `curl`, post your Entra token to `/oauth2/exchange` and the answer to `/oauth2/token`.
 - **OCI** needs requests signed with an API key that a user uploaded, or the admin token.
 - **Kubernetes** needs the token from the cluster's kubeconfig, or the admin token. For EKS and GKE, get a token the normal way, such as `aws eks get-token`; the fixed cluster token does not work there. Download old kubeconfigs again.
 - **ECR** takes the user `AWS` and the password from `GetAuthorizationToken`, which is valid for 12 hours. A SigV4 signature no longer works for the registry. The caller needs IAM permission for the ECR actions, such as `ecr:PutImage`.
@@ -228,6 +233,7 @@ The old name comes first, then what to use instead. Many methods also take a `co
 
 **Azure providers**
 - The namespace methods of Event Grid take a context and an `EventGridRef` and return errors. Their types are in `services/eventbus/driver`, named `EventGrid...`
+- An outdated etag of Azure DNS, API Management, Table Storage and Cosmos DB is `errors.Aborted`, not `errors.FailedPrecondition`
 - `PurgeResourceGroup`, `PurgeComputeResourceGroup`: `Purge(ctx, scope.Scope)`
 - `EvictTree`: `PurgeTree`. `RecordMove`: `ResourceGroups.Move`
 - `SetNICAttacher`: `SetNetworkInterfaces`
