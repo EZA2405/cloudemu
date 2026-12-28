@@ -15,6 +15,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // clusterStatePersistedFields lists the ClusterState fields whose state a
@@ -177,7 +178,7 @@ func TestSnapshotRoundTripOpenShiftFlavor(t *testing.T) {
 	src := NewAPIServer()
 	src.SetClock(config.NewFakeClock(time.Unix(0, 0).UTC()))
 
-	uid, _ := src.RegisterClusterWithFlavor(FlavorOpenShift)
+	uid, _ := src.RegisterClusterWithFlavor(k8sdriver.FlavorOpenShift)
 
 	raw, err := snapshottest.Take(context.Background(), src, snapshot.Options{IncludeBodies: true})
 	if err != nil {
@@ -196,7 +197,7 @@ func TestSnapshotRoundTripOpenShiftFlavor(t *testing.T) {
 		t.Fatalf("restored cluster not found under original UID %s", uid)
 	}
 
-	if cs.flavor != FlavorOpenShift {
+	if cs.flavor != k8sdriver.FlavorOpenShift {
 		t.Fatalf("restored flavor = %v, want FlavorOpenShift", cs.flavor)
 	}
 
@@ -417,8 +418,8 @@ func TestSnapshotRoundTripOAuthTokens(t *testing.T) {
 	src := NewAPIServer()
 	src.SetClock(config.NewFakeClock(time.Unix(0, 0).UTC()))
 
-	uid, _ := src.RegisterClusterWithFlavor(FlavorOpenShift)
-	token := src.MintOAuthToken(uid, "alice")
+	uid, _ := src.RegisterClusterWithFlavor(k8sdriver.FlavorOpenShift)
+	token := src.mintOAuthToken(uid, "test", "alice")
 
 	raw, err := snapshottest.Take(context.Background(), src, snapshot.Options{IncludeBodies: true})
 	if err != nil {
@@ -442,14 +443,14 @@ func TestSnapshotRoundTripOAuthTokens(t *testing.T) {
 // other create, so a client that lists and then watches users does not miss it.
 func TestMintOAuthTokenPublishesUser(t *testing.T) {
 	api := NewAPIServer()
-	uid, cs := api.RegisterClusterWithFlavor(FlavorOpenShift)
+	uid, cs := api.RegisterClusterWithFlavor(k8sdriver.FlavorOpenShift)
 
 	users := cs.reg.getStore(apiGroupOSUser, "v1", "users")
 	sub := users.watch.subscribe("")
 
 	defer close(sub.done)
 
-	api.MintOAuthToken(uid, "bob")
+	api.mintOAuthToken(uid, "test", "bob")
 
 	cs.mu.RLock()
 	u := users.items[objKey("", "bob")]
@@ -470,5 +471,29 @@ func TestMintOAuthTokenPublishesUser(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Error("no ADDED watch event for the minted user")
+	}
+}
+
+// Each namespace of a restored OpenShift cluster has its project, or `oc get
+// projects` would stay empty.
+func TestRestoreKeepsProjects(t *testing.T) {
+	src := NewAPIServer()
+	uid, _ := src.RegisterClusterWithFlavor(k8sdriver.FlavorOpenShift)
+
+	raw, err := snapshottest.Take(context.Background(), src, snapshot.Options{})
+	if err != nil {
+		t.Fatalf("Snapshot: %v", err)
+	}
+
+	dst := NewAPIServer()
+	if err := dst.Restore(context.Background(), raw); err != nil {
+		t.Fatalf("Restore: %v", err)
+	}
+
+	projects := dst.Lookup(uid).reg.getStore(apiGroupOSProject, "v1", "projects")
+	for _, name := range []string{"default", "kube-system", "kube-public", "kube-node-lease"} {
+		if _, ok := projects.items[objKey("", name)]; !ok {
+			t.Errorf("restored cluster has no project for namespace %q", name)
+		}
 	}
 }

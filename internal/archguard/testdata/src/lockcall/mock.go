@@ -6,6 +6,8 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/idempotency"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
+	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/outbound"
 	snap "github.com/stackshy/cloudemu/v2/internal/snapshot"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
@@ -25,6 +27,47 @@ type Mock struct {
 	options    mondriver.MetricDatum
 	gate       *snap.Gate
 	client     outbound.Client
+	sender     sender
+	topics     *memstore.Store[int]
+}
+
+// sender is another service of the provider.
+type sender interface {
+	Deliver(ctx context.Context) error
+}
+
+func (m *Mock) Deliver(ctx context.Context) {
+	_ = m.sender.Deliver(ctx)
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	_ = m.sender.Deliver(ctx) // want
+}
+
+// Flush delivers after the unlock, which was deferred later.
+func (m *Mock) Flush(ctx context.Context) {
+	m.mu.Lock()
+	defer func() { m.emit(ctx) }()
+	defer m.mu.Unlock()
+	defer func() { m.emit(ctx) }() // want
+}
+
+// Rename calls a service in a function the store runs under its lock.
+func (m *Mock) Rename(ctx context.Context) {
+	m.topics.Update("a", func(n int) int {
+		_ = m.monitoring.PutMetricData(ctx, nil) // want
+
+		return n + 1
+	})
+
+	_, _ = m.topics.Mutate("a", func(*int) error {
+		m.emit(ctx) // want
+
+		return nil
+	})
+
+	m.emit(ctx)
 }
 
 func (m *Mock) post(ctx context.Context) { _, _ = m.client.Do(ctx, outbound.Request{}) }
@@ -192,4 +235,19 @@ func (d *database) Rename(ctx context.Context, id string) {
 
 	defer d.ops.HoldKeys(ctx, id)() // want
 	_ = d.Resize(ctx, id)           // want
+}
+
+// recordLater hands the metric to the boundary of the call, so its callers may hold
+// the lock.
+func (m *Mock) recordLater(ctx context.Context) {
+	lifecycle.Defer(ctx, func(ctx context.Context) { _ = m.monitoring.PutMetricData(ctx, nil) })
+}
+
+func (m *Mock) CreateRecorded(ctx context.Context) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.recordLater(ctx)
+	lifecycle.Defer(ctx, m.emit)
+	func() { _ = m.monitoring.PutMetricData(ctx, nil) }() // want
 }

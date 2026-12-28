@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/ocirest"
 	"github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
@@ -160,15 +161,13 @@ func (h *Handler) redeemPARObject(
 	}
 
 	if rt.Bucket != par.Bucket {
-		ocirest.WriteError(w, r, http.StatusForbidden, codeNotAuthorized,
-			"pre-authenticated request is scoped to bucket "+par.Bucket)
+		writeDriverError(w, r, errPARScope("pre-authenticated request is scoped to bucket "+par.Bucket))
 
 		return
 	}
 
 	if !h.extras.PARAllows(par, parAccess(r.Method), rt.Rest) {
-		ocirest.WriteError(w, r, http.StatusForbidden, codeNotAuthorized,
-			"pre-authenticated request does not authorize "+r.Method+" on "+rt.Rest)
+		writeDriverError(w, r, errPARScope("pre-authenticated request does not authorize "+r.Method+" on "+rt.Rest))
 
 		return
 	}
@@ -179,6 +178,11 @@ func (h *Handler) redeemPARObject(
 	default:
 		h.putObject(w, r, par.Bucket, rt.Rest)
 	}
+}
+
+// errPARScope refuses a call outside what a pre-authenticated request opens.
+func errPARScope(msg string) error {
+	return cerrors.NewReason(cerrors.PermissionDenied, ocirest.ReasonPARScope, msg)
 }
 
 // parAccess is the access the method needs, "" for one no request grants.
@@ -204,8 +208,7 @@ func (h *Handler) listPARObjects(
 	}
 
 	if rt.Bucket != par.Bucket {
-		ocirest.WriteError(w, r, http.StatusForbidden, codeNotAuthorized,
-			"pre-authenticated request is scoped to bucket "+par.Bucket)
+		writeDriverError(w, r, errPARScope("pre-authenticated request is scoped to bucket "+par.Bucket))
 
 		return
 	}

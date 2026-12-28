@@ -25,7 +25,7 @@ import (
 
 const (
 	defaultOut = "providers/azure/rpregistration/api_versions.json"
-	outMode    = 0o644
+	outMode    = 0o600
 
 	resourcesNamespace = "Microsoft.Resources"
 	providersSegment   = "providers"

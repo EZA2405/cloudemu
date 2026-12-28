@@ -81,6 +81,8 @@ func TestServeScope(t *testing.T) {
 		{Name: "azure/scope/rg-move-with-extensions", Run: azureMoveWithExtensions},
 		{Name: "azure/scope/delete-removes-extensions", Run: azureDeleteRemovesExtensions},
 		{Name: "azure/scope/tags-api-patch", Run: azureTagsAPIPatch},
+		{Name: "azure/scope/queue-sas-out-of-scope", Run: azureQueueSASScope},
+		{Name: "azure/scope/table-sas-out-of-scope", Run: azureTableSASScope},
 		{Name: "azure/databricks/workspace-compute-isolation", Run: dbxWorkspaceComputeIsolation},
 		{Name: "azure/databricks/workspace-secrets-isolation", Run: dbxWorkspaceSecretsIsolation},
 		{Name: "azure/databricks/workspace-files-isolation", Run: dbxWorkspaceFilesIsolation},

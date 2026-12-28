@@ -11,6 +11,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/services/aks/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 func putAADCluster(t *testing.T, m *Mock, change func(*driver.ClusterInput)) *driver.ManagedCluster {
@@ -80,7 +81,7 @@ func TestAADProfileStoredAndUpdated(t *testing.T) {
 	wantAAD(t, "a new profile", c, "t2", true, "g2", "g3")
 
 	creds, ok := api.Credentials(m.k8sUIDs[clusterKey("rg-1", "c1")])
-	if want := (kubernetes.SignIn{Entra: true, NoLocalAccounts: true}); !ok || creds.SignIn != want {
+	if want := (k8sdriver.SignIn{Entra: true, NoLocalAccounts: true}); !ok || creds.SignIn != want {
 		t.Errorf("the data plane knows %+v, want %+v", creds.SignIn, want)
 	}
 

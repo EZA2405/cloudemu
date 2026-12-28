@@ -914,6 +914,7 @@ services/cache/driver.RedisInstanceOps.FailoverCache(context.Context, string, st
 services/cache/driver.RedisInstanceOps.ImportCache(context.Context, string, string) (*CacheInfo, error)
 services/cache/driver.RedisInstanceOps.RescheduleMaintenance(context.Context, string, string, string) (*CacheInfo, error)
 services/cache/driver.RedisInstanceOps.UpgradeRedisVersion(context.Context, string, string) (*CacheInfo, error)
+services/cache/driver.ReplicationGroupSettingsChecker.CheckReplicationGroupSettings(context.Context, ReplicationGroupSettings) error
 services/cache/driver.ReplicationGroups.CreateReplicationGroup(context.Context, ReplicationGroupConfig) (*ReplicationGroup, error)
 services/cache/driver.ReplicationGroups.DeleteReplicationGroup(context.Context, string, DeleteReplicationGroupOptions) error
 services/cache/driver.ReplicationGroups.DescribeReplicationGroups(context.Context, []string) ([]ReplicationGroup, error)
@@ -1526,6 +1527,8 @@ services/containerregistry/driver.ContainerRegistry.PutImage(context.Context, *I
 services/containerregistry/driver.ContainerRegistry.PutLifecyclePolicy(context.Context, string, LifecyclePolicy) error
 services/containerregistry/driver.ContainerRegistry.StartImageScan(context.Context, string, string) (*ScanResult, error)
 services/containerregistry/driver.ContainerRegistry.TagImage(context.Context, string, string, string) error
+services/containerregistry/driver.RegistryCredentials.AuthenticateToken(context.Context, string) (TokenHolder, error)
+services/containerregistry/driver.RegistryCredentials.GetAuthorizationToken(context.Context, *TokenHolder) (*AuthorizationToken, error)
 services/cosmospostgresql/driver.CosmosPostgreSQL.CheckNameAvailability(context.Context, string, string) (*NameAvailability, error)
 services/cosmospostgresql/driver.CosmosPostgreSQL.CreateOrUpdateCluster(context.Context, CreateClusterConfig) (*Cluster, bool, error)
 services/cosmospostgresql/driver.CosmosPostgreSQL.CreateOrUpdateFirewallRule(context.Context, CreateFirewallRuleConfig) (*FirewallRule, error)
@@ -2040,6 +2043,40 @@ services/efs/driver.MountTargets.DeleteMountTarget(context.Context, string) erro
 services/efs/driver.MountTargets.DescribeMountTargetSecurityGroups(context.Context, string) ([]string, error)
 services/efs/driver.MountTargets.DescribeMountTargets(context.Context, string, string, string) ([]MountTarget, error)
 services/efs/driver.MountTargets.ModifyMountTargetSecurityGroups(context.Context, string, []string) error
+services/eks/driver.EKS.AssociateAccessPolicy(context.Context, string, string, string, AccessScope) (*AssociatedAccessPolicy, error)
+services/eks/driver.EKS.CreateAccessEntry(context.Context, AccessEntryConfig) (*AccessEntry, error)
+services/eks/driver.EKS.CreateAddon(context.Context, AddonConfig) (*Addon, error)
+services/eks/driver.EKS.CreateCluster(context.Context, ClusterConfig) (*Cluster, error)
+services/eks/driver.EKS.CreateFargateProfile(context.Context, FargateProfileConfig) (*FargateProfile, error)
+services/eks/driver.EKS.CreateNodegroup(context.Context, NodegroupConfig) (*Nodegroup, error)
+services/eks/driver.EKS.DeleteAccessEntry(context.Context, string, string) error
+services/eks/driver.EKS.DeleteAddon(context.Context, string, string) (*Addon, error)
+services/eks/driver.EKS.DeleteCluster(context.Context, string) (*Cluster, error)
+services/eks/driver.EKS.DeleteFargateProfile(context.Context, string, string) (*FargateProfile, error)
+services/eks/driver.EKS.DeleteNodegroup(context.Context, string, string) (*Nodegroup, error)
+services/eks/driver.EKS.DescribeAccessEntry(context.Context, string, string) (*AccessEntry, error)
+services/eks/driver.EKS.DescribeAddon(context.Context, string, string) (*Addon, error)
+services/eks/driver.EKS.DescribeAddonConfiguration(context.Context, string, string) (*AddonConfiguration, error)
+services/eks/driver.EKS.DescribeAddonVersions(context.Context, AddonVersionFilter) ([]AddonInfo, error)
+services/eks/driver.EKS.DescribeCluster(context.Context, string) (*Cluster, error)
+services/eks/driver.EKS.DescribeFargateProfile(context.Context, string, string) (*FargateProfile, error)
+services/eks/driver.EKS.DescribeNodegroup(context.Context, string, string) (*Nodegroup, error)
+services/eks/driver.EKS.DescribeUpdate(context.Context, string, string) (*ClusterUpdate, error)
+services/eks/driver.EKS.DisassociateAccessPolicy(context.Context, string, string, string) error
+services/eks/driver.EKS.ListAccessEntries(context.Context, string, string) ([]string, error)
+services/eks/driver.EKS.ListAccessPolicies(context.Context) ([]AccessPolicy, error)
+services/eks/driver.EKS.ListAddons(context.Context, string) ([]string, error)
+services/eks/driver.EKS.ListAssociatedAccessPolicies(context.Context, string, string) ([]AssociatedAccessPolicy, error)
+services/eks/driver.EKS.ListClusters(context.Context) ([]string, error)
+services/eks/driver.EKS.ListFargateProfiles(context.Context, string) ([]string, error)
+services/eks/driver.EKS.ListNodegroups(context.Context, string) ([]string, error)
+services/eks/driver.EKS.ListUpdates(context.Context, string, string, string) ([]string, error)
+services/eks/driver.EKS.UpdateAccessEntry(context.Context, AccessEntryUpdate) (*AccessEntry, error)
+services/eks/driver.EKS.UpdateAddon(context.Context, AddonConfig) (*ClusterUpdate, error)
+services/eks/driver.EKS.UpdateClusterConfig(context.Context, string, *VPCConfig, []ClusterLogging, *AccessConfigUpdate, map[string]string) (*ClusterUpdate, error)
+services/eks/driver.EKS.UpdateClusterVersion(context.Context, string, ClusterVersionUpdate) (*ClusterUpdate, error)
+services/eks/driver.EKS.UpdateNodegroupConfig(context.Context, string, string, NodegroupConfigUpdate) (*ClusterUpdate, error)
+services/eks/driver.EKS.UpdateNodegroupVersion(context.Context, string, string, NodegroupVersionUpdate) (*ClusterUpdate, error)
 services/elasticsan/driver.ElasticSans.CreateOrUpdate(context.Context, string, string, string, string, *Input) (ElasticSan, bool, error)
 services/elasticsan/driver.ElasticSans.Delete(context.Context, string, string, string) (bool, error)
 services/elasticsan/driver.ElasticSans.Get(context.Context, string, string, string) (ElasticSan, error)
@@ -2201,6 +2238,41 @@ services/frontdoor/driver.AzureFrontDoorProfiles.GetProfile(context.Context, str
 services/frontdoor/driver.AzureFrontDoorProfiles.ListEndpoints(context.Context, string, string) ([]AzureFrontDoorEndpoint, error)
 services/frontdoor/driver.AzureFrontDoorProfiles.ListOriginGroups(context.Context, string, string) ([]AzureFrontDoorOriginGroup, error)
 services/frontdoor/driver.AzureFrontDoorProfiles.ListProfiles(context.Context, string) ([]AzureFrontDoorProfile, error)
+services/gke/driver.GKE.CancelOperation(context.Context, string, string) error
+services/gke/driver.GKE.ClusterCA() string
+services/gke/driver.GKE.CompleteIPRotation(context.Context, string, string) (*Operation, error)
+services/gke/driver.GKE.CreateCluster(context.Context, *CreateClusterInput) (*Cluster, *Operation, error)
+services/gke/driver.GKE.CreateNodePool(context.Context, string, string, *NodePoolSpec) (*NodePool, *Operation, error)
+services/gke/driver.GKE.DeleteCluster(context.Context, string, string) (*Operation, error)
+services/gke/driver.GKE.DeleteNodePool(context.Context, string, string, string) (*Operation, error)
+services/gke/driver.GKE.Endpoint(string, string) string
+services/gke/driver.GKE.GetCluster(context.Context, string, string) (*Cluster, error)
+services/gke/driver.GKE.GetNodePool(context.Context, string, string, string) (*NodePool, error)
+services/gke/driver.GKE.GetOperation(context.Context, string, string) (*Operation, error)
+services/gke/driver.GKE.HasClusterNamed(string) bool
+services/gke/driver.GKE.HasClusters(string) bool
+services/gke/driver.GKE.HasOperation(context.Context, string) bool
+services/gke/driver.GKE.ListClusters(context.Context, string) ([]Cluster, error)
+services/gke/driver.GKE.ListNodePools(context.Context, string, string) ([]NodePool, error)
+services/gke/driver.GKE.ListOperations(context.Context, string) ([]Operation, error)
+services/gke/driver.GKE.OwnsCluster(string, string) bool
+services/gke/driver.GKE.RollbackNodePool(context.Context, string, string, string) (*Operation, error)
+services/gke/driver.GKE.SetAddons(context.Context, string, string, map[string]json.RawMessage) (*Operation, error)
+services/gke/driver.GKE.SetClusterLogging(context.Context, string, string, string) (*Operation, error)
+services/gke/driver.GKE.SetClusterMonitoring(context.Context, string, string, string) (*Operation, error)
+services/gke/driver.GKE.SetLegacyAbac(context.Context, string, string, bool) (*Operation, error)
+services/gke/driver.GKE.SetLocations(context.Context, string, string, []string) (*Operation, error)
+services/gke/driver.GKE.SetMaintenancePolicy(context.Context, string, string, json.RawMessage) (*Operation, error)
+services/gke/driver.GKE.SetMasterAuth(context.Context, string, string, string) (*Operation, error)
+services/gke/driver.GKE.SetNetworkPolicy(context.Context, string, string, NetworkPolicy) (*Operation, error)
+services/gke/driver.GKE.SetNodePoolAutoscaling(context.Context, string, string, string, bool, int64, int64) (*Operation, error)
+services/gke/driver.GKE.SetNodePoolManagement(context.Context, string, string, string, bool, bool) (*Operation, error)
+services/gke/driver.GKE.SetNodePoolSize(context.Context, string, string, string, int64) (*Operation, error)
+services/gke/driver.GKE.SetResourceLabels(context.Context, string, string, map[string]string, string) (*Operation, error)
+services/gke/driver.GKE.StartIPRotation(context.Context, string, string) (*Operation, error)
+services/gke/driver.GKE.UpdateCluster(context.Context, string, string, *UpdateClusterInput) (*Operation, error)
+services/gke/driver.GKE.UpdateMaster(context.Context, string, string, string) (*Operation, error)
+services/gke/driver.GKE.UpdateNodePool(context.Context, string, string, string, *UpdateNodePoolInput) (*Operation, error)
 services/gkebackup/driver.GKEBackup.CreateBackupPlan(context.Context, *Config) (*Resource, *Operation, error)
 services/gkebackup/driver.GKEBackup.CreateRestorePlan(context.Context, *Config) (*Resource, *Operation, error)
 services/gkebackup/driver.GKEBackup.DeleteBackupPlan(context.Context, string, string, string) (*Operation, error)
@@ -2421,6 +2493,7 @@ services/iam/driver.GCPExtras.UpdateRole(context.Context, string, string) (*Role
 services/iam/driver.GCPExtras.UpdateUser(context.Context, string, map[string]string) (*UserInfo, error)
 services/iam/driver.GCPExtras.UserByUniqueID(string) (string, bool)
 services/iam/driver.GCPExtras.UserDisabled(string) bool
+services/iam/driver.GCPSigningKeys.SigningKeys(context.Context, string) (SigningKeys, bool)
 services/iam/driver.IAM.AddRoleToInstanceProfile(context.Context, string, string) error
 services/iam/driver.IAM.AddUserToGroup(context.Context, string, string) error
 services/iam/driver.IAM.AttachRolePolicy(context.Context, string, string) error
@@ -2686,6 +2759,8 @@ services/kinesis/driver.Kinesis.UpdateMaxRecordSize(context.Context, string, str
 services/kinesis/driver.Kinesis.UpdateShardCount(context.Context, string, string, int32, string) (int32, int32, error)
 services/kinesis/driver.Kinesis.UpdateStreamMode(context.Context, string, string) error
 services/kinesis/driver.Kinesis.UpdateStreamWarmThroughput(context.Context, string, string, int32) error
+services/kinesis/driver.ShardSubscription.Close()
+services/kinesis/driver.ShardSubscription.Next(context.Context) (*SubscribeToShardResult, error)
 services/kinesisvideo/driver.KinesisVideo.CreateSignalingChannel(context.Context, *CreateChannelInput) (*ChannelInfo, error)
 services/kinesisvideo/driver.KinesisVideo.CreateStream(context.Context, *CreateStreamInput) (*StreamInfo, error)
 services/kinesisvideo/driver.KinesisVideo.DeleteSignalingChannel(context.Context, string, string) error
@@ -2829,6 +2904,7 @@ services/loadbalancer/driver.GCPForwardingRulePatcher.PatchGCPForwardingRule(con
 services/loadbalancer/driver.GCPNetworkEndpointStore.AttachGCPNetworkEndpoints(context.Context, string, string, []map[string]any) error
 services/loadbalancer/driver.GCPNetworkEndpointStore.DetachGCPNetworkEndpoints(context.Context, string, string, []map[string]any) error
 services/loadbalancer/driver.GCPNetworkEndpointStore.ListGCPNetworkEndpoints(context.Context, string, string) ([]map[string]any, error)
+services/loadbalancer/driver.GCPSSLPolicyCatalog.ListSSLPolicyFeatures(context.Context) ([]string, error)
 services/loadbalancer/driver.GCPSecurityPolicyRules.AddGCPSecurityPolicyRule(context.Context, string, string, map[string]any) error
 services/loadbalancer/driver.GCPSecurityPolicyRules.GetGCPSecurityPolicyRule(context.Context, string, string, int) (map[string]any, error)
 services/loadbalancer/driver.GCPSecurityPolicyRules.PatchGCPSecurityPolicyRule(context.Context, string, string, int, map[string]any) error
@@ -2957,6 +3033,7 @@ services/logging/driver.AzureLogging.GetWorkspaceChild(context.Context, string, 
 services/logging/driver.AzureLogging.ListWorkspaceChildren(context.Context, string, string, string, string) ([]ChildResource, error)
 services/logging/driver.AzureLogging.ListWorkspaces(context.Context, scope.Scope) ([]Workspace, error)
 services/logging/driver.AzureLogging.PutWorkspaceChild(context.Context, string, string, string, *ChildResource) (*ChildResource, error)
+services/logging/driver.GCPAuditSink.RecordAuditEntry(context.Context, *GCPLogEntry) error
 services/logging/driver.GCPLogging.CreateBucket(context.Context, string, string, *LogBucket) (*LogBucket, error)
 services/logging/driver.GCPLogging.CreateExclusion(context.Context, string, *LogExclusion) (*LogExclusion, error)
 services/logging/driver.GCPLogging.CreateLogMetric(context.Context, string, *LogBasedMetric) (*LogBasedMetric, error)
@@ -3728,12 +3805,24 @@ services/notification/driver.Notification.Publish(context.Context, PublishInput)
 services/notification/driver.Notification.Subscribe(context.Context, SubscriptionConfig) (*SubscriptionInfo, error)
 services/notification/driver.Notification.Unsubscribe(context.Context, string) error
 services/notification/driver.Notification.UpdateTopic(context.Context, TopicConfig) (*TopicInfo, error)
+services/ocm/driver.IdentityProviders.CreateHTPasswdUser(context.Context, string, string, HTPasswdUserInput) (*HTPasswdUser, error)
+services/ocm/driver.IdentityProviders.CreateIdentityProvider(context.Context, string, *IdentityProviderInput) (*IdentityProvider, error)
+services/ocm/driver.IdentityProviders.DeleteHTPasswdUser(context.Context, string, string, string) error
+services/ocm/driver.IdentityProviders.DeleteIdentityProvider(context.Context, string, string) error
+services/ocm/driver.IdentityProviders.GetHTPasswdUser(context.Context, string, string, string) (*HTPasswdUser, error)
+services/ocm/driver.IdentityProviders.GetIdentityProvider(context.Context, string, string) (*IdentityProvider, error)
+services/ocm/driver.IdentityProviders.ListHTPasswdUsers(context.Context, string, string) ([]HTPasswdUser, error)
+services/ocm/driver.IdentityProviders.ListIdentityProviders(context.Context, string) ([]IdentityProvider, error)
+services/ocm/driver.IdentityProviders.UpdateHTPasswdUser(context.Context, string, string, string, HTPasswdUserInput) (*HTPasswdUser, error)
+services/ocm/driver.OCM embeds IdentityProviders
 services/ocm/driver.OCM.CreateCluster(context.Context, ClusterInput) (*Cluster, error)
 services/ocm/driver.OCM.DeleteCluster(context.Context, string) error
 services/ocm/driver.OCM.GetCluster(context.Context, string) (*Cluster, error)
 services/ocm/driver.OCM.Kubeconfig(context.Context, string) ([]byte, error)
 services/ocm/driver.OCM.ListClusters(context.Context) []Cluster
 services/ocm/driver.OCM.MintToken() AccessToken
+services/ocm/driver.OCM.VerifyOfflineToken(string) bool
+services/ocm/driver.OCM.VerifyToken(string) bool
 services/opensearch/driver.OpenSearch.AcceptInboundConnection(context.Context, string) (*InboundConnection, error)
 services/opensearch/driver.OpenSearch.AddDataSource(context.Context, string, DataSource) (string, error)
 services/opensearch/driver.OpenSearch.AddDirectQueryDataSource(context.Context, DirectQueryDataSource) (string, error)
@@ -3837,6 +3926,20 @@ services/operations/driver.Operations.ListOperations(context.Context, string, Fi
 services/operations/driver.Recorder.Record(Start) (Operation, error)
 services/operations/driver.Store embeds Operations
 services/operations/driver.Store embeds Recorder
+services/parameterstore/driver.Documents.CreateDocument(context.Context, *CreateDocumentInput) (*DocumentDescription, error)
+services/parameterstore/driver.Documents.DeleteDocument(context.Context, DocumentRef) error
+services/parameterstore/driver.Documents.DescribeDocument(context.Context, DocumentRef) (*DocumentDescription, error)
+services/parameterstore/driver.Documents.DescribeDocumentPermission(context.Context, string, string) ([]AccountSharingInfo, error)
+services/parameterstore/driver.Documents.GetDocument(context.Context, DocumentRef, string) (*DocumentContent, error)
+services/parameterstore/driver.Documents.ListDocumentTags(context.Context, string) (map[string]string, error)
+services/parameterstore/driver.Documents.ListDocumentVersions(context.Context, string) ([]DocumentVersionInfo, error)
+services/parameterstore/driver.Documents.ListDocuments(context.Context, []DocumentFilter) ([]DocumentDescription, error)
+services/parameterstore/driver.Documents.ModifyDocumentPermission(context.Context, *ModifyPermissionInput) error
+services/parameterstore/driver.Documents.TagDocument(context.Context, string, map[string]string) error
+services/parameterstore/driver.Documents.UntagDocument(context.Context, string, []string) error
+services/parameterstore/driver.Documents.UpdateDocument(context.Context, *UpdateDocumentInput) (*DocumentDescription, error)
+services/parameterstore/driver.Documents.UpdateDocumentDefaultVersion(context.Context, string, string) (*DefaultVersionResult, error)
+services/parameterstore/driver.ManagedNodes.DescribeInstanceInformation(context.Context, []InstanceInformationFilter) ([]InstanceInformation, error)
 services/parameterstore/driver.ParameterStore.DeleteParameter(context.Context, string) error
 services/parameterstore/driver.ParameterStore.DeleteParameters(context.Context, []string) ([]string, []string, error)
 services/parameterstore/driver.ParameterStore.DescribeParameters(context.Context) ([]ParameterMetadata, error)
@@ -3846,6 +3949,11 @@ services/parameterstore/driver.ParameterStore.GetParameters(context.Context, []s
 services/parameterstore/driver.ParameterStore.GetParametersByPath(context.Context, GetByPathInput) ([]Parameter, error)
 services/parameterstore/driver.ParameterStore.LabelParameterVersion(context.Context, string, int64, []string) (int64, []string, error)
 services/parameterstore/driver.ParameterStore.PutParameter(context.Context, PutConfig) (int64, string, error)
+services/parameterstore/driver.RunCommand.CancelCommand(context.Context, string, []string) error
+services/parameterstore/driver.RunCommand.GetCommandInvocation(context.Context, string, string, string) (*CommandInvocation, error)
+services/parameterstore/driver.RunCommand.ListCommandInvocations(context.Context, CommandQuery, bool) ([]CommandInvocation, error)
+services/parameterstore/driver.RunCommand.ListCommands(context.Context, CommandQuery) ([]Command, error)
+services/parameterstore/driver.RunCommand.SendCommand(context.Context, CommandConfig) (*Command, error)
 services/parameterstore/driver.ServiceSettings.GetServiceSetting(context.Context, string) (*ServiceSetting, error)
 services/parameterstore/driver.ServiceSettings.ResetServiceSetting(context.Context, string) (*ServiceSetting, error)
 services/parameterstore/driver.ServiceSettings.UpdateServiceSetting(context.Context, string, string) error
@@ -4441,8 +4549,10 @@ services/serverless/driver.GCPFunctions.Gen1Metadata(context.Context, string) (*
 services/serverless/driver.GCPFunctions.GetGen2Function(context.Context, string) (*Gen2Function, error)
 services/serverless/driver.GCPFunctions.ListGen1Metadata(context.Context) ([]Gen1Metadata, error)
 services/serverless/driver.GCPFunctions.ListGen2Functions(context.Context) ([]Gen2Function, error)
+services/serverless/driver.GCPFunctions.ListRuntimes(context.Context) ([]GCPRuntime, error)
 services/serverless/driver.GCPFunctions.PutGen1Metadata(context.Context, string, Gen1Metadata) error
 services/serverless/driver.GCPFunctions.UpdateGen2Function(context.Context, string, Gen2Function, []string) (*Gen2Function, error)
+services/serverless/driver.GCPFunctions.ValidateGen1Function(string, Gen1Trigger) error
 services/serverless/driver.LayerContents.GetLayerVersionContent(context.Context, string, int) ([]byte, error)
 services/serverless/driver.LayerLocations.OpenLayerLocation(context.Context, LayerLocation) ([]byte, error)
 services/serverless/driver.ScopedFunctionApps.DeleteFunctionScoped(context.Context, string, string, string) error

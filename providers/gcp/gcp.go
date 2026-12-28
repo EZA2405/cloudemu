@@ -271,6 +271,7 @@ func New(opts ...config.Option) *Provider {
 	// subnetworks, the same store internal addresses lease from.
 	p.GCE.SetNetworkLookup(p.VPC.Mock)
 	p.LB.SetSubnetIPs(p.VPC.Mock)
+	p.VPC.SetLeaseHolders(p.GCE.Mock, p.LB.Mock)
 	p.GCS.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 	p.Firestore.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 	p.CloudFunctions.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
@@ -301,7 +302,7 @@ func New(opts ...config.Option) *Provider {
 	p.GKE.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 	p.VertexAI.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 
-	p.ResourceDiscovery = resourcediscovery.New(
+	inventory := resourcediscovery.New(
 		resourcediscovery.ProviderGCP, o.ProjectID, o.Region,
 		&resourcediscovery.Drivers{
 			Compute:      p.GCE.Mock,
@@ -326,7 +327,8 @@ func New(opts ...config.Option) *Provider {
 			},
 		},
 	)
-	p.CloudAsset.SetInventory(p.ResourceDiscovery)
+	p.ResourceDiscovery = inventory.Intercepted(chain, "cloudasset")
+	p.CloudAsset.SetInventory(inventory)
 	p.CloudAsset.SetProjectNumberResolver(p.ResourceManager.Mock.IDForNumber)
 
 	return p

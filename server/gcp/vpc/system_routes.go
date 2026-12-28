@@ -7,6 +7,7 @@ import (
 	"hash/fnv"
 	"net/http"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -192,8 +193,8 @@ func (h *Handler) findSystemRoute(ctx context.Context, rp gcprest.ResourcePath, 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) deleteSystemRoute(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, sr systemRoute) {
 	if !sr.inet {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid",
-			"Invalid value for field 'route': '"+sr.name+"'. The local route cannot be deleted.")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument,
+			"Invalid value for field 'route': '"+sr.name+"'. The local route cannot be deleted."))
 
 		return
 	}
@@ -209,12 +210,15 @@ func (h *Handler) deleteSystemRoute(w http.ResponseWriter, r *http.Request, rp g
 // allRoutes merges the stored routes with the derived system routes.
 //
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) allRoutes(ctx context.Context, rp gcprest.ResourcePath, host string) []json.RawMessage {
-	out := h.routes.list(rp.Project, gcprest.ScopeGlobal)
+func (h *Handler) allRoutes(ctx context.Context, rp gcprest.ResourcePath, host string) ([]json.RawMessage, error) {
+	out, err := h.routes.list(ctx, rp.Project, gcprest.ScopeGlobal)
+	if err != nil {
+		return nil, err
+	}
 
 	for _, sr := range h.systemRoutes(scope.WithProject(ctx, rp.Project), rp, host) {
 		out = append(out, sr.body)
 	}
 
-	return out
+	return out, nil
 }

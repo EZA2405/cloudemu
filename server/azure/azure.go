@@ -11,7 +11,6 @@ import (
 	"net/http"
 
 	"github.com/stackshy/cloudemu/v2/config"
-	k8s "github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/azure/aad"
 	"github.com/stackshy/cloudemu/v2/server/azure/acr"
@@ -467,7 +466,7 @@ func assemble(d Drivers) http.Handler {
 	}
 
 	if d.Tokens != nil {
-		d.K8sVerifiers.Register(k8s.DistributionAKS, aksTokenVerifier(d.Tokens))
+		d.K8sVerifiers.RegisterAKS(d.Tokens)
 	}
 
 	hs = append(hs, kubeserver.Mounted(d.K8sServer, d.K8sAPI, kubeserver.Access{
@@ -848,7 +847,7 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// discovery engine (nil-safe) lets exportTemplate enumerate that membership;
 	// the purgers (complete once every handler is listed) cascade a group
 	// delete into its resources.
-	rgHandler := resourcegroups.NewWithStore(d.ResourceGroups, d.ResourceDiscovery)
+	rgHandler := resourcegroups.NewWithStore(d.ResourceGroups, d.ResourceDiscovery, config.WithClock(d.Clock))
 	hs = append(hs, rgHandler)
 
 	if d.RPRegistration != nil {

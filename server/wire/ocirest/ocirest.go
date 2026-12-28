@@ -3,6 +3,7 @@
 package ocirest
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -72,6 +73,9 @@ const (
 	codeTooManyRequests         = "TooManyRequests"
 )
 
+// ReasonPARScope is a call outside what a pre-authenticated request opens.
+const ReasonPARScope = "PreauthenticatedRequestScope"
+
 // Errors holds the OCI answer of every cerrors code.
 // https://docs.oracle.com/en-us/iaas/Content/API/References/apierrors.htm
 //
@@ -92,6 +96,8 @@ func Errors() wire.Table[Entry] {
 		cerrors.Unavailable:        {http.StatusServiceUnavailable, "ServiceUnavailable"},
 		cerrors.Unauthenticated:    {http.StatusUnauthorized, "NotAuthenticated"},
 		cerrors.Aborted:            {http.StatusPreconditionFailed, "NoEtagMatch"},
+	}, Reasons: map[string]Entry{
+		ReasonPARScope: {http.StatusForbidden, "NotAuthenticated"},
 	}}
 }
 
@@ -134,6 +140,33 @@ func RequireCompartmentID(w http.ResponseWriter, r *http.Request) (string, bool)
 	}
 
 	return id, true
+}
+
+// CompartmentLookup returns an error when a compartment does not exist, or
+// when the lookup itself fails.
+type CompartmentLookup func(ctx context.Context, id string) error
+
+// RequireCompartment reports whether the compartment id exists. A missing one
+// is answered with OCI's 404 NotAuthorizedOrNotFound, and a lookup that failed
+// for another reason with its own error. A nil check, or an empty id, allows
+// the request.
+func RequireCompartment(w http.ResponseWriter, r *http.Request, check CompartmentLookup, id string) bool {
+	if check == nil || id == "" {
+		return true
+	}
+
+	err := check(r.Context(), id)
+	if err == nil {
+		return true
+	}
+
+	if cerrors.IsNotFound(err) {
+		err = cerrors.New(cerrors.NotFound, id+" not found")
+	}
+
+	WriteDriverError(w, r, err)
+
+	return false
 }
 
 // Limit returns the limit query parameter, falling back to DefaultLimit when
