@@ -186,6 +186,69 @@ Two other changes need a row too:
 
 | File | Key | Class | Owner decision |
 |---|---|---|---|
+| `internal/archguard/testdata/data_plane_hosts.txt` | `server/azure/authenticate.go:bearerContext` | allow | Architecture change, part 2: the sign-in check has to know which Azure host was called |
+| `internal/archguard/testdata/data_plane_hosts.txt` | `server/azure/blobstorage/handler.go:Handler.Address` | allow | Architecture change, part 2: reads the storage account from the host name with the shared parser |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.AddInstanceGroups(string, []InstanceGroupConfigInput) (*Cluster, []string, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.AddJobFlowSteps(string, []StepConfig) ([]string, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.AddTags(string, []TagInput) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.CancelSteps(string, []string) ([]CancelStepsInfo, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.CreateSecurityConfiguration(string, string) (time.Time, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.DeleteSecurityConfiguration(string) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.DescribeCluster(string) (*Cluster, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.DescribeSecurityConfiguration(string) (*SecurityConfig, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.DescribeStep(string, string) (*Step, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.GetAutoTerminationPolicy(string) (AutoTerminationPolicy, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.ListBootstrapActions(string) ([]BootstrapAction, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.ListClusters(ClusterFilter) []*Cluster` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.ListInstanceGroups(string) ([]*InstanceGroup, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.ListInstances(string, InstanceFilter) ([]*Instance, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.ListSecurityConfigurations() []SecurityConfigurationSummary` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.ListSteps(string, StepFilter) ([]*Step, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.ModifyInstanceGroups([]InstanceGroupModifyInput) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.PutAutoTerminationPolicy(string, *AutoTerminationPolicy) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.RemoveAutoTerminationPolicy(string) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.RemoveTags(string, []string) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.RunJobFlow(*RunJobFlowInput) (*Cluster, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.SetKeepJobFlowAliveWhenNoSteps([]string, bool) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.SetTerminationProtection([]string, bool) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.SetUnhealthyNodeReplacement([]string, bool) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.SetVisibleToAllUsers([]string, bool) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.TerminateJobFlows([]string) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
+| `internal/archguard/testdata/gate_stages.txt` | `aws:lock` | stage | Architecture change, part 2: this cloud has no management locks |
+| `internal/archguard/testdata/gate_stages.txt` | `aws:parent` | stage | Architecture change, part 2: the server checks in this place that the parent resource exists |
+| `internal/archguard/testdata/gate_stages.txt` | `azure:authorize` | stage | Architecture change, part 2: permissions are not checked yet in this cloud |
+| `internal/archguard/testdata/gate_stages.txt` | `gcp:authorize` | stage | Architecture change, part 2: permissions are not checked yet in this cloud |
+| `internal/archguard/testdata/gate_stages.txt` | `gcp:lock` | stage | Architecture change, part 2: this cloud has no management locks |
+| `internal/archguard/testdata/gate_stages.txt` | `gcp:parent` | stage | Architecture change, part 2: the server checks in this place that the parent resource exists |
+| `internal/archguard/testdata/gate_stages.txt` | `gcp_grpc:audit` | stage | Architecture change, part 2: the GCP gRPC port runs the same checks as the REST port |
+| `internal/archguard/testdata/gate_stages.txt` | `gcp_grpc:authenticate` | stage | Architecture change, part 2: the GCP gRPC port runs the same checks as the REST port |
+| `internal/archguard/testdata/gate_stages.txt` | `gcp_grpc:authorize` | stage | Architecture change, part 2: the GCP gRPC port runs the same checks as the REST port |
+| `internal/archguard/testdata/gate_stages.txt` | `gcp_grpc:lock` | stage | Architecture change, part 2: the GCP gRPC port runs the same checks as the REST port |
+| `internal/archguard/testdata/gate_stages.txt` | `gcp_grpc:parent` | stage | Architecture change, part 2: the server checks in this place that the parent resource exists |
+| `internal/archguard/testdata/gate_stages.txt` | `gcp_grpc:scope` | stage | Architecture change, part 2: the GCP gRPC port runs the same checks as the REST port |
+| `internal/archguard/testdata/gate_stages.txt` | `kubernetes:audit` | stage | Architecture change, part 2: this cloud has no audit log yet |
+| `internal/archguard/testdata/gate_stages.txt` | `kubernetes:authorize` | stage | Architecture change, part 2: permissions are not checked yet in this cloud |
+| `internal/archguard/testdata/gate_stages.txt` | `kubernetes:lock` | stage | Architecture change, part 2: this cloud has no management locks |
+| `internal/archguard/testdata/gate_stages.txt` | `kubernetes:parent` | stage | Architecture change, part 2: the server checks in this place that the parent resource exists |
+| `internal/archguard/testdata/gate_stages.txt` | `oci:audit` | stage | Architecture change, part 2: this cloud has no audit log yet |
+| `internal/archguard/testdata/gate_stages.txt` | `oci:authorize` | stage | Architecture change, part 2: permissions are not checked yet in this cloud |
+| `internal/archguard/testdata/gate_stages.txt` | `oci:lock` | stage | Architecture change, part 2: this cloud has no management locks |
+| `internal/archguard/testdata/gate_stages.txt` | `oci:parent` | stage | Architecture change, part 2: the server checks in this place that the parent resource exists |
+| `internal/archguard/testdata/server_state.txt` | `server/serverkit.App.releaseSaved` | process | Architecture change, part 2: keeps deleted files as long as a saved state needs them |
+| `internal/archguard/testdata/server_state.txt` | `server/serverkit.providerSet.stored` | process | Architecture change, part 2: keeps deleted files as long as a saved state needs them |
+| `internal/archguard/testdata/server_state.txt` | `services/storage/storageengine.Reaper.clock` | process | Architecture change, part 2: keeps deleted files as long as a saved state needs them |
+| `internal/archguard/testdata/server_state.txt` | `services/storage/storageengine.Reaper.holds` | process | Architecture change, part 2: keeps deleted files as long as a saved state needs them |
+| `internal/archguard/testdata/server_state.txt` | `services/storage/storageengine.Reaper.mu` | process | Architecture change, part 2: keeps deleted files as long as a saved state needs them |
+| `internal/archguard/testdata/server_state.txt` | `services/storage/storageengine.Reaper.retired` | process | Architecture change, part 2: keeps deleted files as long as a saved state needs them |
+| `internal/archguard/testdata/snapshot_coverage.txt` | `providers/aws/athena.Mock.settling` | transient | Architecture change, part 2: only set while a call runs |
+| `internal/archguard/testdata/snapshot_coverage.txt` | `providers/oci/identity.Mock.holders` | callback | Architecture change, part 2: set when the server starts: which services hold resources of a compartment |
+| `contrib/terraform/testdata/services_without_fixture.txt` | `*` | allow | Architecture change, part 2: new check: services without a Terraform test |
+| `contrib/terraform/testdata/services_without_fixture.txt` | `*` | drift | Architecture change, part 2: new check: services without a Terraform test |
+| `internal/archguard/testdata/chain_operations.txt` | `*` | debt | Architecture change, part 2: new check: operations missing in the shared driver interfaces, #2085 |
+| `internal/archguard/testdata/driver_ops_unserved.txt` | `*` | allow | Architecture change, part 2: new check: driver methods the server does not use |
+| `internal/archguard/testdata/driver_ops_unserved.txt` | `*` | drift | Architecture change, part 2: new check: driver methods the server does not use |
+| `internal/archguard/testdata/handler_sdk_test.txt` | `*` | allow | Architecture change, part 2: new check: handlers without a test through the real SDK |
+| `internal/archguard/testdata/handler_sdk_test.txt` | `*` | drift | Architecture change, part 2: new check: handlers without a test through the real SDK |
 | `internal/archguard/testdata/driver_api_breaks.txt` | `services/armdeployments/driver.Deployments.PurgeResourceGroup(context.Context, string, string) error` | break | #2064, for #2082: OD-8, PurgeResourceGroup is Purge |
 | `internal/archguard/testdata/driver_api_breaks.txt` | `services/compute/driver.AzureResourceGroupPurger.PurgeComputeResourceGroup(context.Context, string, string) error` | break | #2064, for #2082: OD-8, PurgeResourceGroup is Purge |
 | `internal/archguard/testdata/driver_api_breaks.txt` | `services/databricks/driver.DataPlane.AllClusterLibraryStatuses(context.Context) ([]ClusterLibraryStatuses, error)` | break | #2064, for #2082: OD-2: workspace id |
@@ -345,6 +408,14 @@ The first column is `<package directory>:<test>`, for example `providers/aws/s3:
 
 | Test | Owner decision |
 |---|---|
+| `server/oci/compute:TestCreatesAndMovesRequireAnExistingCompartment` | Architecture change, part 2: compartments are checked in one place now; TestCompartmentMustExist in server/oci has every case |
+| `server/oci/notifications:TestCreateSubscriptionRefusesDefinedTags` | Architecture change, part 2: defined tags are kept now, not refused; TestDefinedTagsRoundTrip |
+| `server/oci/notifications:TestCreateSubscriptionRequiresAnExistingCompartment` | Architecture change, part 2: compartments are checked in one place now; TestCompartmentMustExist in server/oci has every case |
+| `server/oci/notifications:TestTopicsRequireAnExistingCompartment` | Architecture change, part 2: compartments are checked in one place now; TestCompartmentMustExist in server/oci has every case |
+| `server/oci/objectstorage:TestCompartmentCheckerGatesCreateAndMove` | Architecture change, part 2: compartments are checked in one place now; TestCompartmentMustExist in server/oci has every case |
+| `server/oci/vault:TestCreatesAndMovesRequireAnExistingCompartment` | Architecture change, part 2: compartments are checked in one place now; TestCompartmentMustExist in server/oci has every case |
+| `services/emr/driver:TestValidationErrorString` | Architecture change, part 2: the error type is gone; the shared errors have their own tests |
+| `services/emr/driver:TestValidationErrorUnwrapsToInvalidArgument` | Architecture change, part 2: the error type is gone; the shared errors have their own tests |
 | `persist:TestRestoreNoWarnWhenAllServicesMatch` | 26: the warning is gone; TestRestoreFailsOnUnknownService |
 | `persist:TestRestoreWarnsOnUnmatchedService` | 26: an unknown service fails the restore; TestRestoreFailsOnUnknownService |
 | `providers/azure/databricks:TestCurrentUserOfAnOlderSnapshot` | 26: snapshots of older versions are refused, not converted; TestNewFailsOnOlderBuildStateFile, TestAdminRestoreRefusesOlderBuild |
