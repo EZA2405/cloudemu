@@ -58,13 +58,6 @@ type DataPlaneProxy struct {
 	PrivateLinkDelegation string `json:"privateLinkDelegation,omitempty"`
 }
 
-// KeyRegenerator regenerates the access keys of a store.
-type KeyRegenerator interface {
-	// RegenerateKey returns the store and its key with the given id, or
-	// NotFound.
-	RegenerateKey(ctx context.Context, sub, rg, name, id string) (ConfigurationStore, AccessKey, error)
-}
-
 // AccessKey is one of the four minted access keys. Value is the shared secret;
 // the connection string is derived from the store endpoint and this key.
 type AccessKey struct {
@@ -121,4 +114,20 @@ type Input struct {
 	SoftDeleteRetentionInDays *int
 	Encryption                *Encryption
 	DataPlaneProxy            *DataPlaneProxy
+}
+
+// ConfigurationStores is the control plane of the configuration stores.
+//
+//cloudemu:primary
+type ConfigurationStores interface {
+	// CreateOrUpdate writes a store and reports whether it is new.
+	CreateOrUpdate(ctx context.Context, sub, rg, name string, in *Input) (ConfigurationStore, bool, error)
+	Get(ctx context.Context, sub, rg, name string) (ConfigurationStore, error)
+	// Delete removes a store and reports whether it existed.
+	Delete(ctx context.Context, sub, rg, name string) (bool, error)
+	ListByResourceGroup(ctx context.Context, sub, rg string) ([]ConfigurationStore, error)
+	ListBySubscription(ctx context.Context, sub string) ([]ConfigurationStore, error)
+	// RegenerateKey returns the store and its key with the given id, or
+	// NotFound.
+	RegenerateKey(ctx context.Context, sub, rg, name, id string) (ConfigurationStore, AccessKey, error)
 }

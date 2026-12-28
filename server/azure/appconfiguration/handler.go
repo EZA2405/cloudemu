@@ -11,7 +11,6 @@
 package appconfiguration
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -28,26 +27,13 @@ const (
 	armType      = providerName + "/" + resourceType
 )
 
-// Store is the minimal configuration-store backend the handler needs.
-// *appconfiguration.Mock satisfies it.
-type Store interface {
-	driver.KeyRegenerator
-	CreateOrUpdate(
-		ctx context.Context, sub, rg, name string, in *driver.Input,
-	) (driver.ConfigurationStore, bool, error)
-	Get(ctx context.Context, sub, rg, name string) (driver.ConfigurationStore, error)
-	Delete(ctx context.Context, sub, rg, name string) (bool, error)
-	ListByResourceGroup(ctx context.Context, sub, rg string) ([]driver.ConfigurationStore, error)
-	ListBySubscription(ctx context.Context, sub string) ([]driver.ConfigurationStore, error)
-}
-
 // Handler serves Microsoft.AppConfiguration/configurationStores ARM requests.
 type Handler struct {
-	store Store
+	store driver.ConfigurationStores
 }
 
 // New returns a configuration-store handler backed by store.
-func New(store Store) *Handler {
+func New(store driver.ConfigurationStores) *Handler {
 	return &Handler{store: store}
 }
 
