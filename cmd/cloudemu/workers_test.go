@@ -127,7 +127,7 @@ func serveCloudLoggingUnderLock(t *testing.T, inst *servetest.Instance) error {
 		gcpDo(mon.Projects.AlertPolicies.Create(project, &monitoring.AlertPolicy{
 			DisplayName: "log writes", Combiner: "OR", NotificationChannels: []string{channel.Name},
 			Conditions: []*monitoring.Condition{{DisplayName: "any write", ConditionThreshold: &monitoring.MetricThreshold{
-				Filter:     `metric.type="logging.googleapis.com/api/request_count"`,
+				Filter:     `metric.type="logging.googleapis.com/api/request_count" AND resource.type="global"`,
 				Comparison: "COMPARISON_GT", ThresholdValue: 0, Duration: "0s", ForceSendFields: []string{"ThresholdValue"},
 			}}},
 		}).Context(ctx).Do),
