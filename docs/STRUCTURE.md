@@ -186,7 +186,7 @@ server mounts it, so it is not under one cloud; its engine is `providers/kuberne
 
 ### The `driver/` subpackage rule
 Every service in `services/` puts its interface in a `driver/` subpackage and holds no
-other code: no type there wraps a driver (`TestGuardNoPortableWrappers`). The engine views
+other code: no type there wraps a driver. The engine views
 are the only packages next to a `driver/`: `cache/cacheengine`, `compute/computeengine`,
 `container/containerengine`, `relationaldb/dbengine`, `serverless/funcengine` and
 `storage/storageengine`. These packages are not services, so they have no `driver/`:
@@ -198,6 +198,9 @@ are the only packages next to a `driver/`: `cache/cacheengine`, `compute/compute
 `services/cost` is such a utility too. Its `driver/` holds only the Azure Cost Management query, which `providers/azure/costmanagement` implements over the estimate.
 
 The template engines of the deployment services hold no state and wrap no driver: `services/cloudformation` and `internal/armtemplate`.
+
+`services/kubernetescluster` has only its `driver/`, too: the types EKS, AKS, GKE and the
+server share about a cluster of the Kubernetes data plane.
 
 A new service must have `driver/`. `services/operations` has only its `driver/`:
 providers start operations and handlers read them, so there is no portable API to wrap.
@@ -303,4 +306,4 @@ shrink, so a rename removes its line and no line is added.
 | Snapshot key golden | `persist/snapshot_keys_test.go`, `persist/testdata/snapshot_keys.golden` |
 
 How to run them, and the rules for rows and gaps, are in
-[architecture.md: Testing like a real user](architecture.md#testing-like-a-real-user).
+[real-user-tests.md](real-user-tests.md).

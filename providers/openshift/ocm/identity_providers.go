@@ -209,7 +209,7 @@ func (m *Mock) push(idp *driver.IdentityProvider) {
 
 // dataPlane returns the Kubernetes server of a cluster and its UID there, or nil
 // without a data plane.
-func (m *Mock) dataPlane(clusterID string) (*kubernetes.APIServer, string) {
+func (m *Mock) dataPlane(clusterID string) (api *kubernetes.APIServer, uid string) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 

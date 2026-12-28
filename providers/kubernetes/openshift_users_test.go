@@ -5,6 +5,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot/snapshottest"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // openShiftWithUser returns a cluster whose htpasswd provider "dev" has the user
@@ -18,7 +19,7 @@ func openShiftWithUser(t *testing.T) (*APIServer, string) {
 	}
 
 	api := NewAPIServer()
-	uid, _ := api.RegisterClusterWithFlavor(FlavorOpenShift)
+	uid, _ := api.RegisterClusterWithFlavor(k8sdriver.FlavorOpenShift)
 	api.PutHTPasswdProvider(uid, "dev", map[string]string{"alice": hash})
 
 	return api, uid
@@ -76,7 +77,7 @@ func TestHtpasswdUserLogin(t *testing.T) {
 // the documentation tells an administrator to remove the user.
 func TestKubeadminSecretDeleted(t *testing.T) {
 	api := NewAPIServer()
-	uid, cs := api.RegisterClusterWithFlavor(FlavorOpenShift)
+	uid, cs := api.RegisterClusterWithFlavor(k8sdriver.FlavorOpenShift)
 
 	if _, ok := api.Login(uid, kubeadminUser, ""); ok {
 		t.Error("kubeadmin logs in to a cluster that has none")

@@ -1,0 +1,3 @@
+go build ./...
+go test -count=1 ./internal/... ./server ./server/openshift/... ./server/kubernetes ./server/gcp ./server/azure/... ./server/serverkit ./providers/openshift/... ./providers/kubernetes ./providers/azure ./providers/azure/aks ./providers/azure/aro ./providers/azure/resourcegroups ./providers/gcp ./providers/gcp/vpc ./providers/gcp/gke ./providers/gcp/compute ./providers/gcp/loadbalancer ./providers/aws/eks ./seed
+go test -count=1 ./persist

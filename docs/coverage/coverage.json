@@ -4475,6 +4475,15 @@
         ]
       },
       {
+        "name": "ReplicationGroupSettingsChecker",
+        "doc": "ReplicationGroupSettingsChecker checks a settings change of a replication",
+        "operations": [
+          {
+            "name": "CheckReplicationGroupSettings"
+          }
+        ]
+      },
+      {
         "name": "ReplicationGroups",
         "doc": "ReplicationGroups is an OPTIONAL capability, discovered by type assertion.",
         "operations": [
@@ -9784,25 +9793,30 @@
   },
   {
     "service": "eks",
-    "interface": "provider-native",
+    "interface": "EKS",
     "operations": [
       {
         "name": "AssociateAccessPolicy"
       },
       {
-        "name": "CreateAccessEntry"
+        "name": "CreateAccessEntry",
+        "doc": "Access entries"
       },
       {
-        "name": "CreateAddon"
+        "name": "CreateAddon",
+        "doc": "Add-ons"
       },
       {
-        "name": "CreateCluster"
+        "name": "CreateCluster",
+        "doc": "Clusters"
       },
       {
-        "name": "CreateFargateProfile"
+        "name": "CreateFargateProfile",
+        "doc": "Fargate profiles"
       },
       {
-        "name": "CreateNodegroup"
+        "name": "CreateNodegroup",
+        "doc": "Node groups"
       },
       {
         "name": "DeleteAccessEntry"
@@ -9829,7 +9843,8 @@
         "name": "DescribeAddonConfiguration"
       },
       {
-        "name": "DescribeAddonVersions"
+        "name": "DescribeAddonVersions",
+        "doc": "Add-on catalog"
       },
       {
         "name": "DescribeCluster"
@@ -9841,22 +9856,18 @@
         "name": "DescribeNodegroup"
       },
       {
-        "name": "DescribeUpdate"
+        "name": "DescribeUpdate",
+        "doc": "Updates"
       },
       {
         "name": "DisassociateAccessPolicy"
       },
       {
-        "name": "EKSException"
-      },
-      {
-        "name": "Error"
-      },
-      {
         "name": "ListAccessEntries"
       },
       {
-        "name": "ListAccessPolicies"
+        "name": "ListAccessPolicies",
+        "doc": "Access policies"
       },
       {
         "name": "ListAddons"
@@ -9874,19 +9885,7 @@
         "name": "ListNodegroups"
       },
       {
-        "name": "ListResourceTags"
-      },
-      {
         "name": "ListUpdates"
-      },
-      {
-        "name": "TagResource"
-      },
-      {
-        "name": "UntagResource"
-      },
-      {
-        "name": "Unwrap"
       },
       {
         "name": "UpdateAccessEntry"
@@ -12767,6 +12766,16 @@
         ]
       },
       {
+        "name": "GCPSigningKeys",
+        "doc": "GCPSigningKeys is the lookup the auth gate makes before a request runs: the",
+        "operations": [
+          {
+            "name": "SigningKeys",
+            "doc": "SigningKeys returns the keys of a service account, disabled ones"
+          }
+        ]
+      },
+      {
         "name": "OCIAPIKeys",
         "doc": "OCIAPIKeys is an optional capability: the API signing keys of OCI users.",
         "operations": [
@@ -15209,6 +15218,15 @@
           {
             "name": "PutWorkspaceChild",
             "doc": "PutWorkspaceChild creates or replaces a child of a workspace."
+          }
+        ]
+      },
+      {
+        "name": "GCPAuditSink",
+        "doc": "GCPAuditSink is the Cloud Logging backend as the server reports requests to",
+        "operations": [
+          {
+            "name": "RecordAuditEntry"
           }
         ]
       },
@@ -18467,15 +18485,11 @@
         "name": "MintToken"
       },
       {
-        "name": "SeedOfflineToken",
-        "doc": "SeedOfflineToken makes token one that `rosa login` can exchange for an"
-      },
-      {
         "name": "UpdateHTPasswdUser"
       },
       {
         "name": "VerifyOfflineToken",
-        "doc": "VerifyOfflineToken reports whether token was seeded."
+        "doc": "VerifyOfflineToken reports whether token is one `rosa login` can exchange"
       },
       {
         "name": "VerifyToken",
@@ -25597,6 +25611,10 @@
         "doc": "CreateOrUpdateBigDataPool creates or replaces a Spark pool."
       },
       {
+        "name": "CreateOrUpdateFirewallRule",
+        "doc": "CreateOrUpdateFirewallRule creates or replaces a rule and reports"
+      },
+      {
         "name": "CreateOrUpdateIntegrationRuntime",
         "doc": "CreateOrUpdateIntegrationRuntime creates or replaces an integration runtime."
       },
@@ -25613,6 +25631,10 @@
         "doc": "DeleteBigDataPool deletes a Spark pool."
       },
       {
+        "name": "DeleteFirewallRule",
+        "doc": "DeleteFirewallRule deletes a rule."
+      },
+      {
         "name": "DeleteIntegrationRuntime",
         "doc": "DeleteIntegrationRuntime deletes an integration runtime."
       },
@@ -25627,6 +25649,10 @@
       {
         "name": "GetBigDataPool",
         "doc": "GetBigDataPool returns one Spark pool."
+      },
+      {
+        "name": "GetFirewallRule",
+        "doc": "GetFirewallRule returns one rule."
       },
       {
         "name": "GetIntegrationRuntime",
@@ -25649,6 +25675,10 @@
         "doc": "ListBigDataPools returns the Spark pools of a workspace, ordered by name."
       },
       {
+        "name": "ListFirewallRules",
+        "doc": "ListFirewallRules returns the rules of a workspace, ordered by name."
+      },
+      {
         "name": "ListIntegrationRuntimes",
         "doc": "ListIntegrationRuntimes returns the integration runtimes of a workspace, ordered by name."
       },
@@ -25663,6 +25693,10 @@
       {
         "name": "PauseSQLPool",
         "doc": "PauseSQLPool pauses a SQL pool."
+      },
+      {
+        "name": "ReplaceAllFirewallRules",
+        "doc": "ReplaceAllFirewallRules replaces every rule of a workspace by rules,"
       },
       {
         "name": "ResumeSQLPool",
@@ -25717,6 +25751,32 @@
           {
             "name": "ListBigDataPools",
             "doc": "ListBigDataPools returns the Spark pools of a workspace, ordered by name."
+          }
+        ]
+      },
+      {
+        "name": "FirewallRules",
+        "doc": "FirewallRules manages the IP firewall rules of a workspace: the public",
+        "operations": [
+          {
+            "name": "CreateOrUpdateFirewallRule",
+            "doc": "CreateOrUpdateFirewallRule creates or replaces a rule and reports"
+          },
+          {
+            "name": "DeleteFirewallRule",
+            "doc": "DeleteFirewallRule deletes a rule."
+          },
+          {
+            "name": "GetFirewallRule",
+            "doc": "GetFirewallRule returns one rule."
+          },
+          {
+            "name": "ListFirewallRules",
+            "doc": "ListFirewallRules returns the rules of a workspace, ordered by name."
+          },
+          {
+            "name": "ReplaceAllFirewallRules",
+            "doc": "ReplaceAllFirewallRules replaces every rule of a workspace by rules,"
           }
         ]
       },

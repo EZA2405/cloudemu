@@ -84,7 +84,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `dns` | [Route53](./aws/route53.md) | [DNS](./azure/dns.md) | [CloudDNS](./gcp/clouddns.md) | - | 16 |
 | `ecs` | [ECS](./aws/ecs.md) | - | - | - | 41 |
 | `efs` | [EFS](./aws/efs.md) | - | - | - | 28 |
-| `eks` | [EKS](./aws/eks.md) | - | - | - | 40 |
+| `eks` | [EKS](./aws/eks.md) | - | - | - | 34 |
 | `elasticsan` | - | [ElasticSan](./azure/elasticsan.md) | - | - | 5 |
 | `emr` | [EMR](./aws/emr.md) | - | - | - | 26 |
 | `eventbridgescheduler` | [Scheduler](./aws/scheduler.md) | - | - | - | 12 |
@@ -140,7 +140,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `networking` | [VPC](./aws/vpc.md) | [VNet](./azure/vnet.md) | [VPC](./gcp/vpc.md) | [VCN](./oci/vcn.md) | 57 |
 | `notification` | [SNS](./aws/sns.md) | [NotificationHubs](./azure/notificationhubs.md) | [FCM](./gcp/fcm.md) | [Notifications](./oci/notifications.md) | 9 |
 | `oauth` | - | - | [OAuth](./gcp/oauth.md) | - | 1 |
-| `ocm` | - | - | - | - | 18 |
+| `ocm` | - | - | - | - | 17 |
 | `opensearch` | [OpenSearch](./aws/opensearch.md) | - | - | - | 96 |
 | `operations` | - | - | - | - | 4 |
 | `operations-azure` | - | [Operations](./azure/operations.md) | - | - | 2 |
@@ -188,7 +188,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `streamanalytics` | - | [StreamAnalytics](./azure/streamanalytics.md) | - | - | 14 |
 | `sts` | [STS](./aws/sts.md) | - | - | - | 8 |
 | `subscriptions` | - | [Subscriptions](./azure/subscriptions.md) | - | - | 4 |
-| `synapse` | - | [Synapse](./azure/synapse.md) | - | - | 26 |
+| `synapse` | - | [Synapse](./azure/synapse.md) | - | - | 31 |
 | `tablestorage` | - | [TableStorage](./azure/tablestorage.md) | - | - | 9 |
 | `tags` | - | [Tags](./azure/tags.md) | - | - | 4 |
 | `tagsatscope` | - | [ScopeTags](./azure/scopetags.md) | - | - | 2 |

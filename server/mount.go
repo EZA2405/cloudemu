@@ -66,6 +66,7 @@ func (p *Pipeline) serveMounted(w http.ResponseWriter, r *http.Request) bool {
 func (r *Route) mountsPath() bool {
 	path := Match{PathPrefix: r.Match.PathPrefix, Template: r.Match.Template}
 
-	return path.PathPrefix+path.Template != "" && !strings.Contains(path.Template, "**") && r.Match.key() == path.key() && len(r.Match.Methods) == 0 &&
+	return path.PathPrefix+path.Template != "" && !strings.Contains(path.Template, "**") &&
+		r.Match.key() == path.key() && len(r.Match.Methods) == 0 &&
 		r.Owns == nil && !r.Catchall && r.Group == "" && r.Public == nil && r.Auth == "" && r.Locks == LockEnforced
 }

@@ -11,7 +11,12 @@ const (
 	identityProvidersPath = "identity_providers"
 	htpasswdUsersPath     = "htpasswd_users" //nolint:gosec // G101 false positive: a URL path segment
 
-	fieldHTPasswd = "htpasswd"
+	// The names of the blocks of the stored provider types.
+	blockGitHub = "github"
+	blockGitLab = "gitlab"
+	blockGoogle = "google"
+	blockLDAP   = "ldap"
+	blockOpenID = "open_id"
 
 	kindIDP          = "IdentityProvider"
 	kindHTPasswdUser = "HTPasswdUser"
@@ -21,45 +26,55 @@ const (
 // below it. rest is the path after identity_providers.
 func (h *Handler) serveIdentityProviders(w http.ResponseWriter, r *http.Request, cluster string, rest []string) {
 	switch {
-	case len(rest) == 0 && r.Method == http.MethodGet:
-		h.listIDPs(w, r, cluster)
-	case len(rest) == 0 && r.Method == http.MethodPost:
-		h.createIDP(w, r, cluster)
-	case len(rest) == 1 && r.Method == http.MethodGet:
-		h.getIDP(w, r, cluster, rest[0])
-	case len(rest) == 1 && r.Method == http.MethodDelete:
-		h.deleted(w, h.be.DeleteIdentityProvider(r.Context(), cluster, rest[0]))
-	case len(rest) > 1 && rest[1] == htpasswdUsersPath:
+	case len(rest) == 0:
+		serveMethod(w, r, map[string]func(){
+			http.MethodGet:  func() { h.listIDPs(w, r, cluster) },
+			http.MethodPost: func() { h.createIDP(w, r, cluster) },
+		})
+	case len(rest) == 1:
+		serveMethod(w, r, map[string]func(){
+			http.MethodGet:    func() { h.getIDP(w, r, cluster, rest[0]) },
+			http.MethodDelete: func() { deleted(w, h.be.DeleteIdentityProvider(r.Context(), cluster, rest[0])) },
+		})
+	case rest[1] == htpasswdUsersPath:
 		h.serveHTPasswdUsers(w, r, cluster, rest[0], rest[2:])
-	case len(rest) <= 1:
-		writeOCMError(w, http.StatusMethodNotAllowed, "method not allowed")
 	default:
 		writeOCMError(w, http.StatusNotFound, "OCM sub-resource not found: "+r.URL.Path)
 	}
 }
 
 func (h *Handler) serveHTPasswdUsers(w http.ResponseWriter, r *http.Request, cluster, idp string, rest []string) {
-	switch {
-	case len(rest) == 0 && r.Method == http.MethodGet:
-		h.listHTPasswdUsers(w, r, cluster, idp)
-	case len(rest) == 0 && r.Method == http.MethodPost:
-		h.writeHTPasswdUser(w, r, cluster, idp, "")
-	case len(rest) == 1 && r.Method == http.MethodGet:
-		u, err := h.be.GetHTPasswdUser(r.Context(), cluster, idp, rest[0])
-		answerUser(w, http.StatusOK, cluster, idp, u, err)
-	case len(rest) == 1 && r.Method == http.MethodPatch:
-		h.writeHTPasswdUser(w, r, cluster, idp, rest[0])
-	case len(rest) == 1 && r.Method == http.MethodDelete:
-		h.deleted(w, h.be.DeleteHTPasswdUser(r.Context(), cluster, idp, rest[0]))
-	case len(rest) <= 1:
-		writeOCMError(w, http.StatusMethodNotAllowed, "method not allowed")
+	switch len(rest) {
+	case 0:
+		serveMethod(w, r, map[string]func(){
+			http.MethodGet:  func() { h.listHTPasswdUsers(w, r, cluster, idp) },
+			http.MethodPost: func() { h.createHTPasswdUser(w, r, cluster, idp) },
+		})
+	case 1:
+		serveMethod(w, r, map[string]func(){
+			http.MethodGet:    func() { h.getHTPasswdUser(w, r, cluster, idp, rest[0]) },
+			http.MethodPatch:  func() { h.updateHTPasswdUser(w, r, cluster, idp, rest[0]) },
+			http.MethodDelete: func() { deleted(w, h.be.DeleteHTPasswdUser(r.Context(), cluster, idp, rest[0])) },
+		})
 	default:
 		writeOCMError(w, http.StatusNotFound, "OCM sub-resource not found: "+r.URL.Path)
 	}
 }
 
+// serveMethod runs the entry of the request's method, or answers a 405.
+func serveMethod(w http.ResponseWriter, r *http.Request, methods map[string]func()) {
+	serve, ok := methods[r.Method]
+	if !ok {
+		writeOCMError(w, http.StatusMethodNotAllowed, "method not allowed")
+
+		return
+	}
+
+	serve()
+}
+
 // deleted answers a delete.
-func (*Handler) deleted(w http.ResponseWriter, err error) {
+func deleted(w http.ResponseWriter, err error) {
 	if err != nil {
 		writeCErr(w, err)
 
@@ -120,18 +135,18 @@ func (h *Handler) createIDP(w http.ResponseWriter, r *http.Request, cluster stri
 // ocmSettings are the blocks of the identity provider types the emulator only
 // stores. A client secret is not returned, as on OCM.
 type ocmSettings struct {
-	GitHub json.RawMessage `json:"github"`
-	GitLab json.RawMessage `json:"gitlab"`
-	Google json.RawMessage `json:"google"`
-	LDAP   json.RawMessage `json:"ldap"`
-	OpenID json.RawMessage `json:"open_id"`
+	GitHub json.RawMessage `json:"github,omitempty"`
+	GitLab json.RawMessage `json:"gitlab,omitempty"`
+	Google json.RawMessage `json:"google,omitempty"`
+	LDAP   json.RawMessage `json:"ldap,omitempty"`
+	OpenID json.RawMessage `json:"open_id,omitempty"`
 }
 
 func (s *ocmSettings) settings() map[string]json.RawMessage {
 	out := map[string]json.RawMessage{}
 
 	for name, block := range map[string]json.RawMessage{
-		"github": s.GitHub, "gitlab": s.GitLab, "google": s.Google, "ldap": s.LDAP, "open_id": s.OpenID,
+		blockGitHub: s.GitHub, blockGitLab: s.GitLab, blockGoogle: s.Google, blockLDAP: s.LDAP, blockOpenID: s.OpenID,
 	} {
 		if len(block) > 0 {
 			out[name] = withoutSecrets(block)
@@ -163,19 +178,35 @@ func idpHref(cluster, id string) string {
 	return clustersHref + cluster + "/" + identityProvidersPath + "/" + id
 }
 
-// toOCMIDP renders an identity provider. The users of an htpasswd one are a link.
-func toOCMIDP(idp *ocmdriver.IdentityProvider) map[string]any {
-	href := idpHref(idp.ClusterID, idp.ID)
-	out := map[string]any{
-		"kind": kindIDP, "id": idp.ID, "href": href, "name": idp.Name, "type": idp.Type, "mapping_method": idp.MappingMethod,
-	}
+type ocmIDP struct {
+	Kind          string       `json:"kind"`
+	ID            string       `json:"id"`
+	Href          string       `json:"href"`
+	Name          string       `json:"name"`
+	Type          string       `json:"type"`
+	MappingMethod string       `json:"mapping_method"`
+	HTPasswd      *ocmHTPasswd `json:"htpasswd,omitempty"`
 
-	for name, block := range idp.Settings {
-		out[name] = block
+	ocmSettings
+}
+
+// ocmHTPasswd links to the users of an htpasswd provider.
+type ocmHTPasswd struct {
+	Users ocmLink `json:"users"`
+}
+
+func toOCMIDP(idp *ocmdriver.IdentityProvider) ocmIDP {
+	href := idpHref(idp.ClusterID, idp.ID)
+	out := ocmIDP{
+		Kind: kindIDP, ID: idp.ID, Href: href, Name: idp.Name, Type: idp.Type, MappingMethod: idp.MappingMethod,
+		ocmSettings: ocmSettings{
+			GitHub: idp.Settings[blockGitHub], GitLab: idp.Settings[blockGitLab], Google: idp.Settings[blockGoogle],
+			LDAP: idp.Settings[blockLDAP], OpenID: idp.Settings[blockOpenID],
+		},
 	}
 
 	if idp.Type == ocmdriver.TypeHTPasswd {
-		out[fieldHTPasswd] = map[string]any{"users": ocmLink{Kind: "HTPasswdUserListLink", Href: href + "/" + htpasswdUsersPath}}
+		out.HTPasswd = &ocmHTPasswd{Users: ocmLink{Kind: "HTPasswdUserListLink", Href: href + "/" + htpasswdUsersPath}}
 	}
 
 	return out
@@ -269,17 +300,25 @@ func (h *Handler) listHTPasswdUsers(w http.ResponseWriter, r *http.Request, clus
 	writeList(w, r, "HTPasswdUserList", items)
 }
 
-// writeHTPasswdUser adds a user, or changes the password of the user id.
-func (h *Handler) writeHTPasswdUser(w http.ResponseWriter, r *http.Request, cluster, idp, id string) {
+func (h *Handler) getHTPasswdUser(w http.ResponseWriter, r *http.Request, cluster, idp, id string) {
+	u, err := h.be.GetHTPasswdUser(r.Context(), cluster, idp, id)
+	answerUser(w, http.StatusOK, cluster, idp, u, err)
+}
+
+func (h *Handler) createHTPasswdUser(w http.ResponseWriter, r *http.Request, cluster, idp string) {
 	var body htpasswdUserBody
 	if !decodeJSON(w, r, &body) {
 		return
 	}
 
-	if id == "" {
-		u, err := h.be.CreateHTPasswdUser(r.Context(), cluster, idp, body.input())
-		answerUser(w, http.StatusCreated, cluster, idp, u, err)
+	u, err := h.be.CreateHTPasswdUser(r.Context(), cluster, idp, body.input())
+	answerUser(w, http.StatusCreated, cluster, idp, u, err)
+}
 
+// updateHTPasswdUser changes the password of a user.
+func (h *Handler) updateHTPasswdUser(w http.ResponseWriter, r *http.Request, cluster, idp, id string) {
+	var body htpasswdUserBody
+	if !decodeJSON(w, r, &body) {
 		return
 	}
 

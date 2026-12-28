@@ -141,18 +141,11 @@ func newUserObject(name, identity string) *unstructured.Unstructured {
 
 // newIdentityObject builds the Identity of a user the identity provider knows.
 func newIdentityObject(provider, name string, user *unstructured.Unstructured) *unstructured.Unstructured {
-	id := &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": apiGroupOSUser + "/v1",
-		"kind":       "Identity",
-		"metadata": map[string]any{
-			"name":              provider + ":" + name,
-			"creationTimestamp": nil,
-		},
-		"providerName":     provider,
-		"providerUserName": name,
-		"user":             map[string]any{"name": user.GetName(), "uid": string(user.GetUID())},
-	}}
-	id.SetUID(types.UID(newUID()))
+	id := newClusterScoped(apiGroupOSUser, kindIdentity, provider+":"+name)
+	id.Object["providerName"] = provider
+	id.Object["providerUserName"] = name
+	_ = unstructured.SetNestedField(id.Object, user.GetName(), "user", keyName)
+	_ = unstructured.SetNestedField(id.Object, string(user.GetUID()), "user", "uid") //nolint:goconst // the field of an ObjectReference
 
 	return id
 }

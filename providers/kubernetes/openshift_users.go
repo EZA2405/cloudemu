@@ -13,6 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // The users an OpenShift cluster knows, as on a real one: the hash of the
@@ -30,6 +31,8 @@ const (
 	htpasswdKey            = "htpasswd"
 	fieldIdentityProviders = "identityProviders"
 	keyName                = "name"
+	kindOAuth              = "OAuth"
+	kindIdentity           = "Identity"
 )
 
 // HashPassword returns the bcrypt hash an htpasswd file holds for password.
@@ -74,7 +77,7 @@ func (s *APIServer) PutHTPasswdProvider(uid, name string, hashes map[string]stri
 	cs.putSecretDataLocked(openShiftConfigNS, secret, htpasswdKey, htpasswdFile(hashes))
 	cs.editProvidersLocked(func(providers []any) []any {
 		return append(withoutProvider(providers, name), map[string]any{
-			keyName: name, "mappingMethod": "claim", "type": providerTypeHTPasswd,
+			keyName: name, "mappingMethod": "claim", fieldType: providerTypeHTPasswd,
 			htpasswdKey: map[string]any{"fileData": map[string]any{keyName: secret}},
 		})
 	})
@@ -120,7 +123,7 @@ func (s *APIServer) Login(uid, user, password string) (token string, ok bool) {
 // openShift returns the state of cluster uid, or nil when it is unknown or no
 // OpenShift cluster.
 func (s *APIServer) openShift(uid string) *ClusterState {
-	if cs := s.Lookup(uid); cs != nil && cs.flavor == FlavorOpenShift {
+	if cs := s.Lookup(uid); cs != nil && cs.flavor == k8sdriver.FlavorOpenShift {
 		return cs
 	}
 
@@ -162,7 +165,7 @@ func (s *ClusterState) loginHashes(user string) []loginHash {
 
 	for _, p := range s.providersLocked() {
 		idp, _ := p.(map[string]any)
-		if idp["type"] != providerTypeHTPasswd {
+		if idp[fieldType] != providerTypeHTPasswd {
 			continue
 		}
 

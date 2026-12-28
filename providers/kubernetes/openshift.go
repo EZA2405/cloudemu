@@ -3,26 +3,8 @@ package kubernetes
 import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/types"
-)
 
-// Flavor selects which API surface a cluster serves. A Kubernetes-flavored
-// cluster serves only the upstream groups (what EKS/AKS/GKE emulate); an
-// OpenShift-flavored cluster additionally serves the *.openshift.io groups and
-// boots with the cluster-identity singletons (ClusterVersion, Infrastructure)
-// that `oc` and the OpenShift SDKs read first.
-//
-// OpenShift is a strict superset of Kubernetes, so an OpenShift cluster is a
-// Kubernetes cluster plus the extra groups — the flavor only ever ADDS surface.
-type Flavor int
-
-const (
-	// FlavorKubernetes is a vanilla upstream cluster (the default; what
-	// RegisterCluster and the EKS/AKS/GKE control planes create).
-	FlavorKubernetes Flavor = iota
-	// FlavorOpenShift additionally serves the *.openshift.io groups and seeds
-	// the OpenShift cluster-identity singletons. Created via
-	// RegisterClusterWithFlavor and the ROSA/ARO control planes.
-	FlavorOpenShift
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // OpenShift API group names. Grouped here so the group registrations in
@@ -125,7 +107,7 @@ var openshiftConfigSingletonKinds = []struct{ kind, plural string }{
 	{"FeatureGate", "featuregates"},
 	{"Infrastructure", "infrastructures"},
 	{"Network", "networks"},
-	{"OAuth", resourceOAuths},
+	{kindOAuth, resourceOAuths},
 	{"OperatorHub", "operatorhubs"},
 	{"Proxy", "proxies"},
 	{"Scheduler", "schedulers"},
@@ -143,7 +125,7 @@ type openShiftCall struct{ verb, group, resource, name, subresource string }
 // reviews). It is nil for a stored resource, and on a Kubernetes-flavored
 // cluster.
 func (s *ClusterState) openShiftVirtual(req *Request) openShiftDo {
-	if s.flavor != FlavorOpenShift || req.Version != apiVersionV1 {
+	if s.flavor != k8sdriver.FlavorOpenShift || req.Version != apiVersionV1 {
 		return nil
 	}
 
@@ -201,19 +183,21 @@ func (s *ClusterState) seedOpenShiftSingletonsLocked() {
 	s.namespaces[openShiftConfigNS] = s.newNamespaceObject(openShiftConfigNS)
 }
 
+// newClusterScoped returns a new cluster-scoped object of a v1 API group.
+func newClusterScoped(group, kind, name string) *unstructured.Unstructured {
+	obj := &unstructured.Unstructured{Object: map[string]any{}}
+	obj.SetAPIVersion(group + "/" + apiVersionV1)
+	obj.SetKind(kind)
+	obj.SetName(name)
+	obj.SetUID(types.UID(newUID()))
+
+	return obj
+}
+
 // newOAuthObject builds the singleton OAuth ("cluster") of a cluster without
 // identity providers.
 func newOAuthObject() *unstructured.Unstructured {
-	oauth := &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": apiGroupOSConfig + "/v1",
-		"kind":       "OAuth",
-		"metadata": map[string]any{
-			"name":              oauthClusterName,
-			"creationTimestamp": nil,
-		},
-		"spec": map[string]any{},
-	}}
-	oauth.SetUID(types.UID(newUID()))
+	oauth := newClusterScoped(apiGroupOSConfig, kindOAuth, oauthClusterName)
 	oauth.SetResourceVersion("1")
 	oauth.SetGeneration(1)
 
