@@ -1,0 +1,3 @@
+go build ./...
+go test -count=1 ./providers/gcp ./providers/gcp/gcs ./server/gcp ./server/gcp/gcs ./internal/archguard/... .
+go generate ./... && git diff --exit-code
