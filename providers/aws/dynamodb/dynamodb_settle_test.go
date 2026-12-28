@@ -38,7 +38,7 @@ func TestTableStatusCreatingToActive(t *testing.T) {
 	assertEqual(t, statusActive, m.TableStatus("t1"))
 }
 
-// TestTableStatusUpdatingToActive verifies UpdateThroughput drives the table
+// TestTableStatusUpdatingToActive verifies a capacity update drives the table
 // through UPDATING back to ACTIVE.
 func TestTableStatusUpdatingToActive(t *testing.T) {
 	m, fc := newSettleMock(t)
@@ -48,7 +48,7 @@ func TestTableStatusUpdatingToActive(t *testing.T) {
 	fc.Advance(settleTableCreate)
 	assertEqual(t, statusActive, m.TableStatus("t1"))
 
-	requireNoError(t, m.UpdateThroughput(ctx, "t1", "PROVISIONED", 10, 10))
+	updateTable(t, m, "t1", &driver.TableUpdate{Throughput: &driver.Throughput{Read: 10, Write: 10}})
 	assertEqual(t, statusUpdating, m.TableStatus("t1"))
 
 	fc.Advance(settleTableUpdate)
@@ -133,6 +133,6 @@ func TestAsyncSettleDefaultOff(t *testing.T) {
 	assertEqual(t, statusActive, info.Status)
 	assertEqual(t, statusActive, m.GSIStatus("t1", "gsi2"))
 
-	requireNoError(t, m.UpdateThroughput(ctx, "t1", "PROVISIONED", 5, 5))
+	updateTable(t, m, "t1", &driver.TableUpdate{Throughput: &driver.Throughput{Read: 5, Write: 5}})
 	assertEqual(t, statusActive, m.TableStatus("t1"))
 }

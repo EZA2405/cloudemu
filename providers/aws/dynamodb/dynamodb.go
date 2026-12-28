@@ -543,6 +543,7 @@ func (m *Mock) CreateTable(_ context.Context, cfg driver.TableConfig) error {
 		return cerrors.Newf(cerrors.AlreadyExists, "table %s already exists", cfg.Name)
 	}
 
+	fillTableDefaults(&cfg)
 	cfg.TableArn = idgen.AWSARN("dynamodb", m.opts.Region, m.opts.AccountID, "table/"+cfg.Name)
 	cfg.CreatedAtUnix = float64(m.opts.Clock.Now().Unix())
 	cfg.TableID = uuidV4()
@@ -1214,6 +1215,13 @@ func (m *Mock) UpdateStreamConfig(_ context.Context, table string, cfg driver.St
 		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
 	}
 
+	m.setStream(td, cfg)
+
+	return nil
+}
+
+// setStream switches the change stream of a table. The caller holds mu.
+func (m *Mock) setStream(td *tableData, cfg driver.StreamConfig) {
 	td.streamConfig = cfg
 
 	// Mirror the stream state onto the table config so a describe reflects it as
@@ -1230,63 +1238,6 @@ func (m *Mock) UpdateStreamConfig(_ context.Context, table string, cfg driver.St
 		td.config.StreamArn = ""
 		td.config.StreamLabel = ""
 	}
-
-	return nil
-}
-
-// UpdateThroughput changes a table's billing mode and provisioned throughput.
-// It is an AWS-specific capability (UpdateTable), discovered by the wire handler
-// via type assertion, so it is not part of the cross-cloud Database interface.
-func (m *Mock) UpdateThroughput(_ context.Context, table, billingMode string, rcu, wcu int64) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	td, exists := m.tables[table]
-	if !exists {
-		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
-	}
-
-	if billingMode != "" {
-		td.config.BillingMode = billingMode
-	}
-
-	if rcu > 0 {
-		td.config.ReadCapacityUnits = rcu
-	}
-
-	if wcu > 0 {
-		td.config.WriteCapacityUnits = wcu
-	}
-
-	m.tableSettle.Begin(table, statusUpdating, m.opts.Clock.Now(), m.opts.SettleDuration(settleTableUpdate))
-
-	return nil
-}
-
-// UpdateTableSettings changes a table's metadata settings (table class and/or
-// deletion protection) as part of UpdateTable. An empty tableClass or nil
-// deletionProtection leaves that field untouched. AWS-specific capability,
-// discovered by the wire handler via type assertion.
-func (m *Mock) UpdateTableSettings(_ context.Context, table, tableClass string, deletionProtection *bool) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	td, exists := m.tables[table]
-	if !exists {
-		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
-	}
-
-	if tableClass != "" {
-		td.config.TableClass = tableClass
-	}
-
-	if deletionProtection != nil {
-		td.config.DeletionProtectionEnabled = *deletionProtection
-	}
-
-	m.tableSettle.Begin(table, statusUpdating, m.opts.Clock.Now(), m.opts.SettleDuration(settleTableUpdate))
-
-	return nil
 }
 
 // SetPITR toggles point-in-time recovery for a table (UpdateContinuousBackups).
@@ -1638,28 +1589,17 @@ func (m *Mock) CreateIndex(_ context.Context, table string, cfg driver.GSIConfig
 		return nil, cerrors.Newf(cerrors.NotFound, "table %s not found", table)
 	}
 
-	if cfg.Name == "" {
-		return nil, cerrors.New(cerrors.InvalidArgument, "index name must not be empty")
+	if err := checkNewIndex(cfg.Name, td.config.HasGSI(cfg.Name)); err != nil {
+		return nil, err
 	}
 
-	for _, gsi := range td.config.GSIs {
-		if gsi.Name == cfg.Name {
-			return nil, cerrors.Newf(cerrors.AlreadyExists, "index %s already exists", cfg.Name)
-		}
-	}
-
-	td.config.GSIs = append(td.config.GSIs, cfg)
-	itemindex.Add(td.items, itemindex.Global(&td.config, &cfg))
-
-	now := m.opts.Clock.Now()
-	key := gsiSettleKey(table, cfg.Name)
-	m.gsiSettle.Begin(key, statusCreating, now, m.opts.SettleDuration(settleGSICreate))
+	m.addIndex(td, cfg)
 
 	return &driver.IndexInfo{
 		Name:         cfg.Name,
 		PartitionKey: cfg.PartitionKey,
 		SortKey:      cfg.SortKey,
-		Status:       m.gsiSettle.State(key, now, statusActive),
+		Status:       m.gsiSettle.State(gsiSettleKey(table, cfg.Name), m.opts.Clock.Now(), statusActive),
 	}, nil
 }
 
@@ -1673,39 +1613,21 @@ func (m *Mock) DeleteIndex(_ context.Context, table, indexName string) error {
 		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
 	}
 
-	for i, gsi := range td.config.GSIs {
-		if gsi.Name == indexName {
-			td.config.GSIs = append(td.config.GSIs[:i], td.config.GSIs[i+1:]...)
-			td.items.DropView(indexName)
-
-			m.gsiSettle.Clear(gsiSettleKey(table, indexName))
-
-			return nil
-		}
+	if !td.config.HasGSI(indexName) {
+		return errNoIndex(indexName)
 	}
 
-	return cerrors.Newf(cerrors.NotFound, "index %s not found", indexName)
+	m.dropIndex(td, indexName)
+
+	return nil
 }
 
-// SyncAttributeDefinitions reconciles a table's attribute definitions after an
-// UpdateTable that adds or removes secondary indexes. It merges the request's
-// AttributeDefinitions (which carry the type of any newly indexed attribute)
-// and then prunes the set to exactly those the table key or a surviving index
-// still references. Real DynamoDB keeps AttributeDefinitions equal to the
-// attributes used by the table plus its indexes: adding a GSI grows the set,
-// deleting one shrinks it. Without this an added GSI's key attribute never
-// appears in DescribeTable and an IaC client sees a perpetual diff.
-func (m *Mock) SyncAttributeDefinitions(_ context.Context, table string, defs []driver.AttributeDef) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	td, exists := m.tables[table]
-	if !exists {
-		return cerrors.Newf(cerrors.NotFound, "table %s not found", table)
-	}
-
-	types := make(map[string]string, len(td.config.Attributes)+len(defs))
-	for _, a := range td.config.Attributes {
+// syncAttributeDefinitions keeps the definitions equal to the attributes the
+// table and its indexes use, as DynamoDB does: defs types the new ones, and
+// one no key names any more goes.
+func syncAttributeDefinitions(cfg *driver.TableConfig, defs []driver.AttributeDef) {
+	types := make(map[string]string, len(cfg.Attributes)+len(defs))
+	for _, a := range cfg.Attributes {
 		types[a.Name] = a.Type
 	}
 
@@ -1713,7 +1635,7 @@ func (m *Mock) SyncAttributeDefinitions(_ context.Context, table string, defs []
 		types[a.Name] = a.Type
 	}
 
-	referenced := referencedAttributes(&td.config)
+	referenced := referencedAttributes(cfg)
 	merged := make([]driver.AttributeDef, 0, len(referenced))
 
 	appendAttr := func(name string) {
@@ -1725,7 +1647,7 @@ func (m *Mock) SyncAttributeDefinitions(_ context.Context, table string, defs []
 		delete(referenced, name)
 	}
 
-	for _, a := range td.config.Attributes {
+	for _, a := range cfg.Attributes {
 		appendAttr(a.Name)
 	}
 
@@ -1733,9 +1655,7 @@ func (m *Mock) SyncAttributeDefinitions(_ context.Context, table string, defs []
 		appendAttr(a.Name)
 	}
 
-	td.config.Attributes = merged
-
-	return nil
+	cfg.Attributes = merged
 }
 
 // referencedAttributes returns the set of attribute names the table key schema
