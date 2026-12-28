@@ -93,6 +93,13 @@ curl -X POST http://localhost:4571/20160918/users/<user OCID>/apiKeys -H "Author
 
 Put the tenancy, the user OCID, the `fingerprint` from the answer and your private key into the OCI config file. The SDKs and the CLI sign with it. (OCI runs only if you start it, with `--providers aws,azure,gcp,oci`.)
 
+You can also put the user and its public key into a [seed file](standalone-server.md#resetting-state-between-tests-_cloudemu). You pick the user OCID there, so you can write the OCI config file before the server starts:
+
+```json
+{ "ociUsers": [{ "id": "ocid1.user.oc1..aaaaaaaaexample", "name": "admin",
+    "apiKeys": ["-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----"] }] }
+```
+
 ## Kubernetes
 
 Use the kubeconfig that the cloud gives you, as usual. Each kind of cluster takes the token its cloud hands out:
@@ -159,7 +166,7 @@ What isn't there: API keys (`?key=`), public objects (`allUsers`), user credenti
 
 ## Azure in detail
 
-The audience of a token can be Resource Manager, Graph, a data-plane host such as `https://storage.azure.com`, or CloudEmu's own address. The token endpoint sets it from the `scope` or `resource` you ask for. Storage, Key Vault and Cosmos DB refuse a token for another service.
+The audience of a token can be Resource Manager, Graph, a data-plane host such as `https://storage.azure.com`, or CloudEmu's own address. The token endpoint sets it from the `scope` or `resource` you ask for. Storage, Key Vault, Cosmos DB, Event Grid and the container registry refuse a token for another service. The registry also takes one for Resource Manager.
 
 A wrong account key or a changed SAS token gets a 403 `AuthenticationFailed`, and so does a request signed more than 15 minutes ago. Anyone can read a container with public access. In any other container a read without credentials answers 401, or 404 if it names no `x-ms-version` or one before 2019-12-12. A SAS token needs an expiry time, and only the account key or an Entra token reads or sets an access policy. To copy a blob you also need access to the source: the key of the same account, an Entra token, a SAS token in the source URL, or a public container. If you turn off shared key access or public access for the account, its keys or the public reads stop working.
 

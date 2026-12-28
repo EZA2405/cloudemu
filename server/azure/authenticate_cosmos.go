@@ -10,6 +10,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/authctx"
 	"github.com/stackshy/cloudemu/v2/server/azure/cosmosaccount"
+	"github.com/stackshy/cloudemu/v2/server/azure/cosmosdb"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	dbdriver "github.com/stackshy/cloudemu/v2/services/database/driver"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
@@ -40,8 +41,9 @@ func (cosmosAuthenticator) Scope(*http.Request, *server.Call) error { return nil
 
 // Authenticate implements server.Authenticator.
 func (a cosmosAuthenticator) Authenticate(r *http.Request, c *server.Call) (context.Context, error) {
-	if token, ok := bearerToken(r); ok {
-		return bearerContext(r, a.tokens, token, cosmosAudience)
+	entra := bearerAuthenticator{tokens: a.tokens, audiences: []string{cosmosAudience}}
+	if _, ok := bearerToken(r); ok {
+		return entra.Authenticate(r, c)
 	}
 
 	token, ok := azurearm.ParseCosmosToken(r)
@@ -52,7 +54,11 @@ func (a cosmosAuthenticator) Authenticate(r *http.Request, c *server.Call) (cont
 
 	switch token.Type {
 	case azurearm.CosmosEntraToken:
-		return bearerContext(r, a.tokens, token.Signature, cosmosAudience)
+		if entra.token = token.Signature; entra.token == "" {
+			return nil, errCosmosKey()
+		}
+
+		return entra.Authenticate(r, c)
 	case azurearm.CosmosMasterToken:
 		return a.masterKey(r, c, token)
 	}
@@ -79,11 +85,15 @@ func (a cosmosAuthenticator) masterKey(r *http.Request, c *server.Call, token az
 		return nil, errCosmosKey()
 	}
 
+	if attrs.DisableLocalAuth {
+		return nil, cerrors.New(cerrors.Unauthenticated, "Local Authorization is disabled. Use an AAD token to authorize all requests.")
+	}
+
 	signed := func(key string) bool { return token.SignedWith(key, r, path) }
 	readWrite, readOnly := cosmosaccount.MasterKeys(account, &attrs)
 
 	if slices.ContainsFunc(readOnly, signed) {
-		if !readsCosmos(r) {
+		if !isRead(r.Method) && !cosmosdb.IsQuery(r) {
 			return nil, cerrors.New(cerrors.PermissionDenied, "The given request ["+r.Method+" "+path+
 				"] cannot be authorized by a read-only key.")
 		}
@@ -107,12 +117,6 @@ func (a cosmosAuthenticator) addressOf(r *http.Request, c *server.Call) (account
 	}
 
 	return h.Address(r)
-}
-
-// readsCosmos reports whether r only reads. A query is a POST.
-func readsCosmos(r *http.Request) bool {
-	return isRead(r.Method) || r.Header.Get("X-Ms-Documentdb-Isquery") != "" ||
-		r.Header.Get("Content-Type") == "application/query+json"
 }
 
 func errCosmosKey() error {

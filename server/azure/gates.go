@@ -69,7 +69,7 @@ func newAuthenticators(d *Drivers, dataPlane dataPlaneScope) map[server.AuthSche
 		acr.AuthScheme: registryAuthenticator{
 			registry: registry,
 			entra: func(r *http.Request, token string) (context.Context, error) {
-				return bearerContext(r, d.Tokens, token, "")
+				return bearerAuthenticator{tokens: d.Tokens, audiences: registryAudiences(), token: token}.Authenticate(r, nil)
 			},
 		},
 	}
