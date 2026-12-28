@@ -15,7 +15,6 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
-	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
@@ -193,7 +192,7 @@ func (m *Mock) SetMonitoring(mon mondriver.Monitoring) {
 	m.monitoring = mon
 }
 
-func (m *Mock) emitMetric(ctx context.Context, queueName string, metrics map[string]float64) {
+func (m *Mock) emitMetric(queueName string, metrics map[string]float64) {
 	if m.monitoring == nil {
 		return
 	}
@@ -212,7 +211,7 @@ func (m *Mock) emitMetric(ctx context.Context, queueName string, metrics map[str
 		})
 	}
 
-	lifecycle.Defer(ctx, func(ctx context.Context) { _ = m.monitoring.PutMetricData(ctx, data) })
+	_ = m.monitoring.PutMetricData(context.Background(), data)
 }
 
 // metricUnit is the Azure Monitor unit of a Service Bus metric. Size is Bytes.
@@ -443,7 +442,7 @@ func (m *Mock) SendMessage(ctx context.Context, input driver.SendMessageInput) (
 	m.fireTrigger(input.QueueURL, res.msg)
 	m.dispatchFunctionTrigger(ctx, res.queueName, res.msg)
 
-	m.emitMetric(ctx, res.queueName, map[string]float64{
+	m.emitMetric(res.queueName, map[string]float64{
 		"IncomingMessages": 1, "Size": float64(len(input.Body)),
 	})
 
@@ -736,7 +735,7 @@ func findDuplicate(qd *queueData, r *queueRuntime, input *driver.SendMessageInpu
 
 // ReceiveMessages receives messages from the specified Service Bus queue.
 // Returns messages where VisibleAt <= now, and sets a new VisibleAt based on the visibility timeout.
-func (m *Mock) ReceiveMessages(ctx context.Context, input driver.ReceiveMessageInput) ([]driver.Message, error) {
+func (m *Mock) ReceiveMessages(_ context.Context, input driver.ReceiveMessageInput) ([]driver.Message, error) {
 	qd, ok := m.queues.Get(input.QueueURL)
 	if !ok {
 		return nil, cerrors.Newf(cerrors.NotFound, "queue %q not found", input.QueueURL)
@@ -744,13 +743,13 @@ func (m *Mock) ReceiveMessages(ctx context.Context, input driver.ReceiveMessageI
 
 	m.sweepDeadLetterSources(qd)
 
-	return m.receive(ctx, qd, clampMaxMessages(input.MaxMessages), input.VisibilityTimeout, plainReceiveAccept(qd)), nil
+	return m.receive(qd, clampMaxMessages(input.MaxMessages), input.VisibilityTimeout, plainReceiveAccept(qd)), nil
 }
 
 // receive takes up to maxMessages visible messages that accept allows (nil
 // allows all) and locks each for visibilityTimeout seconds, the queue's own
 // timeout when 0.
-func (m *Mock) receive(ctx context.Context,
+func (m *Mock) receive(
 	qd *queueData, maxMessages, visibilityTimeout int, accept func(*sbMessage) bool,
 ) []driver.Message {
 	if visibilityTimeout == 0 {
@@ -778,7 +777,7 @@ func (m *Mock) receive(ctx context.Context,
 
 	m.moveToDLQ(dlq, toDLQ)
 
-	m.emitMetric(ctx, qd.info.Name, map[string]float64{
+	m.emitMetric(qd.info.Name, map[string]float64{
 		"OutgoingMessages": float64(len(results)), "ActiveMessages": float64(remaining),
 	})
 
@@ -1087,7 +1086,7 @@ func lockHeld(qd *queueData, msg *sbMessage, now time.Time) bool {
 }
 
 // DeleteMessage deletes (completes) a message from the specified queue using its receipt handle (lock token).
-func (m *Mock) DeleteMessage(ctx context.Context, queueURL, receiptHandle string) error {
+func (m *Mock) DeleteMessage(_ context.Context, queueURL, receiptHandle string) error {
 	qd, ok := m.queues.Get(queueURL)
 	if !ok {
 		return cerrors.Newf(cerrors.NotFound, "queue %q not found", queueURL)
@@ -1107,7 +1106,7 @@ func (m *Mock) DeleteMessage(ctx context.Context, queueURL, receiptHandle string
 		return err
 	}
 
-	m.emitMetric(ctx, qd.info.Name, map[string]float64{"CompletedMessages": 1})
+	m.emitMetric(qd.info.Name, map[string]float64{"CompletedMessages": 1})
 
 	return nil
 }
@@ -1227,7 +1226,7 @@ func (m *Mock) DeleteMessageBatch(
 
 // ReceiveMessagesWithOptions receives messages with configurable options.
 func (m *Mock) ReceiveMessagesWithOptions(
-	ctx context.Context, queue string, opts driver.ReceiveOptions,
+	_ context.Context, queue string, opts driver.ReceiveOptions,
 ) ([]driver.Message, error) {
 	qd, ok := m.queues.Get(queue)
 	if !ok {
@@ -1236,7 +1235,7 @@ func (m *Mock) ReceiveMessagesWithOptions(
 
 	m.sweepDeadLetterSources(qd)
 
-	return m.receive(ctx, qd, clampMaxMessages(opts.MaxMessages), opts.VisibilityTimeout, plainReceiveAccept(qd)), nil
+	return m.receive(qd, clampMaxMessages(opts.MaxMessages), opts.VisibilityTimeout, plainReceiveAccept(qd)), nil
 }
 
 // GetQueueAttributes returns detailed attributes of the specified queue.

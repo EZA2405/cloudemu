@@ -387,7 +387,7 @@ func checkEtag(current, want string) error {
 
 // emitMetric records an ONS metric in the topic's compartment, keyed by
 // resourceId as real oci_notification metrics are. Called with mu released.
-func (m *Mock) emitMetric(ctx context.Context, compartmentID, topicID, name string, value float64) {
+func (m *Mock) emitMetric(compartmentID, topicID, name string, value float64) {
 	m.mu.RLock()
 	sink, ok := m.monitoring.(serviceMetricSink)
 	m.mu.RUnlock()
@@ -396,7 +396,7 @@ func (m *Mock) emitMetric(ctx context.Context, compartmentID, topicID, name stri
 		return
 	}
 
-	_ = sink.PostServiceMetricData(ctx, compartmentID, []mondriver.MetricDatum{{
+	_ = sink.PostServiceMetricData(context.Background(), compartmentID, []mondriver.MetricDatum{{
 		Namespace: metricNamespace, MetricName: name, Value: value, Unit: "Count",
 		Dimensions: map[string]string{"resourceId": topicID}, Timestamp: m.opts.Clock.Now(),
 	}})

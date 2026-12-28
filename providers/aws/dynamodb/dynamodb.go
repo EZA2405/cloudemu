@@ -24,10 +24,10 @@ import (
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 )
 
-// Scan/query filter operator constants.// dimTableName is the CloudWatch dimension of a table.
+// dimTableName is the CloudWatch dimension of a table.
 const dimTableName = "TableName"
 
-
+// Scan/query filter operator constants.
 const (
 	OpEqual        = "="
 	OpNotEqual     = "!="

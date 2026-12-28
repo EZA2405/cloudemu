@@ -12,7 +12,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
-	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/logging/driver"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
@@ -58,7 +57,7 @@ func (m *Mock) SetMonitoring(mon mondriver.Monitoring) {
 	m.monitoring = mon
 }
 
-func (m *Mock) emitMetric(ctx context.Context, logGroupName string, metrics map[string]float64) {
+func (m *Mock) emitMetric(logGroupName string, metrics map[string]float64) {
 	if m.monitoring == nil {
 		return
 	}
@@ -77,7 +76,7 @@ func (m *Mock) emitMetric(ctx context.Context, logGroupName string, metrics map[
 		})
 	}
 
-	lifecycle.Defer(ctx, func(ctx context.Context) { _ = m.monitoring.PutMetricData(ctx, data) })
+	_ = m.monitoring.PutMetricData(context.Background(), data)
 }
 
 // metricUnit is the Azure Monitor unit of a workspace metric. IngestedBytes is
@@ -321,7 +320,7 @@ func (m *Mock) ListLogStreams(_ context.Context, logGroup string) ([]driver.LogS
 }
 
 // PutLogEvents writes log events to a stream.
-func (m *Mock) PutLogEvents(ctx context.Context, groupName, streamName string, events []driver.LogEvent) error {
+func (m *Mock) PutLogEvents(_ context.Context, groupName, streamName string, events []driver.LogEvent) error {
 	key, g, ok := m.find(groupName)
 	if !ok {
 		return errors.Newf(errors.NotFound, "log group %q not found", groupName)
@@ -352,7 +351,7 @@ func (m *Mock) PutLogEvents(ctx context.Context, groupName, streamName string, e
 		return nil
 	})
 
-	m.emitMetric(ctx, groupName, map[string]float64{
+	m.emitMetric(groupName, map[string]float64{
 		"IngestedEvents": float64(len(events)), "IngestedBytes": float64(totalBytes),
 	})
 
