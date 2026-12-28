@@ -67,11 +67,7 @@ func (m *Mock) SetK8sAPI(api *kubernetes.APIServer) {
 }
 
 func (m *Mock) now() time.Time {
-	if m.opts != nil && m.opts.Clock != nil {
-		return m.opts.Clock.Now().UTC()
-	}
-
-	return time.Now().UTC()
+	return m.opts.Clock.Now().UTC()
 }
 
 // MintToken returns a new SSO access token, issued now by the provider clock.
