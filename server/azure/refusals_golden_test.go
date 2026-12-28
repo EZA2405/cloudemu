@@ -21,7 +21,10 @@ import (
 
 var updateRefusals = flag.Bool("update-refusals", false, "rewrite testdata/refusals/*.golden from today's answers")
 
-const refusalSub = "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000001"
+const (
+	refusalAccount = "00000000-0000-0000-0000-000000000000"
+	refusalSub     = "https://management.azure.com/subscriptions/" + refusalAccount
+)
 
 // rawCall is one request of a testdata/refusals/*.req file: a "# name" line, a
 // "METHOD url" line, header lines, then the body. Blank lines separate calls.
@@ -110,7 +113,7 @@ func TestRefusalsGolden(t *testing.T) {
 // answers sends calls to a new server and returns what it answered.
 func answers(calls []rawCall) []byte {
 	clock := config.NewFakeClock(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
-	h := azureserver.NewFromProvider(cloudemu.NewAzure(config.WithClock(clock)))
+	h := azureserver.NewFromProvider(cloudemu.NewAzure(config.WithClock(clock), config.WithAccountID(refusalAccount)))
 
 	var got bytes.Buffer
 

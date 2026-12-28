@@ -47,7 +47,7 @@ type Store interface {
 	ListAccountsBySubscription(ctx context.Context, sub string) ([]driver.Account, error)
 	ListKeys(ctx context.Context, sub, rg, name string) (driver.AccountKeys, error)
 	RegenerateKey(ctx context.Context, sub, rg, name, keyName string) (driver.AccountKeys, error)
-	AccountExists(ctx context.Context, sub, rg, name string) bool
+	driver.AutoStorage
 
 	CreateOrUpdatePool(
 		ctx context.Context, sub, rg, account, name string, in *driver.PoolInput,
@@ -313,8 +313,8 @@ func (h *Handler) regenerateKey(w http.ResponseWriter, r *http.Request, rp *azur
 // syncAutoStorageKeys is a no-op action that returns 204 No Content, matching a
 // real successful synchronize on an account whose auto-storage is unset.
 func (h *Handler) syncAutoStorageKeys(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
-	if !h.store.AccountExists(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName) {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.NotFound, "batch account "+rp.ResourceName+" not found"))
+	if err := h.store.SyncAutoStorageKeys(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName); err != nil {
+		azurearm.WriteCErr(w, err)
 		return
 	}
 

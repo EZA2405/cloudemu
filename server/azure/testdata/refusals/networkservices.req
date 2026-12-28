@@ -36,7 +36,7 @@ PUT rg:Microsoft.Network/firewallPolicies/pol?api-version=2023-09-01
 
 # setup create a firewall with the policy
 PUT rg:Microsoft.Network/azureFirewalls/fw?api-version=2023-09-01
-{"location":"eastus","properties":{"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/firewallPolicies/pol"}}}
+{"location":"eastus","properties":{"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Network/firewallPolicies/pol"}}}
 
 # delete a policy a firewall uses
 DELETE rg:Microsoft.Network/firewallPolicies/pol?api-version=2023-09-01

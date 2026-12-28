@@ -4,11 +4,11 @@ PUT rg:Microsoft.Network/privateDnsZones/priv.test?api-version=2020-06-01
 
 # link a private zone to a missing network
 PUT rg:Microsoft.Network/privateDnsZones/priv.test/virtualNetworkLinks/l?api-version=2020-06-01
-{"location":"global","properties":{"virtualNetwork":{"id":"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/ghost"},"registrationEnabled":false}}
+{"location":"global","properties":{"virtualNetwork":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/ghost"},"registrationEnabled":false}}
 
 # link a missing private zone to a missing network
 PUT rg:Microsoft.Network/privateDnsZones/ghost.test/virtualNetworkLinks/l?api-version=2020-06-01
-{"location":"global","properties":{"virtualNetwork":{"id":"/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/ghost"},"registrationEnabled":false}}
+{"location":"global","properties":{"virtualNetwork":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/ghost"},"registrationEnabled":false}}
 
 # link with a malformed network id
 PUT rg:Microsoft.Network/privateDnsZones/priv.test/virtualNetworkLinks/l?api-version=2020-06-01

@@ -646,10 +646,6 @@ func handlers(d Drivers) ([]server.Handler, wiring) {
 	// cascade.
 	if d.PrivateDNS != nil {
 		privateDNS = privatednssrv.New(d.PrivateDNS)
-
-		if vnetHandler != nil {
-			privateDNS.SetVNetResolver(vnetHandler.VNetExists)
-		}
 	}
 
 	if d.BlobStorage != nil {

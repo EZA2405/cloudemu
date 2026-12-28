@@ -610,15 +610,3 @@ func toNICResponse(nic *netdriver.AzureNIC, rp azurearm.ResourcePath) nicRespons
 
 	return out
 }
-
-// VNetExists reports whether the virtual network with the given ARM id exists.
-func (h *Handler) VNetExists(ctx context.Context, id string) bool {
-	rp, ok := azurearm.ParsePath(id)
-	if !ok || !strings.EqualFold(rp.ResourceType, typeVNet) {
-		return false
-	}
-
-	_, err := findVNetInGroup(ctx, h.net, rp.ResourceGroup, rp.ResourceName)
-
-	return err == nil
-}

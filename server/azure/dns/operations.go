@@ -352,24 +352,14 @@ func (h *Handler) getRecordSet(w http.ResponseWriter, r *http.Request, rp *azure
 }
 
 func (h *Handler) deleteRecordSet(w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath) {
-	recordType := recordTypeSegment(rp.SubResource)
-
-	// Azure auto-creates the apex SOA and NS record sets with the zone and
-	// forbids deleting them; the zone must own an SOA and its apex NS for its
-	// lifetime. Reject the delete rather than orphaning the zone.
-	if isApexProtectedRecord(rp.SubResourceName, recordType) {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.InvalidArgument, azurearm.ReasonBadRequest,
-			"the record set of type "+recordType+" at the zone apex cannot be deleted"))
-		return
-	}
-
-	zoneID, err := h.resolveZoneID(r.Context(), rp)
+	zones, err := h.zones()
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return
 	}
 
-	derr := h.deleteRecord(r, zoneID, rp.SubResourceName, recordType)
+	derr := zones.DeleteRecordSet(r.Context(), zoneScope(rp), rp.ResourceName,
+		rp.SubResourceName, recordTypeSegment(rp.SubResource), r.Header.Get(headerIfMatch))
 	if derr != nil && !cerrors.IsNotFound(derr) {
 		azurearm.WriteCErr(w, derr)
 
@@ -384,20 +374,6 @@ func (h *Handler) deleteRecordSet(w http.ResponseWriter, r *http.Request, rp *az
 	}
 
 	w.WriteHeader(http.StatusOK)
-}
-
-// deleteRecord performs Azure's RecordSets.Delete, honoring the request's
-// If-Match precondition when the driver exposes DeleteRecordAtomic (the
-// production Azure dns.Mock always does). It falls back to the plain
-// unconditional DeleteRecord, ignoring If-Match, for a driver that doesn't.
-func (h *Handler) deleteRecord(r *http.Request, zoneID, name, recordType string) error {
-	ifMatch := r.Header.Get(headerIfMatch)
-
-	if cd, ok := h.dns.(conditionalRecordDeleter); ok {
-		return cd.DeleteRecordAtomic(r.Context(), zoneID, name, recordType, ifMatch)
-	}
-
-	return h.dns.DeleteRecord(r.Context(), zoneID, name, recordType)
 }
 
 // listRecordSets backs RecordSets.ListByDnsZone / ListAllByDnsZone: every

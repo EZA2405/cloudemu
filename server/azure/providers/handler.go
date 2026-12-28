@@ -241,11 +241,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	e, ok := h.store.GetProvider(namespace)
-	if !ok {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonInvalidResourceNamespace,
-			"The resource namespace '"+namespace+"' is invalid."))
-
+	e, err := h.store.FindProvider(namespace)
+	if err != nil {
+		azurearm.WriteCErr(w, err)
 		return
 	}
 

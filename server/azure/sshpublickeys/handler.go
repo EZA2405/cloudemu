@@ -173,9 +173,9 @@ func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp azur
 //
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) update(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
-	updater, ok := h.compute.(computedriver.AzureSSHKeyUpdater)
-	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "sshPublicKeys update not supported"))
+	updater, err := h.keys()
+	if err != nil {
+		azurearm.WriteCErr(w, err)
 		return
 	}
 
@@ -205,13 +205,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request, rp azurearm.Res
 
 	merged := mergeTags(userTags, rp.ResourceName, publicKey, rp.ResourceGroup, rp.Subscription)
 
-	var updated *computedriver.KeyPairInfo
-	if s, ok := h.compute.(scopedSSHKeys); ok {
-		updated, err = s.UpdateKeyPairScoped(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName, &publicKey, merged)
-	} else {
-		updated, err = updater.UpdateKeyPair(r.Context(), rp.ResourceName, &publicKey, merged)
-	}
-
+	updated, err := updater.UpdateKeyPairScoped(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName, &publicKey, merged)
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return
@@ -249,7 +243,7 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request, rp azurearm.Res
 // generateKeyPair handles POST .../sshPublicKeys/{name}/generateKeyPair. Real
 // Azure generates a fresh 2048-bit RSA pair server-side, stores the public key
 // on the resource, and returns both keys (the only time the private key is
-// disclosed). We delegate to the driver's KeyPairGenerator when available.
+// disclosed). We delegate to the driver.
 //
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) generateKeyPair(w http.ResponseWriter, r *http.Request, rp azurearm.ResourcePath) {
@@ -259,24 +253,14 @@ func (h *Handler) generateKeyPair(w http.ResponseWriter, r *http.Request, rp azu
 		return
 	}
 
-	gen, ok := h.compute.(computedriver.KeyPairGenerator)
-	if !ok {
-		azurearm.WriteCErr(w, cerrors.New(cerrors.Unimplemented, "generateKeyPair not supported"))
+	s, err := h.keys()
+	if err != nil {
+		azurearm.WriteCErr(w, err)
 
 		return
 	}
 
-	var (
-		key *computedriver.KeyPairInfo
-		err error
-	)
-
-	if s, ok := h.compute.(scopedSSHKeys); ok {
-		key, err = s.GenerateKeyPairScoped(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName)
-	} else {
-		key, err = gen.GenerateKeyPair(r.Context(), rp.ResourceName)
-	}
-
+	key, err := s.GenerateKeyPairScoped(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName)
 	if err != nil {
 		azurearm.WriteCErr(w, err)
 		return
@@ -289,55 +273,34 @@ func (h *Handler) generateKeyPair(w http.ResponseWriter, r *http.Request, rp azu
 	})
 }
 
-// scopedSSHKeys is the per-resource-group key surface of the Azure compute
-// provider. SSH public key names are unique per resource group, so the wire
-// resolves through it when the backend supports it.
-type scopedSSHKeys interface {
-	GetKeyPairScoped(ctx context.Context, subscription, resourceGroup, name string) (*computedriver.KeyPairInfo, error)
-	UpdateKeyPairScoped(
-		ctx context.Context, subscription, resourceGroup, name string, publicKey *string, tags map[string]string,
-	) (*computedriver.KeyPairInfo, error)
-	GenerateKeyPairScoped(ctx context.Context, subscription, resourceGroup, name string) (*computedriver.KeyPairInfo, error)
-	DeleteKeyPairScoped(ctx context.Context, subscription, resourceGroup, name string) error
+// keys returns the calls that name a key within its resource group.
+func (h *Handler) keys() (computedriver.AzureScopedSSHKeys, error) {
+	s, ok := h.compute.(computedriver.AzureScopedSSHKeys)
+	if !ok {
+		return nil, cerrors.New(cerrors.Unimplemented, "sshPublicKeys are not supported")
+	}
+
+	return s, nil
 }
 
 //nolint:gocritic // rp is a request-scoped value
 func (h *Handler) find(ctx context.Context, rp azurearm.ResourcePath) (*computedriver.KeyPairInfo, error) {
-	if s, ok := h.compute.(scopedSSHKeys); ok {
-		return s.GetKeyPairScoped(ctx, rp.Subscription, rp.ResourceGroup, rp.ResourceName)
-	}
-
-	return findKeyByName(ctx, h.compute, rp.ResourceGroup, rp.ResourceName)
-}
-
-//nolint:gocritic // rp is a request-scoped value
-func (h *Handler) deleteKey(ctx context.Context, rp azurearm.ResourcePath) error {
-	if s, ok := h.compute.(scopedSSHKeys); ok {
-		return s.DeleteKeyPairScoped(ctx, rp.Subscription, rp.ResourceGroup, rp.ResourceName)
-	}
-
-	return h.compute.DeleteKeyPair(ctx, rp.ResourceName)
-}
-
-func findKeyByName(ctx context.Context, c computedriver.Compute, resourceGroup, name string) (*computedriver.KeyPairInfo, error) {
-	keys, err := c.DescribeKeyPairs(ctx, nil)
+	s, err := h.keys()
 	if err != nil {
 		return nil, err
 	}
 
-	for i := range keys {
-		if tagOr(keys[i].Tags, armNameTag, keys[i].Name) != name {
-			continue
-		}
+	return s.GetKeyPairScoped(ctx, rp.Subscription, rp.ResourceGroup, rp.ResourceName)
+}
 
-		if resourceGroup != "" && tagOr(keys[i].Tags, rgTag, "") != resourceGroup {
-			continue
-		}
-
-		return &keys[i], nil
+//nolint:gocritic // rp is a request-scoped value
+func (h *Handler) deleteKey(ctx context.Context, rp azurearm.ResourcePath) error {
+	s, err := h.keys()
+	if err != nil {
+		return err
 	}
 
-	return nil, cerrors.Newf(cerrors.NotFound, "sshPublicKey %s not found", name)
+	return s.DeleteKeyPairScoped(ctx, rp.Subscription, rp.ResourceGroup, rp.ResourceName)
 }
 
 //nolint:gocritic // rp is a request-scoped value

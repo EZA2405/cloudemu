@@ -9,9 +9,9 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	template "github.com/stackshy/cloudemu/v2/internal/armtemplate"
-	"github.com/stackshy/cloudemu/v2/server/azure/subscriptions"
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	"github.com/stackshy/cloudemu/v2/services/armdeployments/driver"
+	subdriver "github.com/stackshy/cloudemu/v2/services/subscriptions/driver"
 )
 
 const (
@@ -533,16 +533,16 @@ func (h *Handler) deploymentLocation(rt *route, req *deploymentRequest) (string,
 				"The request content was invalid: 'Required property 'location' not found in JSON.'.")
 	}
 
-	if !subscriptions.IsRegion(loc) {
+	if !subdriver.IsRegion(loc) {
 		return "", newAPIError(http.StatusBadRequest, "LocationNotAvailableForResourceGroup",
 			"The provided location '"+loc+"' is not available for resource group. "+
 				"List of available regions can be found at the locations API.")
 	}
 
-	canonical := subscriptions.CanonicalLocation(loc)
+	canonical := subdriver.CanonicalLocation(loc)
 
 	if prev, ok := h.store.Recorded(rt.sub, rt.rg, rt.name); ok && prev.Location != "" &&
-		subscriptions.NormalizeLocation(prev.Location) != subscriptions.NormalizeLocation(canonical) {
+		subdriver.NormalizeLocation(prev.Location) != subdriver.NormalizeLocation(canonical) {
 		return "", newAPIError(http.StatusBadRequest, "InvalidDeploymentLocation",
 			"Invalid deployment location '"+canonical+"'. The deployment "+template.Quote(rt.name)+
 				" already exists in location '"+prev.Location+"'.")

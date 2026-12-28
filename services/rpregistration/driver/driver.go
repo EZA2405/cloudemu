@@ -82,6 +82,9 @@ type Catalog interface {
 	// GetProvider returns one resource provider, false when Azure has none of
 	// that name.
 	GetProvider(namespace string) (*Provider, bool)
+	// FindProvider is GetProvider with the ARM error, ReasonInvalidNamespace,
+	// for a namespace Azure does not have.
+	FindProvider(namespace string) (*Provider, error)
 	// InitialState returns the spelling Azure uses for a namespace and the state
 	// a subscription starts with, false when Azure has none of that name.
 	InitialState(namespace string) (name, state string, ok bool)

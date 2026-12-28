@@ -3,7 +3,11 @@
 // them. AWS Batch is a different API with its own driver, services/batch/driver.
 package driver
 
-import "github.com/stackshy/cloudemu/v2/internal/idgen"
+import (
+	"context"
+
+	"github.com/stackshy/cloudemu/v2/internal/idgen"
+)
 
 const (
 	// ProviderNamespace is the ARM provider namespace.
@@ -67,4 +71,11 @@ type AccountInput struct {
 	Tags                 map[string]string
 	PoolAllocationMode   *string
 	AutoStorageAccountID *string
+}
+
+// AutoStorage are the calls on the storage account linked to a Batch account.
+type AutoStorage interface {
+	// SyncAutoStorageKeys reads the keys of the linked storage account again,
+	// or returns NotFound without the Batch account.
+	SyncAutoStorageKeys(ctx context.Context, sub, rg, name string) error
 }
