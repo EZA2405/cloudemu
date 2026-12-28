@@ -82,7 +82,7 @@ func TestInstanceGroupConfigurations(t *testing.T) {
 
 	// A merge after the restore starts from the restored configurations.
 	merge.Configurations = hadoopEnv("b", "3")
-	if err := restored.ModifyInstanceGroups([]driver.InstanceGroupModifyInput{merge}); err != nil {
+	if err := restored.ModifyInstanceGroups(t.Context(), []driver.InstanceGroupModifyInput{merge}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -93,7 +93,7 @@ func TestInstanceGroupConfigurations(t *testing.T) {
 	}
 
 	merge.ReconfigurationType = ""
-	if err := restored.ModifyInstanceGroups([]driver.InstanceGroupModifyInput{merge}); err != nil {
+	if err := restored.ModifyInstanceGroups(t.Context(), []driver.InstanceGroupModifyInput{merge}); err != nil {
 		t.Fatal(err)
 	}
 

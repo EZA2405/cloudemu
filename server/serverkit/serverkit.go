@@ -63,6 +63,7 @@ import (
 	ocmserver "github.com/stackshy/cloudemu/v2/server/openshift/ocm"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	btdriver "github.com/stackshy/cloudemu/v2/services/bigtable/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // errEnginesInBaseOptions is returned when Config.BaseOptions carries an
@@ -285,6 +286,9 @@ type providerSet struct {
 	awsMux *awsserver.RegionSet
 	// engineSet is the set's view of the engines, closed with the set.
 	engineSet *engineSet
+	// gcpServer is the server behind the GCP port, whose gates the gRPC calls
+	// run too (see currentGCPServer). Nil when GCP is not selected.
+	gcpServer *server.Server
 	// gcpBigtable is the GCP bigtable Admin store. The gRPC BigtableAdmin servers
 	// resolve it per-RPC through currentBigtableAdmin so they always target the
 	// live store, exactly as the REST handler reads the current handler from its
@@ -664,9 +668,10 @@ func (a *App) buildProvider(
 	case providerGCP:
 		cloud, d := a.newGCP(k8s, opts)
 		set.gcpBigtable = d.Bigtable
+		set.gcpServer = gcpserver.New(d)
 
 		return a.wholeCloud(cloud, &Backend{
-			Handler:   gcpserver.New(d),
+			Handler:   set.gcpServer,
 			Topology:  topology.New(cloud.GCE, cloud.VPC, cloud.CloudDNS),
 			Inventory: oneInventory(cloud.ResourceDiscovery),
 			Seed: &seed.Target{
@@ -793,7 +798,7 @@ func (a *App) buildAWSMux(k8s kubeFront, opts []config.Option) *awsserver.Region
 	// session. Registered here, not when a region is first built, so a restored
 	// cluster takes them before any AWS call.
 	if a.cfg.EnforceAuth {
-		k8s.verifiers.Register(kubernetes.DistributionEKS,
+		k8s.verifiers.Register(k8sdriver.DistributionEKS,
 			awsserver.EKSTokenVerifier(base.IAM, base.STS, base.AccountID, base.Clock))
 	}
 
@@ -811,10 +816,6 @@ func newAWSBuild(k8s kubeFront, ocmHandler *ocmserver.Handler) func(*awsprovider
 		d := awsserver.DriversFrom(prov)
 		d.K8sServer = k8s.server
 		d.OCM = ocmHandler
-		// Identity lookups and the auth gate read the raw IAM mock: they are
-		// not caller requests, so interceptors never record, fail or
-		// throttle them.
-		d.Authorizer = prov.IAM.Mock
 
 		return d
 	}
@@ -1225,9 +1226,8 @@ func (a *App) buildServers() ([]listenerServer, endpointSet, error) {
 	}
 
 	// Optional GCP gRPC transport on its own TCP port (off unless the port is
-	// set), served beside the REST endpoints. It carries only the health and
-	// reflection services for now; the foundation the emulator-env-var gRPC
-	// services (BIGTABLE_EMULATOR_HOST etc.) are layered on next.
+	// set), served beside the REST endpoints: the Bigtable admin API, health and
+	// reflection.
 	if a.cfg.GCPGRPCPort != "" {
 		addr := net.JoinHostPort(a.cfg.Host, a.cfg.GCPGRPCPort)
 		gs := cgrpc.New(a.grpcOptions()...)
@@ -1263,6 +1263,15 @@ func (a *App) currentBigtableAdmin() btdriver.Admin {
 	defer a.rebuildMu.Unlock()
 
 	return a.gcpBigtable
+}
+
+// currentGCPServer returns the live server of the GCP port, like
+// currentBigtableAdmin, so a call after a reset meets the new gates.
+func (a *App) currentGCPServer() *server.Server {
+	a.rebuildMu.Lock()
+	defer a.rebuildMu.Unlock()
+
+	return a.gcpServer
 }
 
 // shutdown gracefully stops the servers, writes the persistence snapshot after
