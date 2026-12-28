@@ -2,6 +2,7 @@ package cloudwatchlogs
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,13 +11,17 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/logging/driver"
 )
 
+// reentrantStore calls back for every exported object. The write test comes
+// before: its error is the answer of CreateExportTask.
 type reentrantStore struct {
 	*s3.Mock
 	lifecycletest.Reentrant
 }
 
 func (s *reentrantStore) PutObject(ctx context.Context, bucket, key string, data []byte, contentType string, meta map[string]string) error {
-	s.Called(ctx)
+	if !strings.HasSuffix(key, "aws-logs-write-test") {
+		s.Called(ctx)
+	}
 
 	return s.Mock.PutObject(ctx, bucket, key, data, contentType, meta)
 }

@@ -25,11 +25,11 @@ func (e *reentrantEngine) Delete(ctx context.Context, ref config.StorageRef) err
 func TestUnlockEffects(t *testing.T) {
 	eng := &reentrantEngine{fakeStorageEngine: newFakeStorageEngine()}
 	m := newEngineMock(eng)
-	eng.Back = func(ctx context.Context) { _ = m.PutObject(ctx, "b", "other", []byte("x"), "", nil) }
+	eng.Back = func(ctx context.Context) { _ = m.PutObject(ctx, "bucket1", "other", []byte("x"), "", nil) }
 
 	ctx := context.Background()
-	requireNoError(t, m.CreateBucket(ctx, "b"))
-	requireNoError(t, m.PutObject(ctx, "b", "k", []byte("x"), "", nil))
+	requireNoError(t, m.CreateBucket(ctx, "bucket1"))
+	requireNoError(t, m.PutObject(ctx, "bucket1", "k", []byte("x"), "", nil))
 
-	lifecycletest.Returns(t, &eng.Reentrant, func(ctx context.Context) error { return m.DeleteObject(ctx, "b", "k") })
+	lifecycletest.Returns(t, &eng.Reentrant, func(ctx context.Context) error { return m.DeleteObject(ctx, "bucket1", "k") })
 }
