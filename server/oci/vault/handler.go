@@ -107,7 +107,6 @@ const (
 	codeMethodNotAllowed = "MethodNotAllowed"
 	codeNotImplemented   = "NotImplemented"
 	codeNotFound         = "NotAuthorizedOrNotFound"
-	codeNoEtagMatch      = "NoEtagMatch"
 )
 
 // maxPathSegments is /{version}/secrets/{id}/versions/{n}/actions/{action}.
