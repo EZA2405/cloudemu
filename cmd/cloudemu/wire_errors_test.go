@@ -18,13 +18,16 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"cloud.google.com/go/bigtable"
 	"cloud.google.com/go/storage"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	"github.com/Azure/azure-sdk-for-go/sdk/data/azcosmos"
+	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/dns/armdns"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/network/armnetwork"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/storage/armstorage"
@@ -120,6 +123,12 @@ func TestServeWireErrors(t *testing.T) {
 		// another subscription holds it).
 		{Label: "x09b", Name: "azure/error/arm-conflict", Code: "StorageAccountInAnotherResourceGroup", Status: http.StatusConflict,
 			Call: armConflict},
+		{Label: "dns-stale-etag", Name: "azure/error/if-match-412", Code: "PreconditionFailed", Status: http.StatusPreconditionFailed,
+			Call: armDNSStaleEtag},
+		{Label: "subnet-in-use", Name: "azure/error/subnet-in-use", Code: "InUseSubnetCannotBeDeleted", Status: http.StatusBadRequest,
+			Call: armSubnetInUse},
+		{Label: "tag-name-in-use", Name: "azure/error/tag-name-in-use", Code: "Conflict", Status: http.StatusConflict,
+			Call: armTagNameInUse},
 		{Label: "x10", Name: "azure/error/blob-not-found", Code: "BlobNotFound", Status: http.StatusNotFound, Call: blobNotFound},
 		{Label: "x11a", Name: "azure/error/keyvault-secret-not-found", Code: "SecretNotFound", Status: http.StatusNotFound,
 			Call: keyVaultSecretNotFound},
@@ -690,6 +699,148 @@ func armNotFound(ctx context.Context, inst *servetest.Instance, c *capture) erro
 	_, err = vnets.Get(ctx, "rg-x09a", "x09a-missing", nil)
 
 	return err
+}
+
+// armDNSStaleEtag replaces a record set with an etag that is no longer its own.
+func armDNSStaleEtag(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	const rg, zone = "rg-stale-etag", "stale.example.com"
+
+	if err := createAzureGroup(ctx, inst, c, rg); err != nil {
+		return err
+	}
+
+	factory, err := armdns.NewClientFactory(azureSub, sdkconfig.AzureCredential(),
+		sdkconfig.AzureClientOptions(inst.URL[servetest.Azure], c.client()))
+	if err != nil {
+		return err
+	}
+
+	if _, err := factory.NewZonesClient().CreateOrUpdate(ctx, rg, zone, armdns.Zone{Location: to.Ptr("global")}, nil); err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	set := armdns.RecordSet{Properties: &armdns.RecordSetProperties{
+		TTL: to.Ptr[int64](60), ARecords: []*armdns.ARecord{{IPv4Address: to.Ptr("10.0.0.1")}},
+	}}
+
+	records := factory.NewRecordSetsClient()
+	if _, err := records.CreateOrUpdate(ctx, rg, zone, "www", armdns.RecordTypeA, set, nil); err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	_, err = records.CreateOrUpdate(ctx, rg, zone, "www", armdns.RecordTypeA, set,
+		&armdns.RecordSetsClientCreateOrUpdateOptions{IfMatch: to.Ptr("stale")})
+
+	return err
+}
+
+// The network attachNIC creates: a subnet with an interface in it.
+const (
+	conflictRG     = "conflict-rg"
+	conflictVNet   = "conflict-vnet"
+	conflictSubnet = "conflict-subnet"
+)
+
+// attachNIC creates conflictSubnet and an interface that uses it.
+func attachNIC(ctx context.Context, inst *servetest.Instance, c *capture) (*armnetwork.ClientFactory, error) {
+	if err := createAzureGroup(ctx, inst, c, conflictRG); err != nil {
+		return nil, err
+	}
+
+	factory, err := armnetwork.NewClientFactory(azureSub, sdkconfig.AzureCredential(),
+		sdkconfig.AzureClientOptions(inst.URL[servetest.Azure], c.client()))
+	if err != nil {
+		return nil, err
+	}
+
+	vnet, err := factory.NewVirtualNetworksClient().BeginCreateOrUpdate(ctx, conflictRG, conflictVNet, armnetwork.VirtualNetwork{
+		Location: to.Ptr("eastus"),
+		Properties: &armnetwork.VirtualNetworkPropertiesFormat{
+			AddressSpace: &armnetwork.AddressSpace{AddressPrefixes: []*string{to.Ptr("10.82.0.0/16")}},
+			Subnets: []*armnetwork.Subnet{{
+				Name: to.Ptr(conflictSubnet), Properties: &armnetwork.SubnetPropertiesFormat{AddressPrefix: to.Ptr("10.82.1.0/24")},
+			}},
+		},
+	}, nil)
+	if err := pollSetup(ctx, vnet, err); err != nil {
+		return nil, err
+	}
+
+	subnetID := "/subscriptions/" + azureSub + "/resourceGroups/" + conflictRG + "/providers/Microsoft.Network/virtualNetworks/" +
+		conflictVNet + "/subnets/" + conflictSubnet
+
+	nic, err := factory.NewInterfacesClient().BeginCreateOrUpdate(ctx, conflictRG, "conflict-nic", armnetwork.Interface{
+		Location: to.Ptr("eastus"),
+		Properties: &armnetwork.InterfacePropertiesFormat{IPConfigurations: []*armnetwork.InterfaceIPConfiguration{{
+			Name:       to.Ptr("ipconfig1"),
+			Properties: &armnetwork.InterfaceIPConfigurationPropertiesFormat{Subnet: &armnetwork.Subnet{ID: to.Ptr(subnetID)}},
+		}}},
+	}, nil)
+	if err := pollSetup(ctx, nic, err); err != nil {
+		return nil, err
+	}
+
+	return factory, nil
+}
+
+// pollSetup waits for an operation a row needs before its failing call.
+func pollSetup[T any](ctx context.Context, poller *runtime.Poller[T], err error) error {
+	if err == nil {
+		_, err = poller.PollUntilDone(ctx, &runtime.PollUntilDoneOptions{Frequency: time.Millisecond})
+	}
+
+	if err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	return nil
+}
+
+func armSubnetInUse(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	factory, err := attachNIC(ctx, inst, c)
+	if err != nil {
+		return err
+	}
+
+	_, err = factory.NewSubnetsClient().BeginDelete(ctx, conflictRG, conflictVNet, conflictSubnet, nil)
+
+	return err
+}
+
+// armTagNameInUse deletes a predefined tag name that still has a value.
+func armTagNameInUse(ctx context.Context, inst *servetest.Instance, c *capture) error {
+	if err := ensureAzureSubscription(ctx, inst, azureSub); err != nil {
+		return err
+	}
+
+	tags := azureCaptured(inst, c).NewTagsClient()
+
+	if _, err := tags.CreateOrUpdate(ctx, "conflict-tag", nil); err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	if _, err := tags.CreateOrUpdateValue(ctx, "conflict-tag", "used", nil); err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	_, err := tags.Delete(ctx, "conflict-tag", nil)
+
+	return err
+}
+
+// createAzureGroup creates the resource group a row works in.
+func createAzureGroup(ctx context.Context, inst *servetest.Instance, c *capture, name string) error {
+	if err := ensureAzureSubscription(ctx, inst, azureSub); err != nil {
+		return err
+	}
+
+	_, err := azureCaptured(inst, c).NewResourceGroupsClient().CreateOrUpdate(ctx, name,
+		armresources.ResourceGroup{Location: to.Ptr("eastus")}, nil)
+	if err != nil {
+		return fmt.Errorf("setup: %w", err)
+	}
+
+	return nil
 }
 
 // armConflict creates a storage account whose name another resource group
