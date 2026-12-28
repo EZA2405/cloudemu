@@ -11,6 +11,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/gcperr"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/scope"
@@ -143,6 +144,10 @@ func (m *Mock) notFound(ctx context.Context, name string) error {
 //
 //nolint:gocritic // hugeParam: interface method signature cannot be changed.
 func (m *Mock) CreateSecret(ctx context.Context, cfg driver.SecretConfig, value []byte) (*driver.SecretInfo, error) {
+	if err := checkReplication(cfg.Replication); err != nil {
+		return nil, err
+	}
+
 	if cfg.Name == "" {
 		return nil, errors.New(errors.InvalidArgument, "secret name is required")
 	}
@@ -180,6 +185,20 @@ func (m *Mock) CreateSecret(ctx context.Context, cfg driver.SecretConfig, value 
 	}
 
 	return info, nil
+}
+
+// checkReplication checks that a policy is one of automatic and user managed,
+// the latter with a replica. No policy at all is automatic.
+// https://cloud.google.com/secret-manager/docs/reference/rest/v1/projects.secrets#Replication
+func checkReplication(r *driver.GCPReplication) error {
+	switch {
+	case r == nil || r.Automatic || len(r.UserManaged) > 0:
+		return nil
+	case r.UserManaged == nil:
+		return gcperr.Invalid("replication must specify automatic or userManaged")
+	default:
+		return gcperr.Invalid("userManaged replication requires at least one replica")
+	}
 }
 
 // newInfo builds and validates the metadata of a secret being created.
