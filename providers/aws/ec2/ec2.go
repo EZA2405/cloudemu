@@ -684,11 +684,7 @@ func (m *Mock) launchInstances(ctx context.Context, cfg driver.InstanceConfig, c
 	for i := 0; i < count; i++ {
 		id := idgen.GenerateID("i-")
 
-		tags := make(map[string]string, len(cfg.Tags))
-
-		for k, v := range cfg.Tags {
-			tags[k] = v
-		}
+		tags := launchTags(&cfg)
 
 		sg := make([]string, len(cfg.SecurityGroups))
 		copy(sg, cfg.SecurityGroups)
@@ -1124,6 +1120,7 @@ func (m *Mock) RebootInstances(ctx context.Context, instanceIDs []string) error 
 	return m.transitionInstances(ctx, instanceIDs, rebootTransition)
 }
 
+// TerminateInstances terminates the instances a caller names.
 func (m *Mock) TerminateInstances(ctx context.Context, instanceIDs []string) error {
 	// Termination protection: real EC2 rejects the whole call with
 	// OperationNotPermitted if any target has DisableApiTermination set.
@@ -1134,6 +1131,12 @@ func (m *Mock) TerminateInstances(ctx context.Context, instanceIDs []string) err
 		}
 	}
 
+	return m.terminate(ctx, instanceIDs)
+}
+
+// terminate ends instances whether or not they are protected: the protection
+// holds for TerminateInstances, not for a scale-in or a canceled spot request.
+func (m *Mock) terminate(ctx context.Context, instanceIDs []string) error {
 	// The terminated events are published only after volumes and ENIs are
 	// released below, so a subscriber reacting to "terminated" (e.g. deleting
 	// the volume or subnet) never sees them still attached.
