@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 )
 
@@ -84,7 +85,7 @@ func listTimeSeries(w http.ResponseWriter, r *http.Request, gcp mondriver.GCPMon
 			series[i].Points = nil
 		}
 
-		series, out.NextPageToken, ok = pageOf(w, r, series)
+		series, out.NextPageToken, ok = pageOf(w, r, series, func(s mondriver.GCPTimeSeries) []string { return []string{s.Key()} })
 	} else {
 		series, out.NextPageToken, ok = pagePoints(w, r, series)
 	}
@@ -114,7 +115,11 @@ func pagePoints(
 		}
 	}
 
-	cut, next, ok := pageOf(w, r, refs)
+	cut, next, ok := pageOf(w, r, refs, func(c ref) []string {
+		s := &series[c.series]
+
+		return []string{s.Key(), pagination.IntPosition(^s.Points[c.point].EndTime.UnixNano())} // newest point first
+	})
 	if !ok {
 		return nil, "", false
 	}
