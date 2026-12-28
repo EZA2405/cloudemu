@@ -164,6 +164,7 @@ Some calls also behave differently from Go, because they follow the same rules a
 - Chaos, recording and latency now also reach the namespaces of Azure Event Grid, and the instance templates, instance groups and project settings of Compute Engine.
 - Some Azure operations have a new name in chaos rules and recorded calls. They check the resource group too: `GetInstanceInScope` and `ModifyInstanceInScope` (MySQL and PostgreSQL flexible servers), `GetCacheInScope` and `UpdateCacheInScope` (Redis), `GetVaultInScope` and `UpdateVaultInScope` (Key Vault), `GetTopicInScope` (Notification Hubs). Match the new name if a rule of yours names the old one.
 - The Azure providers refuse names that only the server refused before: a Key Vault name must have 3 to 24 characters, a table name 3 to 63 letters or digits. Use a valid name in Go code that makes them.
+- The Azure Cosmos DB and Event Grid providers refuse more too: an Event Grid namespace needs a location, and a pull of events asks for 1 to 100 of them. A replaced Cosmos DB account key is the new operation `RegenerateAccountKey`.
 - `config.WithLatency` really delays calls. It did nothing before.
 - A server you build by hand with `RPRegistration` needs the methods of `rpregistration/driver.Catalog`. `cloud.RPRegistration` has them.
 - `Close` of a provider leaves the engines you passed in open. [Close them yourself](real-engines.md).
