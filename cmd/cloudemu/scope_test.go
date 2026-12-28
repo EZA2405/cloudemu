@@ -572,7 +572,7 @@ func gcpProjectScope(t *testing.T, inst *servetest.Instance) error {
 		return err
 	}
 
-	if _, err := svc.Networks.Get("g23-p1", "g23-net", false).Context(ctx).Do(); err != nil {
+	if _, err := svc.Networks.Get("g23-p1", "g23-net").Context(ctx).Do(); err != nil {
 		return fmt.Errorf("get in p1: %w", err)
 	}
 

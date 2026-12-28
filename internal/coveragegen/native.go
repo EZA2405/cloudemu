@@ -317,7 +317,7 @@ func nativeOperations(mockDir string, services map[string]*Service) []Operation 
 }
 
 // isNativeOperation reports whether a mock method is an operation. Snapshot,
-// Restore, Generation, ReconcileEngines, Purge and Tick are persistence and time
+// Restore, Generation, ReconcileEngines and Tick are persistence and time
 // plumbing, and Clone is the copy a memstore value makes of itself
 // (clone_gen.go). A Set* method is a wiring setter unless it takes a context, as
 // an API call such as SetStackPolicy does.
@@ -327,7 +327,7 @@ func isNativeOperation(name string, takesContext bool) bool {
 	}
 
 	switch name {
-	case "Snapshot", "Restore", "ReconcileEngines", "Purge", "Tick", "TickPhase", "Clone", "Generation":
+	case "Snapshot", "Restore", "ReconcileEngines", "Tick", "TickPhase", "Clone", "Generation":
 		return false
 	}
 
