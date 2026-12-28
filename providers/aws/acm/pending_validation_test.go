@@ -55,9 +55,9 @@ func assertException(t *testing.T, err error, want string) {
 
 	got := ""
 
-	var apiErr *driver.APIError
+	var apiErr *cerrors.Error
 	if errors.As(err, &apiErr) {
-		got = apiErr.Exception
+		got = apiErr.Reason
 	} else if cerrors.IsInvalidArgument(err) {
 		got = validation
 	}
