@@ -224,6 +224,7 @@ func lifecycleRows() []lifecycleRow {
 			"oci/compute", "oci/identity", "oci/logging", "oci/monitoring", "oci/notifications", "oci/objectstorage",
 			"oci/operations", "oci/vcn",
 		}},
+		{Name: "oci-core-enforce-auth", Fixture: "oci-core", EnforceAuth: true, Leg: legOCI, Backends: serve},
 		{Name: "s3-bucket-metric", Leg: legAWS, Backends: serve, Services: []string{"aws@<region>/cloudwatch", "aws@<region>/s3"}},
 	}
 }
@@ -389,7 +390,7 @@ func legVars(t *testing.T, leg string, tg *target) map[string]string {
 	case legK8s:
 		return eksClusterVars(t, tg)
 	case legOCI:
-		return ociVars(t)
+		return ociVars(t, tg)
 	default:
 		return map[string]string{"endpoint": tg.url[servetest.AWS]}
 	}
@@ -602,8 +603,9 @@ func httpJSON(ctx context.Context, hc *http.Client, method, url, body string) ([
 }
 
 // ociVars writes the API signing key the oracle/oci provider signs with and
-// returns its path and fingerprint. serve does not check the signature.
-func ociVars(t *testing.T) map[string]string {
+// returns its path and fingerprint. The seeded user of the fixtures holds it, as
+// serve checks the signature under --enforce-auth.
+func ociVars(t *testing.T, tg *target) map[string]string {
 	t.Helper()
 
 	key, err := rsa.GenerateKey(rand.Reader, ociKeyBits)
@@ -622,6 +624,11 @@ func ociVars(t *testing.T) map[string]string {
 	path := filepath.Join(t.TempDir(), "oci_api_key.pem")
 	pemKey := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
 	require.NoError(t, os.WriteFile(path, pemKey, 0o600))
+
+	require.NoError(t, tg.inst.Admin().Seed(t.Context(), map[string]any{"ociUsers": []map[string]any{{
+		"id": "ocid1.user.oc1..aaaaaaaacloudemuterraform", "name": "terraform",
+		"apiKeys": []string{string(pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der}))},
+	}}}))
 
 	return map[string]string{"private_key_path": path, "fingerprint": strings.Join(hexes, ":")}
 }
@@ -918,17 +925,18 @@ func (r stateResource) address(key any) string {
 
 // importIDFormats lists the resource types whose import ID is not their id
 // attribute, as a template of attribute names, from each provider's import
-// documentation.
+// documentation. {name:base} is the last path segment of the attribute.
 func importIDFormats() map[string]string {
 	return map[string]string{
-		"aws_cloudwatch_log_stream":   "{log_group_name}:{name}",
-		"aws_ecs_cluster":             "{name}",
-		"aws_kinesis_stream":          "{name}",
-		"aws_route_table_association": "{subnet_id}/{route_table_id}",
+		"aws_cloudwatch_log_stream":    "{log_group_name}:{name}",
+		"aws_ecs_cluster":              "{name}",
+		"aws_kinesis_stream":           "{name}",
+		"aws_route_table_association":  "{subnet_id}/{route_table_id}",
+		"google_resource_manager_lien": "{parent:base}/{name}",
 	}
 }
 
-var importAttr = regexp.MustCompile(`\{([a-z0-9_]+)\}`)
+var importAttr = regexp.MustCompile(`\{([a-z0-9_]+)(:base)?\}`)
 
 func importID(typ string, values map[string]any) (string, error) {
 	format, ok := importIDFormats()[typ]
@@ -939,11 +947,15 @@ func importID(typ string, values map[string]any) (string, error) {
 	var missing []string
 
 	id := importAttr.ReplaceAllStringFunc(format, func(m string) string {
-		name := m[1 : len(m)-1]
+		name, base := strings.CutSuffix(m[1:len(m)-1], ":base")
 
 		v, ok := values[name].(string)
 		if !ok || v == "" {
 			missing = append(missing, name)
+		}
+
+		if base {
+			return v[strings.LastIndex(v, "/")+1:]
 		}
 
 		return v
@@ -1386,7 +1398,8 @@ func planSummary(out string) string {
 // TestGuardEveryFixtureRuns keeps every fixture in a CI leg: each directory
 // under fixtures/ is a row of TestTerraformLifecycle with a known leg (or a
 // special fixture another test runs), every row's backends and steps are
-// valid, each backend of a row runs in exactly one leg of the Terraform
+// valid, a row leaves out no step but optionalSteps, each backend of a row
+// runs in exactly one leg of the Terraform
 // matrix in ci.yml, and every matrix leg runs a row. The fixture each
 // Real-user leg runs on the image is a serve row of that leg. No test of the
 // package skips except through servetest, whose markers the CI steps check,
@@ -1505,6 +1518,14 @@ func checkRow(r lifecycleRow, dirs []string) []string {
 		}
 	}
 
+	if r.Steps != nil {
+		for _, s := range allSteps() {
+			if !slices.Contains(r.Steps, s) && !slices.Contains(optionalSteps(), s) {
+				out = append(out, fmt.Sprintf("row %s: leaves out step %q, which every resource can run", r.Name, s))
+			}
+		}
+	}
+
 	for s := range r.Gaps {
 		if !slices.Contains(r.steps(backendServe), s) {
 			out = append(out, fmt.Sprintf("row %s: a gap on step %q, which the row does not run", r.Name, s))
@@ -1512,6 +1533,14 @@ func checkRow(r lifecycleRow, dirs []string) []string {
 	}
 
 	return out
+}
+
+// optionalSteps are the steps a row may leave out, because some resources can't
+// run them on the real cloud either: an argument no import reads back, or no
+// in-place update. Everything else runs for every row: a step that fails today
+// is a Gap.
+func optionalSteps() []step {
+	return []step{stepUpdate, stepPlanAfterUpdate, stepImport, stepImportMissing}
 }
 
 // checkImageFixtures wants every fixture each Real-user leg runs on the
@@ -1701,7 +1730,7 @@ func realUserImageFixtures(lines []string) map[string][]string {
 // unlisted directory, an unknown leg, an oci row when oci is not in the
 // matrix, a matrix leg without a row, a backend no leg or two legs run, a
 // malformed matrix leg, an in-process row outside AWS, a gap on a step the
-// row skips, a Real-user image fixture that is not a serve row of its leg,
+// row skips, a row that leaves out a step every resource can run, a Real-user image fixture that is not a serve row of its leg,
 // and a skip that bypasses servetest.
 func TestEveryFixtureRunsCatches(t *testing.T) {
 	dirs := []string{"a", "wrapper"}
@@ -1734,6 +1763,8 @@ func TestEveryFixtureRunsCatches(t *testing.T) {
 			dirs, matrix, "in-process"},
 		"gap-off-step": {[]lifecycleRow{ok, {Name: "a-x", Fixture: "a", Leg: "gcp", Backends: []backend{backendServe},
 			Steps: []step{stepInit}, Gaps: map[step]*servetest.Gap{stepDestroy: {}}}}, dirs, matrix, "does not run"},
+		"no-restore-step": {[]lifecycleRow{ok, {Name: "a-x", Fixture: "a", Leg: "gcp", Backends: []backend{backendServe},
+			Steps: []step{stepInit, stepApply, stepPlan, stepPersistRestart, stepDestroy}}}, dirs, matrix, `leaves out step "snapshot-restore"`},
 		"missing-dir": {[]lifecycleRow{ok, {Name: "c", Leg: "gcp", Backends: []backend{backendServe}}}, dirs, matrix, "no directory fixtures/c"},
 	} {
 		t.Run(name, func(t *testing.T) {
