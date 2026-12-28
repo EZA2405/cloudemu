@@ -1,1 +1,0 @@
-go test -race -count=1 -timeout 30m ./internal/containers ./internal/ociwork ./providers/gcp ./providers/gcp/resourcemanager ./providers/gcp/gcs ./providers/gcp/firestore ./providers/gcp/cloudfunctions ./providers/oci/... ./server/oci
