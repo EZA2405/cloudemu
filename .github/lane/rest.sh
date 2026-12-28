@@ -1,0 +1,3 @@
+go build -o /tmp/cloudemu ./cmd/cloudemu
+CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -timeout 30m ./cmd/cloudemu -run "TestServeStateRoundTrip/(admin-restore|rewind|cross-process-restore)"
+go test -race -count=1 -timeout 25m ./server/azure ./server/azure/cosmosdb ./server/azure/cosmosaccount ./server/azure/eventgrid ./providers/azure/eventgrid ./services/eventbus/...

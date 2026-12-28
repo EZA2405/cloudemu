@@ -217,7 +217,7 @@ func sasCurrent(token string, now time.Time) bool {
 	for _, layout := range []string{
 		"1/2/2006 3:4:5 PM",         // JavaScript, Java
 		"1/2/2006 3:4:5 PM -07:00",  // .NET
-		"2006-01-02 15:04:05",       // Python
+		time.DateTime,               // Python
 		"2006-01-02 15:04:05-07:00", // Python with a time zone
 		time.RFC3339,
 	} {

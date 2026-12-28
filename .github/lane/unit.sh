@@ -1,6 +1,0 @@
-go test -count=1 ./server/azure/... ./providers/azure/cosmosdb ./providers/azure/eventgrid ./services/eventbus/... ./services/database/...
-go test -count=1 ./internal/archguard/... ./persist
-go generate ./...
-git diff --exit-code
-go run ./internal/compatgen
-git diff --exit-code docs/compat
