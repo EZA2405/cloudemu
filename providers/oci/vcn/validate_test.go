@@ -165,7 +165,8 @@ func TestAssignPublicIP(t *testing.T) {
 	require.NoError(t, err)
 
 	err = m.AssignPublicIP(ctx, ephemeral.AllocationID, "")
-	assert.Equal(t, "ephemeral public IP "+ephemeral.AllocationID+" cannot be reassigned or unassigned; delete it instead", cerrors.Message(err))
+	assert.Equal(t, "ephemeral public IP "+ephemeral.AllocationID+" cannot be reassigned or unassigned; delete it instead",
+		cerrors.Message(err))
 }
 
 func TestNSGRules(t *testing.T) {
@@ -186,7 +187,8 @@ func TestNSGRules(t *testing.T) {
 	_, err = m.UpdateNSGRules(ctx, nsg.ID, []driver.OCINSGRule{{ID: "x", Egress: true}})
 	assert.Equal(t, `security rule "x" not found`, cerrors.Message(err))
 
-	updated, err := m.UpdateNSGRules(ctx, nsg.ID, []driver.OCINSGRule{{ID: added[0].ID, Egress: true, Rule: driver.SecurityRule{Protocol: "-1"}}})
+	updated, err := m.UpdateNSGRules(ctx, nsg.ID, []driver.OCINSGRule{{ID: added[0].ID, Egress: true,
+		Rule: driver.SecurityRule{Protocol: "-1"}}})
 	require.NoError(t, err)
 
 	err = m.RemoveNSGRules(ctx, nsg.ID, []string{added[0].ID})

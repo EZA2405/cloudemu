@@ -69,13 +69,15 @@ func TestCreateOCISecretRejections(t *testing.T) {
 			expect: cerrors.InvalidArgument,
 		},
 		{
-			name:   "unknown vault",
-			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: "ocid1.vault.oc1.iad.x", KeyID: keyID, Name: "x", Content: []byte("v")},
+			name: "unknown vault",
+			spec: &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: "ocid1.vault.oc1.iad.x", KeyID: keyID, Name: "x",
+				Content: []byte("v")},
 			expect: cerrors.NotFound,
 		},
 		{
-			name:   "unknown key",
-			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, KeyID: "ocid1.key.oc1.iad.x", Name: "x", Content: []byte("v")},
+			name: "unknown key",
+			spec: &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, KeyID: "ocid1.key.oc1.iad.x", Name: "x",
+				Content: []byte("v")},
 			expect: cerrors.NotFound,
 		},
 		{

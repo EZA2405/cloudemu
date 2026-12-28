@@ -24,7 +24,8 @@ func TestInvalidInput(t *testing.T) {
 		err  error
 		want string
 	}{
-		{"table without a compartment", errOf(m.CreateOCITable(ctx, driver.OCITableSpec{Name: "a", Limits: limits})), "compartmentId is required"},
+		{"table without a compartment", errOf(m.CreateOCITable(ctx, driver.OCITableSpec{Name: "a", Limits: limits})),
+			"compartmentId is required"},
 		{"table without limits", errOf(m.CreateOCITable(ctx, driver.OCITableSpec{Name: "a", CompartmentID: "c"})), "tableLimits is required"},
 		{"table without a name", errOf(m.CreateOCITable(ctx, driver.OCITableSpec{CompartmentID: "c", Limits: limits})), "name is required"},
 		{"tables by an unknown key", list(driver.OCITableFilter{SortBy: "size"}), "sortBy size is not timeCreated or name"},

@@ -52,7 +52,8 @@ func TestCompartmentCRUD(t *testing.T) {
 
 	assert.Equal(t, cerrors.FailedPrecondition, cerrors.GetCode(errOf(m.DeleteCompartment(ctx, created.ID))))
 	assert.Equal(t, cerrors.FailedPrecondition, cerrors.GetCode(errOf(m.UpdateCompartment(ctx, created.ID, driver.OCIUpdate{Name: "x"}))))
-	assert.Equal(t, cerrors.NotFound, cerrors.GetCode(errOf(m.CreateCompartment(ctx, driver.OCICompartmentSpec{ParentID: created.ID, Name: "x", Description: "d"}))))
+	assert.Equal(t, cerrors.NotFound, cerrors.GetCode(errOf(m.CreateCompartment(ctx, driver.OCICompartmentSpec{ParentID: created.ID,
+		Name: "x", Description: "d"}))))
 
 	newCompartment(t, m, tenancy, "development") // the name is free again
 }

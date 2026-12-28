@@ -278,9 +278,11 @@ func TestEncryptRejections(t *testing.T) {
 		want cerrors.Code
 	}{
 		{"unknown key", driver.OCIEncryptInput{KeyID: "ocid1.key.nope", Plaintext: x}, cerrors.NotFound},
-		{"another key's version", driver.OCIEncryptInput{KeyID: aesKey.ID, KeyVersionID: rsaKey.CurrentKeyVersion, Plaintext: x}, cerrors.NotFound},
+		{"another key's version", driver.OCIEncryptInput{KeyID: aesKey.ID, KeyVersionID: rsaKey.CurrentKeyVersion, Plaintext: x},
+			cerrors.NotFound},
 		{"ECDSA key", driver.OCIEncryptInput{KeyID: ecKey.ID, Plaintext: x}, cerrors.InvalidArgument},
-		{"RSA algorithm on AES", driver.OCIEncryptInput{KeyID: aesKey.ID, Algorithm: EncryptRSAOAEPSHA256, Plaintext: x}, cerrors.InvalidArgument},
+		{"RSA algorithm on AES", driver.OCIEncryptInput{KeyID: aesKey.ID, Algorithm: EncryptRSAOAEPSHA256, Plaintext: x},
+			cerrors.InvalidArgument},
 		{"AES algorithm on RSA", driver.OCIEncryptInput{KeyID: rsaKey.ID, Algorithm: EncryptAES256GCM, Plaintext: x}, cerrors.InvalidArgument},
 		{"unknown algorithm", driver.OCIEncryptInput{KeyID: aesKey.ID, Algorithm: "ROT13", Plaintext: x}, cerrors.InvalidArgument},
 		{"too long for RSA", driver.OCIEncryptInput{
