@@ -19,6 +19,7 @@ type Encoder struct {
 	state   json.RawMessage
 	bodies  BodyTable
 	digests []string // of every chunk of Body, in any order and with doubles
+	stored  []memstore.StoredRef
 }
 
 // State marshals v as the service's state.
@@ -63,7 +64,7 @@ func Encode(ctx context.Context, f Frozen, bodies BodyTable) (Segment, error) {
 
 	slices.Sort(e.digests)
 
-	return Segment{State: e.state, Bodies: bodies, Digests: slices.Compact(e.digests)}, nil
+	return Segment{State: e.state, Bodies: bodies, Digests: slices.Compact(e.digests), Stored: e.stored}, nil
 }
 
 // marshal encodes v. A RawMessage is JSON already, so it is not encoded again.
