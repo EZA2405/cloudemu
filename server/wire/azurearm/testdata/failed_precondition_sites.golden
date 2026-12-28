@@ -27,7 +27,6 @@ providers/azure/blobstorage AppendBlockWithConditions | FailedPrecondition | Inv
 providers/azure/blobstorage DeleteBlobImmutabilityPolicy | FailedPrecondition | BlobImmutableDueToPolicy | table of server/azure/blobstorage | This operation is not permitted as the blob is immutable due to a policy.
 providers/azure/blobstorage DeleteBlobSnapshots | FailedPrecondition | SnapshotsPresent | table of server/azure/blobstorage | the specified blob has snapshots and no x-ms-delete-snapshots header was specified
 providers/azure/blobstorage DeleteBucket | FailedPrecondition |  | table of server/azure/blobstorage | container %q is not empty
-providers/azure/blobstorage GetObject | FailedPrecondition | BlobArchived | table of server/azure/blobstorage | This operation is not permitted on an archived blob.
 providers/azure/blobstorage checkAppendConditions | FailedPrecondition | AppendPositionConditionNotMet | table of server/azure/blobstorage | The append position condition specified was not met.
 providers/azure/blobstorage checkAppendConditions | FailedPrecondition | MaxBlobSizeConditionNotMet | table of server/azure/blobstorage | The max blob size condition specified was not met.
 providers/azure/blobstorage checkLockedPolicy | FailedPrecondition |  | table of server/azure/blobstorage | a locked immutability policy cannot be changed to unlocked
@@ -36,6 +35,7 @@ providers/azure/blobstorage containerBeingDeleted | FailedPrecondition | Contain
 providers/azure/blobstorage immutabilityBlock | FailedPrecondition | BlobImmutableDueToLegalHold | table of server/azure/blobstorage | This operation is not permitted as the blob is immutable due to one or more legal holds.
 providers/azure/blobstorage immutabilityBlock | FailedPrecondition | BlobImmutableDueToPolicy | table of server/azure/blobstorage | This operation is not permitted as the blob is immutable due to a policy.
 providers/azure/blobstorage leaseManagementError | FailedPrecondition | (reason) | table of server/azure/blobstorage | ...
+providers/azure/blobstorage onlineBlob | FailedPrecondition | BlobArchived | table of server/azure/blobstorage | This operation is not permitted on an archived blob.
 providers/azure/blobstorage pageBlob | FailedPrecondition | InvalidBlobType | table of server/azure/blobstorage | ...
 providers/azure/blobstorage writeLeaseError | FailedPrecondition | (reason) | table of server/azure/blobstorage | ...
 providers/azure/containerapps checkEnvironmentUnusedLocked | FailedPrecondition |  | 409 Conflict | The specified environment %s cannot be deleted because it still contains %d ContainerApps
