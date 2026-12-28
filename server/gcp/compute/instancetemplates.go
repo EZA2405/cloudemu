@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	gcecompute "github.com/stackshy/cloudemu/v2/providers/gcp/compute"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcplist"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
@@ -101,8 +102,8 @@ func (h *Handler) serveInstanceTemplatesRoute(w http.ResponseWriter, r *http.Req
 func getTemplate(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend templateBackend) {
 	t, found := findTemplate(backend, rp.Project, templateRegion(&rp), rp.ResourceName)
 	if !found {
-		gcprest.WriteError(w, http.StatusNotFound, "notFound",
-			"The resource '"+templatePath(rp.Project, templateRegion(&rp), rp.ResourceName)+"' was not found")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound,
+			"The resource '"+templatePath(rp.Project, templateRegion(&rp), rp.ResourceName)+"' was not found"))
 
 		return
 	}
@@ -196,12 +197,12 @@ func (h *Handler) insertTemplate(w http.ResponseWriter, r *http.Request, rp gcpr
 	}
 
 	if err := json.Unmarshal(spec, &req); err != nil {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid", err.Error())
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
 		return
 	}
 
 	if req.Name == "" || len(req.Properties) == 0 {
-		gcprest.WriteError(w, http.StatusBadRequest, "invalid", "instance template name and properties are required")
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "instance template name and properties are required"))
 		return
 	}
 
@@ -274,16 +275,6 @@ func templateSelfLink(host, project, region, name string) string {
 	}
 
 	return strings.TrimSuffix(link, "/")
-}
-
-// templateOpScope is the operation scope of a template request: global or
-// regions/{r}.
-func templateOpScope(rp *gcprest.ResourcePath) string {
-	if rp.Scope == gcprest.ScopeRegions {
-		return gcprest.ScopeRegions
-	}
-
-	return gcprest.ScopeGlobal
 }
 
 // findTemplate resolves a template by name or by numeric id, as GCP accepts

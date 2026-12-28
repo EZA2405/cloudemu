@@ -177,6 +177,9 @@
         "name": "ListAgentPools"
       },
       {
+        "name": "ListClusterCredentials"
+      },
+      {
         "name": "ListClusters"
       },
       {
@@ -1853,6 +1856,9 @@
     "operations": [
       {
         "name": "CreateOrUpdateCluster"
+      },
+      {
+        "name": "Credentials"
       },
       {
         "name": "DeleteCluster"
@@ -4468,6 +4474,15 @@
           {
             "name": "UpgradeRedisVersion",
             "doc": "UpgradeRedisVersion moves an instance to a newer Redis version. A version"
+          }
+        ]
+      },
+      {
+        "name": "ReplicationGroupSettingsChecker",
+        "doc": "ReplicationGroupSettingsChecker checks a settings change of a replication",
+        "operations": [
+          {
+            "name": "CheckReplicationGroupSettings"
           }
         ]
       },
@@ -7484,6 +7499,20 @@
             "name": "UpdateTagAttributes"
           }
         ]
+      },
+      {
+        "name": "RegistryCredentials",
+        "doc": "RegistryCredentials issues and checks the credentials of an ECR registry. It",
+        "operations": [
+          {
+            "name": "AuthenticateToken",
+            "doc": "AuthenticateToken returns who a password acts as. A password the registry"
+          },
+          {
+            "name": "GetAuthorizationToken",
+            "doc": "GetAuthorizationToken returns a token that acts as holder for 12 hours."
+          }
+        ]
       }
     ],
     "providers": {
@@ -9781,25 +9810,30 @@
   },
   {
     "service": "eks",
-    "interface": "provider-native",
+    "interface": "EKS",
     "operations": [
       {
         "name": "AssociateAccessPolicy"
       },
       {
-        "name": "CreateAccessEntry"
+        "name": "CreateAccessEntry",
+        "doc": "Access entries"
       },
       {
-        "name": "CreateAddon"
+        "name": "CreateAddon",
+        "doc": "Add-ons"
       },
       {
-        "name": "CreateCluster"
+        "name": "CreateCluster",
+        "doc": "Clusters"
       },
       {
-        "name": "CreateFargateProfile"
+        "name": "CreateFargateProfile",
+        "doc": "Fargate profiles"
       },
       {
-        "name": "CreateNodegroup"
+        "name": "CreateNodegroup",
+        "doc": "Node groups"
       },
       {
         "name": "DeleteAccessEntry"
@@ -9826,7 +9860,8 @@
         "name": "DescribeAddonConfiguration"
       },
       {
-        "name": "DescribeAddonVersions"
+        "name": "DescribeAddonVersions",
+        "doc": "Add-on catalog"
       },
       {
         "name": "DescribeCluster"
@@ -9838,22 +9873,18 @@
         "name": "DescribeNodegroup"
       },
       {
-        "name": "DescribeUpdate"
+        "name": "DescribeUpdate",
+        "doc": "Updates"
       },
       {
         "name": "DisassociateAccessPolicy"
       },
       {
-        "name": "EKSException"
-      },
-      {
-        "name": "Error"
-      },
-      {
         "name": "ListAccessEntries"
       },
       {
-        "name": "ListAccessPolicies"
+        "name": "ListAccessPolicies",
+        "doc": "Access policies"
       },
       {
         "name": "ListAddons"
@@ -9871,19 +9902,7 @@
         "name": "ListNodegroups"
       },
       {
-        "name": "ListResourceTags"
-      },
-      {
         "name": "ListUpdates"
-      },
-      {
-        "name": "TagResource"
-      },
-      {
-        "name": "UntagResource"
-      },
-      {
-        "name": "Unwrap"
       },
       {
         "name": "UpdateAccessEntry"
@@ -10813,7 +10832,7 @@
   },
   {
     "service": "gke",
-    "interface": "provider-native",
+    "interface": "GKE",
     "operations": [
       {
         "name": "CancelOperation"
@@ -10855,7 +10874,8 @@
         "name": "HasClusters"
       },
       {
-        "name": "HasOperation"
+        "name": "HasOperation",
+        "doc": "Route probes: they pick the service that answers a shared path."
       },
       {
         "name": "ListClusters"
@@ -10919,9 +10939,6 @@
       },
       {
         "name": "UpdateNodePool"
-      },
-      {
-        "name": "Zones"
       }
     ],
     "providers": {
@@ -12696,6 +12713,10 @@
           {
             "name": "VerifyToken",
             "doc": "VerifyToken checks a bearer token sent to ownHost, the request's host."
+          },
+          {
+            "name": "VerifyTokenFor",
+            "doc": "VerifyTokenFor is VerifyToken for a service that takes only tokens for"
           }
         ]
       },
@@ -12760,6 +12781,16 @@
           },
           {
             "name": "UserDisabled"
+          }
+        ]
+      },
+      {
+        "name": "GCPSigningKeys",
+        "doc": "GCPSigningKeys is the lookup the auth gate makes before a request runs: the",
+        "operations": [
+          {
+            "name": "SigningKeys",
+            "doc": "SigningKeys returns the keys of a service account, disabled ones"
           }
         ]
       },
@@ -13741,6 +13772,22 @@
         "name": "UpdateStreamWarmThroughput"
       }
     ],
+    "optionalCapabilities": [
+      {
+        "name": "ShardSubscription",
+        "doc": "ShardSubscription is an open enhanced fan-out subscription. Its first event",
+        "operations": [
+          {
+            "name": "Close",
+            "doc": "Close ends the subscription. It is safe to call more than once."
+          },
+          {
+            "name": "Next",
+            "doc": "Next waits for the next event: new records, a heartbeat of an idle shard"
+          }
+        ]
+      }
+    ],
     "providers": {
       "aws": "Kinesis"
     }
@@ -14651,6 +14698,16 @@
         ]
       },
       {
+        "name": "GCPSSLPolicyCatalog",
+        "doc": "GCPSSLPolicyCatalog is an OPTIONAL, type-asserted capability implemented only",
+        "operations": [
+          {
+            "name": "ListSSLPolicyFeatures",
+            "doc": "ListSSLPolicyFeatures returns the cipher suites a custom SSL policy may list"
+          }
+        ]
+      },
+      {
         "name": "GCPSecurityPolicyRules",
         "doc": "GCPSecurityPolicyRules is an OPTIONAL, type-asserted capability implemented",
         "operations": [
@@ -15206,6 +15263,15 @@
           {
             "name": "PutWorkspaceChild",
             "doc": "PutWorkspaceChild creates or replaces a child of a workspace."
+          }
+        ]
+      },
+      {
+        "name": "GCPAuditSink",
+        "doc": "GCPAuditSink is the Cloud Logging backend as the server reports requests to",
+        "operations": [
+          {
+            "name": "RecordAuditEntry"
           }
         ]
       },
@@ -18425,10 +18491,28 @@
         "name": "CreateCluster"
       },
       {
+        "name": "CreateHTPasswdUser"
+      },
+      {
+        "name": "CreateIdentityProvider"
+      },
+      {
         "name": "DeleteCluster"
       },
       {
+        "name": "DeleteHTPasswdUser"
+      },
+      {
+        "name": "DeleteIdentityProvider"
+      },
+      {
         "name": "GetCluster"
+      },
+      {
+        "name": "GetHTPasswdUser"
+      },
+      {
+        "name": "GetIdentityProvider"
       },
       {
         "name": "Kubeconfig"
@@ -18437,7 +18521,59 @@
         "name": "ListClusters"
       },
       {
+        "name": "ListHTPasswdUsers"
+      },
+      {
+        "name": "ListIdentityProviders"
+      },
+      {
         "name": "MintToken"
+      },
+      {
+        "name": "UpdateHTPasswdUser"
+      },
+      {
+        "name": "VerifyOfflineToken",
+        "doc": "VerifyOfflineToken reports whether token is one `rosa login` can exchange"
+      },
+      {
+        "name": "VerifyToken",
+        "doc": "VerifyToken reports whether id is the id of an access token that was"
+      }
+    ],
+    "optionalCapabilities": [
+      {
+        "name": "IdentityProviders",
+        "doc": "IdentityProviders is where the users of a cluster come from.",
+        "operations": [
+          {
+            "name": "CreateHTPasswdUser"
+          },
+          {
+            "name": "CreateIdentityProvider"
+          },
+          {
+            "name": "DeleteHTPasswdUser"
+          },
+          {
+            "name": "DeleteIdentityProvider"
+          },
+          {
+            "name": "GetHTPasswdUser"
+          },
+          {
+            "name": "GetIdentityProvider"
+          },
+          {
+            "name": "ListHTPasswdUsers"
+          },
+          {
+            "name": "ListIdentityProviders"
+          },
+          {
+            "name": "UpdateHTPasswdUser"
+          }
+        ]
       }
     ],
     "providers": {}
@@ -21084,6 +21220,32 @@
             "doc": "RegisterForDeployment registers a namespace a template deployment uses."
           }
         ]
+      },
+      {
+        "name": "Catalog",
+        "doc": "Catalog is what Azure publishes about its resource providers: their types",
+        "operations": [
+          {
+            "name": "CheckAPIVersion",
+            "doc": "CheckAPIVersion refuses a request for a type with an api-version Azure"
+          },
+          {
+            "name": "GetProvider",
+            "doc": "GetProvider returns one resource provider, false when Azure has none of"
+          },
+          {
+            "name": "InitialState",
+            "doc": "InitialState returns the spelling Azure uses for a namespace and the state"
+          },
+          {
+            "name": "LatestAPIVersion",
+            "doc": "LatestAPIVersion returns the newest stable api-version of a full type,"
+          },
+          {
+            "name": "ListProviders",
+            "doc": "ListProviders returns every resource provider, ordered by namespace."
+          }
+        ]
       }
     ],
     "providers": {
@@ -23288,12 +23450,20 @@
             "doc": "ListGen2Functions returns every 2nd gen function, ordered by name."
           },
           {
+            "name": "ListRuntimes",
+            "doc": "ListRuntimes lists the language runtimes of both generations."
+          },
+          {
             "name": "PutGen1Metadata",
             "doc": "PutGen1Metadata is the last step of a 1st gen create. It fills in what the"
           },
           {
             "name": "UpdateGen2Function",
             "doc": "UpdateGen2Function merges fn into the function under mask and redeploys"
+          },
+          {
+            "name": "ValidateGen1Function",
+            "doc": "ValidateGen1Function applies the rules of a 1st gen create to the runtime"
           }
         ]
       },

@@ -21,7 +21,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsidentity"
-	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
 	mqdriver "github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 )
 
@@ -188,8 +187,7 @@ func (h *Handler) serveJSON(w http.ResponseWriter, r *http.Request) {
 	case "ListMessageMoveTasks":
 		h.listMessageMoveTasks(w, r)
 	default:
-		awsjson.WriteError(w, http.StatusBadRequest,
-			"UnknownOperationException", "unknown operation: "+op)
+		writeErr(w, cerrors.NewReason(cerrors.Unimplemented, codeUnknownOperation, "unknown operation: "+op))
 	}
 }
 
@@ -260,8 +258,7 @@ func (h *Handler) getQueueURL(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	awsjson.WriteErrorQueryCompat(w, http.StatusBadRequest,
-		errNonExistentQueue, errQueryCodeNonExistentQueue, "queue not found: "+req.QueueName)
+	writeErr(w, cerrors.New(cerrors.NotFound, "queue not found: "+req.QueueName))
 }
 
 func (h *Handler) listQueues(w http.ResponseWriter, r *http.Request) {
@@ -358,7 +355,7 @@ func (h *Handler) sendMessage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if reason := validateSystemAttributes(req.SystemAttributes); reason != "" {
-		awsjson.WriteError(w, http.StatusBadRequest, errInvalidParameterValue, reason)
+		writeErr(w, cerrors.New(cerrors.InvalidArgument, reason))
 		return
 	}
 
@@ -416,7 +413,7 @@ func (h *Handler) receiveMessage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Pointers let the provider tell an explicit 0 from an omitted field.
-	msgs, err := h.mq.ReceiveMessages(r.Context(), mqdriver.ReceiveMessageInput{
+	msgs, err := h.receive(r.Context(), mqdriver.ReceiveMessageInput{
 		QueueURL:             req.QueueURL,
 		MaxMessages:          derefInt(req.MaxNumberOfMessages),
 		MaxMessagesSet:       req.MaxNumberOfMessages != nil,
@@ -447,6 +444,20 @@ func (h *Handler) receiveMessage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	wire.WriteJSON(w, map[string]any{"Messages": out})
+}
+
+// receive receives messages. A long poll that a shutdown ends answers without
+// messages, as one whose wait time is over: the client polls again.
+func (h *Handler) receive(ctx context.Context, input mqdriver.ReceiveMessageInput) ([]mqdriver.Message, error) {
+	waiting, cancel := wire.UntilShutdown(ctx)
+	defer cancel()
+
+	msgs, err := h.mq.ReceiveMessages(waiting, input)
+	if err != nil && waiting.Err() != nil && ctx.Err() == nil {
+		return nil, nil
+	}
+
+	return msgs, err
 }
 
 // buildReceiveEntry shapes one received message into the SQS wire response,
@@ -514,7 +525,7 @@ func (h *Handler) changeMessageVisibility(w http.ResponseWriter, r *http.Request
 // missing queue keeps the standard QueueDoesNotExist mapping.
 func writeReceiptErr(w http.ResponseWriter, err error) {
 	if cerrors.IsFailedPrecondition(err) {
-		awsjson.WriteError(w, http.StatusBadRequest, "ReceiptHandleIsInvalid", cerrors.Message(err))
+		writeErr(w, wire.WithReason(err, codeInvalidReceiptHandle))
 		return
 	}
 
@@ -633,7 +644,7 @@ func (h *Handler) sendMessageBatch(w http.ResponseWriter, r *http.Request) {
 
 	for i := range req.Entries {
 		if reason := validateSystemAttributes(req.Entries[i].SystemAttributes); reason != "" {
-			awsjson.WriteError(w, http.StatusBadRequest, errInvalidParameterValue, reason)
+			writeErr(w, cerrors.New(cerrors.InvalidArgument, reason))
 			return
 		}
 	}

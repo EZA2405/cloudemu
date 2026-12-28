@@ -86,7 +86,7 @@ type Extras interface {
 		ctx context.Context, cfg notifdriver.TopicConfig, ifMatch string,
 	) (*notifdriver.TopicInfo, error)
 	UpdateTopicAttributes(
-		ctx context.Context, id string, description *string, tags map[string]string, ifMatch string,
+		ctx context.Context, id string, description *string, tags map[string]string, definedTags map[string]map[string]string, ifMatch string,
 	) (*notifdriver.TopicInfo, error)
 	DeleteTopicIfMatch(ctx context.Context, id, ifMatch string) (*notifdriver.TopicInfo, error)
 
@@ -113,10 +113,10 @@ type Extras interface {
 type Handler struct {
 	notif  notifdriver.Notification
 	extras Extras
-	// compartmentExists reports whether a compartment OCID exists. It is nil
+	// checkCompartment fails when a compartment OCID does not exist. It is nil
 	// unless SetCompartmentChecker wires it from Identity; a nil checker skips
 	// the check so handlers built without identity keep working.
-	compartmentExists func(id string) bool
+	checkCompartment ocirest.CompartmentLookup
 }
 
 // New returns a Notifications handler. work records the asynchronous topic
@@ -131,19 +131,13 @@ func New(n notifdriver.Notification) *Handler {
 // into a compartment that does not exist is rejected with 404
 // NotAuthorizedOrNotFound, as real OCI does. When unset (nil) the check is
 // skipped, so handlers constructed without identity keep working.
-func (h *Handler) SetCompartmentChecker(fn func(id string) bool) { h.compartmentExists = fn }
+func (h *Handler) SetCompartmentChecker(fn ocirest.CompartmentLookup) { h.checkCompartment = fn }
 
-// requireCompartment reports whether compartmentID exists; if not it writes
-// the OCI 404 NotAuthorizedOrNotFound and returns false. A nil checker (no
-// identity wired) is a no-op that allows the request.
+// requireCompartment reports whether compartmentID exists; if not, or if the
+// check itself fails, it writes the error and returns false. A nil checker
+// allows the request.
 func (h *Handler) requireCompartment(w http.ResponseWriter, r *http.Request, compartmentID string) bool {
-	if h.compartmentExists == nil || compartmentID == "" || h.compartmentExists(compartmentID) {
-		return true
-	}
-
-	ocirest.WriteError(w, r, http.StatusNotFound, codeNotFound, compartmentID+" not found")
-
-	return false
+	return ocirest.RequireCompartment(w, r, h.checkCompartment, compartmentID)
 }
 
 // route is a parsed Notifications path.
@@ -223,20 +217,6 @@ func apiEndpoint(r *http.Request) string {
 	}
 
 	return scheme + "://" + r.Host
-}
-
-// refuseDefinedTags rejects a body carrying defined tags, which CloudEmu does
-// not model. Echoing them back empty would leave a caller's tags looking
-// applied.
-func refuseDefinedTags(w http.ResponseWriter, r *http.Request, tags definedTags) bool {
-	if len(tags) == 0 {
-		return true
-	}
-
-	ocirest.WriteError(w, r, http.StatusBadRequest, codeInvalidParameter,
-		"definedTags are not modeled by this emulator; use freeformTags")
-
-	return false
 }
 
 // writeError renders a driver error, turning a failed if-match precondition

@@ -1,3 +1,0 @@
-go build ./...
-go test -count=1 ./services/synapse/... ./providers/azure/synapse ./server/azure/synapse ./providers/azure ./internal/servetest/runcheck ./internal/archguard
-go test -count=1 ./persist -run "TestGuard|Synapse"

@@ -19,7 +19,7 @@ const (
 
 // auditor writes Cloud Audit Log Admin Activity entries for served requests.
 type auditor struct {
-	logs           logdriver.GCPLogging
+	logs           logdriver.GCPAuditSink
 	defaultProject string
 	// buckets resolves the project of a Cloud Storage bucket; nil when the
 	// storage backend cannot.
@@ -34,7 +34,7 @@ type bucketProjects interface {
 // records nothing when d has none.
 func newAuditor(d *Drivers) *auditor {
 	a := &auditor{defaultProject: d.ProjectID}
-	a.logs, _ = d.CloudLogging.(logdriver.GCPLogging)
+	a.logs, _ = d.CloudLogging.(logdriver.GCPAuditSink)
 	a.buckets, _ = d.Storage.(bucketProjects)
 
 	return a
@@ -51,12 +51,16 @@ func (a *auditor) Begin(r *http.Request, c *server.Call) func(server.Result) {
 		return func(server.Result) {}
 	}
 
-	return func(res server.Result) { a.record(&call, &res) }
+	// The entry belongs to the request, so a limit counts it with the request.
+	// A client that hung up does not lose it.
+	ctx := context.WithoutCancel(r.Context())
+
+	return func(res server.Result) { a.record(ctx, &call, &res) }
 }
 
 // record writes the entry without a timestamp: Cloud Logging stamps it from its
 // own clock, like every entry it receives.
-func (a *auditor) record(call *auditCall, res *server.Result) {
+func (a *auditor) record(ctx context.Context, call *auditCall, res *server.Result) {
 	project := call.project
 	if project == "" {
 		project = a.defaultProject
@@ -78,13 +82,11 @@ func (a *auditor) record(call *auditCall, res *server.Result) {
 
 	call.labels[labelProject] = project
 
-	_ = a.logs.WriteEntries(context.Background(), &logdriver.WriteEntriesRequest{
-		Entries: []logdriver.GCPLogEntry{{
-			LogName:      auditLogName(project),
-			Severity:     severity,
-			Resource:     &logdriver.MonitoredResource{Type: call.resourceType, Labels: call.labels},
-			ProtoPayload: payload,
-		}},
+	_ = a.logs.RecordAuditEntry(ctx, &logdriver.GCPLogEntry{
+		LogName:      auditLogName(project),
+		Severity:     severity,
+		Resource:     &logdriver.MonitoredResource{Type: call.resourceType, Labels: call.labels},
+		ProtoPayload: payload,
 	})
 }
 

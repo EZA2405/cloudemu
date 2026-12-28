@@ -46,6 +46,8 @@ func TestCLI(t *testing.T) {
 		{Name: "CL4/vnet-show-unavailable", Leg: servetest.LegAzure, Run: cliAzVNetUnavailable},
 		{Name: "CL4/keyvault-secret-missing", Leg: servetest.LegAzure, Run: cliAzKeyVaultSecretMissing},
 		{Name: "CL4/activity-log-failed", Leg: servetest.LegAzure, Run: cliAzActivityFailed},
+		{Name: "CL4/storage-container-account-key", Leg: servetest.LegAzure, Run: cliAzContainerAccountKey,
+			Opts: []servetest.Option{servetest.WithEnforceAuth("")}},
 		{Name: "CL5", Leg: servetest.LegGCP, Run: cliGcloud},
 		{Name: "CL5/storage-ls-missing", Leg: servetest.LegGCP, Run: cliGcloudMissingBucket},
 		{Name: "CL5/disk-delete-attached", Leg: servetest.LegGCP, Run: cliGcloudDeleteAttachedDisk},
@@ -437,6 +439,7 @@ func TestCLIRestart(t *testing.T) {
 			}},
 			want: `(?m)^cli-run\s+True$`,
 		},
+		cliFunctionsDeployRow(t),
 		cliWhatIfRow(t),
 	})
 }
@@ -601,6 +604,32 @@ func cliMultipartRow(t *testing.T) cliRestartRow {
 			s3api("head-object", "--query", "ContentLength", "--output", "text"),
 		},
 		want: `(?m)^` + strconv.Itoa(len(body)) + `$`,
+	}
+}
+
+// cliFunctionsDeployRow deploys a function from a local folder: gcloud asks for
+// an upload URL, uploads the zipped folder and waits for the operation.
+func cliFunctionsDeployRow(t *testing.T) cliRestartRow {
+	t.Helper()
+
+	src := t.TempDir()
+	if err := os.WriteFile(filepath.Join(src, "main.py"), []byte("def hello(request):\n    return 'hello'\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	return cliRestartRow{
+		name: "gcloud-functions-deploy", leg: servetest.LegGCP, tools: []string{"gcloud"},
+		before: [][]string{{"gcloud", "services", "enable", "cloudbuild.googleapis.com"}, {
+			"gcloud", "functions", "deploy", "cli-hello", "--no-gen2", "--region", "us-central1", "--runtime", "python312",
+			"--entry-point", "hello", "--trigger-http", "--no-allow-unauthenticated", "--memory", "512MB", "--source", src, "--quiet",
+			// Without it gcloud asks Cloud Build for the default account, an API CloudEmu does not serve.
+			"--build-service-account", "projects/" + defaultProject + "/serviceAccounts/build@" + defaultProject + ".iam.gserviceaccount.com",
+		}},
+		after: [][]string{{
+			"gcloud", "functions", "describe", "cli-hello", "--no-gen2", "--region", "us-central1",
+			"--format", "value(name.basename(),status,runtime,entryPoint,availableMemoryMb)",
+		}},
+		want: `^cli-hello\s+ACTIVE\s+python312\s+hello\s+512\s*$`,
 	}
 }
 
@@ -1545,6 +1574,54 @@ func cliAzVNetUnavailable(t *testing.T, inst *servetest.Instance) error {
 	return nil
 }
 
+// cliAzContainerAccountKey creates a blob container under --enforce-auth with
+// the account key az reads from ARM, and fails with another key.
+func cliAzContainerAccountKey(t *testing.T, inst *servetest.Instance) error {
+	ctx := t.Context()
+	if err := ensureAzureSubscription(ctx, inst, azureSub); err != nil {
+		return err
+	}
+
+	az, err := azCLI(ctx, t, inst)
+	if err != nil {
+		return err
+	}
+
+	for _, args := range [][]string{
+		{"group", "create", "-n", "cl4-key-rg", "-l", "eastus"},
+		{"storage", "account", "create", "-n", "cl4keyacct", "-g", "cl4-key-rg", "-l", "eastus", "--sku", "Standard_LRS"},
+	} {
+		if _, err := az.ok(ctx, args...); err != nil {
+			return err
+		}
+	}
+
+	var keys []struct{ Value string }
+	if err := az.json(ctx, &keys, "storage", "account", "keys", "list", "-n", "cl4keyacct", "-g", "cl4-key-rg", "-o", "json"); err != nil {
+		return err
+	}
+
+	if len(keys) == 0 {
+		return fmt.Errorf("%w: storage account keys list is empty", errUnexpected)
+	}
+
+	create := []string{"storage", "container", "create", "-n", "ctr", "--account-name", "cl4keyacct", "--account-key"}
+	if _, err := az.ok(ctx, append(create, keys[0].Value)...); err != nil {
+		return err
+	}
+
+	r, err := az.fails(ctx, append(create, wrongDataKey)...)
+	if err != nil {
+		return err
+	}
+
+	if !strings.Contains(r.errOut, "AuthenticationFailed") && !strings.Contains(r.errOut, "Authentication failure") {
+		return fmt.Errorf("%w: az storage container create with a wrong key: %s", errUnexpected, r.errOut)
+	}
+
+	return nil
+}
+
 func containsName(items []struct{ Name string }, name string) bool {
 	for _, i := range items {
 		if i.Name == name {
@@ -1664,6 +1741,7 @@ func gcloudCLI(ctx context.Context, t *testing.T, inst *servetest.Instance) (cli
 	gcp := inst.URL[servetest.GCP]
 	gcloud := cli{path: servetest.RequireTool(t, "gcloud"), env: append(servetest.CLIEnv(t, inst, servetest.GCP),
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_PUBSUB="+gcp+"/",
+		"CLOUDSDK_API_ENDPOINT_OVERRIDES_CLOUDFUNCTIONS="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_REDIS="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_FILE="+gcp+"/",
 		"CLOUDSDK_API_ENDPOINT_OVERRIDES_STORAGE="+gcp+"/storage/v1/",

@@ -8,8 +8,10 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,6 +20,8 @@ import (
 	"time"
 
 	"cloud.google.com/go/storage"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
+	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/eventgrid/armeventgrid/v2"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -63,7 +67,7 @@ const (
 	corruptState = `"corrupt"`
 )
 
-// restoreCorruptService is P05: a bundle with one bad service answers 400
+// restoreCorruptService: a bundle with one bad service answers 400
 // naming it, and the live state is what it was.
 func restoreCorruptService(t *testing.T, on servetest.Option) error {
 	inst, before, err := startWithLiveState(t, on)
@@ -79,7 +83,7 @@ func restoreCorruptService(t *testing.T, on servetest.Option) error {
 	return refusedRestore(t.Context(), inst, before, bad, "sqs")
 }
 
-// restoreUnknownService is P12: a bundle with a service key this build does
+// restoreUnknownService: a bundle with a service key this build does
 // not know answers 400 naming it.
 func restoreUnknownService(t *testing.T, on servetest.Option) error {
 	inst, before, err := startWithLiveState(t, on)
@@ -95,7 +99,7 @@ func restoreUnknownService(t *testing.T, on servetest.Option) error {
 	return refusedRestore(t.Context(), inst, before, bad, "s3renamed")
 }
 
-// loadCorruptService is P06 on a running server: `cloudemu snapshot load` of
+// loadCorruptService, on a running server: `cloudemu snapshot load` of
 // the bundle of P05 exits non-zero naming the service, and the live state is
 // what it was.
 func loadCorruptService(t *testing.T, on servetest.Option) error {
@@ -142,7 +146,7 @@ func loadCorruptService(t *testing.T, on servetest.Option) error {
 	return liveStateKept(ctx, inst, before)
 }
 
-// restoreStoppedProviders is P14: a bundle that holds Azure and GCP resources
+// restoreStoppedProviders: a bundle that holds Azure and GCP resources
 // does not load into a server that runs only AWS: 400 naming both.
 func restoreStoppedProviders(t *testing.T, on servetest.Option) error {
 	ctx := t.Context()
@@ -201,12 +205,15 @@ func restoreBundleWithoutBodies(t *testing.T, on servetest.Option) error {
 }
 
 // startWithLiveState starts an AWS server that holds an S3 object and an SQS
-// queue, and returns it with its export.
+// queue, and returns it with its export. It has no ticks: the metrics of the
+// queue would change the next export.
 func startWithLiveState(t *testing.T, on ...servetest.Option) (inst *servetest.Instance, export []byte, err error) {
 	t.Helper()
 
 	ctx := t.Context()
-	inst = servetest.Start(t, append([]servetest.Option{servetest.WithProviders(servetest.AWS)}, on...)...)
+	inst = servetest.Start(t, append([]servetest.Option{
+		servetest.WithProviders(servetest.AWS), servetest.WithFlags("--tick-interval", "0"),
+	}, on...)...)
 
 	if err := putS3Object(ctx, inst, liveBucket, liveKey, liveBody); err != nil {
 		return nil, nil, err
@@ -329,7 +336,7 @@ func editServices(ctx context.Context, bundle []byte, provider string, edit func
 
 const p14eBucket = "p14e-kept"
 
-// restoreEmptySectionsOfStoppedProviders is P14e (owner decision 6): a bundle
+// restoreEmptySectionsOfStoppedProviders: a bundle
 // exported from an AWS, Azure and GCP server whose Azure and GCP sections hold
 // no resources restores into a server that runs only AWS: 200, and the AWS
 // state is back.
@@ -803,4 +810,125 @@ func TestCheckpointDoesNotCopyBodies(t *testing.T) {
 
 		return nil
 	})
+}
+
+// TestRestoreRejectsInconsistentBundle holds the rows that restore a bundle
+// where every service loads but two of them do not fit: a child without its
+// parent. The answer is a 400 that names both.
+func TestRestoreRejectsInconsistentBundle(t *testing.T) {
+	runPersistRows(t, []persistRow{
+		{label: "orphan-topic", leg: servetest.LegAzure, run: restoreOrphanTopic},
+		{label: "cluster-without-dataplane", leg: servetest.LegOther, run: restoreClusterWithoutDataPlane},
+		{label: "lease-without-holder", leg: servetest.LegGCP, run: restoreLeaseWithoutHolder},
+	})
+}
+
+const (
+	orphanGroup   = "validate-rg"
+	orphanTopic   = "validate-topic"
+	orphanCluster = "validate-eks"
+)
+
+// restoreOrphanTopic drops the resource group of an Event Grid topic.
+func restoreOrphanTopic(t *testing.T, on servetest.Option) error {
+	ctx := t.Context()
+	inst := servetest.Start(t, servetest.WithProviders(servetest.Azure), on)
+
+	if err := azGroup(ctx, inst, orphanGroup, nil); err != nil {
+		return err
+	}
+
+	topics, err := armeventgrid.NewTopicsClient(azureSubscription, sdkCred(), azureOpts(inst))
+	if err != nil {
+		return err
+	}
+
+	p, err := topics.BeginCreateOrUpdate(ctx, orphanGroup, orphanTopic, armeventgrid.Topic{Location: to.Ptr(azLocation)}, nil)
+	if err != nil {
+		return err
+	}
+
+	if _, err := p.PollUntilDone(ctx, nil); err != nil {
+		return err
+	}
+
+	return refusedWithout(ctx, inst, "azure", "resourcegroups", nil, orphanGroup, orphanGroup, orphanTopic)
+}
+
+// restoreClusterWithoutDataPlane drops the data plane of an EKS cluster.
+func restoreClusterWithoutDataPlane(t *testing.T, on servetest.Option) error {
+	ctx := t.Context()
+	inst := servetest.Start(t, servetest.WithProviders(servetest.AWS, servetest.K8s), on)
+
+	cfg, err := eksCluster(ctx, inst, orphanCluster)
+	if err != nil {
+		return err
+	}
+
+	uid := cfg.Host[strings.LastIndex(cfg.Host, "/")+1:]
+
+	return refusedWithout(ctx, inst, "kubernetes", "dataplane", []string{"clusters"}, uid, orphanCluster, uid)
+}
+
+// restoreLeaseWithoutHolder drops the instance that leases a subnet IP.
+func restoreLeaseWithoutHolder(t *testing.T, on servetest.Option) error {
+	ctx := t.Context()
+	inst := servetest.Start(t, servetest.WithProviders(servetest.GCP), on)
+
+	ref, err := networkCreate(ctx, &servetest.Env{Inst: inst})
+	if err != nil {
+		return err
+	}
+
+	return refusedWithout(ctx, inst, "gcp", "gce", []string{"instances"}, ref["vm"], ref["subnet"], ref["vm"])
+}
+
+// refusedWithout exports inst, drops every entry that names name from the map
+// at path of one service, and wants the restore of the rest refused with names
+// in the answer.
+func refusedWithout(ctx context.Context, inst *servetest.Instance, provider, service string, path []string, name string, names ...string) error {
+	before, err := inst.Admin().Export(ctx)
+	if err != nil {
+		return err
+	}
+
+	var editErr error
+
+	bad, err := editServices(ctx, before, provider, func(s persist.Segments) { s[service], editErr = dropEntries(s[service], path, name) })
+	if err = errors.Join(err, editErr); err != nil {
+		return err
+	}
+
+	return refusedRestore(ctx, inst, before, bad, names...)
+}
+
+// dropEntries removes the entries whose key or value holds name from the map at
+// path in state, a JSON object. Dropping none is an error.
+func dropEntries(state json.RawMessage, path []string, name string) (json.RawMessage, error) {
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal(state, &root); err != nil {
+		return nil, err
+	}
+
+	if len(path) > 0 {
+		child, err := dropEntries(root[path[0]], path[1:], name)
+		if err != nil {
+			return nil, err
+		}
+
+		root[path[0]] = child
+
+		return json.Marshal(root)
+	}
+
+	n := len(root)
+	maps.DeleteFunc(root, func(key string, v json.RawMessage) bool {
+		return strings.Contains(key, name) || bytes.Contains(v, []byte(name))
+	})
+
+	if len(root) == n {
+		return nil, fmt.Errorf("%w: no entry names %s", errMismatch, name)
+	}
+
+	return json.Marshal(root)
 }

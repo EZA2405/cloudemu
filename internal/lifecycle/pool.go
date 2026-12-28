@@ -8,7 +8,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 )
 
-// DefaultQueue is the queue size of a delivery pool (owner decision 7: a full
+// DefaultQueue is the queue size of a delivery pool (a full
 // queue of 10,000 drops the job, and the caller counts it the way its cloud
 // reports a failed delivery).
 const DefaultQueue = 10000
@@ -134,7 +134,7 @@ func (p *Pool) work(ctx context.Context, own *generation, next job) {
 // run runs one job inside its own write scope and boundary. Close waits for the job, also
 // while an install that replaced the pool's state holds the writers.
 func (p *Pool) run(ctx context.Context, fn job) {
-	ctx, exit := p.gate.EnterOwned(ctx, p.name)
+	ctx, exit := p.gate.EnterOwned(ctx, ctx.Done(), p.name)
 	defer exit()
 
 	ctx, done := Boundary(ctx)

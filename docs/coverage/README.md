@@ -13,7 +13,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `aad` | - | [Aad](./azure/aad.md) | - | - | 2 |
 | `accesscontextmanager` | - | - | [AccessContextManager](./gcp/accesscontextmanager.md) | - | 17 |
 | `acm` | [ACM](./aws/acm.md) | - | - | - | 17 |
-| `aks` | - | [AKS](./azure/aks.md) | - | - | 20 |
+| `aks` | - | [AKS](./azure/aks.md) | - | - | 21 |
 | `aoss` | [AOSS](./aws/aoss.md) | - | - | - | 29 |
 | `apigateway` | [APIGateway](./aws/apigateway.md) | - | - | - | 58 |
 | `apigatewaygcp` | - | - | [APIGateway](./gcp/apigateway.md) | - | 16 |
@@ -26,7 +26,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `appsync` | [AppSync](./aws/appsync.md) | - | - | - | 49 |
 | `aps` | [APS](./aws/aps.md) | - | - | - | 21 |
 | `armdeployments` | - | [ARMDeployments](./azure/armdeployments.md) | - | - | 5 |
-| `aro` | - | [ARO](./azure/aro.md) | - | - | 10 |
+| `aro` | - | [ARO](./azure/aro.md) | - | - | 11 |
 | `athena` | [Athena](./aws/athena.md) | - | - | - | 38 |
 | `azureai` | - | [AI](./azure/ai.md) | - | - | 92 |
 | `azurefirewall` | - | [Firewall](./azure/firewall.md) | - | - | 12 |
@@ -84,7 +84,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `dns` | [Route53](./aws/route53.md) | [DNS](./azure/dns.md) | [CloudDNS](./gcp/clouddns.md) | - | 16 |
 | `ecs` | [ECS](./aws/ecs.md) | - | - | - | 41 |
 | `efs` | [EFS](./aws/efs.md) | - | - | - | 28 |
-| `eks` | [EKS](./aws/eks.md) | - | - | - | 40 |
+| `eks` | [EKS](./aws/eks.md) | - | - | - | 34 |
 | `elasticsan` | - | [ElasticSan](./azure/elasticsan.md) | - | - | 5 |
 | `emr` | [EMR](./aws/emr.md) | - | - | - | 26 |
 | `eventbridgescheduler` | [Scheduler](./aws/scheduler.md) | - | - | - | 12 |
@@ -93,7 +93,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `filestore` | - | - | [Filestore](./gcp/filestore.md) | - | 8 |
 | `fis` | [FIS](./aws/fis.md) | - | - | - | 12 |
 | `frontdoor` | - | [FrontDoor](./azure/frontdoor.md) | - | - | 12 |
-| `gke` | - | - | [GKE](./gcp/gke.md) | - | 36 |
+| `gke` | - | - | [GKE](./gcp/gke.md) | - | 35 |
 | `gkebackup` | - | - | [GKEBackup](./gcp/gkebackup.md) | - | 11 |
 | `gkehub` | - | - | [GKEHub](./gcp/gkehub.md) | - | 16 |
 | `globalaccelerator` | [GlobalAccelerator](./aws/globalaccelerator.md) | - | - | - | 20 |
@@ -140,7 +140,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `networking` | [VPC](./aws/vpc.md) | [VNet](./azure/vnet.md) | [VPC](./gcp/vpc.md) | [VCN](./oci/vcn.md) | 57 |
 | `notification` | [SNS](./aws/sns.md) | [NotificationHubs](./azure/notificationhubs.md) | [FCM](./gcp/fcm.md) | [Notifications](./oci/notifications.md) | 9 |
 | `oauth` | - | - | [OAuth](./gcp/oauth.md) | - | 1 |
-| `ocm` | - | - | - | - | 6 |
+| `ocm` | - | - | - | - | 17 |
 | `opensearch` | [OpenSearch](./aws/opensearch.md) | - | - | - | 96 |
 | `operations` | - | - | - | - | 4 |
 | `operations-azure` | - | [Operations](./azure/operations.md) | - | - | 2 |

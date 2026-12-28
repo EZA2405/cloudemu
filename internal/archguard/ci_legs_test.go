@@ -90,7 +90,7 @@ const (
 )
 
 // terraformClouds are the clouds whose Terraform legs run on every PR
-// (owner decision 17: OCI too, so every cloud is proven on each PR).
+// (OCI too, so every cloud is proven on each PR).
 func terraformClouds() []string { return []string{"aws", "azure", "gcp", "k8s", "oci"} }
 
 // fixedSkipMarkers are the only skip reasons servetest may print.
@@ -601,7 +601,7 @@ func checkEngineStep(st ciStep) []string {
 
 // realUserTFFixtures are the Terraform fixtures each Real-user leg runs on
 // the image, as the step's -run alternation: every cloud's core fixture, and
-// the other leg runs the Kubernetes and the OCI ones (owner decision 17).
+// the other leg runs the Kubernetes and the OCI ones.
 func realUserTFFixtures() map[string]string {
 	return map[string]string{"aws": "core-services", "azure": "azure-core", "gcp": "gcp-core", "other": "k8s-core|oci-core"}
 }
@@ -758,6 +758,9 @@ var lintRun = regexp.MustCompile(`golangci-lint"?\s+run\b`)
 const (
 	lintCommand = `"$(go env GOPATH)/bin/golangci-lint" run --timeout=9m --new-from-rev="origin/${BASE_REF:-development}" ./...`
 	lintBaseRef = "${{ github.base_ref }}"
+	// unusedCommand finds dead code in the whole module: the changed line is
+	// the one that dropped the last caller, not the function without one.
+	unusedCommand = `"$(go env GOPATH)/bin/golangci-lint" run --enable-only=unused --timeout=9m ./...`
 )
 
 // realUserPackages are the packages a Real-user mode step runs whole.
@@ -802,15 +805,19 @@ func testJobStartsOnlyGuards(wf ciWorkflow) bool {
 // reportOnly matches a command list that turns a failure into a pass.
 var reportOnly = regexp.MustCompile(`\|\|\s*(echo|true|:)\b`)
 
-// checkFailsThePR finds report-only settings: owner decision 10 says every
+// checkFailsThePR finds report-only settings: every
 // check fails the PR, so no job or step of the workflow may have
 // continue-on-error or end a failing command with || echo, || true or || :.
 func checkFailsThePR(wf ciWorkflow, imageID string) []string {
 	var out []string
 
+	if !hasPlainStep(wf.Jobs[jobByName(wf, "Lint")], unusedCommand, "") {
+		out = append(out, fmt.Sprintf("the Lint job must run %s: --new-from-rev misses code that lost its last caller", unusedCommand))
+	}
+
 	for id, j := range wf.Jobs {
 		for _, st := range j.Steps {
-			lint := lintRun.MatchString(st.Run)
+			lint := lintRun.MatchString(st.Run) && strings.TrimSpace(st.Run) != unusedCommand
 			if lint && (strings.TrimSpace(st.Run) != lintCommand || st.Env["BASE_REF"] != lintBaseRef) {
 				out = append(out, fmt.Sprintf("%s: step %q must run exactly %s with BASE_REF set to %s: other flags or packages would let "+
 					"findings pass", id, st.Name, lintCommand, lintBaseRef))
@@ -827,7 +834,7 @@ func checkFailsThePR(wf ciWorkflow, imageID string) []string {
 	}
 
 	if !slices.ContainsFunc(wf.Jobs[jobByName(wf, "Lint")].Steps, func(st ciStep) bool {
-		return lintRun.MatchString(st.Run) && st.WorkingDirectory == ""
+		return strings.TrimSpace(st.Run) == lintCommand && st.WorkingDirectory == ""
 	}) {
 		out = append(out, "the Lint job must lint the root module, from the root of the repository")
 	}
@@ -1144,6 +1151,11 @@ func TestRealUserLegsCatches(t *testing.T) {
 				editRunSteps(j, "--new-from-rev", func(st *ciStep) { st.Run = strings.Replace(st.Run, " ./...", " --issues-exit-code=0 ./...", 1) })
 			})
 		}, "must run exactly"},
+		"lint-no-dead-code-run": {func(wf *ciWorkflow) {
+			editJob(wf, "Lint", func(j *ciJob) {
+				editRunSteps(j, "--enable-only=unused", func(st *ciStep) { st.Run = "true" })
+			})
+		}, "misses code that lost its last caller"},
 		"lint-one-directory": {func(wf *ciWorkflow) {
 			editJob(wf, "Lint", func(j *ciJob) {
 				editRunSteps(j, "--new-from-rev", func(st *ciStep) { st.Run = strings.Replace(st.Run, " ./...", " ./server/...", 1) })

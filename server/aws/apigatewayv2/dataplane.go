@@ -1,12 +1,12 @@
 package apigatewayv2
 
 import (
-	"context"
 	"io"
 	"net"
 	"net/http"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/awsjson"
@@ -38,28 +38,34 @@ type target struct {
 }
 
 // resolve picks the API a request addresses: an execute-api host names it
-// directly, otherwise a custom domain's API mapping does.
-func (d *DataPlane) resolve(r *http.Request) (target, bool) {
+// directly, otherwise a custom domain's API mapping does. mine is false when the
+// request belongs to another data plane; a lookup that failed for any other
+// reason than a missing API is this one's to answer, with err.
+func (d *DataPlane) resolve(r *http.Request) (tgt target, mine bool, err error) {
 	if id, ok := apiIDFromHost(r.Host); ok {
-		_, err := d.ag.GetAPI(context.Background(), id)
+		_, err = d.ag.GetAPI(r.Context(), id)
+		if cerrors.IsNotFound(err) {
+			return target{}, false, nil
+		}
 
-		return target{apiID: id, path: r.URL.EscapedPath()}, err == nil
+		return target{apiID: id, path: r.URL.EscapedPath()}, true, err
 	}
 
 	if d.res == nil {
-		return target{}, false
+		return target{}, false, nil
 	}
 
 	apiID, stage, rest, ok := d.res.ResolveDomain(r.Host, r.URL.EscapedPath())
 	if !ok {
-		return target{}, d.res.HasDomain(r.Host)
+		return target{}, d.res.HasDomain(r.Host), nil
 	}
 
-	if _, err := d.ag.GetAPI(context.Background(), apiID); err != nil {
-		return target{}, true
+	_, err = d.ag.GetAPI(r.Context(), apiID)
+	if cerrors.IsNotFound(err) {
+		return target{}, true, nil
 	}
 
-	return target{apiID: apiID, stage: stage, path: rest}, true
+	return target{apiID: apiID, stage: stage, path: rest}, true, err
 }
 
 // apiIDFromHost returns the API id label of an execute-api Host, port removed.
@@ -76,9 +82,9 @@ func apiIDFromHost(host string) (string, bool) {
 // serves reports, from stored state, whether r is addressed to an existing HTTP
 // API, or to a custom domain whose API mapping selects one.
 func (d *DataPlane) serves(r *http.Request) bool {
-	_, ok := d.resolve(r)
+	_, mine, _ := d.resolve(r)
 
-	return ok
+	return mine
 }
 
 // Route groups shared with the REST API (v1) data plane, which registers
@@ -117,15 +123,20 @@ func (*DataPlane) OperationName(*http.Request) string { return "" }
 
 // ServeHTTP forwards the request to the driver and writes its response.
 func (d *DataPlane) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	tgt, _ := d.resolve(r)
+	tgt, _, err := d.resolve(r)
+	if err != nil {
+		invocationCodec{}.WriteError(w, r, err)
+		return
+	}
+
 	if tgt.apiID == "" {
-		writeMessage(w, http.StatusForbidden, "Forbidden")
+		writeErrorMessage(w, cerrors.PermissionDenied, "Forbidden")
 		return
 	}
 
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	if err != nil {
-		writeMessage(w, http.StatusRequestEntityTooLarge, "Request Entity Too Large")
+		writeMessage(w, errorTable().Reasons[awsjson.ReasonTooLarge].Status, "Request Entity Too Large")
 		return
 	}
 
@@ -135,7 +146,7 @@ func (d *DataPlane) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Host: r.Host, Protocol: r.Proto, UserAgent: r.UserAgent(),
 	})
 	if err != nil {
-		writeMessage(w, http.StatusInternalServerError, "Internal Server Error")
+		writeErrorMessage(w, cerrors.Internal, "Internal Server Error")
 		return
 	}
 
@@ -162,6 +173,10 @@ func (invocationCodec) WriteError(w http.ResponseWriter, _ *http.Request, err er
 // WriteNotImplemented answers an invocation cloudemu does not have.
 func (c invocationCodec) WriteNotImplemented(w http.ResponseWriter, r *http.Request) {
 	c.WriteError(w, r, wire.NotImplementedError(r))
+}
+
+func writeErrorMessage(w http.ResponseWriter, code cerrors.Code, msg string) {
+	writeMessage(w, errorTable().Codes[code].Status, msg)
 }
 
 func writeMessage(w http.ResponseWriter, status int, msg string) {

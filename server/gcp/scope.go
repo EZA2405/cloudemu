@@ -26,7 +26,13 @@ func (s scopeResolver) Resolve(r *http.Request, c *server.Call) (context.Context
 	c.Resource = r.URL.Path
 
 	req, _ := scope.FromContext(r.Context())
-	req.Project = s.projectOf(r)
+
+	if call, ok := server.GRPCCallOf(r); ok {
+		c.Resource, c.Operation = call.Resource, call.Method
+		req.Project = scope.FromPath(call.Resource)
+	} else {
+		req.Project = s.projectOf(r)
+	}
 
 	return r.Context(), req, nil
 }
@@ -35,7 +41,7 @@ func (s scopeResolver) Resolve(r *http.Request, c *server.Call) (context.Context
 // one a bucket is created or listed in, or the owner of the bucket it names.
 func (s scopeResolver) projectOf(r *http.Request) string {
 	segs := pathSegments(r.URL.Path)
-	if project, _, ok := pathProject(segs); ok {
+	if project, ok := pathProject(segs); ok {
 		return project
 	}
 
