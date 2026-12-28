@@ -385,7 +385,7 @@ func toLaunchTemplateVersionXML(v *computedriver.LaunchTemplateVersion) launchTe
 
 //nolint:gocritic // hugeParam: value copy of a small config for read-only projection.
 func toLaunchTemplateDataXML(cfg computedriver.InstanceConfig) launchTemplateDataXML {
-	var tagSpecs []launchTemplateTagSpecXML
+	tagSpecs := make([]launchTemplateTagSpecXML, 0, len(cfg.TagSpecifications))
 	for _, s := range cfg.TagSpecifications {
 		tagSpecs = append(tagSpecs, launchTemplateTagSpecXML{ResourceType: s.ResourceType, Tags: toTagItems(s.Tags)})
 	}

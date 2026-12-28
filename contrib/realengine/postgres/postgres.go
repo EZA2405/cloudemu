@@ -24,6 +24,7 @@ import (
 
 	embeddedpostgres "github.com/fergusstrange/embedded-postgres"
 	"github.com/lib/pq"
+
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/contrib/realengine/internal/rtaddr"
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
@@ -309,7 +310,7 @@ func (p *Postgres) prepareServer() error {
 	}
 
 	var dir string
-	if err = db.QueryRowContext(context.Background(), `SELECT setting FROM pg_config WHERE name = 'SHAREDIR'`).Scan(&dir); err != nil {
+	if err := db.QueryRowContext(context.Background(), `SELECT setting FROM pg_config WHERE name = 'SHAREDIR'`).Scan(&dir); err != nil {
 		return err
 	}
 

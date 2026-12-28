@@ -67,9 +67,9 @@ cd $D/tf; export TF_VAR_endpoint=http://127.0.0.1:64715 TF_VAR_tag_value=v1
 tofu init -no-color >/dev/null
 echo "== apply"; tofu apply -auto-approve -no-color | tail -5
 test "$(tofu output -raw tagged_volumes)" = 1
-echo "== plan 1"; tofu plan -detailed-exitcode -no-color | tail -3
+echo "== plan 1"; tofu plan -detailed-exitcode -no-color | tail -40
 export TF_VAR_tag_value=v2
 echo "== update"; tofu apply -auto-approve -no-color | grep -E '^ +[#~+-]|Apply|Error'
-echo "== plan 2"; tofu plan -detailed-exitcode -no-color | tail -3
+echo "== plan 2"; tofu plan -detailed-exitcode -no-color | tail -40
 tofu show -no-color | grep -A6 tag_specifications
 echo "== destroy"; tofu destroy -auto-approve -no-color | tail -2
