@@ -48,6 +48,10 @@ func (h *Handler) encrypt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !h.servesKey(w, r, req.KeyID) {
+		return
+	}
+
 	plaintext, ok := decodeField(w, r, "plaintext", req.Plaintext)
 	if !ok {
 		return
@@ -59,7 +63,6 @@ func (h *Handler) encrypt(w http.ResponseWriter, r *http.Request) {
 		Algorithm:      req.EncryptionAlgorithm,
 		Plaintext:      plaintext,
 		AssociatedData: req.AssociatedData,
-		EndpointLabel:  h.endpointLabel(r),
 	})
 	if err != nil {
 		writeDriverError(w, r, err)
@@ -81,6 +84,10 @@ func (h *Handler) decrypt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !h.servesKey(w, r, req.KeyID) {
+		return
+	}
+
 	ciphertext, ok := decodeField(w, r, "ciphertext", req.Ciphertext)
 	if !ok {
 		return
@@ -92,7 +99,6 @@ func (h *Handler) decrypt(w http.ResponseWriter, r *http.Request) {
 		Algorithm:      req.EncryptionAlgorithm,
 		Ciphertext:     ciphertext,
 		AssociatedData: req.AssociatedData,
-		EndpointLabel:  h.endpointLabel(r),
 	})
 	if err != nil {
 		writeDriverError(w, r, err)
@@ -115,12 +121,15 @@ func (h *Handler) generateDataKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !h.servesKey(w, r, req.KeyID) {
+		return
+	}
+
 	out, err := h.extras.GenerateDataKey(r.Context(), &secretsdriver.OCIDataKeyInput{
 		KeyID:            req.KeyID,
 		Shape:            deref(toProviderShape(req.KeyShape)),
 		AssociatedData:   req.AssociatedData,
 		IncludePlaintext: req.IncludePlaintextKey,
-		EndpointLabel:    h.endpointLabel(r),
 	})
 	if err != nil {
 		writeDriverError(w, r, err)
@@ -141,6 +150,10 @@ func (h *Handler) sign(w http.ResponseWriter, r *http.Request) {
 	var req signRequest
 
 	if !ocirest.DecodeJSON(w, r, &req) {
+		return
+	}
+
+	if !h.servesKey(w, r, req.KeyID) {
 		return
 	}
 
@@ -172,6 +185,10 @@ func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !h.servesKey(w, r, req.KeyID) {
+		return
+	}
+
 	in, ok := h.toSignInput(w, r, &req.signRequest)
 	if !ok {
 		return
@@ -199,21 +216,12 @@ func (h *Handler) toSignInput(w http.ResponseWriter, r *http.Request, req *signR
 	}
 
 	return &secretsdriver.OCISignInput{
-		KeyID:         req.KeyID,
-		KeyVersionID:  req.KeyVersionID,
-		Algorithm:     req.SigningAlgorithm,
-		MessageType:   req.MessageType,
-		Message:       message,
-		EndpointLabel: h.endpointLabel(r),
+		KeyID:        req.KeyID,
+		KeyVersionID: req.KeyVersionID,
+		Algorithm:    req.SigningAlgorithm,
+		MessageType:  req.MessageType,
+		Message:      message,
 	}, true
-}
-
-// endpointLabel is the vault label of the host r came in on, "" for the shared
-// address.
-func (h *Handler) endpointLabel(r *http.Request) string {
-	label, _ := endpointLabelOf(r.Host, h.endpointDomain)
-
-	return label
 }
 
 // decodeField reads a base64 field. An absent one is nil.
@@ -236,4 +244,26 @@ func encode(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
 // checksum is the CRC-32 of a plaintext, in decimal.
 func checksum(b []byte) string {
 	return strconv.FormatUint(uint64(crc32.ChecksumIEEE(b)), 10)
+}
+
+// servesKey reports whether the vault endpoint the request came in on serves
+// the key, and answers the request if it does not. The shared endpoint serves
+// every key. The provider answers for a missing or unknown key.
+func (h *Handler) servesKey(w http.ResponseWriter, r *http.Request, keyID string) bool {
+	label, ok := endpointLabelOf(r.Host, h.endpointDomain)
+	if !ok {
+		return true
+	}
+
+	keyVault, found := h.extras.KeyVaultID(r.Context(), keyID)
+	if !found {
+		return true
+	}
+
+	if vaultID, found := h.extras.VaultIDByLabel(r.Context(), label); !found || vaultID != keyVault {
+		writeDriverError(w, r, cerrors.Newf(cerrors.NotFound, "key %s not found in the vault this endpoint serves", keyID))
+		return false
+	}
+
+	return true
 }

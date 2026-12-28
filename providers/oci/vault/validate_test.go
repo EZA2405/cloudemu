@@ -68,22 +68,6 @@ func TestInvalidInput(t *testing.T) {
 	}
 }
 
-// The endpoint of a vault serves no key of another vault.
-func TestEndpointServesItsOwnVault(t *testing.T) {
-	m := newTestMock()
-	ctx := t.Context()
-	vaultID, keyID := newVaultAndKey(t, m, testCompartment)
-
-	in := &driver.OCIEncryptInput{KeyID: keyID, Plaintext: []byte("x"), EndpointLabel: EndpointLabel(vaultID)}
-	_, err := m.Encrypt(ctx, in)
-	require.NoError(t, err)
-
-	in.EndpointLabel = "other"
-	_, err = m.Encrypt(ctx, in)
-	assert.Equal(t, cerrors.NotFound, cerrors.GetCode(err))
-	assert.Equal(t, "key "+keyID+" not found in the vault this endpoint serves", cerrors.Message(err))
-}
-
 // The plaintext of a data key goes out only to a caller that asked for it.
 func TestDataKeyWithoutPlaintext(t *testing.T) {
 	m := newTestMock()

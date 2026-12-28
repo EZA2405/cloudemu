@@ -270,17 +270,19 @@ func TestEncryptRejections(t *testing.T) {
 	rsaKey := newKeyOf(t, m, rsaShape)
 	ecKey := newKeyOf(t, m, p256Shape)
 
+	x := []byte("x")
+
 	tests := []struct {
 		name string
 		in   driver.OCIEncryptInput
 		want cerrors.Code
 	}{
-		{"unknown key", driver.OCIEncryptInput{KeyID: "ocid1.key.nope"}, cerrors.NotFound},
-		{"another key's version", driver.OCIEncryptInput{KeyID: aesKey.ID, KeyVersionID: rsaKey.CurrentKeyVersion}, cerrors.NotFound},
-		{"ECDSA key", driver.OCIEncryptInput{KeyID: ecKey.ID}, cerrors.InvalidArgument},
-		{"RSA algorithm on AES", driver.OCIEncryptInput{KeyID: aesKey.ID, Algorithm: EncryptRSAOAEPSHA256}, cerrors.InvalidArgument},
-		{"AES algorithm on RSA", driver.OCIEncryptInput{KeyID: rsaKey.ID, Algorithm: EncryptAES256GCM}, cerrors.InvalidArgument},
-		{"unknown algorithm", driver.OCIEncryptInput{KeyID: aesKey.ID, Algorithm: "ROT13"}, cerrors.InvalidArgument},
+		{"unknown key", driver.OCIEncryptInput{KeyID: "ocid1.key.nope", Plaintext: x}, cerrors.NotFound},
+		{"another key's version", driver.OCIEncryptInput{KeyID: aesKey.ID, KeyVersionID: rsaKey.CurrentKeyVersion, Plaintext: x}, cerrors.NotFound},
+		{"ECDSA key", driver.OCIEncryptInput{KeyID: ecKey.ID, Plaintext: x}, cerrors.InvalidArgument},
+		{"RSA algorithm on AES", driver.OCIEncryptInput{KeyID: aesKey.ID, Algorithm: EncryptRSAOAEPSHA256, Plaintext: x}, cerrors.InvalidArgument},
+		{"AES algorithm on RSA", driver.OCIEncryptInput{KeyID: rsaKey.ID, Algorithm: EncryptAES256GCM, Plaintext: x}, cerrors.InvalidArgument},
+		{"unknown algorithm", driver.OCIEncryptInput{KeyID: aesKey.ID, Algorithm: "ROT13", Plaintext: x}, cerrors.InvalidArgument},
 		{"too long for RSA", driver.OCIEncryptInput{
 			KeyID: rsaKey.ID, Algorithm: EncryptRSAOAEPSHA256, Plaintext: make([]byte, 256),
 		}, cerrors.InvalidArgument},
@@ -436,9 +438,11 @@ func cryptoCalls(m *Mock, k *driver.OCIKeyInfo, sealed []byte) map[string]error 
 		return out
 	}
 
-	in := &driver.OCISignInput{KeyID: k.ID, KeyVersionID: k.CurrentKeyVersion, Algorithm: "ECDSA_SHA_256"}
+	in := &driver.OCISignInput{
+		KeyID: k.ID, KeyVersionID: k.CurrentKeyVersion, Algorithm: "ECDSA_SHA_256", Message: []byte("x"),
+	}
 	_, out["sign"] = m.Sign(ctx, in)
-	_, out["verify"] = m.Verify(ctx, in, sealed)
+	_, out["verify"] = m.Verify(ctx, in, []byte("not a signature"))
 
 	return out
 }

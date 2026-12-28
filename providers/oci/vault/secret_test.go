@@ -42,7 +42,7 @@ func TestCreateOCISecretRejections(t *testing.T) {
 	vaultID, keyID := newVaultAndKey(t, m, testCompartment)
 	otherVault, otherKey := newVaultAndKey(t, m, otherCompart)
 
-	base := &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, KeyID: keyID, Name: "s"}
+	base := &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, KeyID: keyID, Name: "s", Content: []byte("v")}
 
 	_, err := m.CreateOCISecret(ctx, base)
 	require.NoError(t, err)
@@ -55,7 +55,7 @@ func TestCreateOCISecretRejections(t *testing.T) {
 		{name: "duplicate name", spec: base, expect: cerrors.AlreadyExists},
 		{
 			name:   "no name",
-			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, KeyID: keyID},
+			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, KeyID: keyID, Content: []byte("v")},
 			expect: cerrors.InvalidArgument,
 		},
 		{

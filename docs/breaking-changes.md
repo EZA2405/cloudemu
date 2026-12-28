@@ -92,6 +92,7 @@ SDKs, CLIs and Terraform keep working. You notice a change if you send raw reque
 - Deleting a compartment answers 202 with a work request. If anything is still in the compartment, the work request fails, says why under `/workRequests/{id}/errors`, and the compartment is `ACTIVE` again. Empty it first. It used to answer 204 or 409.
 - A deleted compartment can still be read. Its state is `DELETED` and its name gets a random suffix, so you can use the name again.
 - A request that names a compartment that does not exist or is deleted gets 404 `NotAuthorizedOrNotFound`, also for lists and in Identity and Monitoring.
+- Recorder and fault rules match the operation name, and some OCI requests have a new one: `LaunchOCIInstance` (was `RunInstances`), `UpdateOCIInstance` (`ModifyInstance`), `FindOCIInstances` (`DescribeInstances` for a list), `CreateVCN` (`CreateVPC`), `CreateServiceGateway` (`CreateVPCEndpoint`), `CreatePublicIP` (`AllocateAddress`), `UploadOCIPart` (`UploadPart`), `CreateOCITopic` (`CreateTopic`), `PostOCIMetricData` (`PostMetricData`). The full list is the `OCI...` interfaces in `services/*/driver`.
 
 ### Kubernetes and OpenShift
 
@@ -260,6 +261,8 @@ The old name comes first, then what to use instead. Many methods also take a `co
 - `RegisterDatabase`, `DropDatabase`, `RegisterAdminState`: `CreateFirestoreDatabase` and the calls next to it
 - Pub/Sub handler `Close`, `Tick`, `SetPushDeliverer`: `Close` and `Tick` of `cloud.PubSub`
 - Cloud Asset `FeedOutput`: `FeedOutputConfig`
+- The OCI-only creates check what the OCI API checks. They need a compartment in Identity, Logging, NoSQL, Object Storage (`CreateBucketWith`), Vault and for subscriptions. A compartment needs a description, a NoSQL table a name and limits, a boot volume a source. The portable calls, such as `CreateBucket` and `CreateVPC`, still use the default compartment
+- `CopyObjectWith` of Object Storage needs `DestinationRegion`, and `GenerateDataKey` of Vault needs `IncludePlaintext`
 - OCI `SetScope`: `ChangeCompartment`. `TagCompartmentID` and `LaunchedResourceIDs` are gone
 - OCI Object Storage `ServiceError`: `errors.ReasonOf(err)`
 

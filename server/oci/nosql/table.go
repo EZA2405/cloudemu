@@ -65,13 +65,23 @@ func (h *Handler) listTables(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) getTable(w http.ResponseWriter, r *http.Request, id string) {
-	table, err := h.extras.GetOCITable(r.Context(), ocirest.CompartmentID(r), id)
-	if err != nil {
-		ocirest.WriteDriverError(w, r, err)
+	table, ok := h.findTable(w, r, ocirest.CompartmentID(r), id)
+	if !ok {
 		return
 	}
 
 	ocirest.WriteJSON(w, r, http.StatusOK, toTableBody(table))
+}
+
+// findTable reads a table and answers the request if there is none.
+func (h *Handler) findTable(w http.ResponseWriter, r *http.Request, compartmentID, id string) (*dbdriver.OCITable, bool) {
+	table, err := h.extras.GetOCITable(r.Context(), compartmentID, id)
+	if err != nil {
+		ocirest.WriteDriverError(w, r, err)
+		return nil, false
+	}
+
+	return table, true
 }
 
 // updateTable applies an ALTER TABLE statement, new limits and new tags.

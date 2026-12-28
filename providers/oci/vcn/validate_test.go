@@ -122,7 +122,7 @@ func TestCreateVCNTakesAllBlocksOrNone(t *testing.T) {
 	assert.Len(t, found, 1)
 }
 
-func TestPublicIPAssignment(t *testing.T) {
+func TestAssignPublicIP(t *testing.T) {
 	m := newMock(t)
 	ctx := t.Context()
 	v := newVCN(t, m, vcnCIDR)

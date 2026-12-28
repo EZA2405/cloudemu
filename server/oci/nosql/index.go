@@ -64,9 +64,8 @@ func (h *Handler) listIndexes(w http.ResponseWriter, r *http.Request, tableID st
 		return
 	}
 
-	table, err := h.extras.GetOCITable(r.Context(), compartmentID, tableID)
-	if err != nil {
-		ocirest.WriteDriverError(w, r, err)
+	table, ok := h.findTable(w, r, compartmentID, tableID)
+	if !ok {
 		return
 	}
 
@@ -87,9 +86,8 @@ func (h *Handler) listIndexes(w http.ResponseWriter, r *http.Request, tableID st
 func (h *Handler) getIndex(w http.ResponseWriter, r *http.Request, tableID, name string) {
 	compartmentID := ocirest.CompartmentID(r)
 
-	table, err := h.extras.GetOCITable(r.Context(), compartmentID, tableID)
-	if err != nil {
-		ocirest.WriteDriverError(w, r, err)
+	table, ok := h.findTable(w, r, compartmentID, tableID)
+	if !ok {
 		return
 	}
 

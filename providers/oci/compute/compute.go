@@ -68,6 +68,7 @@ const ipSegmentSize = 256
 var (
 	_ driver.Compute       = (*Mock)(nil)
 	_ driver.ConsoleReader = (*Mock)(nil)
+	_ driver.OCICompute    = (*Mock)(nil)
 )
 
 // Mock is an in-memory mock implementation of OCI Compute and Block Volume.

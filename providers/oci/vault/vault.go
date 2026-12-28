@@ -528,3 +528,31 @@ func copyTags(tags map[string]string) map[string]string {
 
 	return out
 }
+
+// contentTypeBase64 is the only type a secret's content has.
+const contentTypeBase64 = "BASE64"
+
+func required(field string) error { return ocierr.Required(field, "") }
+
+// checkSupported refuses a request that names a field CloudEmu does not model.
+// Dropping the field would leave the caller believing it had been applied.
+func checkSupported(unsupported []string) error {
+	switch {
+	case len(unsupported) == 0:
+		return nil
+	case unsupported[0] == "definedTags":
+		return cerrors.New(cerrors.InvalidArgument,
+			"definedTags is not emulated: CloudEmu models no tag namespaces, use freeformTags")
+	}
+
+	return cerrors.New(cerrors.InvalidArgument, unsupported[0]+" is not emulated")
+}
+
+func checkContentType(contentType string) error {
+	if contentType == "" || contentType == contentTypeBase64 {
+		return nil
+	}
+
+	return cerrors.New(cerrors.InvalidArgument,
+		"secretContent.contentType "+contentType+" is not supported; only "+contentTypeBase64+" is")
+}
