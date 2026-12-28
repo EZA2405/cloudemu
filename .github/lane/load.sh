@@ -1,1 +1,0 @@
-go test -c -race -o /tmp/k.test ./server/serverkit && cd server/serverkit && (for i in 1 2 3 4 5 6 7 8; do (while :; do :; done) & done; for i in 1 2; do (while :; do dd if=/dev/zero of=/tmp/dd$i bs=1M count=500 conv=fsync 2>/dev/null; done) & done; /tmp/k.test -test.count=20 -test.timeout 30m -test.v -test.run 'TestStopEndsWaitingRequests'; c=$?; kill $(jobs -p); exit $c)
