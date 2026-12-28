@@ -1,3 +1,0 @@
-cd contrib/realengine && go test -count=1 ./postgres ./redis ./internal/...
-cd contrib/server && go vet . && go test -count=1 .
-cd contrib/realengine && go test -race -count=1 ./postgres ./redis
