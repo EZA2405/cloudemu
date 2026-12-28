@@ -161,7 +161,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `resourcegroups` | - | [ResourceGroups](./azure/resourcegroups.md) | - | - | 7 |
 | `resourcegroupstaggingapi` | [Resourcegroupstaggingapi](./aws/resourcegroupstaggingapi.md) | - | - | - | 5 |
 | `resourceiam` | - | - | [ResourceIAM](./gcp/resourceiam.md) | - | 4 |
-| `resourcemanager` | - | - | [ResourceManager](./gcp/resourcemanager.md) | - | 11 |
+| `resourcemanager` | - | - | [ResourceManager](./gcp/resourcemanager.md) | - | 15 |
 | `route53resolver` | [Route53Resolver](./aws/route53resolver.md) | - | - | - | 72 |
 | `rpregistration` | - | [RPRegistration](./azure/rpregistration.md) | - | - | 4 |
 | `s3control` | [S3Control](./aws/s3control.md) | - | - | - | 3 |
