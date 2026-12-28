@@ -1,0 +1,2 @@
+go test -race -count=1 -run TestUnlockEffects ./providers/aws/apigatewayv2 ./providers/aws/ec2 ./providers/aws/s3 ./providers/aws/secretsmanager ./providers/aws/sns ./providers/aws/sqs ./providers/aws/vpclattice
+go test -race -count=1 ./internal/lifecycle/... ./providers/aws/sfn/... ./providers/aws/lambda ./providers/aws/dynamodb ./providers/azure/functions ./providers/gcp/cloudfunctions ./providers/gcp/cloudrun ./server/aws/sfn

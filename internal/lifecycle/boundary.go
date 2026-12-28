@@ -40,7 +40,7 @@ func Boundary(ctx context.Context) (scoped context.Context, done func()) {
 // call that code makes is a call of its own, whose effects run when it returns
 // and not when the function or workflow ends. The caller holds no lock.
 func WithoutBoundary(ctx context.Context) context.Context {
-	return ctx
+	return context.WithValue(ctx, boundaryKey{}, nil)
 }
 
 // Defer hands fn, a side effect on another service, to the boundary of ctx.
