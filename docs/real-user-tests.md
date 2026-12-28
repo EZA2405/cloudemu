@@ -92,7 +92,7 @@ A Kusto cluster and its database must exist before you query them. A client that
 
 A pull request has to pass five checks: Test, Real-user (Docker), Contrib (terraform), Lint and Format. The branch rules on GitHub know them by name, so don't rename them. The Test check also waits for the other jobs, such as Build, Race, Tidy and the contrib modules.
 
-CI builds the binary and the image once. Each leg runs its rows on the binary first and then on the image.
+CI builds the binary and the image once. Each leg has two jobs: one runs its rows on the binary as soon as that is built, the other runs them on the image.
 
 CI also knows which rows have to run. The lists are in `internal/servetest/runcheck/rows`, one per job and leg. A row that is missing, skipped or not on the list fails the job. When you add a row, the job prints the lines to add. For a lot of rows, download the results of the run and let the tool write them:
 

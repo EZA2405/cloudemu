@@ -31,7 +31,7 @@ import (
 const minArgs = 3 // the program, the package and one platform
 
 var (
-	errUsage     = errors.New("usage: platformcheck <package> <goos/goarch>...")
+	errUsage     = errors.New("usage: platformcheck <package> <goos/goarch>, one or more platforms")
 	errTypeCheck = errors.New("does not type-check")
 	errNoImport  = errors.New("not among the listed packages")
 )
@@ -121,14 +121,14 @@ func checkPlatform(ctx context.Context, dir, pkg, platform string) (int, error) 
 // list returns pkg and its dependencies for a platform, without cgo as a
 // release builds. go list fails on a missing package, file or embed pattern.
 func list(ctx context.Context, dir, pkg, goos, goarch string) (map[string]*node, error) {
-	cmd := exec.CommandContext(ctx, "go", "list", "-deps",
-		"-json=ImportPath,Dir,Standard,GoFiles,Imports,ImportMap,Module", pkg)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS="+goos, "GOARCH="+goarch)
+	const fields = "-json=ImportPath,Dir,Standard,GoFiles,Imports,ImportMap,Module"
 
 	var stderr bytes.Buffer
 
+	cmd := exec.CommandContext(ctx, "go", "list", "-deps", fields, "--", pkg) //nolint:gosec // the package the CI job names
+	cmd.Dir = dir
 	cmd.Stderr = &stderr
+	cmd.Env = append(cmd.Environ(), "CGO_ENABLED=0", "GOOS="+goos, "GOARCH="+goarch)
 
 	out, err := cmd.Output()
 	if err != nil {
