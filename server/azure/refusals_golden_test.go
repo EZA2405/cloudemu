@@ -21,7 +21,7 @@ import (
 
 var updateRefusals = flag.Bool("update-refusals", false, "rewrite testdata/refusals/*.golden from today's answers")
 
-const refusalSub = "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000001"
+const refusalSub = "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000"
 
 // rawCall is one request of a testdata/refusals/*.req file: a "# name" line, a
 // "METHOD url" line, header lines, then the body. Blank lines separate calls.
