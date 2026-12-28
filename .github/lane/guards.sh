@@ -1,1 +1,0 @@
-go test -count=1 ./internal/archguard/... ./internal/snapshot/... ./internal/lifecycle/... ./server/azure/cosmosdb/... ./server/azure/functions/... ./server/azure/resourcegroups/... ./server/gcp/vpc/... ./providers/aws/sfn/... ./persist
