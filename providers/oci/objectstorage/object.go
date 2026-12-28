@@ -299,7 +299,7 @@ func (m *Mock) planRename(bucket, sourceName, newName string) (*objectData, erro
 // CopyObject copies an object between buckets in this namespace. OCI runs the
 // copy asynchronously; the wire layer records the work request.
 func (m *Mock) CopyObject(ctx context.Context, dstBucket, dstKey string, src driver.CopySource) error {
-	return m.copyObject(ctx, driver.OCICopySpec{
+	return m.copyObject(ctx, &driver.OCICopySpec{
 		SourceBucket: src.Bucket, SourceObject: src.Key,
 		DestinationBucket: dstBucket, DestinationObject: dstKey,
 	})
@@ -315,7 +315,7 @@ func (m *Mock) CopyObjectWith(ctx context.Context, spec driver.OCICopySpec) erro
 		return err
 	}
 
-	return m.copyObject(ctx, spec)
+	return m.copyObject(ctx, &spec)
 }
 
 // checkCopyDestination refuses a copy that misses a required field, and one to
@@ -335,7 +335,7 @@ func (m *Mock) checkCopyDestination(spec *driver.OCICopySpec) error {
 	return nil
 }
 
-func (m *Mock) copyObject(ctx context.Context, spec driver.OCICopySpec) error {
+func (m *Mock) copyObject(ctx context.Context, spec *driver.OCICopySpec) error {
 	if spec.StorageTier != "" && !validStorageTier(spec.StorageTier) {
 		return cerrors.Newf(cerrors.InvalidArgument, "unsupported storageTier %q", spec.StorageTier)
 	}
@@ -343,7 +343,7 @@ func (m *Mock) copyObject(ctx context.Context, spec driver.OCICopySpec) error {
 	release := m.bucketOps.HoldKeys(ctx, spec.SourceBucket, spec.DestinationBucket)
 	defer release()
 
-	dstObj, err := m.planCopy(spec)
+	dstObj, err := m.planCopy(*spec)
 	if err != nil {
 		return err
 	}

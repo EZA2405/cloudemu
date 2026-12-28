@@ -926,16 +926,24 @@ func (m *Mock) checkShapeConfig(name string, cfg *driver.OCIShapeConfig) error {
 		return nil
 	}
 
+	if !shape.IsFlexible {
+		return cerrors.Newf(cerrors.InvalidArgument,
+			"shapeConfig is only valid for a flexible shape; %s is fixed", shape.Name)
+	}
+
+	if cfg.OCPUs != 0 && (cfg.OCPUs < shape.MinOCPUs || cfg.OCPUs > shape.MaxOCPUs) {
+		return cerrors.Newf(cerrors.InvalidArgument, "shapeConfig.ocpus %g is outside %g-%g for %s",
+			cfg.OCPUs, shape.MinOCPUs, shape.MaxOCPUs, shape.Name)
+	}
+
+	return checkShapeMemory(&shape, cfg)
+}
+
+func checkShapeMemory(shape *driver.OCIShape, cfg *driver.OCIShapeConfig) error {
 	// Without a choice of OCPUs an instance has the shape's own.
 	ocpus := cmp.Or(cfg.OCPUs, shape.OCPUs)
 
 	switch {
-	case !shape.IsFlexible:
-		return cerrors.Newf(cerrors.InvalidArgument,
-			"shapeConfig is only valid for a flexible shape; %s is fixed", shape.Name)
-	case cfg.OCPUs != 0 && (cfg.OCPUs < shape.MinOCPUs || cfg.OCPUs > shape.MaxOCPUs):
-		return cerrors.Newf(cerrors.InvalidArgument, "shapeConfig.ocpus %g is outside %g-%g for %s",
-			cfg.OCPUs, shape.MinOCPUs, shape.MaxOCPUs, shape.Name)
 	case cfg.MemoryInGBs != 0 && (cfg.MemoryInGBs < shape.MinMemoryInGBs || cfg.MemoryInGBs > shape.MaxMemoryInGBs):
 		return cerrors.Newf(cerrors.InvalidArgument, "shapeConfig.memoryInGBs %g is outside %g-%g for %s",
 			cfg.MemoryInGBs, shape.MinMemoryInGBs, shape.MaxMemoryInGBs, shape.Name)

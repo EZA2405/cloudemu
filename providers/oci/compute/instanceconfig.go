@@ -164,7 +164,6 @@ func (m *Mock) CreateInstanceConfiguration(
 // SaveInstanceConfiguration implements driver.OCICompute.
 //
 //cloudemu:operation workrequest
-//nolint:gocritic // hugeParam: the driver interface fixes the signature.
 func (m *Mock) SaveInstanceConfiguration(
 	ctx context.Context, spec driver.OCIInstanceConfigurationSpec,
 ) (*driver.OCIInstanceConfiguration, error) {

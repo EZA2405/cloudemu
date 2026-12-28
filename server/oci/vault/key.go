@@ -361,7 +361,7 @@ func toKeyVersionResponse(info *secretsdriver.OCIKeyVersionInfo) keyVersionRespo
 // unsupported names the fields of the request that CloudEmu does not model.
 func (req *keyRequest) unsupported() []string {
 	return given(
-		field{"definedTags", len(req.DefinedTags) > 0},
+		field{fieldDefinedTags, len(req.DefinedTags) > 0},
 		field{"autoKeyRotationDetails", req.AutoKeyRotationDetails != nil},
 		field{"externalKeyReference", req.ExternalKeyReference != nil},
 		field{"desiredState", req.DesiredState != ""},

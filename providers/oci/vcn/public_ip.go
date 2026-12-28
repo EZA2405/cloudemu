@@ -144,8 +144,6 @@ func (m *Mock) DisassociateAddress(_ context.Context, associationID string) erro
 
 // CreatePublicIP creates a public IP and assigns it when the spec names a
 // private IP. A refused assignment leaves no public IP behind.
-//
-//nolint:gocritic // hugeParam: interface method signature cannot be changed.
 func (m *Mock) CreatePublicIP(ctx context.Context, spec driver.OCIPublicIPSpec) (*driver.ElasticIP, error) {
 	if err := ocierr.RequireCompartment(spec.CompartmentID); err != nil {
 		return nil, err

@@ -260,7 +260,7 @@ func (m *Mock) Scope(bucket string) scope.Scope {
 // OCI wire layer uses CreateBucketWith, which carries the caller's compartment
 // and bucket settings.
 func (m *Mock) CreateBucket(ctx context.Context, name string) error {
-	_, err := m.createBucket(ctx, driver.OCIBucketSpec{Name: name})
+	_, err := m.createBucket(ctx, &driver.OCIBucketSpec{Name: name})
 
 	return err
 }

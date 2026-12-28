@@ -154,6 +154,8 @@ func (m *Mock) ListOCITables(_ context.Context, compartmentID, name string) ([]d
 }
 
 // FindOCITables implements driver.OCITableFinder.
+//
+//nolint:gocritic // hugeParam: interface method signature cannot be changed.
 func (m *Mock) FindOCITables(ctx context.Context, filter driver.OCITableFilter) ([]driver.OCITable, error) {
 	if err := checkTableFilter(&filter); err != nil {
 		return nil, err

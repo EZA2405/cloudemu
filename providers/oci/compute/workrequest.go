@@ -180,7 +180,6 @@ func (m *Mock) createInstanceConfigurationOperation(
 	return m.createdWork("CREATE_INSTANCE_CONFIGURATION", out.ID)
 }
 
-//nolint:gocritic // the parameters are those of the marked driver method
 func (m *Mock) saveInstanceConfigurationOperation(
 	_ context.Context, _ driver.OCIInstanceConfigurationSpec, out *driver.OCIInstanceConfiguration,
 ) (opdriver.Start, bool) {

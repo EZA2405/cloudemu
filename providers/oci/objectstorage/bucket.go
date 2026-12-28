@@ -105,10 +105,10 @@ func (m *Mock) CreateBucketWith(ctx context.Context, spec driver.OCIBucketSpec) 
 		return nil, err
 	}
 
-	return m.createBucket(ctx, spec)
+	return m.createBucket(ctx, &spec)
 }
 
-func (m *Mock) createBucket(ctx context.Context, spec driver.OCIBucketSpec) (*driver.OCIBucket, error) {
+func (m *Mock) createBucket(ctx context.Context, spec *driver.OCIBucketSpec) (*driver.OCIBucket, error) {
 	if err := validateBucketName(spec.Name); err != nil {
 		return nil, err
 	}
@@ -157,8 +157,7 @@ func (m *Mock) createBucket(ctx context.Context, spec driver.OCIBucketSpec) (*dr
 	return projectBucket(bkt), nil
 }
 
-//nolint:gocritic // mirrors CreateBucketWith's by-value spec.
-func validateSpec(spec driver.OCIBucketSpec) error {
+func validateSpec(spec *driver.OCIBucketSpec) error {
 	if spec.PublicAccessType != "" && !validPublicAccess(spec.PublicAccessType) {
 		return cerrors.Newf(cerrors.InvalidArgument, "unsupported publicAccessType %q", spec.PublicAccessType)
 	}

@@ -20,6 +20,8 @@ const (
 )
 
 // CreateOCITopic implements driver.OCITopics.
+//
+//nolint:gocritic // hugeParam: interface method signature cannot be changed.
 func (m *Mock) CreateOCITopic(ctx context.Context, cfg driver.TopicConfig) (*driver.TopicInfo, error) {
 	if err := ocierr.RequireCompartment(cfg.Scope.Compartment); err != nil {
 		return nil, err
@@ -40,6 +42,8 @@ func (m *Mock) ChangeOCITopicCompartment(ctx context.Context, id, compartmentID,
 }
 
 // FindOCITopics implements driver.OCITopics.
+//
+//nolint:gocritic // hugeParam: interface method signature cannot be changed.
 func (m *Mock) FindOCITopics(_ context.Context, filter driver.OCITopicFilter) ([]driver.TopicInfo, error) {
 	if err := checkTopicOrder(filter.SortBy, filter.SortOrder); err != nil {
 		return nil, err

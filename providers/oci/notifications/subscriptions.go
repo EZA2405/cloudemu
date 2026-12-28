@@ -46,7 +46,7 @@ func (m *Mock) Subscribe(_ context.Context, cfg driver.SubscriptionConfig) (*dri
 		return nil, err
 	}
 
-	sub, err := m.createSubscription(driver.OCISubscriptionSpec{
+	sub, err := m.createSubscription(&driver.OCISubscriptionSpec{
 		TopicID:  cfg.TopicID,
 		Protocol: protocol,
 		Endpoint: cfg.Endpoint,
@@ -71,10 +71,10 @@ func (m *Mock) CreateSubscription(_ context.Context, spec driver.OCISubscription
 		return nil, err
 	}
 
-	return m.createSubscription(spec)
+	return m.createSubscription(&spec)
 }
 
-func (m *Mock) createSubscription(spec driver.OCISubscriptionSpec) (*driver.OCISubscription, error) {
+func (m *Mock) createSubscription(spec *driver.OCISubscriptionSpec) (*driver.OCISubscription, error) {
 	protocol, err := onsProtocol(spec.Protocol)
 	if err != nil {
 		return nil, err

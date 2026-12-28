@@ -47,7 +47,7 @@ func validateOCIUsers(users []OCIUser, d OCIUsers) error {
 	return nil
 }
 
-func applyOCIUsers(ctx context.Context, users []OCIUser, t Target, ignoreExisting bool) error {
+func applyOCIUsers(ctx context.Context, users []OCIUser, t *Target, ignoreExisting bool) error {
 	d, compartment := t.OCIUsers, cmp.Or(t.OCICompartment, config.DefaultTenancyOCID)
 
 	for i := range users {

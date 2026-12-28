@@ -8,6 +8,9 @@ import (
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 )
 
+// fieldDefinedTags is a request field the provider refuses.
+const fieldDefinedTags = "definedTags"
+
 // serveVaults routes the vault collection.
 func (h *Handler) serveVaults(w http.ResponseWriter, r *http.Request, rt route) {
 	switch {
@@ -217,7 +220,7 @@ func deref[T any](v *T) T {
 // unsupported names the fields of the request that CloudEmu does not model.
 func (req *vaultRequest) unsupported() []string {
 	return given(
-		field{"definedTags", len(req.DefinedTags) > 0},
+		field{fieldDefinedTags, len(req.DefinedTags) > 0},
 		field{"restoreFromFile", req.RestoreFromFile != nil},
 		field{"restoreFromObjectStore", req.RestoreFromObjectStore != nil},
 		field{"externalKeyManagerMetadata", req.ExternalKeyManagerMetadata != nil},

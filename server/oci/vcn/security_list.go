@@ -33,7 +33,7 @@ func (h *Handler) createSecurityList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.extras.ReplaceNetworkACLRules(r.Context(), info.ID, securityListRules(&req)); err != nil {
+	if err = h.extras.ReplaceNetworkACLRules(r.Context(), info.ID, securityListRules(&req)); err != nil {
 		ocirest.WriteDriverError(w, r, err)
 		return
 	}
@@ -96,7 +96,7 @@ func (h *Handler) updateSecurityList(w http.ResponseWriter, r *http.Request, id 
 	}
 
 	if req.IngressSecurityRules != nil || req.EgressSecurityRules != nil {
-		if err := h.extras.ReplaceNetworkACLRules(r.Context(), id, securityListRules(&req)); err != nil {
+		if err = h.extras.ReplaceNetworkACLRules(r.Context(), id, securityListRules(&req)); err != nil {
 			ocirest.WriteDriverError(w, r, err)
 			return
 		}

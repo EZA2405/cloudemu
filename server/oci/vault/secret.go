@@ -366,7 +366,7 @@ func toSecretVersionResponse(info *secretsdriver.OCISecretVersionInfo) secretVer
 // unsupported names the fields of the request that CloudEmu does not model.
 func (req *secretRequest) unsupported() []string {
 	return given(
-		field{"definedTags", len(req.DefinedTags) > 0},
+		field{fieldDefinedTags, len(req.DefinedTags) > 0},
 		field{"secretRules", len(req.SecretRules) > 0},
 		field{"rotationConfig", req.RotationConfig != nil},
 		field{"secretGenerationContext", req.SecretGeneration != nil},

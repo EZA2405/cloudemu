@@ -43,7 +43,7 @@ func (m *Mock) QueryOCI(
 		return nil, "", cerrors.New(cerrors.InvalidArgument, "compartmentId is required")
 	}
 
-	if err := ocierr.Required("statement", statement); err != nil {
+	if err = ocierr.Required("statement", statement); err != nil {
 		return nil, "", err
 	}
 

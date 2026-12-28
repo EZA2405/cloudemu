@@ -351,7 +351,7 @@ func Apply(ctx context.Context, f Fixtures, t Target, opts ...Option) error {
 		return err
 	}
 
-	if err := applyOCIUsers(ctx, f.OCIUsers, t, o.ignoreExisting); err != nil {
+	if err := applyOCIUsers(ctx, f.OCIUsers, &t, o.ignoreExisting); err != nil {
 		return err
 	}
 
