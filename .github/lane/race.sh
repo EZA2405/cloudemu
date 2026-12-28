@@ -1,0 +1,3 @@
+go test -race ./providers/oci/... ./server/oci/... ./internal/ocierr ./services/scope ./seed
+go test ./server/wire/... ./internal/archguard/... ./server/openshift/...
+go test ./persist -run TestGuard
