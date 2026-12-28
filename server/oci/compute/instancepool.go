@@ -50,10 +50,6 @@ func (h *Handler) createInstancePool(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.requireCompartment(w, r, req.CompartmentID) {
-		return
-	}
-
 	if req.InstanceConfigurationID == "" {
 		ocirest.WriteError(w, r, http.StatusBadRequest, codeInvalidParameter,
 			"instanceConfigurationId is required")
