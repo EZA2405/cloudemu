@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/drivertest"
 	"github.com/stackshy/cloudemu/v2/services/messagequeue/driver"
 )
@@ -94,12 +95,12 @@ func TestBatchRules(t *testing.T) {
 
 			return err
 		}},
-		{Name: "queue url", Message: "queue not found: none", Call: func() error {
-			_, err := m.GetQueueURL(ctx, "none")
 
-			return err
-		}},
 	})
+
+	if _, err := m.GetQueueURL(ctx, "none"); !cerrors.IsNotFound(err) || cerrors.Message(err) != "queue not found: none" {
+		t.Errorf("GetQueueURL: err = %v, want not found", err)
+	}
 
 	info, err := m.GetQueueInfo(ctx, q.URL)
 	requireNoError(t, err)

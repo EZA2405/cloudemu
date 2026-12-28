@@ -1,0 +1,68 @@
+== expected value and list
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: Value and AttributeValueList cannot be used together for Attribute: n","__type":"ValidationException"}
+== expected list without operator
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: AttributeValueList can only be used with a ComparisonOperator for Attribute: n","__type":"ValidationException"}
+== expected nothing
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: Value must be provided when Exists is null for Attribute: n","__type":"ValidationException"}
+== expected exists
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: Value must be provided when Exists is true for Attribute: n","__type":"ValidationException"}
+== expected missing with value
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: Value cannot be used when Exists is false for Attribute: n","__type":"ValidationException"}
+== expected exists and operator
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: Exists and ComparisonOperator cannot be used together for Attribute: n","__type":"ValidationException"}
+== expected operator
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"1 validation error detected: Value 'X' at 'expected.n.member.comparisonOperator' failed to satisfy constraint: Member must satisfy enum value set: [IN, NULL, BETWEEN, LT, NOT_CONTAINS, EQ, GT, NOT_NULL, NE, LE, BEGINS_WITH, GE, CONTAINS]","__type":"ValidationException"}
+== expected no argument
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: Value or AttributeValueList must be used with ComparisonOperator: EQ for Attribute: n","__type":"ValidationException"}
+== expected empty list
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: Value or AttributeValueList must be used with ComparisonOperator: IN for Attribute: n","__type":"ValidationException"}
+== expected arguments
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: Invalid number of argument(s) for the BETWEEN ComparisonOperator","__type":"ValidationException"}
+== expected argument types
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: AttributeValues inside AttributeValueList must be of same type","__type":"ValidationException"}
+== expected joiner
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"1 validation error detected: Value 'X' at 'conditionalOperator' failed to satisfy constraint: Member must satisfy enum value set: [OR, AND]","__type":"ValidationException"}
+== expected no table
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ResourceNotFoundException
+{"Message":"table none not found","__type":"ResourceNotFoundException"}
+== update action
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"1 validation error detected: Value 'X' at 'attributeUpdates.n.member.action' failed to satisfy constraint: Member must satisfy enum value set: [ADD, DELETE, PUT]","__type":"ValidationException"}
+== update no value
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"One or more parameter values were invalid: Only DELETE action is allowed when no attribute value is specified","__type":"ValidationException"}
+== update both styles
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ValidationException
+{"Message":"Can not use both expression and non-expression parameters in the same request: Non-expression parameters: {AttributeUpdates} Expression parameters: {ConditionExpression}","__type":"ValidationException"}
+== update key
+400 application/x-amz-json-1.0
+X-Amzn-Errortype: ResourceNotFoundException
+{"Message":"table none not found","__type":"ResourceNotFoundException"}

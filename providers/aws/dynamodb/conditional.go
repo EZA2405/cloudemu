@@ -217,6 +217,10 @@ func (m *Mock) UpdateItemConditional(
 ) (updated, old map[string]any, err error) {
 	start := m.opts.Clock.Now()
 
+	if err = expressAttributeUpdates(&input, &cond); err != nil {
+		return nil, nil, err
+	}
+
 	if cond, err = prepareCondition(cond); err != nil {
 		return nil, nil, err
 	}

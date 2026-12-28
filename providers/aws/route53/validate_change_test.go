@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/drivertest"
 	"github.com/stackshy/cloudemu/v2/services/dns/driver"
 )
@@ -33,6 +34,10 @@ func TestChangeRules(t *testing.T) {
 			Call: try(driver.RecordChange{Action: driver.RecordCreate, TTLSet: true, Record: driver.RecordConfig{
 				Name: "a.example.com.", Type: "A", AliasTarget: &driver.AliasTarget{DNSName: "b.example.com."},
 			}})},
+		{Name: "action", Message: `unsupported change action "MOVE"`, Call: try(change("MOVE", aRecord("a.example.com.", "192.0.2.1")))},
+	})
+
+	for _, row := range []drivertest.Refusal{
 		{Name: "apex CNAME", Message: "RRSet of type CNAME with DNS name example.com. is not permitted at apex in zone example.com.",
 			Call: create(driver.RecordConfig{Name: "example.com.", Type: "CNAME", TTL: 60, Values: []string{"b.example.net."}})},
 		{Name: "two CNAME values", Message: "RRSet of type CNAME with DNS name a.example.com. must have exactly one value",
@@ -44,8 +49,11 @@ func TestChangeRules(t *testing.T) {
 		{Name: "IPv6", Message: "[Invalid Resource Record: 'FATAL problem: AAAARRDATAIllegalIPv6Address " +
 			"(Value is not a valid IPv6 address) encountered with 'x'']",
 			Call: create(driver.RecordConfig{Name: "a.example.com.", Type: "AAAA", TTL: 60, Values: []string{"x"}})},
-		{Name: "action", Message: `unsupported change action "MOVE"`, Call: try(change("MOVE", aRecord("a.example.com.", "192.0.2.1")))},
-	})
+	} {
+		if err := row.Call(); !errors.IsFailedPrecondition(err) || errors.Message(err) != row.Message {
+			t.Errorf("%s: err = %v, want %q", row.Name, err, row.Message)
+		}
+	}
 }
 
 func TestVPCAssociationRules(t *testing.T) {
@@ -61,12 +69,13 @@ func TestVPCAssociationRules(t *testing.T) {
 		{Name: "public zone", Reason: "PublicZoneVPCAssociation", Message: "You're trying to associate a VPC with a public hosted zone. " +
 			"Amazon Route 53 doesn't support associating a VPC with a public hosted zone.",
 			Call: func() error { return m.AssociateVPC(ctx, public.ID, vpc) }},
-		{Name: "not associated", Reason: "VPCAssociationNotFound", Message: "The specified VPC and hosted zone are not currently associated.",
-			Call: func() error {
-				return m.DisassociateVPC(ctx, private.ID, driver.VPCAssociation{VPCID: "vpc-2", VPCRegion: "us-east-1"})
-			}},
 		{Name: "last", Reason: "LastVPCAssociation", Message: "The VPC that you're trying to disassociate from the private hosted zone is " +
 			"the last VPC that is associated with the hosted zone. Amazon Route 53 doesn't support disassociating the last VPC from a hosted zone.",
 			Call: func() error { return m.DisassociateVPC(ctx, private.ID, vpc) }},
 	})
+
+	err = m.DisassociateVPC(ctx, private.ID, driver.VPCAssociation{VPCID: "vpc-2", VPCRegion: "us-east-1"})
+	if !errors.IsNotFound(err) || errors.ReasonOf(err) != "VPCAssociationNotFound" {
+		t.Errorf("not associated: err = %v", err)
+	}
 }

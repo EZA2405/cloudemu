@@ -147,9 +147,9 @@ type UpdateItemInput struct {
 	UpdateExpression string
 	ExprNames        map[string]string
 	ExprValues       map[string]any
-	// AttributeUpdates marks Actions as DynamoDB's legacy AttributeUpdates
-	// parameter, which also allows ADD and DELETE.
-	AttributeUpdates bool
+	// AttributeUpdates is DynamoDB's legacy way to state an update by attribute
+	// name. A request has either this or an UpdateExpression.
+	AttributeUpdates map[string]AttributeUpdate
 }
 
 // ApplyUpdate applies input's update to a caller-owned copy of item, mutating

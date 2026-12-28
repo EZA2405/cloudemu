@@ -981,20 +981,14 @@ type writeItemRequest struct {
 
 // condition builds the driver Condition carried down for atomic evaluation, from
 // either ConditionExpression or the legacy Expected map.
-func (req *writeItemRequest) condition() (dbdriver.Condition, error) {
-	if err := checkParameterMix(false, req.Expected != nil, false, req.ConditionExpression != ""); err != nil {
-		return dbdriver.Condition{}, err
-	}
-
-	if req.Expected != nil {
-		return req.legacyExpected.condition()
-	}
-
+func (req *writeItemRequest) condition() dbdriver.Condition {
 	return dbdriver.Condition{
 		Expression: req.ConditionExpression,
 		Names:      req.ExpressionAttributeNames,
 		Values:     fromWireItem(req.ExpressionAttributeValues),
-	}, nil
+
+		Expected: req.toDriver(), ConditionalOperator: req.ConditionalOperator,
+	}
 }
 
 // writeConditionalResult writes the response shared by PutItem and DeleteItem: it
@@ -1024,13 +1018,7 @@ func (h *Handler) putItem(w http.ResponseWriter, r *http.Request) {
 	// The condition is evaluated and the write applied atomically inside the
 	// provider (single lock hold), so two concurrent conditional puts on one key
 	// cannot both succeed.
-	cond, err := req.condition()
-	if err != nil {
-		writeErr(w, err)
-		return
-	}
-
-	old, err := h.writer().PutItemConditional(r.Context(), req.TableName, fromWireItem(req.Item), cond)
+	old, err := h.writer().PutItemConditional(r.Context(), req.TableName, fromWireItem(req.Item), req.condition())
 	writeConditionalResult(w, &req, old, err)
 }
 
@@ -1111,13 +1099,7 @@ func (h *Handler) deleteItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Condition eval + delete are atomic inside the provider (single lock hold).
-	cond, err := req.condition()
-	if err != nil {
-		writeErr(w, err)
-		return
-	}
-
-	old, err := h.writer().DeleteItemConditional(r.Context(), req.TableName, fromWireItem(req.Key), cond)
+	old, err := h.writer().DeleteItemConditional(r.Context(), req.TableName, fromWireItem(req.Key), req.condition())
 	writeConditionalResult(w, &req, old, err)
 }
 

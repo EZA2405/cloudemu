@@ -45,18 +45,6 @@ func (h *Handler) updateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := checkParameterMix(req.AttributeUpdates != nil, req.Expected != nil,
-		req.UpdateExpression != "", req.ConditionExpression != ""); err != nil {
-		writeErr(w, err)
-		return
-	}
-
-	actions, err := legacyActions(req.AttributeUpdates)
-	if err != nil {
-		writeErr(w, err)
-		return
-	}
-
 	key := fromWireItem(req.Key)
 	vals := fromWireItem(req.ExpressionAttributeValues)
 
@@ -68,13 +56,8 @@ func (h *Handler) updateItem(w http.ResponseWriter, r *http.Request) {
 		Expression: req.ConditionExpression,
 		Names:      req.ExpressionAttributeNames,
 		Values:     vals,
-	}
 
-	if req.Expected != nil {
-		if cond, err = req.legacyExpected.condition(); err != nil {
-			writeErr(w, err)
-			return
-		}
+		Expected: req.toDriver(), ConditionalOperator: req.ConditionalOperator,
 	}
 
 	// The raw UpdateExpression flows to the driver, which parses and evaluates
@@ -87,8 +70,7 @@ func (h *Handler) updateItem(w http.ResponseWriter, r *http.Request) {
 		UpdateExpression: req.UpdateExpression,
 		ExprNames:        req.ExpressionAttributeNames,
 		ExprValues:       vals,
-		Actions:          actions,
-		AttributeUpdates: req.AttributeUpdates != nil,
+		AttributeUpdates: legacyUpdates(req.AttributeUpdates),
 	}
 
 	updated, old, err := h.writer().UpdateItemConditional(r.Context(), input, cond)
