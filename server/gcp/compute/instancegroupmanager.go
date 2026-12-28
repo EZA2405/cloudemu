@@ -638,7 +638,10 @@ func (h *Handler) setMIGTargetSize(
 }
 
 //nolint:gocritic // rp is a request-scoped value
-func (*Handler) applyMIGResize(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers, size int) {
+func (*Handler) applyMIGResize(
+	w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath,
+	backend computedriver.GCPInstanceGroupManagers, size int,
+) {
 	if err := backend.ResizeInstanceGroupManagerGCP(r.Context(), rp.Project, rp.ScopeName, rp.ResourceName, size); err != nil {
 		gcprest.WriteCErr(w, err)
 		return
