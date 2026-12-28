@@ -145,7 +145,7 @@ func newIdentityObject(provider, name string, user *unstructured.Unstructured) *
 	id.Object["providerName"] = provider
 	id.Object["providerUserName"] = name
 	_ = unstructured.SetNestedField(id.Object, user.GetName(), "user", keyName)
-	_ = unstructured.SetNestedField(id.Object, string(user.GetUID()), "user", "uid") //nolint:goconst // the field of an ObjectReference
+	_ = unstructured.SetNestedField(id.Object, string(user.GetUID()), "user", "uid")
 
 	return id
 }
