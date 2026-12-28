@@ -160,9 +160,46 @@ func dnsCreateOnly(ctx context.Context, opts *arm.ClientOptions) error {
 	return err
 }
 
+// networkWithSubnet creates the virtual network vnet with the subnet sn.
+func networkWithSubnet(ctx context.Context, opts *arm.ClientOptions) error {
+	vnets, err := armnetwork.NewVirtualNetworksClient(fpSub, sdkconfig.AzureCredential(), opts)
+	if err != nil {
+		return err
+	}
+
+	vnet, err := vnets.BeginCreateOrUpdate(ctx, fpRG, "vnet", armnetwork.VirtualNetwork{
+		Location: to.Ptr(fpLoc),
+		Properties: &armnetwork.VirtualNetworkPropertiesFormat{
+			AddressSpace: &armnetwork.AddressSpace{AddressPrefixes: []*string{to.Ptr("10.0.0.0/16")}},
+			Subnets: []*armnetwork.Subnet{{
+				Name: to.Ptr("sn"), Properties: &armnetwork.SubnetPropertiesFormat{AddressPrefix: to.Ptr("10.0.1.0/24")},
+			}},
+		},
+	}, nil)
+
+	return done(ctx, vnet, err)
+}
+
+func createPublicIP(ctx context.Context, opts *arm.ClientOptions) error {
+	pips, err := armnetwork.NewPublicIPAddressesClient(fpSub, sdkconfig.AzureCredential(), opts)
+	if err != nil {
+		return err
+	}
+
+	pip, err := pips.BeginCreateOrUpdate(ctx, fpRG, "pip", armnetwork.PublicIPAddress{
+		Location: to.Ptr(fpLoc),
+		SKU:      &armnetwork.PublicIPAddressSKU{Name: to.Ptr(armnetwork.PublicIPAddressSKUNameStandard)},
+		Properties: &armnetwork.PublicIPAddressPropertiesFormat{
+			PublicIPAllocationMethod: to.Ptr(armnetwork.IPAllocationMethodStatic),
+		},
+	}, nil)
+
+	return done(ctx, pip, err)
+}
+
 // nicWithPublicIP creates a virtual network, a public IP and the interface nic1
 // that holds both, and returns the interface.
-func nicWithPublicIP(ctx context.Context, opts *arm.ClientOptions) (*armnetwork.ClientFactory, armnetwork.Interface, error) {
+func nicWithPublicIP(ctx context.Context, opts *arm.ClientOptions) (*armnetwork.InterfacesClient, armnetwork.Interface, error) {
 	nic := armnetwork.Interface{
 		Location: to.Ptr(fpLoc),
 		Properties: &armnetwork.InterfacePropertiesFormat{IPConfigurations: []*armnetwork.InterfaceIPConfiguration{{
@@ -174,61 +211,49 @@ func nicWithPublicIP(ctx context.Context, opts *arm.ClientOptions) (*armnetwork.
 		}}},
 	}
 
-	factory, err := armnetwork.NewClientFactory(fpSub, sdkconfig.AzureCredential(), opts)
+	if err := networkWithSubnet(ctx, opts); err != nil {
+		return nil, nic, setup(err)
+	}
+
+	if err := createPublicIP(ctx, opts); err != nil {
+		return nil, nic, setup(err)
+	}
+
+	nics, err := armnetwork.NewInterfacesClient(fpSub, sdkconfig.AzureCredential(), opts)
 	if err != nil {
 		return nil, nic, setup(err)
 	}
 
-	vnet, err := factory.NewVirtualNetworksClient().BeginCreateOrUpdate(ctx, fpRG, "vnet", armnetwork.VirtualNetwork{
-		Location: to.Ptr(fpLoc),
-		Properties: &armnetwork.VirtualNetworkPropertiesFormat{
-			AddressSpace: &armnetwork.AddressSpace{AddressPrefixes: []*string{to.Ptr("10.0.0.0/16")}},
-			Subnets: []*armnetwork.Subnet{{
-				Name: to.Ptr("sn"), Properties: &armnetwork.SubnetPropertiesFormat{AddressPrefix: to.Ptr("10.0.1.0/24")},
-			}},
-		},
-	}, nil)
-	if err := done(ctx, vnet, err); err != nil {
-		return nil, nic, setup(err)
-	}
-
-	pip, err := factory.NewPublicIPAddressesClient().BeginCreateOrUpdate(ctx, fpRG, "pip", armnetwork.PublicIPAddress{
-		Location: to.Ptr(fpLoc),
-		SKU:      &armnetwork.PublicIPAddressSKU{Name: to.Ptr(armnetwork.PublicIPAddressSKUNameStandard)},
-		Properties: &armnetwork.PublicIPAddressPropertiesFormat{
-			PublicIPAllocationMethod: to.Ptr(armnetwork.IPAllocationMethodStatic),
-		},
-	}, nil)
-	if err := done(ctx, pip, err); err != nil {
-		return nil, nic, setup(err)
-	}
-
-	created, err := factory.NewInterfacesClient().BeginCreateOrUpdate(ctx, fpRG, "nic1", nic, nil)
+	created, err := nics.BeginCreateOrUpdate(ctx, fpRG, "nic1", nic, nil)
 	if err := done(ctx, created, err); err != nil {
 		return nil, nic, setup(err)
 	}
 
-	return factory, nic, nil
+	return nics, nic, nil
 }
 
 func networkSubnetInUse(ctx context.Context, opts *arm.ClientOptions) error {
-	factory, _, err := nicWithPublicIP(ctx, opts)
-	if err != nil {
+	if _, _, err := nicWithPublicIP(ctx, opts); err != nil {
 		return err
 	}
 
-	poller, err := factory.NewSubnetsClient().BeginDelete(ctx, fpRG, "vnet", "sn", nil)
+	subnets, err := armnetwork.NewSubnetsClient(fpSub, sdkconfig.AzureCredential(), opts)
+	if err != nil {
+		return setup(err)
+	}
+
+	poller, err := subnets.BeginDelete(ctx, fpRG, "vnet", "sn", nil)
 
 	return done(ctx, poller, err)
 }
 
 func networkForeignPublicIP(ctx context.Context, opts *arm.ClientOptions) error {
-	factory, nic, err := nicWithPublicIP(ctx, opts)
+	nics, nic, err := nicWithPublicIP(ctx, opts)
 	if err != nil {
 		return err
 	}
 
-	poller, err := factory.NewInterfacesClient().BeginCreateOrUpdate(ctx, fpRG, "nic2", nic, nil)
+	poller, err := nics.BeginCreateOrUpdate(ctx, fpRG, "nic2", nic, nil)
 
 	return done(ctx, poller, err)
 }
@@ -236,14 +261,14 @@ func networkForeignPublicIP(ctx context.Context, opts *arm.ClientOptions) error 
 // attachedDisk creates the disk data and the VM vm1 that holds it. The returned
 // function creates another VM with the same disk.
 func attachedDisk(ctx context.Context, opts *arm.ClientOptions) (*armcompute.DisksClient, func(name string) error, error) {
-	network, nic, err := nicWithPublicIP(ctx, opts)
+	nics, nic, err := nicWithPublicIP(ctx, opts)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	nic.Properties.IPConfigurations[0].Properties.PublicIPAddress = nil
 
-	nic2, err := network.NewInterfacesClient().BeginCreateOrUpdate(ctx, fpRG, "nic2", nic, nil)
+	nic2, err := nics.BeginCreateOrUpdate(ctx, fpRG, "nic2", nic, nil)
 	if err := done(ctx, nic2, err); err != nil {
 		return nil, nil, setup(err)
 	}

@@ -734,18 +734,24 @@ const (
 )
 
 // attachNIC creates conflictSubnet and an interface that uses it.
-func attachNIC(ctx context.Context, inst *servetest.Instance, c *capture) (*armnetwork.ClientFactory, error) {
+func attachNIC(ctx context.Context, inst *servetest.Instance, c *capture) error {
 	if err := createAzureGroup(ctx, inst, c, conflictRG); err != nil {
-		return nil, err
+		return err
 	}
 
-	factory, err := armnetwork.NewClientFactory(azureSub, sdkconfig.AzureCredential(),
-		sdkconfig.AzureClientOptions(inst.URL[servetest.Azure], c.client()))
+	opts := sdkconfig.AzureClientOptions(inst.URL[servetest.Azure], c.client())
+
+	vnets, err := armnetwork.NewVirtualNetworksClient(azureSub, sdkconfig.AzureCredential(), opts)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	vnet, err := factory.NewVirtualNetworksClient().BeginCreateOrUpdate(ctx, conflictRG, conflictVNet, armnetwork.VirtualNetwork{
+	nics, err := armnetwork.NewInterfacesClient(azureSub, sdkconfig.AzureCredential(), opts)
+	if err != nil {
+		return err
+	}
+
+	vnet, err := vnets.BeginCreateOrUpdate(ctx, conflictRG, conflictVNet, armnetwork.VirtualNetwork{
 		Location: to.Ptr("eastus"),
 		Properties: &armnetwork.VirtualNetworkPropertiesFormat{
 			AddressSpace: &armnetwork.AddressSpace{AddressPrefixes: []*string{to.Ptr("10.82.0.0/16")}},
@@ -755,24 +761,21 @@ func attachNIC(ctx context.Context, inst *servetest.Instance, c *capture) (*armn
 		},
 	}, nil)
 	if err := pollSetup(ctx, vnet, err); err != nil {
-		return nil, err
+		return err
 	}
 
 	subnetID := "/subscriptions/" + azureSub + "/resourceGroups/" + conflictRG + "/providers/Microsoft.Network/virtualNetworks/" +
 		conflictVNet + "/subnets/" + conflictSubnet
 
-	nic, err := factory.NewInterfacesClient().BeginCreateOrUpdate(ctx, conflictRG, "conflict-nic", armnetwork.Interface{
+	nic, err := nics.BeginCreateOrUpdate(ctx, conflictRG, "conflict-nic", armnetwork.Interface{
 		Location: to.Ptr("eastus"),
 		Properties: &armnetwork.InterfacePropertiesFormat{IPConfigurations: []*armnetwork.InterfaceIPConfiguration{{
 			Name:       to.Ptr("ipconfig1"),
 			Properties: &armnetwork.InterfaceIPConfigurationPropertiesFormat{Subnet: &armnetwork.Subnet{ID: to.Ptr(subnetID)}},
 		}}},
 	}, nil)
-	if err := pollSetup(ctx, nic, err); err != nil {
-		return nil, err
-	}
 
-	return factory, nil
+	return pollSetup(ctx, nic, err)
 }
 
 // pollSetup waits for an operation a row needs before its failing call.
@@ -789,12 +792,17 @@ func pollSetup[T any](ctx context.Context, poller *runtime.Poller[T], err error)
 }
 
 func armSubnetInUse(ctx context.Context, inst *servetest.Instance, c *capture) error {
-	factory, err := attachNIC(ctx, inst, c)
+	if err := attachNIC(ctx, inst, c); err != nil {
+		return err
+	}
+
+	subnets, err := armnetwork.NewSubnetsClient(azureSub, sdkconfig.AzureCredential(),
+		sdkconfig.AzureClientOptions(inst.URL[servetest.Azure], c.client()))
 	if err != nil {
 		return err
 	}
 
-	_, err = factory.NewSubnetsClient().BeginDelete(ctx, conflictRG, conflictVNet, conflictSubnet, nil)
+	_, err = subnets.BeginDelete(ctx, conflictRG, conflictVNet, conflictSubnet, nil)
 
 	return err
 }

@@ -61,6 +61,7 @@ const (
 	ReasonNetworkInterfaceNotFound                           = "NetworkInterfaceNotFound"
 	ReasonNetworkWatcherCountLimitReached                    = "NetworkWatcherCountLimitReached"
 	ReasonNicInUse                                           = "NicInUse"
+	ReasonNoRegisteredProvider                               = "NoRegisteredProviderFound"
 	ReasonNotFound                                           = "NotFound"
 	ReasonOperationNotAllowed                                = "OperationNotAllowed"
 	ReasonOperationNotSupported                              = "OperationNotSupported"
@@ -126,6 +127,7 @@ func providerReasons() wire.Table[Entry] {
 			ReasonNetworkInterfaceNotFound,
 			ReasonNetworkWatcherCountLimitReached,
 			ReasonNicInUse,
+			ReasonNoRegisteredProvider,
 			ReasonOperationNotSupported,
 			ReasonOutOfRangeInput,
 			ReasonPublicIPAddressCannotBeAssignedToMultipleIPConfigs,

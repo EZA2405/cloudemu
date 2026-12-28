@@ -1538,7 +1538,7 @@ func cliAz(t *testing.T, inst *servetest.Instance) error {
 func cliAzSubnetInUse(t *testing.T, inst *servetest.Instance) error {
 	ctx := t.Context()
 
-	if _, err := attachNIC(ctx, inst, newCapture(inst)); err != nil {
+	if err := attachNIC(ctx, inst, newCapture(inst)); err != nil {
 		return err
 	}
 
