@@ -186,8 +186,6 @@ Two other changes need a row too:
 
 | File | Key | Class | Owner decision |
 |---|---|---|---|
-| `internal/archguard/testdata/data_plane_hosts.txt` | `server/azure/authenticate.go:bearerContext` | allow | Architecture change, part 2: the sign-in check has to know which Azure host was called |
-| `internal/archguard/testdata/data_plane_hosts.txt` | `server/azure/blobstorage/handler.go:Handler.Address` | allow | Architecture change, part 2: reads the storage account from the host name with the shared parser |
 | `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.AddInstanceGroups(string, []InstanceGroupConfigInput) (*Cluster, []string, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
 | `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.AddJobFlowSteps(string, []StepConfig) ([]string, error)` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
 | `internal/archguard/testdata/driver_api_breaks.txt` | `services/emr/driver.EMR.AddTags(string, []TagInput) error` | break | Architecture change, part 2: the EMR methods take a context and return errors, so recording and faults reach them |
