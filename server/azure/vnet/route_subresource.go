@@ -9,11 +9,6 @@ import (
 	netdriver "github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
 
-// Microsoft.Network route next-hop types (RouteNextHopType). VirtualApplianceEcmp
-// is intentionally omitted: it requires the nextHop.nextHopIpAddresses ECMP shape
-// that azurerm_route does not model, and is tracked as a build-out gap.
-const ()
-
 // routeRoute serves the RoutesClient / azurerm_route sub-resource surface:
 // PUT/GET/DELETE .../routeTables/{rt}/routes/{route} and GET .../routeTables/{rt}/routes
 // (list). Registered from routeRouteTable before any whole-route-table handler
