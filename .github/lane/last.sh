@@ -1,0 +1,3 @@
+go vet ./providers/aws/... ./server/aws/...
+go test -count=1 -race ./providers/aws/ssm ./providers/aws/cloudfront ./server/aws/ssm ./server/aws/cloudfront
+go test -count=1 ./internal/archguard
