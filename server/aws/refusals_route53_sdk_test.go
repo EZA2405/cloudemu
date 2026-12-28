@@ -45,7 +45,9 @@ func TestRoute53Refusals(t *testing.T) {
 
 		return out
 	}
-	vpc := func(id string) *types.VPC { return &types.VPC{VPCId: aws.String(id), VPCRegion: types.VPCRegionUsEast1} }
+	vpc := func(id string) *types.VPC {
+		return &types.VPC{VPCId: aws.String(id), VPCRegion: types.VPCRegionUsEast1}
+	}
 	disassociate := func(name, id string) refusal {
 		return refusal{name, func(ctx context.Context, cfg aws.Config) error {
 			c := route53.NewFromConfig(cfg)
