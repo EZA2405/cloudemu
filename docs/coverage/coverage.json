@@ -16988,6 +16988,16 @@
         "name": "DescribeConfigurationRevision"
       },
       {
+        "name": "OCIMetricWriter",
+        "doc": "OCIMetricWriter takes the metric data of a request that names its",
+        "operations": [
+          {
+            "name": "PostOCIMetricData",
+            "doc": "PostOCIMetricData records the entries in order. It stops at the first one"
+          }
+        ]
+      },
+      {
         "name": "DescribeUser"
       },
       {
