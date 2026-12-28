@@ -159,19 +159,24 @@ func SortedPage[T any](items []T, pos func(T) []string, cmp func(a, b []string) 
 	return page, next, nil
 }
 
-// defaultPageSize is the page KeyedPage serves when the request names no size.
+// defaultPageSize is the page of a request that names no size.
 const defaultPageSize = 100
+
+// Limit returns the page size for limit: 100 items when it is zero or less.
+func Limit(limit int) int {
+	if limit <= 0 {
+		return defaultPageSize
+	}
+
+	return limit
+}
 
 // KeyedPage is SortedPage for a list handler: a limit of zero or less is the
 // default page of 100 items.
 func KeyedPage[T any](items []T, pos func(T) []string, cmp func(a, b []string) int, token string,
 	limit int,
 ) (Page[T], error) {
-	if limit <= 0 {
-		limit = defaultPageSize
-	}
-
-	page, next, err := SortedPage(items, pos, cmp, token, limit)
+	page, next, err := SortedPage(items, pos, cmp, token, Limit(limit))
 
 	return Page[T]{Items: page, NextPageToken: next, HasMore: next != ""}, err
 }

@@ -118,7 +118,7 @@ func TestListPagesContinueAfterTheLastItem(t *testing.T) {
 					"family": "fam", "containerDefinitions": []any{map[string]any{"name": "c", "image": "busybox", "memory": 64}},
 				})
 
-				arns = append(arns, fmt.Sprintf("arn:aws:ecs:us-east-1:000000000000:task-definition/fam:%d", i))
+				arns = append(arns, fmt.Sprintf("arn:aws:ecs:us-east-1:123456789012:task-definition/fam:%d", i))
 			}
 
 			slices.Reverse(arns)

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/servetest/listpages"
 	blobprovider "github.com/stackshy/cloudemu/v2/providers/azure/blobstorage"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
@@ -18,7 +19,7 @@ import (
 // TestListPagesContinueAfterTheLastItem deletes the item of each page before it
 // asks for the next one: no item is skipped.
 func TestListPagesContinueAfterTheLastItem(t *testing.T) {
-	cloud := cloudemu.NewAzure()
+	cloud := cloudemu.NewAzure(config.WithAzureSubscriptions("sub-1"))
 
 	if err := cloud.BlobStorage.SetBlobServiceProperties(t.Context(), blobprovider.AccountName,
 		storagedriver.BlobServiceProperties{IsVersioningEnabled: true}); err != nil {
@@ -28,7 +29,7 @@ func TestListPagesContinueAfterTheLastItem(t *testing.T) {
 	blob := httptest.NewServer(azureserver.New(azureserver.Drivers{BlobStorage: cloud.BlobStorage}))
 	t.Cleanup(blob.Close)
 
-	arm := httptest.NewServer(azureserver.New(azureserver.Drivers{Logic: cloud.Logic}))
+	arm := httptest.NewServer(azureserver.NewFromProvider(cloud))
 	t.Cleanup(arm.Close)
 
 	// The marker of a blob list is XML, the link of an ARM list JSON.
@@ -94,7 +95,10 @@ func TestListPagesContinueAfterTheLastItem(t *testing.T) {
 		{"logic workflows", func(t *testing.T) listpages.List {
 			const query = "?api-version=2019-05-01"
 
-			base := arm.URL + "/subscriptions/sub-1/resourceGroups/rg-1/providers/Microsoft.Logic/workflows"
+			group := arm.URL + "/subscriptions/sub-1/resourceGroups/rg-1"
+			listpages.Call(t, http.MethodPut, group+"?api-version=2021-04-01", `{"location":"eastus"}`, "Content-Type", "application/json")
+
+			base := group + "/providers/Microsoft.Logic/workflows"
 			names := []string{"flow-a", "flow-b", "flow-c"}
 
 			for _, n := range names {

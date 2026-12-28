@@ -60,9 +60,6 @@ func (e errStr) Error() string { return string(e) }
 const (
 	contentTypeJSON = "application/json"
 	maxBodyBytes    = 5 << 20
-
-	// defaultListPageSize is the page of an ordered list without a pageSize.
-	defaultListPageSize = 100
 )
 
 // Reserved item keys the handler stores alongside user fields. The document id
@@ -1104,9 +1101,7 @@ func orderedPage(items []map[string]any, orderBy, token string, size int) (pagin
 		return page, cerrors.Newf(cerrors.InvalidArgument, "invalid pageToken: %v", err)
 	}
 
-	if size <= 0 {
-		size = defaultListPageSize
-	}
+	size = pagination.Limit(size)
 
 	page.Items = applyCursor(items, keys, cur, true)
 	if len(page.Items) > size {
