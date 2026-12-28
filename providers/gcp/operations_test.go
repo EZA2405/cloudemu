@@ -10,7 +10,6 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/providers/gcp"
-	"github.com/stackshy/cloudemu/v2/providers/gcp/compute"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 	cachedriver "github.com/stackshy/cloudemu/v2/services/cache/driver"
 	assetdriver "github.com/stackshy/cloudemu/v2/services/cloudasset/driver"
@@ -157,7 +156,7 @@ func TestComputeInsertOperation(t *testing.T) {
 				t.Helper()
 
 				_, err := p.GCE.CreateVolume(t.Context(), computedriver.VolumeConfig{
-					Size: 10, AvailabilityZone: "us-east1-b", Tags: map[string]string{compute.DiskNameTag: "d"},
+					Size: 10, AvailabilityZone: "us-east1-b", Tags: map[string]string{computedriver.GCPDiskNameTag: "d"},
 				})
 
 				return err
