@@ -221,6 +221,9 @@ type NATGatewayConfig struct {
 	SKU                string
 	IdleTimeoutMinutes int
 	Zones              []string
+	// PublicIPIDs are the ARM ids of the public IPs of an Azure NAT gateway,
+	// used instead of AllocationID. The first one is bound.
+	PublicIPIDs []string
 }
 
 // FlowLog represents a VPC flow log configuration.

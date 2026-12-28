@@ -16,6 +16,10 @@ const (
 	AzureCodeInvalidResourceReference = "InvalidResourceReference"
 	// AzureCodePublicIPAddressInUse refuses a NAT gateway the public IP another resource holds.
 	AzureCodePublicIPAddressInUse = "PublicIPAddressInUse"
+	// AzureCodePublicIPAddressCannotBeAssignedToMultipleIPConfigs refuses a network interface such an address.
+	AzureCodePublicIPAddressCannotBeAssignedToMultipleIPConfigs = "PublicIPAddressCannotBeAssignedToMultipleIpConfigs"
+	// AzureCodeStandardSkuPublicIPAddressesCannotBeDynamic refuses a dynamic address of the Standard SKU.
+	AzureCodeStandardSkuPublicIPAddressesCannotBeDynamic = "StandardSkuPublicIPAddressesCannotBeDynamic"
 	// The codes of a bad subnet range and of deleting a resource in use.
 	AzureCodeInUseSubnetCannotBeDeleted               = "InUseSubnetCannotBeDeleted"
 	AzureCodeInUseNetworkSecurityGroupCannotBeDeleted = "InUseNetworkSecurityGroupCannotBeDeleted"
