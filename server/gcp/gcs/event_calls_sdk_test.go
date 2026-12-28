@@ -34,6 +34,12 @@ func TestSDKUploadRecordsOnlyStorageCalls(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// The topic keeps a message only while a subscription waits for it.
+	if _, err := cloud.PubSub.CreateSubscription(t.Context(), "reader",
+		&mqdriver.PubSubSubscriptionSettings{Topic: "projects/" + notifProject + "/topics/changes"}); err != nil {
+		t.Fatal(err)
+	}
+
 	bucket := client.Bucket("recorded")
 	if err := bucket.Create(t.Context(), notifProject, nil); err != nil {
 		t.Fatal(err)
