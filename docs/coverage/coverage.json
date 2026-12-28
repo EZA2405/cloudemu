@@ -15237,6 +15237,18 @@
         ]
       },
       {
+        "name": "NameFilter",
+        "doc": "NameFilter is implemented by drivers that find load balancers and target",
+        "operations": [
+          {
+            "name": "DescribeLoadBalancersByName"
+          },
+          {
+            "name": "DescribeTargetGroupsByName"
+          }
+        ]
+      },
+      {
         "name": "RuleGetter",
         "doc": "RuleGetter is implemented by drivers that can fetch a single listener rule",
         "operations": [
@@ -19603,6 +19615,25 @@
         "operations": [
           {
             "name": "DescribeInstanceInformation"
+          }
+        ]
+      },
+      {
+        "name": "ParameterTags",
+        "doc": "ParameterTags is an OPTIONAL capability, discovered by type assertion: the",
+        "operations": [
+          {
+            "name": "CheckTagResourceType",
+            "doc": "CheckTagResourceType returns nil for a resource type whose tags the"
+          },
+          {
+            "name": "ListParameterTags"
+          },
+          {
+            "name": "TagParameter"
+          },
+          {
+            "name": "UntagParameter"
           }
         ]
       },

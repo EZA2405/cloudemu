@@ -7,13 +7,7 @@ import (
 	ssmdriver "github.com/stackshy/cloudemu/v2/services/parameterstore/driver"
 )
 
-var _ ssmdriver.ResourceTags = (*Mock)(nil)
-
-// Resource types whose tags this package holds.
-const (
-	tagTypeParameter = "Parameter"
-	tagTypeDocument  = "Document"
-)
+var _ ssmdriver.ParameterTags = (*Mock)(nil)
 
 // TagParameter adds or overwrites tags on a parameter (SSM AddTagsToResource
 // with ResourceType=Parameter).
@@ -82,47 +76,13 @@ func (m *Mock) ListParameterTags(_ context.Context, name string) (map[string]str
 	return out, nil
 }
 
-// AddTagsToResource adds or overwrites tags on the resource of the given type.
-func (m *Mock) AddTagsToResource(ctx context.Context, resourceType, resourceID string, tags map[string]string) error {
+// CheckTagResourceType refuses a resource type SSM can't tag. The emulator holds
+// none of the types other than parameters and documents, so every id of them is
+// unknown.
+func (*Mock) CheckTagResourceType(_ context.Context, resourceType string) error {
 	switch resourceType {
-	case tagTypeParameter:
-		return m.TagParameter(ctx, resourceID, tags)
-	case tagTypeDocument:
-		return m.TagDocument(ctx, resourceID, tags)
-	default:
-		return untaggableErr(resourceType)
-	}
-}
-
-// RemoveTagsFromResource removes tag keys from the resource of the given type.
-func (m *Mock) RemoveTagsFromResource(ctx context.Context, resourceType, resourceID string, keys []string) error {
-	switch resourceType {
-	case tagTypeParameter:
-		return m.UntagParameter(ctx, resourceID, keys)
-	case tagTypeDocument:
-		return m.UntagDocument(ctx, resourceID, keys)
-	default:
-		return untaggableErr(resourceType)
-	}
-}
-
-// ListTagsForResource returns the tags of the resource of the given type.
-func (m *Mock) ListTagsForResource(ctx context.Context, resourceType, resourceID string) (map[string]string, error) {
-	switch resourceType {
-	case tagTypeParameter:
-		return m.ListParameterTags(ctx, resourceID)
-	case tagTypeDocument:
-		return m.ListDocumentTags(ctx, resourceID)
-	default:
-		return nil, untaggableErr(resourceType)
-	}
-}
-
-// untaggableErr is the answer for a resource type other than a parameter or a
-// document. The emulator holds none of the other types SSM can tag, so every id
-// of them is unknown.
-func untaggableErr(resourceType string) error {
-	switch resourceType {
+	case "Parameter", "Document":
+		return nil
 	case "ManagedInstance", "MaintenanceWindow", "PatchBaseline", "OpsItem", "OpsMetadata", "Automation", "Association":
 		return ssmErrf(excInvalidResourceID, errors.NotFound,
 			"The resource ID isn't valid. Verify that you entered the correct ID and try again.")

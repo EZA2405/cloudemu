@@ -5,30 +5,28 @@ server/aws/batch	debt	G1	G1-def-server-rules	3
 server/aws/bedrock	debt	G1	G1-def-server-rules	2
 server/aws/bedrockagent	debt	G1	G1-def-server-rules
 server/aws/bedrockagentruntime	debt	G1	G1-def-server-rules
-server/aws/cloudfront	debt	G1	G1-def-server-rules	13
+server/aws/cloudfront	debt	G1	G1-def-server-rules	2
 server/aws/cloudwatch	debt	G1	G1-def-server-rules	78
 server/aws/cloudwatchlogs	debt	G1	G1-def-server-rules	14
 server/aws/configservice	debt	G1	G1-def-server-rules	5
-server/aws/costexplorer	debt	G1	G1-def-server-rules	21
 server/aws/dynamodb	debt	G1	G1-def-server-rules	50
 server/aws/ec2	debt	G1	G1-def-server-rules	67
 server/aws/ecr	debt	G1	G1-def-server-rules	24
 server/aws/eks	debt	G1	G1-def-server-rules
 server/aws/elasticache	debt	G1	G1-def-server-rules	17
-server/aws/elbv2	debt	G1	G1-def-server-rules	13
+server/aws/elbv2	debt	G1	G1-def-server-rules	5
 server/aws/eventbridge	debt	G1	G1-def-server-rules	3
 server/aws/guardduty	debt	G1	G1-def-server-rules
 server/aws/iam	debt	G1	G1-def-server-rules	11
-server/aws/keyspaces	debt	G1	G1-def-server-rules	5
+server/aws/keyspaces	debt	G1	G1-def-server-rules	4
 server/aws/kinesis	debt	G1	G1-def-server-rules
 server/aws/kinesisvideo	debt	G1	G1-def-server-rules
-server/aws/kms	debt	G1	G1-def-server-rules	5
+server/aws/kms	debt	G1	G1-def-server-rules	4
 server/aws/lambda	debt	G1	G1-def-server-rules	19
 server/aws/networkfirewall	debt	G1	G1-def-server-rules
 server/aws/rds	debt	G1	G1-def-server-rules	16
 server/aws/redshift	debt	G1	G1-def-server-rules	5
 server/aws/resourceexplorer2	debt	G1	G1-def-server-rules	3
-server/aws/resourcegroupstaggingapi	debt	G1	G1-def-server-rules	4
 server/aws/route53	debt	G1	G1-def-server-rules	20
 server/aws/s3	debt	G1	G1-def-server-rules	35
 server/aws/s3control	debt	G1	G1-def-server-rules
@@ -37,7 +35,7 @@ server/aws/savingsplans	debt	G1	G1-def-server-rules
 server/aws/secretsmanager	debt	G1	G1-def-server-rules	9
 server/aws/sesv2	debt	G1	G1-def-server-rules
 server/aws/sqs	debt	G1	G1-def-server-rules	13
-server/aws/ssm	debt	G1	G1-def-server-rules	9
+server/aws/ssm	debt	G1	G1-def-server-rules	4
 server/aws/sts	debt	G1	G1-def-server-rules	8
 server/aws/vpclattice	debt	G1	G1-def-server-rules
 server/aws/wafv2	debt	G1	G1-def-server-rules	3
