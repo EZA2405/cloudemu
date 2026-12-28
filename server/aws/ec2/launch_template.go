@@ -12,6 +12,8 @@ import (
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 )
 
+const codeInvalidLaunchTemplateID = "InvalidLaunchTemplateId.NotFound"
+
 // launchTemplateDataXML is the nested <launchTemplateData> element echoed on
 // version responses, carrying the instance parameters a version pins.
 type launchTemplateDataXML struct {
@@ -394,5 +396,5 @@ func writeLaunchTemplateErr(w http.ResponseWriter, err error) {
 		return
 	}
 
-	writeErrWithNotFound(w, err, "InvalidLaunchTemplateId.NotFound", "IncorrectState")
+	writeErrWithNotFound(w, err, codeInvalidLaunchTemplateID, "IncorrectState")
 }

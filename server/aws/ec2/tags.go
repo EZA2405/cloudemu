@@ -554,7 +554,7 @@ func tagNotFoundCode(id string) string {
 	case strings.HasPrefix(id, "vpce-"):
 		return codeInvalidVpcEndpointID
 	case strings.HasPrefix(id, "lt-"):
-		return "InvalidLaunchTemplateId.NotFound"
+		return codeInvalidLaunchTemplateID
 	default:
 		return "InvalidID.NotFound"
 	}
