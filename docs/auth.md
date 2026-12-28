@@ -159,7 +159,7 @@ What isn't there: API keys (`?key=`), public objects (`allUsers`), user credenti
 
 ## Azure in detail
 
-The audience of a token can be Resource Manager, Graph, a data-plane host such as `https://storage.azure.com`, or CloudEmu's own address. The token endpoint sets it from the `scope` or `resource` you ask for. Storage, Key Vault and Cosmos DB refuse a token for another service.
+The audience of a token can be Resource Manager, Graph, a data-plane host such as `https://storage.azure.com`, or CloudEmu's own address. The token endpoint sets it from the `scope` or `resource` you ask for. Storage, Key Vault, Cosmos DB, Event Grid and the container registry refuse a token for another service. The registry also takes one for Resource Manager.
 
 A wrong account key or a changed SAS token gets a 403 `AuthenticationFailed`, and so does a request signed more than 15 minutes ago. Anyone can read a container with public access. In any other container a read without credentials answers 404.
 
