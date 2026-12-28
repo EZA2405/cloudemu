@@ -88,7 +88,7 @@ func (m *Mock) withTags(r *srec, arn string) *srec {
 // searchAdapter flattens the stored resources of one search type.
 type searchAdapter struct {
 	known []string // the SDK property names a filter may use
-	list  func() []*srec
+	list  func(ctx context.Context) []*srec
 }
 
 // searchAdapters maps a search Resource to its adapter. Resource types that are
@@ -222,7 +222,6 @@ func (m *Mock) searchEndpoints(ctx context.Context) []*srec {
 		}
 	}
 
-	// Search lists carry no ctx; the event queue is flushed with a background one.
 	m.unlockEndpoints(ctx)
 
 	out := make([]*srec, 0, len(live))
@@ -236,7 +235,7 @@ func (m *Mock) searchEndpoints(ctx context.Context) []*srec {
 	return out
 }
 
-func (m *Mock) searchExperiments() []*srec {
+func (m *Mock) searchExperiments(_ context.Context) []*srec {
 	vals := m.experiments.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -249,7 +248,7 @@ func (m *Mock) searchExperiments() []*srec {
 	return out
 }
 
-func (m *Mock) searchTrials() []*srec {
+func (m *Mock) searchTrials(_ context.Context) []*srec {
 	vals := m.trials.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -262,7 +261,7 @@ func (m *Mock) searchTrials() []*srec {
 	return out
 }
 
-func (m *Mock) searchTrialComponents() []*srec {
+func (m *Mock) searchTrialComponents(_ context.Context) []*srec {
 	vals := m.trialComponents.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -307,7 +306,7 @@ func (m *Mock) searchTrialComponents() []*srec {
 	return out
 }
 
-func (m *Mock) searchModelPackages() []*srec {
+func (m *Mock) searchModelPackages(_ context.Context) []*srec {
 	vals := m.packages.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -322,7 +321,7 @@ func (m *Mock) searchModelPackages() []*srec {
 }
 
 //nolint:dupl // per-resource shim mirrors the SDK shape
-func (m *Mock) searchPackageGroups() []*srec {
+func (m *Mock) searchPackageGroups(_ context.Context) []*srec {
 	vals := m.packageGroups.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -336,7 +335,7 @@ func (m *Mock) searchPackageGroups() []*srec {
 }
 
 //nolint:dupl // per-resource shim mirrors the SDK shape
-func (m *Mock) searchPipelines() []*srec {
+func (m *Mock) searchPipelines(_ context.Context) []*srec {
 	vals := m.pipelines.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -349,7 +348,7 @@ func (m *Mock) searchPipelines() []*srec {
 	return out
 }
 
-func (m *Mock) searchExecutions() []*srec {
+func (m *Mock) searchExecutions(_ context.Context) []*srec {
 	vals := m.executions.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -367,7 +366,7 @@ func (m *Mock) searchExecutions() []*srec {
 	return out
 }
 
-func (m *Mock) searchFeatureGroups() []*srec {
+func (m *Mock) searchFeatureGroups(_ context.Context) []*srec {
 	vals := m.featureGroups.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -381,7 +380,7 @@ func (m *Mock) searchFeatureGroups() []*srec {
 	return out
 }
 
-func (m *Mock) searchProjects() []*srec {
+func (m *Mock) searchProjects(_ context.Context) []*srec {
 	vals := m.projects.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -395,7 +394,7 @@ func (m *Mock) searchProjects() []*srec {
 	return out
 }
 
-func (m *Mock) searchModels() []*srec {
+func (m *Mock) searchModels(_ context.Context) []*srec {
 	vals := m.models.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -783,7 +782,7 @@ func (m *Mock) Search(_ context.Context, req driver.SearchRequest) (*driver.Sear
 
 	matches := make([]*srec, 0)
 
-	for _, r := range adapter.list() {
+	for _, r := range adapter.list(ctx) {
 		ok := true
 
 		if req.Expression != nil {
@@ -882,7 +881,7 @@ func (m *Mock) GetSearchSuggestions(_ context.Context, resource, hint string) ([
 
 	names := map[string]bool{}
 
-	for _, r := range adapter.list() {
+	for _, r := range adapter.list(ctx) {
 		for _, t := range r.tags {
 			names["Tags."+t.Key] = true
 		}

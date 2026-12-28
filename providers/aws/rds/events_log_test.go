@@ -289,7 +289,7 @@ func TestEventLogCapDropsOldest(t *testing.T) {
 	m, _ := newClockMock()
 
 	for i := 0; i < maxEventLog+5; i++ {
-		m.recordEvent(evInstanceCreated, "db"+itoa(i), "arn")
+		m.recordEvent(context.Background(), evInstanceCreated, "db"+itoa(i), "arn")
 	}
 
 	m.events.mu.Lock()

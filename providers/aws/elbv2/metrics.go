@@ -393,7 +393,6 @@ func (m *Mock) Tick(ctx context.Context, now time.Time) bool {
 		return false
 	}
 
-	ctx := ctx
 	published := false
 
 	lbs := m.lbs.SortedValues()
