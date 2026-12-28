@@ -1280,6 +1280,10 @@ func (m *Mock) DeleteInstance(ctx context.Context, id string) error {
 		return cerrors.Newf(cerrors.NotFound, "DB instance %q not found", id)
 	}
 
+	if inst.DeletionProtection {
+		return errProtectedInstance()
+	}
+
 	// Real AWS refuses to delete a source that still has read replicas; the
 	// replicas would otherwise be orphaned with a dangling ReadReplicaSource.
 	if len(inst.ReadReplicaTargets) > 0 {
@@ -1729,6 +1733,10 @@ func (m *Mock) DeleteCluster(ctx context.Context, id string) error {
 		return cerrors.Newf(cerrors.NotFound, "DB cluster %q not found", id)
 	}
 
+	if cluster.DeletionProtection {
+		return errProtectedCluster()
+	}
+
 	if len(cluster.Members) > 0 {
 		return cerrors.Newf(cerrors.FailedPrecondition,
 			"DB cluster %q still has %d member instance(s); delete them first", id, len(cluster.Members))
@@ -1865,6 +1873,10 @@ func (m *Mock) DescribeSnapshots(
 		snap.Tags = copyTags(snap.Tags)
 		snap.State = m.settleSnapshotState(snap.ID, snap.State)
 		out = append(out, snap)
+	}
+
+	if len(ids) > 0 && len(out) == 0 {
+		return nil, cerrors.Newf(cerrors.NotFound, "DB snapshot %q not found", ids[0])
 	}
 
 	return out, nil

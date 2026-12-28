@@ -142,7 +142,7 @@ func (m *Mock) createConnectionSecret(ctx context.Context, cd *connectionData) (
 	}
 
 	info, err := m.secrets.CreateSecret(ctx, secretsdriver.SecretConfig{
-		Name: cd.SecretName, KMSKeyID: cd.Info.KMSKeyIdentifier,
+		Name: cd.SecretName, KMSKeyID: cd.Info.KMSKeyIdentifier, OwningService: "events",
 	}, connectionSecretString(&cd.Info.AuthParameters))
 	if err != nil {
 		return "", err

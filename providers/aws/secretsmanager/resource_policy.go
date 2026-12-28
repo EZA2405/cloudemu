@@ -8,10 +8,13 @@ import (
 )
 
 // PutResourcePolicy attaches (or replaces) the JSON resource-based policy on a
-// secret, the write path Terraform's aws_secretsmanager_secret_policy uses. The
-// BlockPublicPolicy check lives in the wire layer, which rejects a public policy
-// before calling this. A secret scheduled for deletion is rejected.
+// secret, the write path Terraform's aws_secretsmanager_secret_policy uses. A
+// secret scheduled for deletion is rejected.
 func (m *Mock) PutResourcePolicy(_ context.Context, name, policy string) (*driver.SecretInfo, error) {
+	if !isValidPolicyJSON(policy) {
+		return nil, errMalformedPolicy()
+	}
+
 	sd, ok := m.secrets.Get(name)
 	if !ok {
 		return nil, errors.Newf(errors.NotFound, "secret %q not found", name)

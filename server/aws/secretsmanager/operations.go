@@ -3,30 +3,15 @@ package secretsmanager
 import (
 	"context"
 	"net/http"
-	"regexp"
 	"sort"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 )
 
-const maxSecretNameLen = 512
-
-var secretNamePattern = regexp.MustCompile(`^[A-Za-z0-9/_+=.@-]+$`)
-
 func (h *Handler) createSecret(w http.ResponseWriter, r *http.Request) {
 	var req createSecretRequest
 	if !wire.DecodeJSON(w, r, &req) {
-		return
-	}
-
-	// Apply the public API rule here: internal services such as EventBridge
-	// create their own secrets with names containing "!" through the driver.
-	if len(req.Name) > maxSecretNameLen || !secretNamePattern.MatchString(req.Name) {
-		writeErr(w, cerrors.NewReasonf(cerrors.InvalidArgument,
-			"ValidationException", "Invalid name. Use 1-%d characters: letters, digits, and /_+=.@-.", maxSecretNameLen))
-
 		return
 	}
 
@@ -277,13 +262,23 @@ func (h *Handler) cancelRotateSecret(w http.ResponseWriter, r *http.Request) {
 	wire.WriteJSON(w, rotateSecretResponse{ARN: info.ResourceID, Name: info.Name, VersionID: versionID})
 }
 
-func (*Handler) getRandomPassword(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) getRandomPassword(w http.ResponseWriter, r *http.Request) {
+	gen, ok := h.secrets.(secretsdriver.PasswordGenerator)
+	if !ok {
+		writeErr(w, errNotSupported)
+		return
+	}
+
 	var req getRandomPasswordRequest
 	if !wire.DecodeJSON(w, r, &req) {
 		return
 	}
 
-	pw, err := randomPassword(req)
+	pw, err := gen.GetRandomPassword(r.Context(), secretsdriver.PasswordConfig{
+		Length: req.PasswordLength, ExcludeCharacters: req.ExcludeCharacters, ExcludeNumbers: req.ExcludeNumbers,
+		ExcludePunctuation: req.ExcludePunctuation, ExcludeUppercase: req.ExcludeUppercase, ExcludeLowercase: req.ExcludeLowercase,
+		IncludeSpace: req.IncludeSpace, RequireEachIncludedType: req.RequireEachIncludedType,
+	})
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -419,14 +414,6 @@ func stagesForVersion(m map[string][]string, ver *secretsdriver.SecretVersion) [
 func (h *Handler) putSecretValue(w http.ResponseWriter, r *http.Request) {
 	var req putSecretValueRequest
 	if !wire.DecodeJSON(w, r, &req) {
-		return
-	}
-
-	// Real Secrets Manager requires exactly one of SecretString/SecretBinary;
-	// PutSecretValue exists only to add a new version's content.
-	if req.SecretString == "" && len(req.SecretBinary) == 0 {
-		writeErr(w, cerrors.New(cerrors.InvalidArgument, "You must provide a value for either SecretString or SecretBinary"))
-
 		return
 	}
 

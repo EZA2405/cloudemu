@@ -66,10 +66,14 @@ func TestAlarmRules(t *testing.T) {
 			func(c *driver.AlarmConfig) { c.EvaluateLowSampleCountPercentile = "skip" }),
 		row("wall clock period", reasonValidation, "The period 120 is not supported with a WallClockWindow. "+
 			"Supported periods are 60, 300, 3600, 86400 and 604800 seconds.",
-			func(c *driver.AlarmConfig) { c.Period, c.EvaluationWindow = 120, &driver.EvaluationWindow{WallClock: true} }),
+			func(c *driver.AlarmConfig) {
+				c.Period, c.EvaluationWindow = 120, &driver.EvaluationWindow{WallClock: true}
+			}),
 		row("time zone", reasonValidation, "Invalid WallClockWindow Timezone 'Mars'. "+
 			"Specify an IANA time zone or a UTC offset that is a multiple of 5 minutes.",
-			func(c *driver.AlarmConfig) { c.EvaluationWindow = &driver.EvaluationWindow{WallClock: true, Timezone: "Mars"} }),
+			func(c *driver.AlarmConfig) {
+				c.EvaluationWindow = &driver.EvaluationWindow{WallClock: true, Timezone: "Mars"}
+			}),
 		row("no metric", reasonValidation, "For each PutMetricAlarm operation, you must specify either MetricName, "+
 			"a Metrics array, or an EvaluationCriteria.", func(c *driver.AlarmConfig) { c.MetricName = "" }),
 		math("id", "Invalid metrics list: the id 'M1' must start with a lowercase letter and contain only letters, numbers and underscores.",
