@@ -9,6 +9,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/pagination"
+	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/services/sagemaker/driver"
 )
 
@@ -111,11 +112,11 @@ func (m *Mock) searchAdapters() map[string]searchAdapter {
 		},
 		driver.SearchExperiment: {
 			known: []string{"ExperimentName", "ExperimentArn", "DisplayName", "Description", "CreationTime", "LastModifiedTime"},
-			list:  func(context.Context) []*srec { return m.searchExperiments() },
+			list:  m.searchExperiments,
 		},
 		driver.SearchExperimentTrial: {
 			known: []string{"TrialName", "TrialArn", "DisplayName", "ExperimentName", "CreationTime", "LastModifiedTime"},
-			list:  func(context.Context) []*srec { return m.searchTrials() },
+			list:  m.searchTrials,
 		},
 		driver.SearchExperimentTrialComponent: {
 			known: []string{"TrialComponentName", "TrialComponentArn", "DisplayName", "Status.PrimaryStatus", "StartTime", "EndTime", "CreationTime", "LastModifiedTime"}, //nolint:lll // SDK-shaped literal
@@ -235,30 +236,34 @@ func (m *Mock) searchEndpoints(ctx context.Context) []*srec {
 	return out
 }
 
-func (m *Mock) searchExperiments() []*srec {
-	vals := m.experiments.SortedValues()
+// searchRecs is the record of every stored item, in key order.
+func searchRecs[T any](store *memstore.Store[T], rec func(T) *srec) []*srec {
+	vals := store.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
-	for _, e := range vals {
-		r := newRec(e.ExperimentName).str("ExperimentName", e.ExperimentName).str("ExperimentArn", e.ExperimentARN).
-			str("Description", e.Description).at("CreationTime", e.CreationTime).at("LastModifiedTime", e.CreationTime)
-		out = append(out, m.withTags(r, e.ExperimentARN))
+	for _, v := range vals {
+		out = append(out, rec(v))
 	}
 
 	return out
 }
 
-func (m *Mock) searchTrials() []*srec {
-	vals := m.trials.SortedValues()
-	out := make([]*srec, 0, len(vals))
+func (m *Mock) searchExperiments(_ context.Context) []*srec {
+	return searchRecs(m.experiments, func(e *driver.Experiment) *srec {
+		r := newRec(e.ExperimentName).str("ExperimentName", e.ExperimentName).str("ExperimentArn", e.ExperimentARN).
+			str("Description", e.Description).at("CreationTime", e.CreationTime).at("LastModifiedTime", e.CreationTime)
 
-	for _, t := range vals {
+		return m.withTags(r, e.ExperimentARN)
+	})
+}
+
+func (m *Mock) searchTrials(_ context.Context) []*srec {
+	return searchRecs(m.trials, func(t *driver.Trial) *srec {
 		r := newRec(t.TrialName).str("TrialName", t.TrialName).str("TrialArn", t.TrialARN).str("ExperimentName", t.ExperimentName).
 			at("CreationTime", t.CreationTime).at("LastModifiedTime", t.CreationTime)
-		out = append(out, m.withTags(r, t.TrialARN))
-	}
 
-	return out
+		return m.withTags(r, t.TrialARN)
+	})
 }
 
 func (m *Mock) searchTrialComponents(_ context.Context) []*srec {

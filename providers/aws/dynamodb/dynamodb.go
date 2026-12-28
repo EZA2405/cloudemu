@@ -24,8 +24,11 @@ import (
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 )
 
-// dimTableName is the CloudWatch dimension of a table.
-const dimTableName = "TableName"
+// The CloudWatch dimensions of the table metrics.
+const (
+	dimTableName = "TableName"
+	dimOperation = "Operation"
+)
 
 // Scan/query filter operator constants.
 const (
@@ -214,7 +217,7 @@ func (m *Mock) emitRequestLatency(ctx context.Context, table, op string, start t
 	publish := func(operation string) {
 		elapsed := float64(m.opts.Clock.Since(start)) / float64(time.Millisecond)
 		m.emitMetric(ctx, "SuccessfulRequestLatency", elapsed, unitMilliseconds,
-			map[string]string{dimTableName: table, "Operation": operation})
+			map[string]string{dimTableName: table, dimOperation: operation})
 	}
 
 	if scope := driver.RequestScopeFrom(ctx); scope != nil {
@@ -234,7 +237,7 @@ func (m *Mock) emitReadMetrics(ctx context.Context, table, op string, consumed f
 
 	if op == opQuery || op == opScan {
 		m.emitMetric(ctx, "ReturnedItemCount", float64(returned), unitCount,
-			map[string]string{dimTableName: table, "Operation": op})
+			map[string]string{dimTableName: table, dimOperation: op})
 	}
 }
 
