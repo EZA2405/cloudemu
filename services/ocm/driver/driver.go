@@ -20,10 +20,8 @@ type OCM interface {
 	// VerifyToken reports whether id is the id of an access token that was
 	// minted here and has not expired.
 	VerifyToken(id string) bool
-	// SeedOfflineToken makes token one that `rosa login` can exchange for an
-	// access token.
-	SeedOfflineToken(token string) error
-	// VerifyOfflineToken reports whether token was seeded.
+	// VerifyOfflineToken reports whether token is one `rosa login` can exchange
+	// for an access token.
 	VerifyOfflineToken(token string) bool
 }
 

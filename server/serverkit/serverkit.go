@@ -63,6 +63,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/openshift"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 	btdriver "github.com/stackshy/cloudemu/v2/services/bigtable/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // errEnginesInBaseOptions is returned when Config.BaseOptions carries an
@@ -797,7 +798,7 @@ func (a *App) buildAWSMux(k8s kubeFront, opts []config.Option) *awsserver.Region
 	// session. Registered here, not when a region is first built, so a restored
 	// cluster takes them before any AWS call.
 	if a.cfg.EnforceAuth {
-		k8s.verifiers.Register(kubernetes.DistributionEKS,
+		k8s.verifiers.Register(k8sdriver.DistributionEKS,
 			awsserver.EKSTokenVerifier(base.IAM, base.STS, base.AccountID, base.Clock))
 	}
 
@@ -817,10 +818,6 @@ func newAWSBuild(k8s kubeFront, ocm *server.Server) func(*awsprovider.Provider) 
 		d := awsserver.DriversFrom(prov)
 		d.K8sServer = k8s.server
 		d.OCM = ocm
-		// Identity lookups and the auth gate read the raw IAM mock: they are
-		// not caller requests, so interceptors never record, fail or
-		// throttle them.
-		d.Authorizer = prov.IAM.Mock
 
 		return d
 	}

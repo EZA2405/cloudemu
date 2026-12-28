@@ -24,7 +24,6 @@ import (
 	computedriver "github.com/stackshy/cloudemu/v2/services/compute/driver"
 	dbdriver "github.com/stackshy/cloudemu/v2/services/database/driver"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
-	ocmdriver "github.com/stackshy/cloudemu/v2/services/ocm/driver"
 	crmdriver "github.com/stackshy/cloudemu/v2/services/resourcemanager/driver"
 	secretsdriver "github.com/stackshy/cloudemu/v2/services/secrets/driver"
 	storagedriver "github.com/stackshy/cloudemu/v2/services/storage/driver"
@@ -115,8 +114,8 @@ type Target struct {
 	// Projects is where GCP keeps the projects that exist.
 	Projects crmdriver.ResourceManager
 
-	// OCM is the OpenShift Cluster Manager of the ROSA clusters.
-	OCM ocmdriver.OCM
+	// OCM is where the OpenShift Cluster Manager keeps its offline tokens.
+	OCM OfflineTokens
 }
 
 // Load parses fixtures from JSON bytes.
