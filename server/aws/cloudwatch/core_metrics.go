@@ -422,20 +422,11 @@ func setStat(dp *datapoint, stat requestedStat, value float64) {
 	}
 }
 
-// putMetricDataCore validates every datum and then stores them. One bad
-// datum rejects the whole request, so nothing is stored.
 func (h *Handler) putMetricDataCore(ctx context.Context, in *putMetricDataInput) error {
 	data := make([]mondriver.MetricDatum, 0, len(in.MetricData))
 
 	for i := range in.MetricData {
-		d := &in.MetricData[i]
-
-		if d.Unit != "" && !alarmeval.ValidUnit(d.Unit) {
-			return newWireError(errInvalidParameterValue, "The parameter MetricData.member."+strconv.Itoa(i+1)+
-				".Unit must be a value in the set ["+strings.Join(alarmeval.Units(), ", ")+"]")
-		}
-
-		data = append(data, toMetricDatum(in.Namespace, d))
+		data = append(data, toMetricDatum(in.Namespace, &in.MetricData[i]))
 	}
 
 	return invalidParameterError(h.monitoring.PutMetricData(ctx, data))

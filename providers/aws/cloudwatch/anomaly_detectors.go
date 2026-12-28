@@ -93,11 +93,11 @@ func cloneDetector(d *driver.AnomalyDetector) driver.AnomalyDetector {
 //
 //nolint:gocritic // hugeParam: the value form matches the other store methods.
 func (m *Mock) PutAnomalyDetector(_ context.Context, d driver.AnomalyDetector) error {
-	if len(d.Metrics) == 0 && (d.Namespace == "" || d.MetricName == "" || d.Stat == "") {
-		return errors.Newf(errors.InvalidArgument, "a detector needs a namespace, metric name and stat, or metrics")
+	if err := validateDetector(&d); err != nil {
+		return err
 	}
 
-	if err := validateMetricMath(d.Metrics, metricmath.ValidateOptions{Detector: true}); err != nil {
+	if err := validateDetectorConfiguration(&d); err != nil {
 		return err
 	}
 
@@ -163,6 +163,10 @@ func (m *Mock) markTrainedLocked(key string, old *anomalyDetectorData, at time.T
 //
 //nolint:gocritic // hugeParam: the value form matches the other store methods.
 func (m *Mock) DeleteAnomalyDetector(_ context.Context, d driver.AnomalyDetector) error {
+	if err := validateDetector(&d); err != nil {
+		return err
+	}
+
 	m.alarmMu.Lock()
 	defer m.alarmMu.Unlock()
 

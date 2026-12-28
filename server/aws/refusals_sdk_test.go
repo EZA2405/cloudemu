@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -47,6 +49,33 @@ func (a *answerLog) RoundTrip(r *http.Request) (*http.Response, error) {
 type refusal struct {
 	name string
 	call func(ctx context.Context, cfg aws.Config) error
+}
+
+// rawRefusal sends form to service in the query protocol, for a request the SDK
+// cannot build.
+func rawRefusal(name, service string, form url.Values) refusal {
+	return refusal{name, func(ctx context.Context, cfg aws.Config) error {
+		r, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://aws.test/", strings.NewReader(form.Encode()))
+		if err != nil {
+			return err
+		}
+
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("Authorization", "AWS4-HMAC-SHA256 Credential=test/20240101/us-east-1/"+service+
+			"/aws4_request, SignedHeaders=host, Signature=0")
+
+		resp, err := cfg.HTTPClient.Do(r)
+		if err != nil {
+			return err
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode < http.StatusBadRequest {
+			return nil
+		}
+
+		return errors.New(resp.Status)
+	}}
 }
 
 // refusalConfig is the client configuration of the refusals. It sends a request

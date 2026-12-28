@@ -2,6 +2,7 @@ package aws_test
 
 import (
 	"context"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -58,6 +59,16 @@ func manyQueries(n int, query func(id string) cwtypes.MetricDataQuery) []cwtypes
 	return out
 }
 
+// windowRefusal puts an alarm with an EvaluationWindow, which this SDK version
+// does not know, in the query protocol.
+func windowRefusal(name, period, key, value string) refusal {
+	return rawRefusal("alarm "+name, "monitoring", url.Values{
+		"Action": {"PutMetricAlarm"}, "Version": {"2010-08-01"}, "AlarmName": {"a"}, "Namespace": {"n"}, "MetricName": {"m"},
+		"Period": {period}, "EvaluationPeriods": {"1"}, "Threshold": {"1"}, "Statistic": {"Average"},
+		"ComparisonOperator": {"GreaterThanThreshold"}, "EvaluationWindow." + key: {value},
+	})
+}
+
 func alarmRefusals() []refusal {
 	type input = cloudwatch.PutMetricAlarmInput
 
@@ -86,13 +97,9 @@ func alarmRefusals() []refusal {
 		alarmRefusal("more than a day", func(in *input) { in.EvaluationPeriods = aws.Int32(1441) }),
 		alarmRefusal("more than a week", func(in *input) { in.Period, in.EvaluationPeriods = aws.Int32(3600), aws.Int32(169) }),
 		alarmRefusal("low sample", func(in *input) { in.EvaluateLowSampleCountPercentile = aws.String("skip") }),
-		alarmRefusal("wall clock period", func(in *input) {
-			in.Period = aws.Int32(120)
-			in.EvaluationWindow = &cwtypes.EvaluationWindowMemberWallClockWindow{Value: cwtypes.WallClockWindow{Timezone: aws.String("UTC")}}
-		}),
-		alarmRefusal("time zone", func(in *input) {
-			in.EvaluationWindow = &cwtypes.EvaluationWindowMemberWallClockWindow{Value: cwtypes.WallClockWindow{Timezone: aws.String("Mars")}}
-		}),
+		windowRefusal("wall clock period", "120", "WallClockWindow.Timezone", "UTC"),
+		windowRefusal("time zone", "60", "WallClockWindow.Timezone", "Mars"),
+		windowRefusal("empty window", "60", "Other", ""),
 		alarmRefusal("band without id", func(in *input) { in.ComparisonOperator = cwtypes.ComparisonOperatorGreaterThanUpperThreshold }),
 		alarmRefusal("threshold id without metrics", func(in *input) { in.ThresholdMetricId = aws.String("e1") }),
 		alarmRefusal("no metric", func(in *input) { in.MetricName = nil }),
