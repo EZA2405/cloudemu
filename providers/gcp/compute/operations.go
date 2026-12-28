@@ -235,7 +235,8 @@ func (m *Mock) deleteInstanceGroupManagerGCPOperation(
 }
 
 func (m *Mock) updateInstanceGroupManagerGCPOperation(
-	ctx context.Context, project string, scope string, name string, _ func(driver.GCPInstanceGroupManager) (driver.GCPInstanceGroupManager, error),
+	ctx context.Context, project string, scope string, name string,
+	_ func(driver.GCPInstanceGroupManager) (driver.GCPInstanceGroupManager, error),
 ) (opdriver.Start, bool) {
 	return m.migOperation(ctx, project, scope, name, "patch")
 }

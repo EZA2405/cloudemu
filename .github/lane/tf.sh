@@ -1,6 +1,6 @@
 set -e
 go build -o /tmp/cloudemu ./cmd/cloudemu
-/tmp/cloudemu serve > /tmp/serve.log 2>&1 &
+/tmp/cloudemu serve --project-id mock-project > /tmp/serve.log 2>&1 &
 sleep 4; mkdir -p /tmp/tf; cd /tmp/tf
 cat > main.tf <<'TF'
 terraform {

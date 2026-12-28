@@ -184,7 +184,9 @@ func aggregatedListTemplates(w http.ResponseWriter, r *http.Request, rp gcprest.
 }
 
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) insertTemplate(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceTemplates) {
+func (*Handler) insertTemplate(
+	w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceTemplates,
+) {
 	var spec json.RawMessage
 	if !gcprest.DecodeJSON(w, r, &spec) {
 		return
@@ -216,7 +218,9 @@ func (h *Handler) insertTemplate(w http.ResponseWriter, r *http.Request, rp gcpr
 }
 
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) deleteTemplate(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceTemplates) {
+func (h *Handler) deleteTemplate(
+	w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceTemplates,
+) {
 	name := rp.ResourceName
 
 	t, err := findTemplate(r.Context(), backend, rp.Project, templateRegion(&rp), name)

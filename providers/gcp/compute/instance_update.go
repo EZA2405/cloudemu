@@ -72,15 +72,7 @@ func (m *Mock) updateInstance(instanceID string, u *instanceUpdate, allowed func
 			inst.InstanceType = u.MachineType
 		}
 
-		if u.lease != nil {
-			u.replaced = inst.lease()
-			inst.LeasedIP, inst.LeaseHolder = u.lease.ip, u.lease.holder
-		}
-
-		if u.member != nil {
-			inst.VPCID, inst.NetworkID = u.member.VPCID, u.member.NetworkID
-			inst.SubnetworkID, inst.SubnetID = u.member.SubnetworkID, u.member.SubnetworkID
-		}
+		u.moveNetwork(inst)
 
 		if u.NetworkTags != nil {
 			inst.NetworkTags = slices.Clone(*u.NetworkTags)
@@ -101,6 +93,19 @@ func (m *Mock) updateInstance(instanceID string, u *instanceUpdate, allowed func
 	}
 
 	return err
+}
+
+// moveNetwork gives inst the address lease and the network of u, if it has them.
+func (u *instanceUpdate) moveNetwork(inst *instanceData) {
+	if u.lease != nil {
+		u.replaced = inst.lease()
+		inst.LeasedIP, inst.LeaseHolder = u.lease.ip, u.lease.holder
+	}
+
+	if u.member != nil {
+		inst.VPCID, inst.NetworkID = u.member.VPCID, u.member.NetworkID
+		inst.SubnetworkID, inst.SubnetID = u.member.SubnetworkID, u.member.SubnetworkID
+	}
 }
 
 func (d *instanceData) setServiceAccount(a *driver.GCPServiceAccount) {

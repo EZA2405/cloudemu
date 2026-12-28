@@ -219,7 +219,9 @@ func (m *Mock) ResizeInstanceGroupManagerGCP(_ context.Context, project, zone, n
 		return cerrors.New(cerrors.InvalidArgument, "targetSize must be >= 0")
 	}
 
-	updated := m.migs.Update(migKey(m.orDefault(project), zone, name), func(igm driver.GCPInstanceGroupManager) driver.GCPInstanceGroupManager {
+	key := migKey(m.orDefault(project), zone, name)
+
+	updated := m.migs.Update(key, func(igm driver.GCPInstanceGroupManager) driver.GCPInstanceGroupManager {
 		igm.TargetSize = size
 		return igm
 	})

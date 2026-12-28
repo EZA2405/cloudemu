@@ -18,7 +18,8 @@ func (m *Mock) ImageFromFamilyGCP(ctx context.Context, family string) (*driver.I
 	var best *driver.ImageInfo
 
 	for _, img := range m.images.All() {
-		if family == "" || img.Tags[driver.GCPImageFamilyTag] != family || !m.visible(ctx, img.Tags) || driver.GCPImageDeprecationOf(img.Tags) != nil {
+		if family == "" || img.Tags[driver.GCPImageFamilyTag] != family ||
+			!m.visible(ctx, img.Tags) || driver.GCPImageDeprecationOf(img.Tags) != nil {
 			continue
 		}
 

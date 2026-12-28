@@ -331,7 +331,9 @@ func (h *Handler) serveInstanceGroupManagersRoute(w http.ResponseWriter, r *http
 // (which a resize may have changed) unless the patch sets it.
 //
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) patchMIG(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers) {
+func (h *Handler) patchMIG(
+	w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers,
+) {
 	var patch map[string]json.RawMessage
 	if !gcprest.DecodeJSON(w, r, &patch) {
 		return
@@ -435,7 +437,9 @@ func mergePatch(spec json.RawMessage, patch map[string]json.RawMessage) (json.Ra
 // alias for clients that prefer it.
 //
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) serveMIGAction(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers) {
+func (h *Handler) serveMIGAction(
+	w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers,
+) {
 	switch strings.ToLower(rp.Action) {
 	case actionResize:
 		h.resizeMIG(w, r, rp, backend)
@@ -473,7 +477,9 @@ func decodeMIGInsert(w http.ResponseWriter, r *http.Request) (req migRequest, sp
 }
 
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) insertMIG(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers) {
+func (h *Handler) insertMIG(
+	w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers,
+) {
 	if rp.Scope != gcprest.ScopeZones && rp.Scope != gcprest.ScopeRegions {
 		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "instance group managers must be created in a zone or region"))
 		return
@@ -573,7 +579,9 @@ func (*Handler) listMIGs(w http.ResponseWriter, r *http.Request, rp gcprest.Reso
 }
 
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) deleteMIG(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers) {
+func (h *Handler) deleteMIG(
+	w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers,
+) {
 	if _, err := findMIG(r.Context(), backend, &rp); err != nil {
 		gcprest.WriteCErr(w, err)
 		return
@@ -591,7 +599,9 @@ func (h *Handler) deleteMIG(w http.ResponseWriter, r *http.Request, rp gcprest.R
 // real zonal MIG resize where size is a required query parameter.
 //
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) resizeMIG(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers) {
+func (h *Handler) resizeMIG(
+	w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers,
+) {
 	raw := r.URL.Query().Get("size")
 	if raw == "" {
 		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "size query parameter required"))
@@ -616,7 +626,9 @@ type migTargetSizeRequest struct {
 // with the target in the body, a convenience alias over resize.
 //
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) setMIGTargetSize(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers) {
+func (h *Handler) setMIGTargetSize(
+	w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers,
+) {
 	var req migTargetSizeRequest
 	if !gcprest.DecodeJSON(w, r, &req) {
 		return

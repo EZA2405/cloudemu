@@ -96,7 +96,7 @@ func (h *Handler) serveProject(w http.ResponseWriter, r *http.Request, project, 
 	}
 }
 
-func (h *Handler) setCommonInstanceMetadata(w http.ResponseWriter, r *http.Request, project string, backend computedriver.GCPProjects) {
+func (*Handler) setCommonInstanceMetadata(w http.ResponseWriter, r *http.Request, project string, backend computedriver.GCPProjects) {
 	var body metadataBlock
 	if !gcprest.DecodeJSON(w, r, &body) {
 		return
@@ -121,7 +121,7 @@ func (h *Handler) setCommonInstanceMetadata(w http.ResponseWriter, r *http.Reque
 	gcprest.WriteComputeOperation(w, r, hostFromRequest(r))
 }
 
-func (h *Handler) setDefaultNetworkTier(w http.ResponseWriter, r *http.Request, project string, backend computedriver.GCPProjects) {
+func (*Handler) setDefaultNetworkTier(w http.ResponseWriter, r *http.Request, project string, backend computedriver.GCPProjects) {
 	var body struct {
 		NetworkTier string `json:"networkTier"`
 	}

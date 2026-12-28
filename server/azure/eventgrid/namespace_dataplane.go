@@ -131,7 +131,8 @@ func (h *NamespaceDataPlaneHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 		h.publish(w, r, ns, op.topic)
 	case "receive":
 		h.receive(w, r, ns, &op)
-	case ebdriver.EventGridSettleAcknowledge, ebdriver.EventGridSettleRelease, ebdriver.EventGridSettleReject, ebdriver.EventGridSettleRenewLock:
+	case ebdriver.EventGridSettleAcknowledge, ebdriver.EventGridSettleRelease,
+		ebdriver.EventGridSettleReject, ebdriver.EventGridSettleRenewLock:
 		h.settle(w, r, ns, &op)
 	default:
 		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "unsupported operation "+op.action))
