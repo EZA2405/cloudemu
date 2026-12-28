@@ -253,7 +253,7 @@ func rowLeg(name string) (Leg, []Cloud, error) {
 
 	switch first {
 	case "aws":
-		return LegAWS, []Cloud{AWS}, nil
+		return LegAWSState, []Cloud{AWS}, nil
 	case "azure":
 		return LegAzure, []Cloud{Azure}, nil
 	case "gcp":

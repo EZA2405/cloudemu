@@ -630,13 +630,14 @@ func checkEngineStep(st ciStep) []string {
 
 // realUserTFFixtures are the Terraform fixtures each Real-user leg runs on
 // the image, as the step's -run alternation: every cloud's core fixture, and
-// the other leg runs the Kubernetes and the OCI ones.
+// the other leg runs the Kubernetes and the OCI ones. A leg without a fixture
+// (aws-state) does not run the step.
 func realUserTFFixtures() map[string]string {
 	return map[string]string{"aws": "core-services", "azure": "azure-core", "gcp": "gcp-core", "other": "k8s-core|oci-core"}
 }
 
 // checkTerraformImageStep wants the leg's fixtures run on the image from
-// contrib/terraform.
+// contrib/terraform, on every leg that has some.
 func checkTerraformImageStep(st ciStep, legs []string) []string {
 	var out []string
 
@@ -646,7 +647,21 @@ func checkTerraformImageStep(st ciStep, legs []string) []string {
 			"in contrib/terraform with CLOUDEMU_IMAGE", st.Name))
 	}
 
+	var on []string
+
+	for _, m := range stepLegs.FindAllStringSubmatch(st.If, -1) {
+		on = append(on, m[1])
+	}
+
+	if want := slices.Sorted(maps.Keys(realUserTFFixtures())); !slices.Equal(slices.Sorted(slices.Values(on)), want) {
+		out = append(out, fmt.Sprintf("Terraform step %q must run on the legs %v, runs if %q", st.Name, want, st.If))
+	}
+
 	for _, leg := range legs {
+		if realUserTFFixtures()[leg] == "" {
+			continue
+		}
+
 		want := leg + ") fixture='" + realUserTFFixtures()[leg] + "' ;;"
 		if !strings.Contains(st.Run, want) {
 			out = append(out, fmt.Sprintf("Terraform step %q must run fixtures %q on the %s leg", st.Name, realUserTFFixtures()[leg], leg))
@@ -1060,7 +1075,7 @@ func checkMarkerSet(markers map[string]string) []string {
 // real workflow passes, and every mutation of it is reported.
 func TestRealUserLegsCatches(t *testing.T) {
 	path := filepath.Join(repo(t).root, ciFile)
-	legs := []string{"aws", "azure", "gcp", "other"}
+	legs := []string{"aws", "aws-state", "azure", "gcp", "other"}
 
 	if p := checkRealUserCI(readCI(t, path), legs); len(p) > 0 {
 		t.Fatalf("the real workflow fails: %v", p)
@@ -1074,6 +1089,13 @@ func TestRealUserLegsCatches(t *testing.T) {
 		"image-leg-missing": {func(wf *ciWorkflow) {
 			editJob(wf, realUserImageName, func(j *ciJob) { j.Strategy.Matrix["leg"] = []any{"aws", "azure", "gcp"} })
 		}, "matrix legs"},
+		"terraform-leg-dropped": {func(wf *ciWorkflow) {
+			editJob(wf, realUserImageName, func(j *ciJob) {
+				editRunSteps(j, "TestTerraformLifecycle", func(st *ciStep) {
+					st.If = strings.Replace(st.If, "matrix.leg == 'azure' || ", "", 1)
+				})
+			})
+		}, "must run on the legs"},
 		"image-job-missing": {func(wf *ciWorkflow) {
 			editJob(wf, realUserImageName, func(j *ciJob) { j.Name = "Real-user" })
 		}, "no job named \"Real-user image"},
