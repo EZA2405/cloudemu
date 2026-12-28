@@ -1,1 +1,0 @@
-go test -count=1 ./server/azure/acr ./server/azure/blobstorage ./server/azure/queue ./server/azure/tablestorage ./server/azure/cosmosdb ./server/azure/cosmosaccount ./server/azure/keyvault ./server/azure/eventgrid ./server/azure/storageaccount ./server/azure/servicebus ./providers/azure/acr ./providers/azure/blobstorage ./providers/azure/eventgrid ./persist ./server/serverkit
