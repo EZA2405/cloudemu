@@ -315,7 +315,7 @@ func (a *API) GetAccountSetting(ctx context.Context, name string) (string, strin
 		func(ctx context.Context) (string, string, error) { return a.Mock.GetAccountSetting(ctx, name) })
 }
 
-func (a *API) GetAuthorizationToken(ctx context.Context, holder driver.TokenHolder) (*driver.AuthorizationToken, error) {
+func (a *API) GetAuthorizationToken(ctx context.Context, holder *driver.TokenHolder) (*driver.AuthorizationToken, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
 
