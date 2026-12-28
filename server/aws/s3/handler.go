@@ -44,10 +44,6 @@ const (
 	// storageClassStandard is S3's default storage class; it is never emitted in
 	// the x-amz-storage-class response header (real S3 omits it for STANDARD).
 	storageClassStandard = "STANDARD"
-	// defaultContentType is the Content-Type S3 assigns to an object uploaded
-	// without one. Real S3 uses "binary/octet-stream" (not the more common
-	// "application/octet-stream"), and returns it on GET/HeadObject.
-	defaultContentType = "binary/octet-stream"
 	// userMetaPrefix is the lowercase header prefix of S3 user metadata.
 	userMetaPrefix = "x-amz-meta-"
 )
@@ -533,9 +529,6 @@ func (h *Handler) putObject(w http.ResponseWriter, r *http.Request, bucket, key 
 	}
 
 	contentType := r.Header.Get("Content-Type")
-	if contentType == "" {
-		contentType = defaultContentType
-	}
 
 	metadata := extractMetadata(r.Header)
 
@@ -1661,9 +1654,6 @@ type multipartTagger interface {
 
 func (h *Handler) createMultipartUpload(w http.ResponseWriter, r *http.Request, bucket, key string) {
 	contentType := r.Header.Get("Content-Type")
-	if contentType == "" {
-		contentType = defaultContentType
-	}
 
 	mp, err := h.beginMultipartUpload(r, bucket, key, contentType)
 	if err != nil {
@@ -1730,12 +1720,6 @@ func (h *Handler) completeMultipartUpload(w http.ResponseWriter, r *http.Request
 	var req completeMultipartUpload
 	if err := xml.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "MalformedXML", "could not parse request body"))
-		return
-	}
-
-	if len(req.Parts) == 0 {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "MalformedXML",
-			"the CompleteMultipartUpload request must contain at least one part"))
 		return
 	}
 
@@ -2039,12 +2023,6 @@ func (h *Handler) putBucketVersioning(w http.ResponseWriter, r *http.Request, bu
 	var body versioningConfiguration
 	if err := xml.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "MalformedXML", "could not parse request body"))
-		return
-	}
-
-	if body.Status != "Enabled" && body.Status != "Suspended" {
-		writeErr(w, cerrors.NewReason(cerrors.InvalidArgument, "IllegalVersioningConfigurationException",
-			"the versioning status must be Enabled or Suspended"))
 		return
 	}
 
