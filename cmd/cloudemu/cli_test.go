@@ -621,7 +621,7 @@ func cliFunctionsDeployRow(t *testing.T) cliRestartRow {
 			"gcloud", "functions", "deploy", "cli-hello", "--no-gen2", "--region", "us-central1", "--runtime", "python312",
 			"--entry-point", "hello", "--trigger-http", "--no-allow-unauthenticated", "--memory", "512MB", "--source", src, "--quiet",
 			// Without it gcloud asks Cloud Build for the default account, an API CloudEmu does not serve.
-			"--build-service-account", "projects/"+defaultProject+"/serviceAccounts/build@"+defaultProject+".iam.gserviceaccount.com",
+			"--build-service-account", "projects/" + defaultProject + "/serviceAccounts/build@" + defaultProject + ".iam.gserviceaccount.com",
 		}},
 		after: [][]string{{
 			"gcloud", "functions", "describe", "cli-hello", "--no-gen2", "--region", "us-central1",
