@@ -147,6 +147,9 @@ func lifecycleRows() []lifecycleRow {
 		}},
 		{Name: "aws-servicequotas", Leg: legAWS, Backends: both, Steps: quotaSteps(), Services: []string{"aws@<region>/servicequotas"}},
 		{Name: "azure-aro", Leg: legAzure, Backends: serve, Services: []string{"azure/aro", "azure/vnet"}},
+		{Name: "azure-conflicts", Leg: legAzure, Backends: serve, Services: []string{
+			"azure/dns", "azure/virtualmachines", "azure/vnet",
+		}},
 		{Name: "azure-containers-events", Leg: legAzure, Backends: serve, Services: []string{
 			"azure/acr", "azure/aks", "azure/eventgrid", "azure/iothub", "azure/servicebus",
 		}},

@@ -368,7 +368,7 @@ func (h *Handler) buildIPConfigs(
 			if kind, owner, claimed := h.publicIPClaimant(
 				ctx, p.PublicIPAddress.ID, pip.AllocationID, claimKindNIC, rg, nicName,
 			); claimed {
-				return nil, cerrors.Newf(cerrors.FailedPrecondition,
+				return nil, cerrors.NewReasonf(cerrors.FailedPrecondition, netdriver.AzureCodePublicIPAddressInUse,
 					"public IP %q is already associated with %s %q", p.PublicIPAddress.ID, kind, owner)
 			}
 
