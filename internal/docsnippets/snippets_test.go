@@ -22,6 +22,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/databricks/databricks-sdk-go"
 	dbconfig "github.com/databricks/databricks-sdk-go/config"
+	"github.com/databricks/databricks-sdk-go/service/iam"
 	"google.golang.org/api/option"
 
 	"github.com/stackshy/cloudemu/v2"
@@ -129,7 +130,7 @@ func TestDatabricks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.CurrentUser.Me(t.Context()); err != nil {
+	if _, err := w.CurrentUser.Me(t.Context(), iam.MeRequest{}); err != nil {
 		t.Fatal(err)
 	}
 }
