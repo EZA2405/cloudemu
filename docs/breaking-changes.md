@@ -34,7 +34,9 @@ SDKs, CLIs and Terraform keep working. You notice a change if you send raw reque
 
 **Metrics age as in the cloud.** Old datapoints are merged into longer periods and later dropped. One-second data in CloudWatch is kept for 3 hours, for example. Azure Monitor keeps 93 days, OCI 90 days and Cloud Monitoring up to 24 months. If a query for old data comes back empty, ask for a longer period.
 
-**Paging tokens from an older version are refused.** This is true for lists in S3, Azure Blob, Cloud Storage and OCI, and for queries in Cosmos DB, Firestore and OCI NoSQL. Start the list again.
+**Paging tokens from an older version are refused.** This is true for most lists in every cloud, and for queries in Cosmos DB, Firestore and OCI NoSQL. Start the list again.
+
+**Firestore sorts mixed types like Google does.** If one field holds different types, `orderBy` now returns null first, then booleans, numbers, timestamps, strings and the rest. Before, numbers came first.
 
 ### AWS
 
@@ -97,7 +99,7 @@ SDKs, CLIs and Terraform keep working. You notice a change if you send raw reque
 
 ### With `--enforce-auth`
 
-- **Azure Storage** takes the account keys and the SAS tokens signed with them. A wrong key or a changed SAS token gets 403 `AuthenticationFailed`. An Entra token has to be for `https://storage.azure.com`. A table SAS token with a key range opens only the entities in that range. No SAS token reads or sets an access policy (`comp=acl`), blob tags need the permission `t`, and a token with `c` but no `w` cannot replace a blob. A container of a storage account with `allowBlobPublicAccess: false` cannot be made public. The answer is 409 `PublicAccessNotPermitted`. A SAS token needs an expiry time, and one for a single address works only from there. To copy a blob you also need access to the source.
+- **Azure Storage** takes the account keys and the SAS tokens signed with them. A wrong key or a changed SAS token gets 403 `AuthenticationFailed`. An Entra token has to be for `https://storage.azure.com`. A table SAS token with a key range opens only the entities in that range. No SAS token reads or sets an access policy (`comp=acl`), blob tags need the permission `t`, deleting a blob version needs `x`, and an immutability policy or legal hold needs `i`. A token with `c` but no `w` creates blobs, blocks and snapshots, but cannot replace or change a blob. A token for one snapshot or version opens only that one and writes nothing. A public container does not show the tags of its blobs. A container of a storage account with `allowBlobPublicAccess: false` cannot be made public. The answer is 409 `PublicAccessNotPermitted`. A SAS token needs an expiry time, and one for a single address works only from there. To copy a blob you also need access to the source.
 - **Azure Key Vault and Cosmos DB** refuse an Entra token for another service, such as Resource Manager. Ask for one for `https://vault.azure.net` or `https://cosmos.azure.com`. Cosmos DB also takes its master keys.
 - **Azure Event Grid** refuses an Entra token for another service. Ask for one for `https://eventgrid.azure.net`. A topic or a Cosmos DB account with `disableLocalAuth` no longer takes its keys, only an Entra token.
 - **Azure Container Registry** takes only the access tokens it issued itself. The SDK gets one by itself. With `curl`, post your Entra token to `/oauth2/exchange` and the answer to `/oauth2/token`.
