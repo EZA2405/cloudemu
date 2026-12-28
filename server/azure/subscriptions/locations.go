@@ -2,6 +2,12 @@ package subscriptions
 
 import "github.com/stackshy/cloudemu/v2/services/subscriptions/driver"
 
+// The keys a location and a paired region share.
+const (
+	keyID   = "id"
+	keyName = "name"
+)
+
 // locations renders the geo-location list for subscription id in the ARM shape
 // (Location objects with id/name/displayName/regionalDisplayName/metadata).
 func locations(subscriptionID string) []map[string]any {
@@ -12,8 +18,8 @@ func locations(subscriptionID string) []map[string]any {
 	for i := range regions {
 		reg := &regions[i]
 		out = append(out, map[string]any{
-			"id":                  base + reg.Name,
-			"name":                reg.Name,
+			keyID:                 base + reg.Name,
+			keyName:               reg.Name,
 			"type":                "Region",
 			"displayName":         reg.DisplayName,
 			"regionalDisplayName": reg.RegionalDisplayName,
@@ -41,5 +47,5 @@ func pairedRegions(base, paired string) []map[string]any {
 		return []map[string]any{}
 	}
 
-	return []map[string]any{{"name": paired, "id": base + paired}}
+	return []map[string]any{{keyName: paired, keyID: base + paired}}
 }

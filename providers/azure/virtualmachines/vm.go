@@ -467,6 +467,10 @@ func (m *Mock) RunInstances(ctx context.Context, cfg driver.InstanceConfig, coun
 		return nil, cerrors.Newf(cerrors.InvalidArgument, "count %d exceeds the maximum of %d per call", count, maxRunInstances)
 	}
 
+	if err := m.checkPlacement(&cfg); err != nil {
+		return nil, err
+	}
+
 	nics, nicIDs, err := m.resolveNICs(ctx, &cfg, m.armResourceID(&instanceData{ResourceGroup: cfg.ResourceGroup, Tags: cfg.Tags}))
 	if err != nil {
 		return nil, err
@@ -850,6 +854,14 @@ func (m *Mock) UpdateInstance(ctx context.Context, instanceID string, cfg driver
 		return cerrors.Newf(cerrors.NotFound, "instance %q not found", instanceID)
 	}
 
+	if err := m.checkPlacement(&cfg); err != nil {
+		return err
+	}
+
+	if err := checkSameAvailabilitySet(inst, &cfg); err != nil {
+		return err
+	}
+
 	// Reconcile networkProfile.networkInterfaces before mutating the rest of the
 	// config, so an unattachable NIC (already attached to another VM) aborts the
 	// whole PUT rather than half-applying it. Only when the request actually
@@ -983,9 +995,9 @@ func (m *Mock) PatchInstance(_ context.Context, instanceID string, patch driver.
 // (and still stopped/deallocated) VM succeeds.
 func (m *Mock) GeneralizeInstance(_ context.Context, instanceID string) error {
 	found, err := m.instances.Mutate(instanceID, func(p **instanceData) error {
-		if (*p).PowerState == powerStateRunning {
-			return cerrors.NewReasonf(cerrors.FailedPrecondition, driver.AzureReasonOperationNotAllowed,
-				"instance %q must be stopped or deallocated before it can be generalized", instanceID)
+		if power := (*p).PowerState; power != powerStateStopped && power != powerStateDeallocated {
+			return cerrors.NewReason(cerrors.FailedPrecondition, driver.AzureReasonOperationNotAllowed,
+				"the virtual machine must be stopped or deallocated before it can be generalized")
 		}
 
 		(*p).Generalized = true
@@ -1143,8 +1155,8 @@ func (m *Mock) GetConsoleOutput(ctx context.Context, instanceID string) ([]byte,
 //
 //cloudemu:operation arm
 func (m *Mock) AssessPatches(_ context.Context, instanceID string) (time.Time, error) {
-	if !m.instances.Has(instanceID) {
-		return time.Time{}, cerrors.Newf(cerrors.NotFound, "instance %q not found", instanceID)
+	if _, err := m.runningInstance(instanceID); err != nil {
+		return time.Time{}, err
 	}
 
 	return m.opts.Clock.Now().UTC(), nil
@@ -1155,8 +1167,8 @@ func (m *Mock) AssessPatches(_ context.Context, instanceID string) (time.Time, e
 //
 //cloudemu:operation arm
 func (m *Mock) RunCommand(_ context.Context, instanceID string) (*driver.AzureCommandOutput, error) {
-	if !m.instances.Has(instanceID) {
-		return nil, cerrors.Newf(cerrors.NotFound, "instance %q not found", instanceID)
+	if _, err := m.runningInstance(instanceID); err != nil {
+		return nil, err
 	}
 
 	return &driver.AzureCommandOutput{}, nil

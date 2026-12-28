@@ -158,6 +158,16 @@ func imageOfDisk(id string, size int, src *driver.AzureImageSource) driver.Image
 	}
 }
 
+// requireLocation refuses a resource without a region.
+func requireLocation(location string) error {
+	if location != "" {
+		return nil
+	}
+
+	return cerrors.NewReason(cerrors.InvalidArgument, driver.AzureReasonLocationRequired,
+		"The location property is required for this definition.")
+}
+
 // nameAfter returns the name that follows segment in an ARM id. ok is false
 // when the id has no such segment.
 func nameAfter(id, segment string) (name string, ok bool) {

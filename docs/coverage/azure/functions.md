@@ -50,7 +50,7 @@ AppServicePlans is an optional capability: Azure App Service plans.
 
 FunctionApps is an optional capability: the Azure state of a function app
 
-- `CheckNameAvailability`: CheckNameAvailability reports whether a new resource can use the name. Only
+- `CheckSiteName`: CheckSiteName refuses an empty name with ReasonBadRequest.
 - `CheckSiteOwner`: CheckSiteOwner refuses the name, with ReasonConflict, when a site of
 - `CreateSiteFunction`: CreateSiteFunction adds a function to a site or replaces it.
 - `DeleteSiteFunction`: DeleteSiteFunction removes a function from a site.

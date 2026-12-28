@@ -23816,8 +23816,8 @@
         "doc": "FunctionApps is an optional capability: the Azure state of a function app",
         "operations": [
           {
-            "name": "CheckNameAvailability",
-            "doc": "CheckNameAvailability reports whether a new resource can use the name. Only"
+            "name": "CheckSiteName",
+            "doc": "CheckSiteName refuses an empty name with ReasonBadRequest."
           },
           {
             "name": "CheckSiteOwner",

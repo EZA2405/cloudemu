@@ -126,3 +126,54 @@ func TestDiskAccessDefaults(t *testing.T) {
 
 	assert.Equal(t, m.issueSAS("vol", "Read", 3600), m.issueSAS("vol", "", -1))
 }
+
+func TestResourcesNeedALocation(t *testing.T) {
+	ctx := context.Background()
+	m := newTestMock()
+
+	put := map[string]func() error{
+		"host group": func() error {
+			_, err := m.PutDedicatedHostGroup(ctx, driver.AzureDedicatedHostGroup{Name: "n", PlatformFaultDomainCount: 1})
+			return err
+		},
+		"host": func() error {
+			_, err := m.PutDedicatedHost(ctx, driver.AzureDedicatedHost{Name: "n"})
+			return err
+		},
+		"reservation group": func() error {
+			_, err := m.PutCapacityReservationGroup(ctx, driver.AzureCapacityReservationGroup{Name: "n"})
+			return err
+		},
+		"reservation": func() error {
+			_, err := m.PutCapacityReservation(ctx, driver.AzureCapacityReservation{Name: "n"})
+			return err
+		},
+		"encryption set": func() error {
+			_, err := m.PutDiskEncryptionSet(ctx, driver.AzureDiskEncryptionSet{Name: "n"})
+			return err
+		},
+		"gallery": func() error {
+			_, err := m.PutGallery(ctx, driver.AzureGallery{Name: "n"})
+			return err
+		},
+		"gallery image": func() error {
+			_, err := m.PutGalleryImage(ctx, driver.AzureGalleryImage{Name: "n"})
+			return err
+		},
+		"gallery image version": func() error {
+			_, err := m.PutGalleryImageVersion(ctx, driver.AzureGalleryImageVersion{Name: "1.0.0"})
+			return err
+		},
+		"placement group": func() error {
+			_, err := m.PutProximityPlacementGroup(ctx, driver.AzureProximityPlacementGroup{Name: "n"})
+			return err
+		},
+	}
+
+	for name, fn := range put {
+		assert.Equal(t, driver.AzureReasonLocationRequired, cerrors.ReasonOf(fn()), name)
+	}
+
+	_, err := m.PutDiskEncryptionSet(ctx, driver.AzureDiskEncryptionSet{Name: "n", Location: "eastus"})
+	assert.True(t, cerrors.IsInvalidArgument(err), "an encryption set without a key: %v", err)
+}

@@ -268,8 +268,8 @@ func (h *Handler) createOrUpdate(w http.ResponseWriter, r *http.Request, rp azur
 	// group or subscription owns is a 409, never a rewrite of that site.
 	if store, ok := h.siteStore(); ok &&
 		store.SiteNameOwnedElsewhere(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName) {
-		if err := store.CheckSiteOwner(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName); err != nil {
-			azurearm.WriteCErr(w, err)
+		if ownerErr := store.CheckSiteOwner(r.Context(), rp.Subscription, rp.ResourceGroup, rp.ResourceName); ownerErr != nil {
+			azurearm.WriteCErr(w, ownerErr)
 			return
 		}
 	}

@@ -27,21 +27,6 @@ func NewAPI(m *Mock, chain *intercept.Chain, native string) *API {
 	return &API{Mock: m, chain: chain, native: native}
 }
 
-func (a *API) CheckNameAvailability(ctx context.Context, name string, site bool) (driver.NameAvailability, error) {
-	ctx, done := lifecycle.Boundary(ctx)
-	defer done()
-
-	if a.chain == nil {
-		return a.Mock.CheckNameAvailability(ctx, name, site)
-	}
-
-	return intercept.Call1(ctx, a.chain, config.Op{Service: "serverless", Native: a.native, Operation: "CheckNameAvailability", CanFail: true},
-		func() map[string]any { return map[string]any{"name": name, "site": site} },
-		func(ctx context.Context) (driver.NameAvailability, error) {
-			return a.Mock.CheckNameAvailability(ctx, name, site)
-		})
-}
-
 func (a *API) CheckSiteOwner(ctx context.Context, subscription string, resourceGroup string, name string) error {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
