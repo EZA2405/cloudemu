@@ -1,20 +1,23 @@
 set -e
 go build -o /tmp/cloudemu ./cmd/cloudemu
 export CLOUDEMU_BIN=/tmp/cloudemu
-run() { ( cd cmd/cloudemu && "$1" -test.run 'TestGoldenStateRestores$' -test.count="$2" > /tmp/run.log 2>&1 ) || { tail -40 /tmp/run.log | cut -c1-300; return 1; }; tail -2 /tmp/run.log; }
-go test -c -o /tmp/cmd.test ./cmd/cloudemu
-run /tmp/cmd.test 30
-echo "30 GREEN ON THE NEW CODE"
-# the state is one to two minutes old, so the alarm is due during the test
-sed -i 's/time.Since(taken).Truncate(time.Minute))/time.Since(taken).Truncate(time.Minute) - time.Minute)/' cmd/cloudemu/golden_state_test.go
-grep -q -- '- time.Minute)' cmd/cloudemu/golden_state_test.go
-go test -c -o /tmp/cmd2.test ./cmd/cloudemu
-run /tmp/cmd2.test 10
-echo "10 GREEN ON THE NEW CODE WITH A DUE ALARM"
-sed -i 's/"--tick-interval", "0"/"--tick-interval", "1s"/' cmd/cloudemu/golden_state_test.go
-go test -c -o /tmp/cmd3.test ./cmd/cloudemu
+go test -c -o /tmp/new.test ./cmd/cloudemu
+git show origin/arch/pr3:cmd/cloudemu/golden_state_test.go > cmd/cloudemu/golden_state_test.go
+go test -c -o /tmp/old.test ./cmd/cloudemu
 cd cmd/cloudemu
-if /tmp/cmd3.test -test.run 'TestGoldenStateRestores$' -test.count=20 > /tmp/old.log 2>&1; then echo "OLD FLAGS DID NOT FAIL"; exit 1; fi
-grep -m4 LastEvaluatedAt /tmp/old.log | cut -c1-250
-grep -c -- '^--- FAIL' /tmp/old.log
-echo "OLD FLAGS FAIL AS EXPECTED"
+# the old code fails in the second before the golden is another whole minute old (second 15): start there, three times
+fails=0
+for i in 1 2 3; do
+  while [ "$(date +%-S)" != 12 ]; do sleep 0.2; done
+  /tmp/old.test -test.run 'TestGoldenStateRestores$' -test.count=7 > /tmp/old.log 2>&1 || { fails=$((fails+1)); grep -m1 LastEvaluatedAt /tmp/old.log; }
+done
+echo "OLD CODE: $fails of 3 rounds red"
+[ $fails -gt 0 ]
+for i in 1 2 3; do
+  while [ "$(date +%-S)" != 12 ]; do sleep 0.2; done
+  /tmp/new.test -test.run 'TestGoldenStateRestores$' -test.count=7 > /tmp/new.log 2>&1 || { tail -20 /tmp/new.log; exit 1; }
+done
+echo "NEW CODE: 3 rounds green"
+# every second of a minute
+/tmp/new.test -test.run 'TestGoldenStateRestores$' -test.count=120 > /tmp/new.log 2>&1 || { tail -20 /tmp/new.log; exit 1; }
+tail -1 /tmp/new.log; echo "NEW CODE: 120 repeats green"
