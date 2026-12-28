@@ -1,5 +1,5 @@
 go build ./...
-go test -count=1 ./internal/archguard ./providers/aws
-go test -count=1 ./persist -run TestGuard
+go test -count=1 ./internal/archguard ./providers/azure
 go generate ./...
 git diff --exit-code
+go test -count=1 ./server/azure/eventgrid ./server/azure/sql ./server/azure/servicebus ./server/azure/acr ./server/azure/aks ./server/azure/blobstorage ./server/azure/mysqlflex ./server/azure/postgresflex ./server/azure/loganalytics
