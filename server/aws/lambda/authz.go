@@ -114,15 +114,6 @@ func (h *Handler) isOpenFunctionURL(r *http.Request) bool {
 	return ok && cfg.AuthType == urlAuthNone
 }
 
-func writeAccessDenied(w http.ResponseWriter, msg string) {
-	e := errorTable().Codes[cerrors.PermissionDenied]
-
-	w.Header().Set("Content-Type", contentTypeJSON)
-	w.Header().Set("X-Amzn-Errortype", e.Type)
-	w.WriteHeader(e.Status)
-	_ = json.NewEncoder(w).Encode(map[string]string{bodyType: "User", bodyMessage: msg})
-}
-
 func writeFunctionURLForbidden(w http.ResponseWriter) {
 	e := errorTable().Codes[cerrors.PermissionDenied]
 

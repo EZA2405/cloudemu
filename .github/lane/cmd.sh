@@ -1,1 +1,1 @@
-go vet ./cmd/... ./server/serverkit ./server ./persist
+go test -count=1 ./server/azure/acr ./server/azure/aro ./server/azure/aks ./server/aws/lambda ./server/aws/ec2 ./server/gcp/iam ./server/gcp/oauth ./server/kubernetes ./server/openshift/... ./server/serverkit ./server/azure ./server/gcp ./server/gcp/loadbalancer ./server/gcp/vpc

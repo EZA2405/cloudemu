@@ -1,4 +1,4 @@
-server/kubernetes/openshift_oauth.go	debt	F1	WS3-14	2
+server/kubernetes/openshift_oauth.go	debt	F1	WS3-14
 server/kubernetes/watch.go	debt	F1	WS3-14
 server/oci/compute/backup.go	debt	F1	WS3-14	2
 server/oci/compute/bootvolume.go	debt	F1	WS3-14	3
