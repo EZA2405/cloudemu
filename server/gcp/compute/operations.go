@@ -72,7 +72,7 @@ func (*OperationsHandler) claims(r *http.Request) bool {
 
 // Routes declares the operations of every scope and of an organization.
 func (h *OperationsHandler) Routes() []server.Route {
-	return sharedpath.ComputeAPI(append(sharedpath.ComputeRoutes(h.claims, resourceOperations), server.Route{
+	return server.WithCodec(gcprest.LegacyAPI, append(sharedpath.ComputeRoutes(h.claims, resourceOperations), server.Route{
 		Service: sharedpath.Compute, Match: server.Match{PathPrefix: orgOperationsPath}, Owns: h.claims,
 	}))
 }

@@ -12,9 +12,15 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
+// projectRefuser is a codec that words the refusal of a project. Its nil leaves
+// the answer to the handler.
+type projectRefuser interface {
+	RefuseProject(p *gcprest.MissingProject) error
+}
+
 // containerChecker refuses a call in a project that does not exist or is
-// pending deletion, before any service looks at the resource. The route says how
-// its API words the refusal.
+// pending deletion, before any service looks at the resource. The codec of
+// the route words the refusal.
 type containerChecker struct {
 	projects scope.Containers // nil accepts every project id
 }
@@ -37,10 +43,16 @@ func (k containerChecker) Check(ctx context.Context, c *server.Call) error {
 		return nil
 	}
 
-	return c.Route.MissingProject.Refuse(&gcprest.MissingProject{
+	missing := &gcprest.MissingProject{
 		ID: project, Number: k.number(ctx, project), Service: auditService(c.Handler, c.Resource), Path: c.Resource,
 		Deleted: cerrors.ReasonOf(err) == crmdriver.ReasonProjectPendingDeletion,
-	})
+	}
+
+	if codec, ok := c.Route.Codec.(projectRefuser); ok {
+		return codec.RefuseProject(missing)
+	}
+
+	return gcprest.OnePlatform.RefuseProject(missing)
 }
 
 func pathSegments(path string) []string { return strings.Split(strings.Trim(path, "/"), "/") }

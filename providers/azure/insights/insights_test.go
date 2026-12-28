@@ -317,7 +317,7 @@ func TestCategories(t *testing.T) {
 }
 
 func TestTestNotifications(t *testing.T) {
-	m, ag := newWithActionGroup(t, nil)
+	m, ag := newWithActionGroup(t, config.NewOptions())
 
 	if _, err := m.CreateTestNotification(t.Context(), ag, map[string]any{"emailReceivers": []any{map[string]any{"name": "e"}}}); err == nil {
 		t.Fatal("missing alertType accepted")
@@ -343,7 +343,7 @@ func TestTestNotifications(t *testing.T) {
 
 func TestSnapshotRoundTrip(t *testing.T) {
 	ctx := context.Background()
-	src, ag := newWithActionGroup(t, nil)
+	src, ag := newWithActionGroup(t, config.NewOptions())
 
 	if _, _, err := src.CreateOrUpdateDiagnosticSetting(t.Context(), ws, "d", map[string]any{"workspaceId": ws}); err != nil {
 		t.Fatal(err)

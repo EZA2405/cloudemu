@@ -111,7 +111,7 @@ const projectTemplate = gcprest.BasePrefix + segProjects + "/{project}"
 // Routes declares the project, its zones and regions, and the instance, disk,
 // image and template resources.
 func (h *Handler) Routes() []server.Route {
-	return sharedpath.ComputeAPI(append(sharedpath.ComputeRoutes(h.claims,
+	return server.WithCodec(gcprest.LegacyAPI, append(sharedpath.ComputeRoutes(h.claims,
 		resourceInstances, resourceDisks, resourceSnapshots, resourceImages,
 		resourceMachineTyp, resourceDiskTypes, resourceMIGs, resourceTemplates,
 	), sharedpath.Routes(sharedpath.Compute, h.claims,
