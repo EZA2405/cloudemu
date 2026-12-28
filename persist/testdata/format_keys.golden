@@ -5321,16 +5321,6 @@ formatVersion: 6
 /providers/aws/sts/state/sessions/*/owner/userId string
 /providers/aws/sts/state/sessions/*/secretAccessKey string
 /providers/aws/sts/state/sessions/*/sessionToken string
-/providers/aws/sts/state/sessions/ASIAZHTSQUPOCAHMDSPJ object
-/providers/aws/sts/state/sessions/ASIAZHTSQUPOCAHMDSPJ/accessKeyId string
-/providers/aws/sts/state/sessions/ASIAZHTSQUPOCAHMDSPJ/expiration string
-/providers/aws/sts/state/sessions/ASIAZHTSQUPOCAHMDSPJ/owner object
-/providers/aws/sts/state/sessions/ASIAZHTSQUPOCAHMDSPJ/owner/arn string
-/providers/aws/sts/state/sessions/ASIAZHTSQUPOCAHMDSPJ/owner/kind string
-/providers/aws/sts/state/sessions/ASIAZHTSQUPOCAHMDSPJ/owner/policyEntity string
-/providers/aws/sts/state/sessions/ASIAZHTSQUPOCAHMDSPJ/owner/userId string
-/providers/aws/sts/state/sessions/ASIAZHTSQUPOCAHMDSPJ/secretAccessKey string
-/providers/aws/sts/state/sessions/ASIAZHTSQUPOCAHMDSPJ/sessionToken string
 /providers/azure object
 /providers/azure/acr object
 /providers/azure/acr/state object

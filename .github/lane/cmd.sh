@@ -1,1 +1,1 @@
-go test -count=1 -run TestServeEnforceAuth/aws/auth/ecr ./cmd/cloudemu
+go test -count=1 -run TestGuardServerErrorsAsLocal\|TestGuardProvider ./internal/archguard
