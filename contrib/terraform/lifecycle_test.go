@@ -131,8 +131,6 @@ func lifecycleRows() []lifecycleRow {
 	serve := []backend{backendServe}
 
 	return []lifecycleRow{
-		{Name: "nreview-ec2", Leg: legAWS, Backends: both, Steps: stepsWithoutImport()},
-		{Name: "nreview-regions", Leg: legAWS, Backends: both, Steps: stepsWithoutImport()},
 		{Name: "aws-compute-messaging", Leg: legAWS, Backends: both, Services: []string{
 			"aws@<region>/cloudwatch", "aws@<region>/ec2", "aws@<region>/ecs", "aws@<region>/eventbridge",
 			"aws@<region>/kinesis", "aws@<region>/lambda", "aws@<region>/sfn", "aws@<region>/sns", "aws@<region>/sqs",

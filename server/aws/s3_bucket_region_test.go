@@ -3,6 +3,7 @@ package aws_test
 import (
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -11,6 +12,10 @@ import (
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go"
 	"github.com/stretchr/testify/require"
+
+	cloudemu "github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
+	awsserver "github.com/stackshy/cloudemu/v2/server/aws"
 )
 
 // TestS3BucketRegion: a bucket is in the region of its LocationConstraint.
@@ -81,6 +86,53 @@ func TestS3BucketRegion(t *testing.T) {
 
 	_, err = east.GetBucketLocation(ctx, &awss3.GetBucketLocationInput{Bucket: aws.String("from-east")})
 	require.Equal(t, "NoSuchBucket", apiCode(err))
+}
+
+// TestS3BucketRegionEU: "EU" is the first name of eu-west-1 and still works.
+func TestS3BucketRegionEU(t *testing.T) {
+	ts := newRegionServer(t)
+	eu := awss3.NewFromConfig(regionCfg(t, ts.URL, "eu-west-1"), func(o *awss3.Options) { o.UsePathStyle = true })
+
+	for _, from := range []string{regionEast, "eu-west-1", regionWest} {
+		c := awss3.NewFromConfig(regionCfg(t, ts.URL, from), func(o *awss3.Options) { o.UsePathStyle = true })
+		name := aws.String("old-name-" + from)
+
+		_, err := c.CreateBucket(t.Context(), &awss3.CreateBucketInput{
+			Bucket: name, CreateBucketConfiguration: &s3types.CreateBucketConfiguration{LocationConstraint: s3types.BucketLocationConstraintEu},
+		})
+		if from == regionWest {
+			require.Equal(t, "IllegalLocationConstraintException", apiCode(err))
+			continue
+		}
+
+		require.NoError(t, err, from)
+
+		head, err := eu.HeadBucket(t.Context(), &awss3.HeadBucketInput{Bucket: name})
+		require.NoError(t, err)
+		require.Equal(t, "eu-west-1", aws.ToString(head.BucketRegion))
+	}
+}
+
+// TestS3BucketRegionOneBackend: a server made from one S3 backend answers for
+// every region, whatever region the backend calls home.
+func TestS3BucketRegionOneBackend(t *testing.T) {
+	ts := httptest.NewServer(awsserver.New(awsserver.Drivers{S3: cloudemu.NewAWS(config.WithRegion("eu-central-1")).S3}))
+	t.Cleanup(ts.Close)
+
+	create := func(from, in string) error {
+		c := awss3.NewFromConfig(regionCfg(t, ts.URL, from), func(o *awss3.Options) { o.UsePathStyle = true })
+		_, err := c.CreateBucket(t.Context(), &awss3.CreateBucketInput{
+			Bucket:                    aws.String("from-" + from + "-in-" + in),
+			CreateBucketConfiguration: &s3types.CreateBucketConfiguration{LocationConstraint: s3types.BucketLocationConstraint(in)},
+		})
+
+		return err
+	}
+
+	require.NoError(t, create(regionWest, regionWest))
+	require.NoError(t, create("eu-central-1", "eu-central-1"))
+	require.NoError(t, create(regionEast, regionWest))
+	require.Equal(t, "IllegalLocationConstraintException", apiCode(create(regionWest, "eu-central-1")))
 }
 
 func apiCode(err error) string {

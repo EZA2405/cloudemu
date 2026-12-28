@@ -2,7 +2,11 @@
 // are told.
 package rtaddr
 
-import "net"
+import (
+	"context"
+	"net"
+	"strconv"
+)
 
 const loopback = "127.0.0.1"
 
@@ -31,6 +35,26 @@ func (l Listen) All() bool {
 
 // Host is the host to listen on.
 func (l Listen) Host() string { return l.host }
+
+// CheckFree reports whether port is free where clients look for the engine. On
+// macOS a server can listen on every address while another one holds the port on
+// 127.0.0.1, and clients then reach the other one.
+func (l Listen) CheckFree(port int) error {
+	var cfg net.ListenConfig
+
+	for _, host := range []string{loopback, l.Endpoint()} {
+		ln, err := cfg.Listen(context.Background(), "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+		if err != nil {
+			return err
+		}
+
+		if err := ln.Close(); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
 
 // Endpoint is the address clients are told. An engine that listens everywhere
 // names 127.0.0.1, which also reaches the published port of a container.

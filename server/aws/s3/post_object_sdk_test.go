@@ -2,6 +2,9 @@ package s3_test
 
 import (
 	"bytes"
+	"crypto/hmac"
+	"crypto/sha1" //nolint:gosec // Signature Version 2 is HMAC-SHA1
+	"encoding/base64"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -137,6 +140,10 @@ func TestPostObjectUnderEnforcedAuth(t *testing.T) {
 		return changed
 	}
 
+	forLambda := with("key", "functions/f/code")
+	forLambda["X-Amz-Credential"] = strings.Replace(fields["X-Amz-Credential"], "/s3/", "/lambda/", 1)
+	require.NotEqual(t, fields["X-Amz-Credential"], forLambda["X-Amz-Credential"])
+
 	reader := client("reader", strings.ReplaceAll(allowS3, "s3:*", "s3:GetObject"))
 
 	for name, tc := range map[string]struct {
@@ -153,8 +160,10 @@ func TestPostObjectUnderEnforcedAuth(t *testing.T) {
 		"another policy":     {bucket, with("policy", "e30="), "hello", "SignatureDoesNotMatch"},
 		"no signature":       {bucket, map[string]string{"key": "a", "policy": fields["policy"]}, "hello", "AccessDenied"},
 		"no permission":      {bucket, signForm(t, reader, "in/a.txt"), "hello", "AccessDenied"},
-		// The upload is the PUT /2015-03-31/functions/f/code of Lambda.
-		"another service": {url + "/2015-03-31", with("key", "functions/f/code"), "hello", "missing Authentication Token"},
+		// The upload is the PUT /2015-03-31/functions/f/code of Lambda. Signed
+		// for S3 it is a bucket S3 does not find in the policy.
+		"path of another service":    {url + "/2015-03-31", with("key", "functions/f/code"), "hello", "AccessDenied"},
+		"signed for another service": {url + "/2015-03-31", forLambda, "hello", "missing Authentication Token"},
 	} {
 		status, body := upload(t, tc.url, tc.fields, tc.file)
 		require.GreaterOrEqual(t, status, http.StatusBadRequest, name)
@@ -200,7 +209,69 @@ func TestPostObjectWithoutAuth(t *testing.T) {
 	status, body := upload(t, ts.URL+"/uploads", fields, "x")
 	require.Equal(t, http.StatusNoContent, status, body)
 
+	status, body = upload(t, ts.URL+"/uploads", formV2(t, s3.NewFromConfig(sdkconfig.AWS("", "us-east-1", "test", "test", "")), "a.txt"), "x")
+	require.Equal(t, http.StatusNoContent, status, body)
+
 	fields["key"] = "b.txt"
 	status, body = upload(t, ts.URL+"/uploads", fields, "x")
 	require.Equal(t, http.StatusForbidden, status, body)
+}
+
+// formV2 is the form that generate_presigned_post of boto3 makes by default for
+// us-east-1: Signature Version 2, with the key and the signature in fields that
+// the policy doesn't name.
+func formV2(t *testing.T, c *s3.Client, key string) map[string]string {
+	t.Helper()
+
+	creds, err := c.Options().Credentials.Retrieve(t.Context())
+	require.NoError(t, err)
+
+	policy := base64.StdEncoding.EncodeToString([]byte(`{"expiration": "` + time.Now().UTC().Add(time.Minute).Format(time.RFC3339) +
+		`", "conditions": [{"bucket": "uploads"}, {"key": "` + key + `"}]}`))
+	mac := hmac.New(sha1.New, []byte(creds.SecretAccessKey))
+	mac.Write([]byte(policy))
+
+	return map[string]string{
+		"key": key, "AWSAccessKeyId": creds.AccessKeyID, "policy": policy, "signature": base64.StdEncoding.EncodeToString(mac.Sum(nil)),
+	}
+}
+
+func TestPostObjectSignatureVersion2(t *testing.T) {
+	url, clock, client := postServer(t)
+	owner := client("owner", allowS3)
+	reader := client("reader", strings.ReplaceAll(allowS3, "s3:*", "s3:GetObject"))
+	other := formV2(t, reader, "a.txt")
+
+	with := func(name, value string) map[string]string {
+		fields := formV2(t, owner, "a.txt")
+		fields[name] = value
+
+		return fields
+	}
+
+	for name, tc := range map[string]struct {
+		fields map[string]string
+		want   string
+	}{
+		"another signature": {with("signature", other["signature"]), "SignatureDoesNotMatch"},
+		"no signature":      {with("signature", ""), "SignatureDoesNotMatch"},
+		"another policy":    {with("policy", "e30="), "SignatureDoesNotMatch"},
+		"unknown key":       {with("AWSAccessKeyId", "AKIAUNKNOWN"), "InvalidAccessKeyId"},
+		"another file name": {with("key", "b.txt"), "Policy Condition failed"},
+		"field not signed":  {with("x-amz-storage-class", "GLACIER"), "Extra input fields"},
+		"no permission":     {other, "AccessDenied"},
+	} {
+		status, body := upload(t, url+"/uploads", tc.fields, "x")
+		require.GreaterOrEqual(t, status, http.StatusBadRequest, name)
+		require.Contains(t, body, tc.want, name)
+	}
+
+	status, body := upload(t, url+"/uploads", formV2(t, owner, "a.txt"), "x")
+	require.Equal(t, http.StatusNoContent, status, body)
+
+	clock.Advance(2 * time.Minute)
+
+	status, body = upload(t, url+"/uploads", formV2(t, owner, "a.txt"), "x")
+	require.Equal(t, http.StatusForbidden, status)
+	require.Contains(t, body, "Policy expired")
 }
