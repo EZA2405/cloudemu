@@ -1,0 +1,1 @@
+go test -count=1 -v -run TestProbe ./providers/azure/blobstorage; go test -race -count=1 ./services/storage/storageengine ./providers/azure/blobstorage ./providers/aws/s3 ./providers/oci/objectstorage
