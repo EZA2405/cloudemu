@@ -13210,6 +13210,16 @@
             "name": "IssueSession",
             "doc": "IssueSession returns new temporary credentials that act as owner and"
           },
+      {
+        "name": "OCICompartmentFinder",
+        "doc": "OCICompartmentFinder lists compartments the way ListCompartments of the OCI",
+        "operations": [
+          {
+            "name": "FindCompartments",
+            "doc": "FindCompartments returns the compartments filter selects. An unknown"
+          }
+        ]
+      },
           {
             "name": "SessionOwner",
             "doc": "SessionOwner returns who a temporary access key id acts as. It checks"
