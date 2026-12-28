@@ -1,0 +1,1 @@
+go test -race -count=1 ./server/serverkit ./providers/aws/athena ./providers/azure/notificationhubs ./providers/azure/sql ./providers/gcp/clouddns ./providers/gcp/cloudlogging ./providers/gcp/compute ./providers/gcp/iam ./providers/gcp/loadbalancer ./providers/gcp/vpc ./providers/gcp/secretmanager ./providers/kubernetes
