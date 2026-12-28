@@ -1,0 +1,3 @@
+go build -o /tmp/cloudemu ./cmd/cloudemu
+cd contrib/terraform && go vet . && CLOUDEMU_BIN=/tmp/cloudemu go test -count=1 -timeout 60m -v -run 'TestTerraformLifecycle/^(gcp-project|oci-core|oci-core-enforce-auth|gcp-compute-network)$' . 2>&1 | grep -E "^ {0,12}--- |FAIL|_test.go:|Error"
+golangci-lint run --timeout=9m --new-from-rev=origin/arch/pr3 ./internal/... ./cmd/cloudemu ./providers/gcp/... ./providers/oci/... ./server/oci/... ./server/gcp/...
