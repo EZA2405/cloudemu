@@ -187,7 +187,7 @@ func TestOracleFunctionsSubscriptionStartsActive(t *testing.T) {
 
 	// The portable entry point reports it confirmed, not pending.
 	info, err := m.Subscribe(ctx, driver.SubscriptionConfig{
-		TopicID: topicID, CompartmentID: compartment, Protocol: "ORACLE_FUNCTIONS", Endpoint: "ocid1.fnfunc.oc1..y",
+		TopicID: topicID, Protocol: "ORACLE_FUNCTIONS", Endpoint: "ocid1.fnfunc.oc1..y",
 	})
 	require.NoError(t, err)
 	assert.Equal(t, notifications.StatusConfirmed, info.Status)
