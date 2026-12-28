@@ -180,7 +180,7 @@ func (h *Handler) launchFromConfig(w http.ResponseWriter, r *http.Request, id st
 	var overrides computedriver.OCILaunchSpec
 
 	if req.LaunchDetails != nil {
-		overrides = toLaunchSpec(req.LaunchDetails)
+		overrides = *toLaunchSpec(req.LaunchDetails)
 		compartmentID = firstNonEmpty(overrides.CompartmentID, compartmentID)
 	}
 

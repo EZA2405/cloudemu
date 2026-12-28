@@ -255,9 +255,6 @@ func (m *Mock) UpdateInstanceConfiguration(
 	return &out, nil
 }
 
-// instanceTypeCompute is the only instance configuration type CloudEmu has.
-const instanceTypeCompute = "compute"
-
 // LaunchFromInstanceConfiguration launches a single instance from a saved
 // configuration, OCI's launchCompute action. It lands in the compartment the
 // overrides name, else the saved launch details do, else the configuration's.
