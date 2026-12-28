@@ -4456,6 +4456,10 @@
             "doc": "AuthString returns the AUTH string, empty when AUTH is disabled."
           },
           {
+            "name": "CheckInstanceMask",
+            "doc": "CheckInstanceMask checks the fields an update of an instance names."
+          },
+          {
             "name": "ExportCache",
             "doc": "ExportCache writes the instance data to a gs://bucket/object URI."
           },
@@ -5154,8 +5158,16 @@
         "doc": "DeleteServiceWithOptions is DeleteService with an etag precondition and"
       },
       {
+        "name": "FindServiceByHost",
+        "doc": "FindServiceByHost returns the service whose URL has that host."
+      },
+      {
         "name": "GetExecution",
         "doc": "GetExecution returns an execution by name (bare execution id or a fully"
+      },
+      {
+        "name": "GetExecutionTask",
+        "doc": "GetExecutionTask returns a task of the execution."
       },
       {
         "name": "GetJob",
@@ -6662,6 +6674,43 @@
         ]
       },
       {
+        "name": "GCPInstanceSettings",
+        "doc": "GCPInstanceSettings changes one setting of an instance, each checked under",
+        "operations": [
+          {
+            "name": "AddAccessConfigGCP"
+          },
+          {
+            "name": "DeleteAccessConfigGCP"
+          },
+          {
+            "name": "DetachDeviceGCP",
+            "doc": "DetachDeviceGCP detaches the disk an instance has as device."
+          },
+          {
+            "name": "RenameInstanceGCP",
+            "doc": "RenameInstanceGCP renames a stopped instance whose name is current."
+          },
+          {
+            "name": "SetDeviceAutoDeleteGCP"
+          },
+          {
+            "name": "SetMachineTypeGCP"
+          },
+          {
+            "name": "SetSchedulingGCP",
+            "doc": "SetSchedulingGCP lays a JSON scheduling block over the current one."
+          },
+          {
+            "name": "UpdateAccessConfigGCP",
+            "doc": "UpdateAccessConfigGCP changes the PTR settings of the config ac names."
+          },
+          {
+            "name": "UpdateShieldedConfigGCP"
+          }
+        ]
+      },
+      {
         "name": "GCPInstanceTemplates",
         "doc": "GCPInstanceTemplates manages instance templates, which never change once",
         "operations": [
@@ -6755,6 +6804,48 @@
           },
           {
             "name": "SetVolumeLabelsGCP"
+          }
+        ]
+      },
+      {
+        "name": "GCPResources",
+        "doc": "GCPResources finds Compute Engine resources by name and checks new ones. A",
+        "operations": [
+          {
+            "name": "CheckMachineTypeGCP",
+            "doc": "CheckMachineTypeGCP takes a machine type as a bare name or a URL."
+          },
+          {
+            "name": "FindDiskGCP"
+          },
+          {
+            "name": "FindImageGCP"
+          },
+          {
+            "name": "FindInstanceGCP"
+          },
+          {
+            "name": "FindSnapshotGCP"
+          },
+          {
+            "name": "NewDiskGCP"
+          },
+          {
+            "name": "NewImageGCP"
+          },
+          {
+            "name": "NewInstanceDiskGCP",
+            "doc": "NewInstanceDiskGCP is the disk that initializeParams of d describe."
+          },
+          {
+            "name": "NewInstanceGCP"
+          },
+          {
+            "name": "NewSnapshotGCP"
+          },
+          {
+            "name": "NormalizeSchedulingGCP",
+            "doc": "NormalizeSchedulingGCP checks a scheduling block and fills its defaults;"
           }
         ]
       },
@@ -7574,6 +7665,26 @@
       }
     ],
     "optionalCapabilities": [
+      {
+        "name": "ArtifactRegistryPackages",
+        "doc": "ArtifactRegistryPackages is the optional capability to look up the packages of",
+        "operations": [
+          {
+            "name": "CheckTagGCP",
+            "doc": "CheckTagGCP requires the package to have tag."
+          },
+          {
+            "name": "CheckTagVersionGCP",
+            "doc": "CheckTagVersionGCP requires ref, the version a tag request names, to be the"
+          },
+          {
+            "name": "FindPackageGCP"
+          },
+          {
+            "name": "FindVersionGCP"
+          }
+        ]
+      },
       {
         "name": "AzureRegistryManager",
         "doc": "AzureRegistryManager is the Azure-specific ACR management-plane surface,",
@@ -9584,6 +9695,10 @@
             "name": "DeleteResponsePolicyRule"
           },
           {
+            "name": "GetDNSKey",
+            "doc": "GetDNSKey returns one of the keys of ListDNSKeys."
+          },
+          {
             "name": "GetPolicy"
           },
           {
@@ -9591,6 +9706,10 @@
           },
           {
             "name": "GetResponsePolicyRule"
+          },
+          {
+            "name": "GetZoneChange",
+            "doc": "GetZoneChange returns one of the changes of ListChanges."
           },
           {
             "name": "GetZoneOperation"
@@ -9632,6 +9751,20 @@
           {
             "name": "ValidateRecordSet",
             "doc": "ValidateRecordSet applies Cloud DNS's record set rules (type, rrdata"
+          }
+        ]
+      },
+      {
+        "name": "GCPZones",
+        "doc": "GCPZones is the optional capability behind the names and ids of Cloud DNS",
+        "operations": [
+          {
+            "name": "CheckNewZone",
+            "doc": "CheckNewZone checks the fields of a new managed zone."
+          },
+          {
+            "name": "FindZoneID",
+            "doc": "FindZoneID returns the id of the zone with that name or numeric id."
           }
         ]
       },
@@ -10827,6 +10960,20 @@
           {
             "name": "UpdateEventarcResource",
             "doc": "UpdateEventarcResource applies a field-masked update."
+          }
+        ]
+      },
+      {
+        "name": "EventarcTriggerRules",
+        "doc": "EventarcTriggerRules is the optional capability behind the rules of a GCP",
+        "operations": [
+          {
+            "name": "NewEventarcTrigger",
+            "doc": "NewEventarcTrigger checks a new trigger, also that its name is free and its"
+          },
+          {
+            "name": "PatchEventarcTrigger",
+            "doc": "PatchEventarcTrigger returns cur with the masked fields of change. Only"
           }
         ]
       },
@@ -13106,6 +13253,42 @@
         ]
       },
       {
+        "name": "GCPCredentialRules",
+        "doc": "GCPCredentialRules is an optional capability: the rules of GCP on service",
+        "operations": [
+          {
+            "name": "CheckAccountEnabledGCP",
+            "doc": "CheckAccountEnabledGCP refuses a disabled account."
+          },
+          {
+            "name": "CheckJWTClaimsGCP",
+            "doc": "CheckJWTClaimsGCP checks the claims signJwt is asked to sign."
+          },
+          {
+            "name": "CheckKeyChangeGCP",
+            "doc": "CheckKeyChangeGCP refuses to disable or enable a Google-managed key."
+          },
+          {
+            "name": "CheckKeyEnabledGCP"
+          },
+          {
+            "name": "CheckKeyTypesGCP",
+            "doc": "CheckKeyTypesGCP checks the keyTypes filter of a key list."
+          },
+          {
+            "name": "FindAccessKeyGCP"
+          },
+          {
+            "name": "NewKeyAlgorithmGCP",
+            "doc": "NewKeyAlgorithmGCP checks a request for a key and returns the algorithm to"
+          },
+          {
+            "name": "TokenLifetimeGCP",
+            "doc": "TokenLifetimeGCP checks a request for an access token of account and returns"
+          }
+        ]
+      },
+      {
         "name": "GCPExtras",
         "doc": "GCPExtras is an optional capability for GCP-only IAM operations.",
         "operations": [
@@ -15062,6 +15245,68 @@
         ]
       },
       {
+        "name": "GCPLoadBalancingChecks",
+        "doc": "GCPLoadBalancingChecks is an OPTIONAL, type-asserted capability implemented",
+        "operations": [
+          {
+            "name": "CheckGCPBackendServicePatch",
+            "doc": "CheckGCPBackendServicePatch checks what a patch names. The health checks"
+          },
+          {
+            "name": "CheckGCPCachePath",
+            "doc": "CheckGCPCachePath checks what a cache invalidation names."
+          },
+          {
+            "name": "CheckGCPPoolBackup",
+            "doc": "CheckGCPPoolBackup checks the backup of a target pool. ratio is nil when"
+          },
+          {
+            "name": "CheckGCPReferences",
+            "doc": "CheckGCPReferences checks the references of a changed one. body can hold"
+          },
+          {
+            "name": "CheckGCPRuleAttachment",
+            "doc": "CheckGCPRuleAttachment requires the service attachment a rule targets to be"
+          },
+          {
+            "name": "CheckGCPRuleTarget",
+            "doc": "CheckGCPRuleTarget checks the new target of an existing rule, which has to"
+          },
+          {
+            "name": "CheckGCPSecurityPolicy",
+            "doc": "CheckGCPSecurityPolicy requires the policy ref to exist and to be of"
+          },
+          {
+            "name": "CheckGCPStorageBucket"
+          },
+          {
+            "name": "CheckGCPUnused",
+            "doc": "CheckGCPUnused refuses the delete of a resource that another one uses."
+          },
+          {
+            "name": "CheckNewGCPBackendService",
+            "doc": "CheckNewGCPBackendService refuses a name that is taken and a health check,"
+          },
+          {
+            "name": "CheckNewGCPForwardingRule"
+          },
+          {
+            "name": "CheckNewGCPResource",
+            "doc": "CheckNewGCPResource checks the name and the references of a new resource"
+          },
+          {
+            "name": "CheckRuleBackendGCP",
+            "doc": "CheckRuleBackendGCP returns the backend service a rule in scope names."
+          },
+          {
+            "name": "FindGCPBackendService"
+          },
+          {
+            "name": "FindGCPForwardingRule"
+          }
+        ]
+      },
+      {
         "name": "GCPNetworkEndpointStore",
         "doc": "GCPNetworkEndpointStore is an OPTIONAL, type-asserted capability implemented",
         "operations": [
@@ -15139,6 +15384,18 @@
           {
             "name": "UpdateGCPServiceAttachment",
             "doc": "UpdateGCPServiceAttachment applies mutate under the store lock, keeps the"
+          }
+        ]
+      },
+      {
+        "name": "GCPSignedURLKeys",
+        "doc": "GCPSignedURLKeys is an OPTIONAL, type-asserted capability implemented only by",
+        "operations": [
+          {
+            "name": "AddGCPSignedURLKey"
+          },
+          {
+            "name": "DeleteGCPSignedURLKey"
           }
         ]
       },
@@ -18047,7 +18304,7 @@
           },
           {
             "name": "PutGCPNetResource",
-            "doc": "PutGCPNetResource stores body as given, replacing any resource under key."
+            "doc": "PutGCPNetResource stores body, replacing any resource under key. The"
           },
           {
             "name": "RemoveGCPPolicyAssociation"
@@ -18057,6 +18314,30 @@
           },
           {
             "name": "SetGCPNetResourceLabels"
+          }
+        ]
+      },
+      {
+        "name": "GCPNetworkChecks",
+        "doc": "GCPNetworkChecks checks the bodies of addresses, routes and routers, which",
+        "operations": [
+          {
+            "name": "CheckNewRouteGCP"
+          },
+          {
+            "name": "CheckNewRouterGCP"
+          },
+          {
+            "name": "CheckRouterGCP",
+            "doc": "CheckRouterGCP checks a body that replaces the one of a router."
+          },
+          {
+            "name": "ExternalIPGCP",
+            "doc": "ExternalIPGCP is the IP of the external address name in scope, as long as"
+          },
+          {
+            "name": "NewAddressGCP",
+            "doc": "NewAddressGCP returns the body of a new address with its type, tier and"
           }
         ]
       },
@@ -18074,6 +18355,49 @@
           },
           {
             "name": "ResolveGCPInterface"
+          }
+        ]
+      },
+      {
+        "name": "GCPNetworks",
+        "doc": "GCPNetworks finds GCP networks and subnetworks by name and checks requests",
+        "operations": [
+          {
+            "name": "CheckConnectorRangeGCP",
+            "doc": "CheckConnectorRangeGCP checks the network of a Serverless VPC Access"
+          },
+          {
+            "name": "CheckNetworkPatchGCP",
+            "doc": "CheckNetworkPatchGCP checks new settings of the network with driver id."
+          },
+          {
+            "name": "CheckNetworkUnusedGCP",
+            "doc": "CheckNetworkUnusedGCP returns GCPReasonResourceInUse while a route, router,"
+          },
+          {
+            "name": "CheckSubnetworkExpansionGCP",
+            "doc": "CheckSubnetworkExpansionGCP checks a wider primary range."
+          },
+          {
+            "name": "CheckSubnetworkPatchGCP",
+            "doc": "CheckSubnetworkPatchGCP checks a new role and new secondary ranges of the"
+          },
+          {
+            "name": "FindNetworkGCP"
+          },
+          {
+            "name": "FindSubnetworkGCP",
+            "doc": "FindSubnetworkGCP matches every region when region is empty."
+          },
+          {
+            "name": "NewNetworkGCP"
+          },
+          {
+            "name": "NewSubnetworkGCP"
+          },
+          {
+            "name": "SwitchToCustomModeGCP",
+            "doc": "SwitchToCustomModeGCP makes an auto mode network a custom mode one. Its"
           }
         ]
       },
@@ -18870,6 +19194,16 @@
           {
             "name": "SetPnsCredentials",
             "doc": "SetPnsCredentials stores a hub's Platform Notification Service credentials"
+          }
+        ]
+      },
+      {
+        "name": "GCPMessages",
+        "doc": "GCPMessages is the optional capability behind the rules of Firebase Cloud",
+        "operations": [
+          {
+            "name": "CheckMessageTarget",
+            "doc": "CheckMessageTarget requires a message to name exactly one token, topic or"
           }
         ]
       }
@@ -23089,6 +23423,10 @@
             "doc": "AddSecretVersion adds a version, verifying the caller's CRC32C checksum of"
           },
           {
+            "name": "CheckSecretMask",
+            "doc": "CheckSecretMask checks an update mask of a secret: it is required and names"
+          },
+          {
             "name": "DeleteSecretWithEtag",
             "doc": "DeleteSecretWithEtag deletes a secret; a non-empty etag must match."
           },
@@ -23107,6 +23445,9 @@
           {
             "name": "GetSecretIAMPolicy",
             "doc": "GetSecretIAMPolicy returns the secret's stored IAM policy (an empty"
+          },
+          {
+            "name": "GetSecretLocation"
           },
           {
             "name": "GetSecretVersion",
@@ -23847,6 +24188,10 @@
             "doc": "BumpGen1Metadata is the last step of a 1st gen update: it merges meta"
           },
           {
+            "name": "CheckGen1Name",
+            "doc": "CheckGen1Name refuses the full name of a 2nd gen function, which the v1 API"
+          },
+          {
             "name": "CreateGen2Function",
             "doc": "CreateGen2Function deploys fn and the Cloud Run service behind it. Source"
           },
@@ -23876,6 +24221,10 @@
           {
             "name": "ListRuntimes",
             "doc": "ListRuntimes lists the language runtimes of both generations."
+          },
+          {
+            "name": "NewGen1Function",
+            "doc": "NewGen1Function fills in the memory and the timeout of a new 1st gen"
           },
           {
             "name": "PutGen1Metadata",
@@ -25408,11 +25757,15 @@
         "operations": [
           {
             "name": "BucketAttrsGCS",
-            "doc": "BucketAttrsGCS returns the bucket's GCS-specific attributes."
+            "doc": "BucketAttrsGCS returns the bucket's GCS-specific attributes, with the"
           },
           {
             "name": "BucketIAMPolicy",
             "doc": "BucketIAMPolicy returns the bucket's IAM policy document verbatim"
+          },
+          {
+            "name": "CheckBucketConditionGCS",
+            "doc": "CheckBucketConditionGCS fails with GCSReasonConditionNotMet when the"
           },
           {
             "name": "CompareAndSetBucketIAMPolicy",
@@ -25427,12 +25780,20 @@
             "doc": "CreateNotificationConfig registers a Pub/Sub notification config on a"
           },
           {
+            "name": "CustomerKeyHashGCS",
+            "doc": "CustomerKeyHashGCS checks a customer-supplied encryption key and returns"
+          },
+          {
             "name": "DeleteNotificationConfig",
             "doc": "DeleteNotificationConfig removes a bucket's notification config by id"
           },
           {
             "name": "DeleteObjectGCS",
             "doc": "DeleteObjectGCS deletes an object honoring pre and optional generation"
+          },
+          {
+            "name": "GetBucketGCS",
+            "doc": "GetBucketGCS returns one bucket, or NotFound."
           },
           {
             "name": "GetNotificationConfig",

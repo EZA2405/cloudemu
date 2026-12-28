@@ -112,7 +112,13 @@ func TestRefusalsGolden(t *testing.T) {
 
 	var got bytes.Buffer
 
-	for _, rows := range [][]refusal{missingIDs(), badFields(), badChanges(), badProjects(), badIdentities(), badBackendBuckets(), notFound(), badQueries(), badDocuments()} {
+	for _, rows := range [][]refusal{
+		missingIDs(), badFields(), badChanges(), badProjects(), badIdentities(), badBackendBuckets(), notFound(),
+		badQueries(), badDocuments(), badStorage(), badDisks(), badInstances(), badInstanceChanges(), badGroups(),
+		badNetworks(), badSubnetworks(), badAddresses(), badRoutes(),
+		badBackendServices(), badForwardingRules(), badBalancerParts(), badTriggers(), badCredentials(), badZones(), badMasks(),
+		badLookups(),
+	} {
 		for _, row := range rows {
 			log.last = nil
 
@@ -140,8 +146,25 @@ func TestRefusalsGolden(t *testing.T) {
 	}
 
 	if !bytes.Equal(got.Bytes(), want) {
-		t.Errorf("the answers changed, got:\n%s\nwant:\n%s", got.Bytes(), want)
+		t.Error(changedAnswers(got.String(), string(want)))
 	}
+}
+
+// changedAnswers lists the rows of got that want lacks and the other way round.
+func changedAnswers(got, want string) string {
+	const row = "== "
+
+	var out strings.Builder
+
+	for _, side := range []struct{ label, has, lacks string }{{"got", got, want}, {"want", want, got}} {
+		for _, r := range strings.Split(side.has, row) {
+			if !strings.Contains(side.lacks, r) {
+				out.WriteString(side.label + " " + r)
+			}
+		}
+	}
+
+	return "the answers changed:\n" + out.String()
 }
 
 // missingIDs creates resources without the id the API requires.
