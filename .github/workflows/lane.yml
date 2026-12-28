@@ -67,8 +67,8 @@
     }
    ]
   },
-  "ocis": {
-   "name": "ocis",
+  "oci": {
+   "name": "oci",
    "runs-on": "ubuntu-latest",
    "timeout-minutes": 75,
    "steps": [
@@ -98,11 +98,11 @@
      }
     },
     {
-     "name": "seed gocache-race",
+     "name": "seed gocache",
      "continue-on-error": true,
      "uses": "actions/download-artifact@v4",
      "with": {
-      "name": "gocache-race",
+      "name": "gocache",
       "path": "/tmp/seed",
       "run-id": "51916309101",
       "github-token": "${{ github.token }}"
@@ -118,7 +118,7 @@
     },
     {
      "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/ocis.sh\""
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/oci.sh\""
     }
    ]
   }

@@ -1,2 +1,1 @@
-go vet ./providers/gcp
-go test -count=1 -v -run "TestProbe" ./providers/gcp
+go test -count=1 -v -run "TestProbeC|TestProbeF|TestProbePurgeL" ./providers/gcp

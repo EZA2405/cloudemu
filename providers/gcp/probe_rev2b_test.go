@@ -147,7 +147,7 @@ func TestProbePurgeLeftovers(t *testing.T) {
 	_, err = p.GCE.RunInstances(ctx, computedriver.InstanceConfig{ImageID: "debian-12", InstanceType: "e2-micro"}, 2)
 	must(t, err)
 	purgeProj(t, p, fc)
-	c, err := p.ServiceNetworking.ListConnections(ctx, net)
+	c, err := p.ServiceNetworking.Mock.ListConnections(ctx, net)
 	if len(c) != 0 {
 		t.Errorf("LEFT connection %v %v", c, err)
 	}
@@ -182,12 +182,12 @@ func TestProbeClockSurvivesRestart(t *testing.T) {
 		must(t, m[1].Restore(ctx, seg))
 	}
 	probeTick(t, p2, fc)
-	if _, err := p2.GCS.BucketProject(ctx, "bkt"); err != nil {
+	if _, err := p2.GCS.Mock.BucketProject(ctx, "bkt"); err != nil {
 		t.Errorf("too early %v", err)
 	}
 	fc.Advance(11 * 24 * time.Hour)
 	probeTick(t, p2, fc)
-	if _, err := p2.GCS.BucketProject(ctx, "bkt"); err == nil {
+	if _, err := p2.GCS.Mock.BucketProject(ctx, "bkt"); err == nil {
 		t.Error("bucket survived 31 days after restart")
 	}
 }
