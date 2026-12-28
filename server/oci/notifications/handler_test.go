@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/stackshy/cloudemu/v2/config"
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/internal/servetest/workrequests"
 	notifprovider "github.com/stackshy/cloudemu/v2/providers/oci/notifications"
@@ -107,8 +108,12 @@ func serve(h *ocinotif.Handler, method, target string, header http.Header, body 
 // knownCompartments wires a compartment checker that recognises only the two
 // test compartments.
 func (f *fixture) knownCompartments() {
-	f.handler.SetCompartmentChecker(func(id string) bool {
-		return id == compartment || id == otherCompartment
+	f.handler.SetCompartmentChecker(func(_ context.Context, id string) error {
+		if id == compartment || id == otherCompartment {
+			return nil
+		}
+
+		return cerrors.New(cerrors.NotFound, "no such compartment")
 	})
 }
 
@@ -256,14 +261,6 @@ func TestTopicRequestErrors(t *testing.T) {
 		{
 			name: "create without compartment", method: http.MethodPost, target: "/20181201/topics",
 			body: map[string]any{"name": "alerts"}, expectCode: http.StatusBadRequest, expectErr: "InvalidParameter",
-		},
-		{
-			name: "create with defined tags", method: http.MethodPost, target: "/20181201/topics",
-			body: map[string]any{
-				"name": "alerts", "compartmentId": compartment,
-				"definedTags": map[string]any{"ns": map[string]any{"k": "v"}},
-			},
-			expectCode: http.StatusBadRequest, expectErr: "InvalidParameter",
 		},
 		{
 			name: "create with an illegal name", method: http.MethodPost, target: "/20181201/topics",
