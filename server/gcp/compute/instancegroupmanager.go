@@ -579,7 +579,7 @@ func (*Handler) listMIGs(w http.ResponseWriter, r *http.Request, rp gcprest.Reso
 }
 
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) deleteMIG(
+func (*Handler) deleteMIG(
 	w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers,
 ) {
 	if _, err := findMIG(r.Context(), backend, &rp); err != nil {
@@ -638,7 +638,7 @@ func (h *Handler) setMIGTargetSize(
 }
 
 //nolint:gocritic // rp is a request-scoped value
-func (h *Handler) applyMIGResize(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers, size int) {
+func (*Handler) applyMIGResize(w http.ResponseWriter, r *http.Request, rp gcprest.ResourcePath, backend computedriver.GCPInstanceGroupManagers, size int) {
 	if err := backend.ResizeInstanceGroupManagerGCP(r.Context(), rp.Project, rp.ScopeName, rp.ResourceName, size); err != nil {
 		gcprest.WriteCErr(w, err)
 		return
