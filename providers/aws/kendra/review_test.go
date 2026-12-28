@@ -70,10 +70,9 @@ func TestFeaturedConflictCarriesConflictingItems(t *testing.T) {
 
 	_, err = m.CreateFeaturedResultsSet(bg, &driver.CreateFeaturedResultsSetInput{IndexID: idx.ID, Name: "Second", QueryTexts: []string{"X"}})
 
-	var apiErr *cerrors.Error
-	if !isAPIError(err, &apiErr) || len(apiErr.ConflictingItems) != 1 ||
-		apiErr.ConflictingItems[0].SetID != first.ID || apiErr.ConflictingItems[0].SetName != "First" {
-		t.Fatalf("ConflictingItems = %+v (%v)", apiErr, err)
+	items, _ := cerrors.DetailOf[[]driver.ConflictingItem](err)
+	if len(items) != 1 || items[0].SetID != first.ID || items[0].SetName != "First" {
+		t.Fatalf("ConflictingItems = %+v (%v)", items, err)
 	}
 }
 
