@@ -26,6 +26,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
+	riamdriver "github.com/stackshy/cloudemu/v2/services/resourceiam/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 	"github.com/stackshy/cloudemu/v2/services/storage/driver"
 	"github.com/stackshy/cloudemu/v2/services/storage/storageengine"
@@ -1661,7 +1662,7 @@ func (m *Mock) CompareAndSetBucketIAMPolicy(_ context.Context, bucket, expectedE
 			return err
 		}
 
-		stamped, err := withIAMEtag(policyJSON, nextIAMEtag(currentEtag))
+		stamped, err := withIAMEtag(policyJSON, riamdriver.NextEtag(currentEtag))
 		if err != nil {
 			return cerrors.Newf(cerrors.InvalidArgument, "invalid IAM policy document: %v", err)
 		}
