@@ -125,13 +125,18 @@ func validateBatch[E any](entries []E, id func(*E) string) error {
 	return nil
 }
 
+// applies reports whether op can set the attribute on such a queue.
+func (r *queueAttribute) applies(op queueAttrOperation, fifo bool) bool {
+	return (!r.createOnly || op == queueAttrOpCreate) && (!r.fifoOnly || fifo)
+}
+
 // validateQueueAttributes rejects unknown or inapplicable attribute names with
 // InvalidAttributeName and out-of-range numeric values with
 // InvalidAttributeValue. fifo reports whether the target queue is a FIFO queue.
 func validateQueueAttributes(attrs map[string]string, op queueAttrOperation, fifo bool) error {
 	for _, name := range slices.Sorted(maps.Keys(attrs)) {
 		rule, ok := queueAttributeIndex[name]
-		if !ok || (rule.createOnly && op != queueAttrOpCreate) || (rule.fifoOnly && !fifo) {
+		if !ok || !rule.applies(op, fifo) {
 			return errors.NewReasonf(errors.InvalidArgument, "InvalidAttributeName", "Unknown Attribute %s.", name)
 		}
 
@@ -155,7 +160,7 @@ func validateSystemAttributes(attrs map[string]driver.MessageAttributeValue) err
 				"' is invalid. The only valid message system attribute is 'AWSTraceHeader'.")
 		}
 
-		if dt := attrs[name].DataType; dt != "" && dt != "String" {
+		if dt := attrs[name].DataType; dt != "" && dt != attrTypeString {
 			return errors.New(errors.InvalidArgument, "The message system attribute '"+name+"' must have data type 'String'.")
 		}
 	}

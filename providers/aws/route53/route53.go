@@ -245,7 +245,7 @@ func (m *Mock) DeleteZone(_ context.Context, id string) error {
 	records := m.records.Filter(func(_ string, r driver.RecordInfo) bool { return r.ZoneID == id })
 
 	for key := range records {
-		if name, rtype := records[key].Name, records[key].Type; !sameDNSName(name, zone.Name) || (rtype != "SOA" && rtype != "NS") {
+		if name, rtype := records[key].Name, records[key].Type; !sameDNSName(name, zone.Name) || (rtype != "SOA" && rtype != typeNS) {
 			return errors.Newf(errors.FailedPrecondition,
 				"The hosted zone contains resource records that are not SOA or NS records, or a custom NS record: %s", name)
 		}

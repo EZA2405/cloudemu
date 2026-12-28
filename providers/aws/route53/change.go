@@ -10,7 +10,10 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/dns/driver"
 )
 
-const typeCNAME = "CNAME"
+const (
+	typeCNAME = "CNAME"
+	typeNS    = "NS"
+)
 
 // Compile-time check that Mock applies change batches.
 var _ driver.RecordChangeBatcher = (*Mock)(nil)
@@ -135,7 +138,7 @@ func (b *batch) checkApex(zoneName string) error {
 		return errors.New(errors.FailedPrecondition, "A HostedZone must contain exactly one SOA record")
 	}
 
-	if seeded, touched := b.present[foldKey(zoneName, "NS", "")]; touched && !seeded {
+	if seeded, touched := b.present[foldKey(zoneName, typeNS, "")]; touched && !seeded {
 		return errors.New(errors.FailedPrecondition, "A HostedZone must contain at least one NS record for the zone itself")
 	}
 

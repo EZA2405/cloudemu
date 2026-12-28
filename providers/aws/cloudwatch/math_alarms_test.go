@@ -296,6 +296,7 @@ func TestMathAlarmSnapshot(t *testing.T) {
 	cfg := rateAlarm("rate")
 	cfg.ThresholdMetricID = "err"
 	cfg.ComparisonOperator = "GreaterThanUpperThreshold"
+	cfg.Threshold = 0
 	requireNoError(t, src.CreateAlarm(ctx, cfg))
 
 	data, err := snapshottest.Take(ctx, src, snapshot.Options{IncludeBodies: true})

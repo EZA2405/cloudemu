@@ -21,7 +21,7 @@ var detectorStatPattern = regexp.MustCompile(
 
 // validateSingleDetector checks a detector on one metric.
 func validateSingleDetector(s *driver.AnomalyDetector) error {
-	for _, f := range []struct{ name, v string }{{"Namespace", s.Namespace}, {"MetricName", s.MetricName}, {"Stat", s.Stat}} {
+	for _, f := range []struct{ name, v string }{{"Namespace", s.Namespace}, {keyMetricName, s.MetricName}, {"Stat", s.Stat}} {
 		if f.v == "" {
 			return refuse(reasonMissingParameter, "The parameter "+f.name+" is required.")
 		}

@@ -11,7 +11,7 @@ import (
 //
 //nolint:gochecknoglobals // read-only lookup table.
 var recordTypes = map[string]bool{
-	"SOA": true, "A": true, "TXT": true, "NS": true, typeCNAME: true, "MX": true,
+	"SOA": true, "A": true, "TXT": true, typeNS: true, typeCNAME: true, "MX": true,
 	"NAPTR": true, "PTR": true, "SRV": true, "SPF": true, "AAAA": true, "CAA": true,
 	"DS": true, "TLSA": true, "SSHFP": true, "SVCB": true, "HTTPS": true,
 }
@@ -33,6 +33,25 @@ func validateChanges(zoneName string, changes []driver.RecordChange) error {
 	return nil
 }
 
+// validateRecordPlace checks a record set against the zone's name and its
+// routing policy.
+func validateRecordPlace(zoneName string, rr *driver.RecordConfig) error {
+	// The apex holds the SOA and NS record sets, so it can only use an address or
+	// an alias.
+	if strings.EqualFold(rr.Type, typeCNAME) && sameDNSName(rr.Name, zoneName) {
+		return errors.Newf(errors.FailedPrecondition,
+			"RRSet of type CNAME with DNS name %s is not permitted at apex in zone %s", fqdn(rr.Name), fqdn(zoneName))
+	}
+
+	// The set identifier tells weighted record sets of one name and type apart.
+	if rr.Weight != nil && rr.SetID == "" {
+		return errors.Newf(errors.FailedPrecondition,
+			"record set %q %s: SetIdentifier is required for weighted routing", rr.Name, rr.Type)
+	}
+
+	return nil
+}
+
 func validateChange(zoneName string, ch *driver.RecordChange) error {
 	rr := &ch.Record
 
@@ -48,17 +67,8 @@ func validateChange(zoneName string, ch *driver.RecordChange) error {
 		return err
 	}
 
-	// The apex holds the SOA and NS record sets, so it can only use an address or
-	// an alias.
-	if strings.EqualFold(rr.Type, typeCNAME) && sameDNSName(rr.Name, zoneName) {
-		return errors.Newf(errors.FailedPrecondition,
-			"RRSet of type CNAME with DNS name %s is not permitted at apex in zone %s", fqdn(rr.Name), fqdn(zoneName))
-	}
-
-	// The set identifier tells weighted record sets of one name and type apart.
-	if rr.Weight != nil && rr.SetID == "" {
-		return errors.Newf(errors.FailedPrecondition,
-			"record set %q %s: SetIdentifier is required for weighted routing", rr.Name, rr.Type)
+	if err := validateRecordPlace(zoneName, rr); err != nil {
+		return err
 	}
 
 	if err := validateRecordValues(rr); err != nil {

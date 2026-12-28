@@ -95,7 +95,6 @@ func TestBatchRules(t *testing.T) {
 
 			return err
 		}},
-
 	})
 
 	if _, err := m.GetQueueURL(ctx, "none"); !cerrors.IsNotFound(err) || cerrors.Message(err) != "queue not found: none" {

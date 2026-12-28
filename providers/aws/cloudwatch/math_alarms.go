@@ -11,6 +11,8 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 )
 
+const keyMetricName = "MetricName"
+
 // A metric-math alarm watches the one Metrics entry that returns data. Its
 // series is computed with metricmath and each point becomes one datum, so
 // alarmeval applies the same M-of-N rule as for a plain metric.
@@ -90,7 +92,7 @@ func notificationTrigger(a *alarmData) map[string]any {
 		return trigger
 	}
 
-	trigger["MetricName"] = a.MetricName
+	trigger[keyMetricName] = a.MetricName
 	trigger["Namespace"] = a.Namespace
 	trigger["Dimensions"] = notificationDimensions(a.Dimensions)
 	trigger["Unit"] = nil
@@ -152,7 +154,7 @@ func notificationMetrics(queries []driver.MetricDataQuery) []map[string]any {
 
 		if ms := q.MetricStat; ms != nil {
 			entry["MetricStat"] = map[string]any{
-				"Metric": map[string]any{"Dimensions": notificationDimensions(ms.Dimensions), "MetricName": ms.MetricName, "Namespace": ms.Namespace},
+				"Metric": map[string]any{"Dimensions": notificationDimensions(ms.Dimensions), keyMetricName: ms.MetricName, "Namespace": ms.Namespace},
 				"Period": ms.Period,
 				"Stat":   ms.Stat,
 			}
