@@ -12,8 +12,8 @@
   "actions": "read"
  },
  "jobs": {
-  "ratchet": {
-   "name": "ratchet",
+  "cmd": {
+   "name": "cmd",
    "runs-on": "ubuntu-latest",
    "timeout-minutes": 75,
    "steps": [
@@ -59,11 +59,11 @@
     },
     {
      "name": "make the tree equal to the lane",
-     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q 95f6f73ab87d96037244ff53d297a5ce1f9d2211\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
+     "run": "cp -r .github/lane \"$RUNNER_TEMP/lane\"\ngit reset -q af83a225c0422cb3dd602b25dd74ec100414948d\nrm -rf .github/lane .github/workflows/lane.yml\ngit status --short | head -60"
     },
     {
      "name": "run",
-     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/ratchet.sh\""
+     "run": "export PATH=\"$(go env GOPATH)/bin:$PATH\"\nbash \"$RUNNER_TEMP/lane/run.sh\" lines \"$RUNNER_TEMP/lane/cmd.sh\""
     }
    ]
   }
