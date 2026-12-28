@@ -20,6 +20,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources"
 
 	"github.com/stackshy/cloudemu/v2"
+	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/sdkconfig"
 	azureserver "github.com/stackshy/cloudemu/v2/server/azure"
 )
@@ -55,7 +56,7 @@ func TestFailedPreconditionSites(t *testing.T) {
 		{"compute/delete-attached-disk", http.StatusConflict, "OperationNotAllowed", computeDeleteAttachedDisk},
 		{"dns/create-only-record-exists", http.StatusPreconditionFailed, "PreconditionFailed", dnsCreateOnly},
 		{"dns/stale-record-etag", http.StatusPreconditionFailed, "PreconditionFailed", dnsStaleRecord},
-		{"network/public-ip-of-another-nic", http.StatusBadRequest, "PublicIPAddressInUse", networkForeignPublicIP},
+		{"network/nat-gateway-with-used-public-ip", http.StatusBadRequest, "PublicIPAddressInUse", networkNATGatewayUsedPublicIP},
 		{"network/subnet-in-use", http.StatusBadRequest, "InUseSubnetCannotBeDeleted", networkSubnetInUse},
 		{"web/plan-in-use", http.StatusConflict, "Conflict", webPlanInUse},
 	} {
@@ -70,7 +71,7 @@ func TestFailedPreconditionSites(t *testing.T) {
 func (s preconditionSite) check(t *testing.T) error {
 	t.Helper()
 
-	ts := httptest.NewTLSServer(azureserver.NewFromProvider(cloudemu.NewAzure()))
+	ts := httptest.NewTLSServer(azureserver.NewFromProvider(cloudemu.NewAzure(config.WithAccountID(fpSub))))
 	t.Cleanup(ts.Close)
 
 	opts := sdkconfig.AzureClientOptions(ts.URL, ts.Client())
@@ -247,13 +248,23 @@ func networkSubnetInUse(ctx context.Context, opts *arm.ClientOptions) error {
 	return done(ctx, poller, err)
 }
 
-func networkForeignPublicIP(ctx context.Context, opts *arm.ClientOptions) error {
-	nics, nic, err := nicWithPublicIP(ctx, opts)
-	if err != nil {
+func networkNATGatewayUsedPublicIP(ctx context.Context, opts *arm.ClientOptions) error {
+	if _, _, err := nicWithPublicIP(ctx, opts); err != nil {
 		return err
 	}
 
-	poller, err := nics.BeginCreateOrUpdate(ctx, fpRG, "nic2", nic, nil)
+	gateways, err := armnetwork.NewNatGatewaysClient(fpSub, sdkconfig.AzureCredential(), opts)
+	if err != nil {
+		return setup(err)
+	}
+
+	poller, err := gateways.BeginCreateOrUpdate(ctx, fpRG, "nat", armnetwork.NatGateway{
+		Location: to.Ptr(fpLoc),
+		SKU:      &armnetwork.NatGatewaySKU{Name: to.Ptr(armnetwork.NatGatewaySKUNameStandard)},
+		Properties: &armnetwork.NatGatewayPropertiesFormat{
+			PublicIPAddresses: []*armnetwork.SubResource{{ID: to.Ptr(fpNetwork + "/publicIPAddresses/pip")}},
+		},
+	}, nil)
 
 	return done(ctx, poller, err)
 }
