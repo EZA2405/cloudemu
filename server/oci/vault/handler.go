@@ -134,9 +134,8 @@ const (
 
 // Handler serves OCI Vault against a secrets driver.
 type Handler struct {
-	extras            Extras
-	compartmentExists func(id string) bool
-	endpointDomain    string
+	extras         Extras
+	endpointDomain string
 }
 
 // SetEndpointDomain opts in to per-vault endpoint hosts: with a domain such as
@@ -145,23 +144,6 @@ type Handler struct {
 // vault. Empty, the default, reports the emulator's own address, which always
 // resolves.
 func (h *Handler) SetEndpointDomain(domain string) { h.endpointDomain = domain }
-
-// SetCompartmentChecker wires a compartment-existence check so a create or move
-// into a compartment that does not exist is rejected with 404
-// NotAuthorizedOrNotFound, as real OCI does. When unset the check is skipped.
-func (h *Handler) SetCompartmentChecker(fn func(id string) bool) { h.compartmentExists = fn }
-
-// requireCompartment reports whether compartmentID exists; if not it writes
-// the OCI 404 and returns false. A nil checker allows the request.
-func (h *Handler) requireCompartment(w http.ResponseWriter, r *http.Request, compartmentID string) bool {
-	if h.compartmentExists == nil || compartmentID == "" || h.compartmentExists(compartmentID) {
-		return true
-	}
-
-	ocirest.WriteError(w, r, http.StatusNotFound, codeNotFound, compartmentID+" not found")
-
-	return false
-}
 
 // New returns a Vault handler. The portable driver is taken so registration
 // matches every other service, but OCI addresses vaults, keys and secrets in
@@ -330,7 +312,7 @@ func (h *Handler) changeCompartment(
 	move func(ctx context.Context, id, compartmentID, ifMatch string) (string, error),
 ) {
 	compartmentID, ok := decodeCompartmentMove(w, r)
-	if !ok || !h.requireCompartment(w, r, compartmentID) {
+	if !ok {
 		return
 	}
 
