@@ -27,7 +27,7 @@ func newDefaultNetCompute(t *testing.T) (*Mock, *gcpvpc.Mock) {
 func launch(m *Mock, cfg *driver.InstanceConfig) (driver.Instance, error) {
 	cfg.ImageID, cfg.InstanceType = "debian-12", "e2-micro"
 	if cfg.Tags == nil {
-		cfg.Tags = map[string]string{NameTag: "vm", gcpZoneTagKey: "europe-west1-b"}
+		cfg.Tags = map[string]string{driver.GCPNameTag: "vm", gcpZoneTagKey: "europe-west1-b"}
 	}
 
 	insts, err := m.RunInstances(context.Background(), *cfg, 1)
