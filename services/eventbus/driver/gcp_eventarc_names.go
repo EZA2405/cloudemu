@@ -15,6 +15,14 @@ type EventarcTriggerRef struct {
 	Name string
 }
 
+// EventarcBusNames are the backing event buses of the triggers of a project's
+// location. Triggers saved before buses were per project are on the legacy one.
+func EventarcBusNames(project, location string) (name, legacy string) {
+	legacy = "eventarc-" + location
+
+	return legacy + "." + project, legacy
+}
+
 const (
 	maxEventarcIDLen  = 63
 	transportSuffixes = 1000

@@ -12,7 +12,6 @@ import (
 
 const (
 	encryptionHeaderPrefix = "X-Goog-Encryption-"
-	encryptionAES256       = "AES256"
 	customerKeyBytes       = 32
 )
 
@@ -28,7 +27,7 @@ func parseCustomerKey(h http.Header, prefix string) (string, error) {
 		return "", nil
 	}
 
-	if algorithm != encryptionAES256 {
+	if algorithm != gcsobject.EncryptionAES256 {
 		return "", keyError(storagedriver.GCSReasonKeyAlgorithmInvalid, "Missing or invalid encryption algorithm; expected AES256.")
 	}
 

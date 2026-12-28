@@ -37,7 +37,7 @@ func withRetentionPatch(upd *storagedriver.GCSObjectUpdate, raw json.RawMessage,
 		return nil
 	}
 
-	var cfg *retentionConfig
+	var cfg *gcsobject.Retention
 	if err := json.Unmarshal(raw, &cfg); err != nil {
 		return fmt.Errorf("invalid retention: %w", err)
 	}

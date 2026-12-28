@@ -25,15 +25,14 @@ const (
 
 const defaultContentType = "application/json"
 
-// triggerBusName is the backing event bus of a project's location. Triggers
-// persisted before buses were per project live on the location-only name.
+// busFor is the backing event bus of a project's location.
 func (h *Handler) busFor(ctx context.Context, project, location string) string {
-	legacy := "eventarc-" + location
+	name, legacy := ebdriver.EventarcBusNames(project, location)
 	if info, err := h.bus.GetEventBus(ctx, legacy); err == nil && info.Scope.Project == project {
 		return legacy
 	}
 
-	return legacy + "." + project
+	return name
 }
 
 // rule returns the stored trigger, reporting a missing one under its own name.
