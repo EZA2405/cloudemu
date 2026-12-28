@@ -60,9 +60,6 @@ func (a *App) drain(servers []listenerServer) error {
 		})
 	}
 
-	t0 := time.Now()
-	defer func() { fmt.Println("TIMING drain", time.Since(t0)) }()
-
 	errs := make([]error, len(servers))
 	for i := range errs {
 		errs[i] = <-done
@@ -75,9 +72,6 @@ func (a *App) drain(servers []listenerServer) error {
 func (a *App) finalSave() error {
 	ctx, cancel := context.WithTimeout(context.Background(), finalSaveWait)
 	defer cancel()
-
-	t0 := time.Now()
-	defer func() { fmt.Println("TIMING save", time.Since(t0)) }()
 
 	return a.flusher.Stop(ctx)
 }
