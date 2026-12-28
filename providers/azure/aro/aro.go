@@ -118,11 +118,7 @@ func copyTags(src map[string]string) map[string]string {
 }
 
 func (m *Mock) now() time.Time {
-	if m.opts != nil && m.opts.Clock != nil {
-		return m.opts.Clock.Now().UTC()
-	}
-
-	return time.Now().UTC()
+	return m.opts.Clock.Now().UTC()
 }
 
 // CreateOrUpdateCluster provisions (or updates) an ARO cluster. On first
@@ -221,6 +217,7 @@ func (m *Mock) syncDataPlaneLocked(key, location, version string) {
 
 	m.k8sAPI.SetInfrastructurePlatform(uid, "Azure", location)
 	m.k8sAPI.SetOpenShiftVersion(uid, version)
+	m.k8sAPI.SetKubeadminPassword(uid, kubeadminPassword)
 }
 
 // apiServerURL is the URL `oc login` should use: the data-plane endpoint when

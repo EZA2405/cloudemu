@@ -1,0 +1,3 @@
+go build ./...
+go vet ./providers/gcp/... ./server/gcp/... ./cmd/cloudemu
+go test -count=1 ./internal/coveragegen ./internal/archguard ./persist ./server/wire/... ./server/gcp/... ./server/oci/... ./providers/gcp/... ./providers/oci/... ./seed

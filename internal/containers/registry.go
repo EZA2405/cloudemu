@@ -125,7 +125,7 @@ func (r *Registry) Delete(ctx context.Context, s scope.Scope, mark func(scope.St
 // PurgeDue deletes what the members keep in the containers due, whose retention
 // is over.
 func (r *Registry) PurgeDue(ctx context.Context, due []scope.Scope) error {
-	var errs []error
+	errs := make([]error, 0, len(due))
 	for _, s := range due {
 		errs = append(errs, r.purge(ctx, s))
 	}

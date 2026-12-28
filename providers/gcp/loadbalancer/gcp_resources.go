@@ -232,7 +232,17 @@ func ruleLease(tags map[string]string) (subnet, holder string) {
 		return "", ""
 	}
 
-	return tags[driver.GCPRuleSubnetworkTag], "projects/" + tags[driver.GCPRuleProjectTag] + "/regions/" + region + "/forwardingRules/" + tags[driver.GCPRuleNameTag]
+	return tags[driver.GCPRuleSubnetworkTag], "projects/" + tags[driver.GCPRuleProjectTag] + "/regions/" + region +
+		"/forwardingRules/" + tags[driver.GCPRuleNameTag]
+}
+
+// HoldsSubnetIP reports whether a forwarding rule leases a subnet IP as holder.
+func (m *Mock) HoldsSubnetIP(holder string) bool {
+	return m.lbs.Any(func(_ string, lb driver.LBInfo) bool {
+		subnet, h := ruleLease(lb.Tags)
+
+		return subnet != "" && h == holder
+	})
 }
 
 // leaseRuleIP leases the IP of an internal rule in its subnetwork and returns
@@ -243,7 +253,9 @@ func (m *Mock) leaseRuleIP(ctx context.Context, tags map[string]string) (string,
 		return tags[driver.GCPRuleIPAddressTag], nil
 	}
 
-	return m.subnetIPs.ReserveSubnetIP(scope.WithProject(ctx, tags[driver.GCPRuleProjectTag]), subnet, tags[driver.GCPRuleIPAddressTag], holder)
+	ctx = scope.WithProject(ctx, tags[driver.GCPRuleProjectTag])
+
+	return m.subnetIPs.ReserveSubnetIP(ctx, subnet, tags[driver.GCPRuleIPAddressTag], holder)
 }
 
 // releaseRuleIP frees the subnet IP an internal rule leased.

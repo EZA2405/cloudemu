@@ -13,6 +13,8 @@ resource "google_pubsub_topic" "topic" {
 
 # The API returns the parent by project number.
 resource "google_resource_manager_lien" "lien" {
+  provider = google.liens
+
   parent       = "projects/${google_project.project.number}"
   restrictions = ["resourcemanager.projects.delete"]
   origin       = "cloudemu-fixture"

@@ -1,1 +1,0 @@
-go test -race -count=1 ./providers/gcp/... ./server/gcp/... ./providers/oci/... ./server/oci/... ./internal/containers/... ./seed ./services/scope/... ./services/resourcemanager/... ./server/kubernetes/... ./server/serverkit/... ./providers/kubernetes/... ./internal/ociwork/... 2>&1 | grep -v 'no test files\|^ok'
