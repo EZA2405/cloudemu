@@ -7683,6 +7683,30 @@
         ]
       },
       {
+        "name": "ImageSelector",
+        "doc": "ImageSelector is an OPTIONAL capability, discovered by type assertion: AWS",
+        "operations": [
+          {
+            "name": "SelectImages",
+            "doc": "SelectImages returns the images ids name, or every image with the tag"
+          }
+        ]
+      },
+      {
+        "name": "LayerPusher",
+        "doc": "LayerPusher is an OPTIONAL capability, discovered by type assertion: AWS ECR",
+        "operations": [
+          {
+            "name": "CheckLayers",
+            "doc": "CheckLayers reports each digest in the order asked for."
+          },
+          {
+            "name": "FinishLayerUpload",
+            "doc": "FinishLayerUpload stores the upload as a layer and returns its digest."
+          }
+        ]
+      },
+      {
         "name": "RegistryCredentials",
         "doc": "RegistryCredentials issues and checks the credentials of an ECR registry. It",
         "operations": [
@@ -16498,6 +16522,15 @@
         ]
       },
       {
+        "name": "BatchVisibilityChanger",
+        "doc": "BatchVisibilityChanger is an OPTIONAL capability, discovered by type",
+        "operations": [
+          {
+            "name": "ChangeVisibilityBatch"
+          }
+        ]
+      },
+      {
         "name": "PubSubCursors",
         "doc": "PubSubCursors reads and moves the cursors of subscriptions directly.",
         "operations": [
@@ -16747,6 +16780,15 @@
             "doc": "UpdateTopic applies the named fields of settings."
           }
         ]
+      },
+      {
+        "name": "QueueURLGetter",
+        "doc": "QueueURLGetter is an OPTIONAL capability, discovered by type assertion: AWS",
+        "operations": [
+          {
+            "name": "GetQueueURL"
+          }
+        ]
       }
     ],
     "providers": {
@@ -16932,6 +16974,16 @@
           {
             "name": "ListMetricDefinitions",
             "doc": "ListMetricDefinitions returns the platform metrics of namespace (a"
+          }
+        ]
+      },
+      {
+        "name": "MetricStatisticsReader",
+        "doc": "MetricStatisticsReader is an OPTIONAL capability, discovered by type",
+        "operations": [
+          {
+            "name": "GetMetricStatistics",
+            "doc": "GetMetricStatistics returns the datapoints oldest first, then by unit."
           }
         ]
       }
@@ -20403,6 +20455,24 @@
         ]
       },
       {
+        "name": "FinalSnapshotClusters",
+        "doc": "FinalSnapshotClusters is FinalSnapshotInstances for clusters.",
+        "operations": [
+          {
+            "name": "DeleteClusterWithSnapshot"
+          }
+        ]
+      },
+      {
+        "name": "FinalSnapshotInstances",
+        "doc": "FinalSnapshotInstances is an OPTIONAL capability, discovered by type",
+        "operations": [
+          {
+            "name": "DeleteInstanceWithSnapshot"
+          }
+        ]
+      },
+      {
         "name": "FirewallRules",
         "doc": "FirewallRules is an OPTIONAL capability for managing server firewall rules,",
         "operations": [
@@ -23519,6 +23589,29 @@
           {
             "name": "VaultIDByLabel",
             "doc": "VaultIDByLabel returns the vault whose OCIVaultInfo.EndpointLabel is"
+          }
+        ]
+      },
+      {
+        "name": "PasswordGenerator",
+        "doc": "PasswordGenerator is an OPTIONAL capability, discovered by type assertion: it",
+        "operations": [
+          {
+            "name": "GetRandomPassword"
+          }
+        ]
+      },
+      {
+        "name": "PolicyChecker",
+        "doc": "PolicyChecker is an OPTIONAL capability, discovered by type assertion: the",
+        "operations": [
+          {
+            "name": "PutResourcePolicyBlockingPublic",
+            "doc": "PutResourcePolicyBlockingPublic is PutResourcePolicy with"
+          },
+          {
+            "name": "ValidateResourcePolicy",
+            "doc": "ValidateResourcePolicy returns what is wrong with policy, nothing when it"
           }
         ]
       }

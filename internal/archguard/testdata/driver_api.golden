@@ -1562,6 +1562,9 @@ services/containerregistry/driver.ContainerRegistry.PutImage(context.Context, *I
 services/containerregistry/driver.ContainerRegistry.PutLifecyclePolicy(context.Context, string, LifecyclePolicy) error
 services/containerregistry/driver.ContainerRegistry.StartImageScan(context.Context, string, string) (*ScanResult, error)
 services/containerregistry/driver.ContainerRegistry.TagImage(context.Context, string, string, string) error
+services/containerregistry/driver.ImageSelector.SelectImages(context.Context, string, []ImageID, string) ([]ImageDetail, error)
+services/containerregistry/driver.LayerPusher.CheckLayers(context.Context, string, []string) ([]LayerAvailability, error)
+services/containerregistry/driver.LayerPusher.FinishLayerUpload(context.Context, string, string, []string) (string, error)
 services/containerregistry/driver.RegistryCredentials.AuthenticateToken(context.Context, string) (TokenHolder, error)
 services/containerregistry/driver.RegistryCredentials.GetAuthorizationToken(context.Context, *TokenHolder) (*AuthorizationToken, error)
 services/cosmospostgresql/driver.CosmosPostgreSQL.CheckNameAvailability(context.Context, string, string) (*NameAvailability, error)
@@ -3294,6 +3297,7 @@ services/messagequeue/driver.AzureTopics.GetTopic(context.Context, AzureNamespac
 services/messagequeue/driver.AzureTopics.ListTopics(context.Context, AzureNamespaceRef) ([]AzureTopic, error)
 services/messagequeue/driver.AzureTopics.PublishToTopic(context.Context, string, string, *SendMessageInput) error
 services/messagequeue/driver.AzureTopics.PutTopic(context.Context, AzureNamespaceRef, string, *AzureTopicSettings) (*AzureTopic, error)
+services/messagequeue/driver.BatchVisibilityChanger.ChangeVisibilityBatch(context.Context, string, []BatchVisibilityEntry) (*BatchDeleteResult, error)
 services/messagequeue/driver.MessageQueue.ChangeVisibility(context.Context, string, string, int) error
 services/messagequeue/driver.MessageQueue.CreateQueue(context.Context, QueueConfig) (*QueueInfo, error)
 services/messagequeue/driver.MessageQueue.DeleteMessage(context.Context, string, string) error
@@ -3365,6 +3369,7 @@ services/messagequeue/driver.PubSubTopics.ListTopics(context.Context) ([]PubSubT
 services/messagequeue/driver.PubSubTopics.PublishMessages(context.Context, string, []PubSubMessage) (PubSubTopicLog, error)
 services/messagequeue/driver.PubSubTopics.SetTopicIAMPolicy(context.Context, string, *PubSubIAMPolicy) (*PubSubIAMPolicy, error)
 services/messagequeue/driver.PubSubTopics.UpdateTopic(context.Context, string, *PubSubTopicSettings, []string) (*PubSubTopic, error)
+services/messagequeue/driver.QueueURLGetter.GetQueueURL(context.Context, string) (string, error)
 services/metastore/driver.Metastore.CreateService(context.Context, *Config) (*Resource, *Operation, error)
 services/metastore/driver.Metastore.DeleteService(context.Context, string, string, string) (*Operation, error)
 services/metastore/driver.Metastore.GetOperation(context.Context, string) (*Operation, error)
@@ -3393,6 +3398,7 @@ services/monitoring/driver.GCPMonitoring.GCPListTimeSeries(context.Context, *GCP
 services/monitoring/driver.GCPMonitoring.GCPUpdate(context.Context, string, string, map[string]any, []string) (map[string]any, error)
 services/monitoring/driver.GCPMonitoring.GCPWriteTimeSeries(context.Context, string, []GCPTimeSeries) error
 services/monitoring/driver.MetricDefinitionLister.ListMetricDefinitions(context.Context, string) ([]MetricDefinition, error)
+services/monitoring/driver.MetricStatisticsReader.GetMetricStatistics(context.Context, *MetricStatisticsInput) ([]MetricStatistics, error)
 services/monitoring/driver.Monitoring.CreateAlarm(context.Context, AlarmConfig) error
 services/monitoring/driver.Monitoring.CreateNotificationChannel(context.Context, NotificationChannelConfig) (*NotificationChannelInfo, error)
 services/monitoring/driver.Monitoring.DeleteAlarm(context.Context, string) error
@@ -4160,6 +4166,8 @@ services/relationaldb/driver.FailoverGroups.FailoverFailoverGroup(context.Contex
 services/relationaldb/driver.FailoverGroups.GetFailoverGroup(context.Context, string, string) (*FailoverGroup, error)
 services/relationaldb/driver.FailoverGroups.ListFailoverGroups(context.Context, string) ([]FailoverGroup, error)
 services/relationaldb/driver.FailoverGroups.UpdateFailoverGroup(context.Context, FailoverGroupConfig) (*FailoverGroup, error)
+services/relationaldb/driver.FinalSnapshotClusters.DeleteClusterWithSnapshot(context.Context, string, FinalSnapshot) error
+services/relationaldb/driver.FinalSnapshotInstances.DeleteInstanceWithSnapshot(context.Context, string, FinalSnapshot) error
 services/relationaldb/driver.FirewallRules.CreateFirewallRule(context.Context, FirewallRuleConfig) (*FirewallRule, error)
 services/relationaldb/driver.FirewallRules.DeleteFirewallRule(context.Context, string, string) error
 services/relationaldb/driver.FirewallRules.GetFirewallRule(context.Context, string, string) (*FirewallRule, error)
@@ -4557,6 +4565,9 @@ services/secrets/driver.OCIVaults.ListVaults(context.Context, string) ([]OCIVaul
 services/secrets/driver.OCIVaults.ScheduleVaultDeletion(context.Context, string, string, string) (*OCIVaultInfo, error)
 services/secrets/driver.OCIVaults.UpdateVault(context.Context, string, OCIVaultUpdate) (*OCIVaultInfo, error)
 services/secrets/driver.OCIVaults.VaultIDByLabel(context.Context, string) (string, bool)
+services/secrets/driver.PasswordGenerator.GetRandomPassword(context.Context, PasswordConfig) (string, error)
+services/secrets/driver.PolicyChecker.PutResourcePolicyBlockingPublic(context.Context, string, string) (*SecretInfo, error)
+services/secrets/driver.PolicyChecker.ValidateResourcePolicy(context.Context, string) ([]PolicyFinding, error)
 services/secrets/driver.Secrets.CreateSecret(context.Context, SecretConfig, []byte) (*SecretInfo, error)
 services/secrets/driver.Secrets.DeleteSecret(context.Context, string) error
 services/secrets/driver.Secrets.GetSecret(context.Context, string) (*SecretInfo, error)
