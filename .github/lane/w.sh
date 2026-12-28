@@ -1,5 +1,5 @@
 # $PK packages to test
-go generate ./... >/tmp/gen.log 2>&1 || tail -20 /tmp/gen.log
+rm -f $(git ls-files | grep intercept_gen.go | xargs grep -l "AccountExists"); go generate ./... >/tmp/gen.log 2>&1 || tail -20 /tmp/gen.log
 go build ./... 2>&1 | head -60
 go vet ./providers/azure/... ./server/azure/... ./services/... 2>&1 | grep -v '^#' | head -60
 go test -count=1 ./server/azure -run 'TestRefusalsGolden' 2>&1 | grep -v '^ *---* PASS' | cut -c1-500 | head -80

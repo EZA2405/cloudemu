@@ -110,6 +110,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/server/wire/azurearm"
 	agdriver "github.com/stackshy/cloudemu/v2/services/applicationgateway/driver"
 	azureaidriver "github.com/stackshy/cloudemu/v2/services/azureai/driver"
+	batchdriver "github.com/stackshy/cloudemu/v2/services/azurebatch/driver"
 	fwdriver "github.com/stackshy/cloudemu/v2/services/azurefirewall/driver"
 	azuresearchdriver "github.com/stackshy/cloudemu/v2/services/azuresearch/driver"
 	bastiondriver "github.com/stackshy/cloudemu/v2/services/bastion/driver"
@@ -264,7 +265,7 @@ type Drivers struct {
 	MongoCluster mongodriver.MongoClusters
 	// Batch serves Microsoft.Batch/batchAccounts plus its nested pools child
 	// resource and the account-key / pool-resize actions.
-	Batch batchsrv.Store
+	Batch batchdriver.Batch
 	// StreamAnalytics serves Microsoft.StreamAnalytics/streamingjobs plus its
 	// nested transformation/inputs/outputs/functions child resources and the
 	// job start/stop/scale actions.

@@ -73,9 +73,31 @@ type AccountInput struct {
 	AutoStorageAccountID *string
 }
 
-// AutoStorage are the calls on the storage account linked to a Batch account.
-type AutoStorage interface {
+// Batch is the interface that a Batch provider implements.
+//
+//cloudemu:primary
+type Batch interface {
+	CreateOrUpdateAccount(
+		ctx context.Context, sub, rg, name, location string, in *AccountInput,
+	) (Account, bool, error)
+	GetAccount(ctx context.Context, sub, rg, name string) (Account, error)
+	DeleteAccount(ctx context.Context, sub, rg, name string) (bool, error)
+	ListAccountsByResourceGroup(ctx context.Context, sub, rg string) ([]Account, error)
+	ListAccountsBySubscription(ctx context.Context, sub string) ([]Account, error)
+	ListKeys(ctx context.Context, sub, rg, name string) (AccountKeys, error)
+	RegenerateKey(ctx context.Context, sub, rg, name, keyName string) (AccountKeys, error)
 	// SyncAutoStorageKeys reads the keys of the linked storage account again,
 	// or returns NotFound without the Batch account.
 	SyncAutoStorageKeys(ctx context.Context, sub, rg, name string) error
+
+	CreateOrUpdatePool(
+		ctx context.Context, sub, rg, account, name string, in *PoolInput,
+	) (Pool, bool, error)
+	GetPool(ctx context.Context, sub, rg, account, name string) (Pool, error)
+	DeletePool(ctx context.Context, sub, rg, account, name string) (bool, error)
+	ListPoolsByAccount(ctx context.Context, sub, rg, account string) ([]Pool, error)
+	Resize(
+		ctx context.Context, sub, rg, account, name string, targetDedicated, targetLowPriority *int,
+	) (Pool, error)
+	StopResize(ctx context.Context, sub, rg, account, name string) (Pool, error)
 }

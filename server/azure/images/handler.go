@@ -27,7 +27,7 @@ const (
 
 	// snapshotARMNameTag mirrors the constant in server/azure/snapshots so a
 	// source-snapshot ARM ID can be resolved to its stored snapshot.
-	defaultLocation    = "eastus"
+	defaultLocation = "eastus"
 
 	// osTypeLinux is reported for a captured VM whose OS type is unknown.
 	osTypeLinux = "Linux"

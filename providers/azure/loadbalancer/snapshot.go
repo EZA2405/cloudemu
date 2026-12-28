@@ -102,6 +102,16 @@ func (m *Mock) Restore(_ context.Context, seg snapshot.Segment) error {
 		return err
 	}
 
+	// A snapshot of an older version can miss values that a create fills in now.
+	for _, key := range m.azureLBs.Keys() {
+		m.azureLBs.Update(key, func(lb driver.AzureLoadBalancer) driver.AzureLoadBalancer {
+			lb = cloneAzureLB(lb)
+			fillAzureLB(&lb)
+
+			return lb
+		})
+	}
+
 	m.restoreMaps(&snap)
 
 	return nil
