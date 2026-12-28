@@ -111,11 +111,11 @@ func (m *Mock) searchAdapters() map[string]searchAdapter {
 		},
 		driver.SearchExperiment: {
 			known: []string{"ExperimentName", "ExperimentArn", "DisplayName", "Description", "CreationTime", "LastModifiedTime"},
-			list:  m.searchExperiments,
+			list:  func(context.Context) []*srec { return m.searchExperiments() },
 		},
 		driver.SearchExperimentTrial: {
 			known: []string{"TrialName", "TrialArn", "DisplayName", "ExperimentName", "CreationTime", "LastModifiedTime"},
-			list:  m.searchTrials,
+			list:  func(context.Context) []*srec { return m.searchTrials() },
 		},
 		driver.SearchExperimentTrialComponent: {
 			known: []string{"TrialComponentName", "TrialComponentArn", "DisplayName", "Status.PrimaryStatus", "StartTime", "EndTime", "CreationTime", "LastModifiedTime"}, //nolint:lll // SDK-shaped literal
@@ -235,7 +235,7 @@ func (m *Mock) searchEndpoints(ctx context.Context) []*srec {
 	return out
 }
 
-func (m *Mock) searchExperiments(_ context.Context) []*srec {
+func (m *Mock) searchExperiments() []*srec {
 	vals := m.experiments.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
@@ -248,7 +248,7 @@ func (m *Mock) searchExperiments(_ context.Context) []*srec {
 	return out
 }
 
-func (m *Mock) searchTrials(_ context.Context) []*srec {
+func (m *Mock) searchTrials() []*srec {
 	vals := m.trials.SortedValues()
 	out := make([]*srec, 0, len(vals))
 

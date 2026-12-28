@@ -102,7 +102,7 @@ func checkConditionLocked(cond driver.Condition, item map[string]any, present bo
 // mutating operation: ConsumedWriteCapacityUnits on {TableName} and the
 // SuccessfulRequestLatency of op on {TableName, Operation}.
 func (m *Mock) emitWriteMetrics(ctx context.Context, table, op string, start time.Time) {
-	m.emitMetric(ctx, "ConsumedWriteCapacityUnits", 1, unitCount, map[string]string{"TableName": table})
+	m.emitMetric(ctx, "ConsumedWriteCapacityUnits", 1, unitCount, map[string]string{dimTableName: table})
 	m.emitRequestLatency(ctx, table, op, start)
 }
 
@@ -303,7 +303,7 @@ func (m *Mock) TransactWrite(ctx context.Context, ops []driver.TransactOp, clien
 	for _, table := range transactTables(ops) {
 		if committed {
 			m.emitMetric(ctx, "ConsumedWriteCapacityUnits", transactWCUPerItem*float64(transactItemCount(ops, table)),
-				unitCount, map[string]string{"TableName": table})
+				unitCount, map[string]string{dimTableName: table})
 		}
 
 		m.emitRequestLatency(ctx, table, opTransactWriteItems, start)

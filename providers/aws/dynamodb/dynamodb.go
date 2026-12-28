@@ -24,7 +24,10 @@ import (
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 )
 
-// Scan/query filter operator constants.
+// Scan/query filter operator constants.// dimTableName is the CloudWatch dimension of a table.
+const dimTableName = "TableName"
+
+
 const (
 	OpEqual        = "="
 	OpNotEqual     = "!="
@@ -211,7 +214,7 @@ func (m *Mock) emitRequestLatency(ctx context.Context, table, op string, start t
 	publish := func(operation string) {
 		elapsed := float64(m.opts.Clock.Since(start)) / float64(time.Millisecond)
 		m.emitMetric(ctx, "SuccessfulRequestLatency", elapsed, unitMilliseconds,
-			map[string]string{"TableName": table, "Operation": operation})
+			map[string]string{dimTableName: table, "Operation": operation})
 	}
 
 	if scope := driver.RequestScopeFrom(ctx); scope != nil {
@@ -226,12 +229,12 @@ func (m *Mock) emitRequestLatency(ctx context.Context, table, op string, start t
 // ConsumedReadCapacityUnits on {TableName}, SuccessfulRequestLatency, and, for
 // Query/Scan, ReturnedItemCount on {TableName, Operation}.
 func (m *Mock) emitReadMetrics(ctx context.Context, table, op string, consumed float64, returned int, start time.Time) {
-	m.emitMetric(ctx, "ConsumedReadCapacityUnits", consumed, unitCount, map[string]string{"TableName": table})
+	m.emitMetric(ctx, "ConsumedReadCapacityUnits", consumed, unitCount, map[string]string{dimTableName: table})
 	m.emitRequestLatency(ctx, table, op, start)
 
 	if op == opQuery || op == opScan {
 		m.emitMetric(ctx, "ReturnedItemCount", float64(returned), unitCount,
-			map[string]string{"TableName": table, "Operation": op})
+			map[string]string{dimTableName: table, "Operation": op})
 	}
 }
 

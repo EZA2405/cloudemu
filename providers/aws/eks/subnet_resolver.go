@@ -25,9 +25,10 @@ func (m *Mock) SetSubnetResolver(r SubnetResolver) {
 // resolver is wired or none of the subnets resolve. Callers do not hold m.mu:
 // the networking mock is another service.
 func (m *Mock) resolveVpcID(ctx context.Context, subnetIDs []string) string {
-	for _, s := range m.describeSubnets(ctx, subnetIDs) {
-		if s.VPCID != "" {
-			return s.VPCID
+	infos := m.describeSubnets(ctx, subnetIDs)
+	for i := range infos {
+		if infos[i].VPCID != "" {
+			return infos[i].VPCID
 		}
 	}
 

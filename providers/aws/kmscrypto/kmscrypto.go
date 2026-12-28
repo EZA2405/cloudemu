@@ -131,18 +131,18 @@ func (e *Envelope) managedKeyID(ctx context.Context, alias string) (string, erro
 
 // claimManagedKey returns the entry of alias; create tells the caller to make
 // its key.
-func (e *Envelope) claimManagedKey(alias string) (k *managedKey, create bool) {
+func (e *Envelope) claimManagedKey(alias string) (key *managedKey, create bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
-	if k = e.managed[alias]; k != nil {
+	if k := e.managed[alias]; k != nil {
 		return k, false
 	}
 
-	k = &managedKey{ready: make(chan struct{})}
-	e.managed[alias] = k
+	key = &managedKey{ready: make(chan struct{})}
+	e.managed[alias] = key
 
-	return k, true
+	return key, true
 }
 
 // dropManagedKey forgets k, unless another caller replaced it already.

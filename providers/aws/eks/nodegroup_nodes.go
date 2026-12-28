@@ -252,9 +252,10 @@ func taintEffect(effect string) corev1.TaintEffect {
 func (m *Mock) subnetZones(ctx context.Context, subnets []string) []string {
 	var zones []string
 
-	for _, s := range m.describeSubnets(ctx, subnets) {
-		if s.AvailabilityZone != "" && !slices.Contains(zones, s.AvailabilityZone) {
-			zones = append(zones, s.AvailabilityZone)
+	infos := m.describeSubnets(ctx, subnets)
+	for i := range infos {
+		if zone := infos[i].AvailabilityZone; zone != "" && !slices.Contains(zones, zone) {
+			zones = append(zones, zone)
 		}
 	}
 
@@ -275,9 +276,9 @@ func (m *Mock) nodegroupSubnetZones(ctx context.Context, clusterName, nodegroupN
 // fallbackZones synthesizes one zone per subnet (<region>a, <region>b, ...)
 // for subnets that do not resolve.
 func fallbackZones(subnets []string, region string) []string {
-	var zones []string
-
 	n := min(max(len(subnets), 1), maxFallbackZones)
+	zones := make([]string, 0, n)
+
 	for i := range n {
 		zones = append(zones, region+string(rune('a'+i)))
 	}
