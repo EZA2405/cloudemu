@@ -110,7 +110,7 @@ func sortedClones[T any](all map[string]*T, clone func(*T) T, keep func(*T) bool
 func (m *Mock) DeleteProximityPlacementGroup(ctx context.Context, subscription, resourceGroup, name string) (err error) {
 	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/proximityPlacementGroups", name)
 
-	if err = m.checkPlacementGroupUnused(subscription, resourceGroup, name); err != nil {
+	if err := m.checkPlacementGroupUnused(subscription, resourceGroup, name); err != nil {
 		return err
 	}
 

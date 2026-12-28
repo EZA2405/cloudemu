@@ -164,6 +164,19 @@ func (a *API) AttachNetworkInterface(ctx context.Context, resourceGroup string, 
 		func(ctx context.Context) error { return a.Mock.AttachNetworkInterface(ctx, resourceGroup, name, vmID) })
 }
 
+func (a *API) CheckSubnetUnused(ctx context.Context, subnetID string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.CheckSubnetUnused(ctx, subnetID)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "networking", Native: a.native, Operation: "CheckSubnetUnused", CanFail: true},
+		func() map[string]any { return map[string]any{"subnetID": subnetID} },
+		func(ctx context.Context) error { return a.Mock.CheckSubnetUnused(ctx, subnetID) })
+}
+
 func (a *API) CreateFlowLog(ctx context.Context, cfg driver.FlowLogConfig) (*driver.FlowLog, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()

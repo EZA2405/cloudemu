@@ -201,6 +201,32 @@ func (a *API) CancelSpotRequests(ctx context.Context, requestIDs []string) error
 		func(ctx context.Context) error { return a.Mock.CancelSpotRequests(ctx, requestIDs) })
 }
 
+func (a *API) CheckCapture(ctx context.Context, instanceID string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.CheckCapture(ctx, instanceID)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "compute", Native: a.native, Operation: "CheckCapture", CanFail: true},
+		func() map[string]any { return map[string]any{"instanceID": instanceID} },
+		func(ctx context.Context) error { return a.Mock.CheckCapture(ctx, instanceID) })
+}
+
+func (a *API) CheckCommand(ctx context.Context, instanceID string, cmd driver.AzureCommand) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.CheckCommand(ctx, instanceID, cmd)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "compute", Native: a.native, Operation: "CheckCommand", CanFail: true},
+		func() map[string]any { return map[string]any{"instanceID": instanceID, "cmd": cmd} },
+		func(ctx context.Context) error { return a.Mock.CheckCommand(ctx, instanceID, cmd) })
+}
+
 func (a *API) CreateAutoScalingGroup(ctx context.Context, cfg driver.AutoScalingGroupConfig) (*driver.AutoScalingGroup, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
@@ -1857,6 +1883,19 @@ func (a *API) SetDiskDeleteOnTermination(ctx context.Context, volumeID string, d
 		func(ctx context.Context) error {
 			return a.Mock.SetDiskDeleteOnTermination(ctx, volumeID, deleteOnTermination)
 		})
+}
+
+func (a *API) SimulateEviction(ctx context.Context, instanceID string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.SimulateEviction(ctx, instanceID)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "compute", Native: a.native, Operation: "SimulateEviction", CanFail: true},
+		func() map[string]any { return map[string]any{"instanceID": instanceID} },
+		func(ctx context.Context) error { return a.Mock.SimulateEviction(ctx, instanceID) })
 }
 
 func (a *API) SnapshotSource(ctx context.Context, sourceID string) (string, error) {

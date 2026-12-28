@@ -16,6 +16,12 @@ const (
 	AzureCodeInvalidResourceReference = "InvalidResourceReference"
 	// AzureCodePublicIPAddressInUse refuses a NAT gateway the public IP another resource holds.
 	AzureCodePublicIPAddressInUse = "PublicIPAddressInUse"
+	// The codes of deleting a resource another one still uses.
+	AzureCodeInUseSubnetCannotBeDeleted               = "InUseSubnetCannotBeDeleted"
+	AzureCodeInUseNetworkSecurityGroupCannotBeDeleted = "InUseNetworkSecurityGroupCannotBeDeleted"
+	AzureCodeInUseRouteTableCannotBeDeleted           = "InUseRouteTableCannotBeDeleted"
+	AzureCodeInUseNatGatewayCannotBeDeleted           = "InUseNatGatewayCannotBeDeleted"
+	AzureCodePublicIPAddressCannotBeDeleted           = "PublicIPAddressCannotBeDeleted"
 	// AzureCodeEffectiveRoutesUnavailable refuses the effective routes of a
 	// network interface that is not on a running virtual machine.
 	AzureCodeEffectiveRoutesUnavailable = "BadRequest"
@@ -51,6 +57,13 @@ type AzureEffectiveRoutes interface {
 	// attached, or whose virtual machine does not run, is refused with the
 	// reason AzureCodeEffectiveRoutesUnavailable.
 	ListAzureEffectiveRoutes(ctx context.Context, resourceGroup, name string) ([]AzureEffectiveRoute, error)
+}
+
+// AzureSubnetRules are the ARM checks of a subnet. Only the Azure VNet mock
+// implements them.
+type AzureSubnetRules interface {
+	// CheckSubnetUnused refuses a subnet that a network interface still uses.
+	CheckSubnetUnused(ctx context.Context, subnetID string) error
 }
 
 // AzureResourceID is a parsed ARM id of a resource in a resource group, or of

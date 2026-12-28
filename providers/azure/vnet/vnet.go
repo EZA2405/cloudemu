@@ -241,7 +241,15 @@ func (m *Mock) CreateVPC(_ context.Context, cfg driver.VPCConfig) (*driver.VPCIn
 // resolvable.
 //
 //cloudemu:operation arm
-func (m *Mock) DeleteVPC(ctx context.Context, id string) (err error) {
+func (m *Mock) DeleteVPC(ctx context.Context, id string) error {
+	if err := m.checkVNetUnused(id); err != nil {
+		return err
+	}
+
+	return m.deleteVPC(ctx, id)
+}
+
+func (m *Mock) deleteVPC(ctx context.Context, id string) (err error) {
 	defer m.Extensions().DeletedID(ctx, &err, m.vnetID(ctx, id))
 
 	if !m.vpcs.Has(id) {
@@ -303,7 +311,15 @@ func (m *Mock) CreateSubnet(_ context.Context, cfg driver.SubnetConfig) (*driver
 // DeleteSubnet deletes the subnet with the given ID.
 //
 //cloudemu:operation arm
-func (m *Mock) DeleteSubnet(ctx context.Context, id string) (err error) {
+func (m *Mock) DeleteSubnet(ctx context.Context, id string) error {
+	if err := m.CheckSubnetUnused(ctx, id); err != nil {
+		return err
+	}
+
+	return m.deleteSubnet(ctx, id)
+}
+
+func (m *Mock) deleteSubnet(ctx context.Context, id string) (err error) {
 	defer m.Extensions().DeletedID(ctx, &err, m.subnetID(ctx, id))
 
 	if !m.subnets.Delete(id) {
@@ -364,7 +380,15 @@ func (m *Mock) CreateSecurityGroup(_ context.Context, cfg driver.SecurityGroupCo
 // DeleteSecurityGroup deletes the network security group with the given ID.
 //
 //cloudemu:operation arm
-func (m *Mock) DeleteSecurityGroup(ctx context.Context, id string) (err error) {
+func (m *Mock) DeleteSecurityGroup(ctx context.Context, id string) error {
+	if err := m.checkNSGUnused(ctx, id); err != nil {
+		return err
+	}
+
+	return m.deleteSecurityGroup(ctx, id)
+}
+
+func (m *Mock) deleteSecurityGroup(ctx context.Context, id string) (err error) {
 	defer m.Extensions().DeletedID(ctx, &err, m.nsgID(ctx, id))
 
 	if !m.securityGroups.Delete(id) {

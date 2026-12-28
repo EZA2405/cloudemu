@@ -72,7 +72,9 @@ func TestPlacementResourceValidation(t *testing.T) {
 	ctx := context.Background()
 	m := newTestMock()
 
-	if _, err := m.PutProximityPlacementGroup(ctx, driver.AzureProximityPlacementGroup{Name: "p", Location: "eastus", Type: "Bogus"}); err == nil {
+	if _, err := m.PutProximityPlacementGroup(ctx, driver.AzureProximityPlacementGroup{
+		Name: "p", Location: "eastus", Type: "Bogus",
+	}); err == nil {
 		t.Error("unknown ppg type accepted")
 	}
 

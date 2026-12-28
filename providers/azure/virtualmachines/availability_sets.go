@@ -128,7 +128,7 @@ func (m *Mock) ListAvailabilitySets(
 func (m *Mock) DeleteAvailabilitySet(ctx context.Context, subscription, resourceGroup, name string) (err error) {
 	defer m.Extensions().Deleted(ctx, &err, subscription, resourceGroup, "Microsoft.Compute/availabilitySets", name)
 
-	if err = m.checkAvailabilitySetUnused(subscription, resourceGroup, name); err != nil {
+	if err := m.checkAvailabilitySetUnused(subscription, resourceGroup, name); err != nil {
 		return err
 	}
 
