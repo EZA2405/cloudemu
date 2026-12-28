@@ -85,8 +85,10 @@ NetworkInterfaces is an OPTIONAL capability, discovered by type assertion.
 
 PacketRules is implemented by a networking provider that says which packet
 
-- `Attach`: Attach fills the fields of a that networking owns.
-- `PacketRules`: PacketRules returns the layers of an attachment that Attach has filled, the
+| Operation | Description |
+| --- | --- |
+| `Attach` | Attach fills the fields of a that networking owns. |
+| `PacketRules` | PacketRules returns the layers of an attachment that Attach has filled, the |
 
 ### VPCAttributes
 
