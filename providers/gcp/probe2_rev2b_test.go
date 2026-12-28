@@ -14,11 +14,11 @@ func TestProbeFailedWritesSendNothing(t *testing.T) {
 	t.Cleanup(func() { _ = p.PubSub.Close() })
 	ctx := t.Context()
 	must(t, p.GCS.CreateBucket(ctx, "bkt"))
-	_, err := p.PubSub.CreateTopic(ctx, "c", &mqdriver.PubSubTopicSettings{})
+	_, err := p.PubSub.CreateTopic(ctx, "chg", &mqdriver.PubSubTopicSettings{})
 	must(t, err)
-	_, err = p.PubSub.CreateSubscription(ctx, "s", &mqdriver.PubSubSubscriptionSettings{Topic: "projects/p1/topics/c"})
+	_, err = p.PubSub.CreateSubscription(ctx, "sub", &mqdriver.PubSubSubscriptionSettings{Topic: "projects/p1/topics/chg"})
 	must(t, err)
-	_, err = p.GCS.CreateNotificationConfig(ctx, "bkt", &driver.GCSNotificationConfig{Topic: "projects/p1/topics/c"})
+	_, err = p.GCS.CreateNotificationConfig(ctx, "bkt", &driver.GCSNotificationConfig{Topic: "projects/p1/topics/chg"})
 	must(t, err)
 	zero, bad := int64(0), int64(5)
 	_, err = p.GCS.PutObjectGCS(ctx, "bkt", "k", []byte("1"), "", nil, nil, driver.GCSPrecondition{IfGenerationMatch: &zero})
@@ -32,7 +32,7 @@ func TestProbeFailedWritesSendNothing(t *testing.T) {
 	if _, err = p.GCS.UpdateObjectGCS(ctx, "bkt", "k", driver.GCSObjectUpdate{}, driver.GCSPrecondition{IfGenerationMatch: &zero}); err == nil {
 		t.Fatal("setup")
 	}
-	m, err := p.PubSub.Pull(ctx, "s", 100)
+	m, err := p.PubSub.Pull(ctx, "sub", 100)
 	must(t, err)
 	if len(m) != 1 {
 		t.Errorf("EVENTS %d, want 1", len(m))
@@ -44,11 +44,11 @@ func TestProbeEventsUnderRace(t *testing.T) {
 	t.Cleanup(func() { _ = p.PubSub.Close() })
 	ctx := t.Context()
 	must(t, p.GCS.CreateBucket(ctx, "bkt"))
-	_, err := p.PubSub.CreateTopic(ctx, "c", &mqdriver.PubSubTopicSettings{})
+	_, err := p.PubSub.CreateTopic(ctx, "chg", &mqdriver.PubSubTopicSettings{})
 	must(t, err)
-	_, err = p.PubSub.CreateSubscription(ctx, "s", &mqdriver.PubSubSubscriptionSettings{Topic: "projects/p1/topics/c"})
+	_, err = p.PubSub.CreateSubscription(ctx, "sub", &mqdriver.PubSubSubscriptionSettings{Topic: "projects/p1/topics/chg"})
 	must(t, err)
-	_, err = p.GCS.CreateNotificationConfig(ctx, "bkt", &driver.GCSNotificationConfig{Topic: "projects/p1/topics/c"})
+	_, err = p.GCS.CreateNotificationConfig(ctx, "bkt", &driver.GCSNotificationConfig{Topic: "projects/p1/topics/chg"})
 	must(t, err)
 	var wg sync.WaitGroup
 	for range 8 {
@@ -65,7 +65,7 @@ func TestProbeEventsUnderRace(t *testing.T) {
 	_ = p.GCS.DeleteObject(ctx, "bkt", "k")
 	n := map[string]int{}
 	for {
-		m, err := p.PubSub.Pull(ctx, "s", 100)
+		m, err := p.PubSub.Pull(ctx, "sub", 100)
 		must(t, err)
 		if len(m) == 0 {
 			break
@@ -75,7 +75,7 @@ func TestProbeEventsUnderRace(t *testing.T) {
 			n[x.Message.Attributes["eventType"]]++
 			acks = append(acks, x.AckID)
 		}
-		_, err = p.PubSub.Acknowledge(ctx, "s", acks)
+		_, err = p.PubSub.Acknowledge(ctx, "sub", acks)
 		must(t, err)
 	}
 	if n["OBJECT_FINALIZE"] != 200 || n["OBJECT_DELETE"] != 200 {
