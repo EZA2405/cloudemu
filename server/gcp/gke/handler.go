@@ -137,7 +137,7 @@ type Backend interface {
 	ListClusters(ctx context.Context, location string) ([]gke.Cluster, error)
 
 	// Route probes: they pick the service that answers a shared path.
-	HasOperation(name string) bool
+	HasOperation(ctx context.Context, name string) bool
 	HasClusters(location string) bool
 	OwnsCluster(location, name string) bool
 	HasClusterNamed(name string) bool
@@ -189,7 +189,7 @@ func (h *Handler) claims(r *http.Request) bool {
 		// (artifactregistry, eventarc, memorystore, …) falls through to the
 		// shared LRO handler instead of being falsely 404'd or canceled here.
 		if p.name != "" {
-			return h.gke.HasOperation(p.name)
+			return h.gke.HasOperation(r.Context(), p.name)
 		}
 
 		// Unnamed collection GET (operations.list) stays with GKE on /v1. Every
