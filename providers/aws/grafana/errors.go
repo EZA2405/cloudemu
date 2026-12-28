@@ -45,5 +45,6 @@ func notActive(id, status string) error {
 // quotaExceeded builds the ServiceQuotaExceededException for a full workspace.
 func quotaExceeded(workspaceID, resourceType string) error {
 	return errors.NewReasonf(errors.ResourceExhausted, driver.ExQuotaExceeded,
-		"workspace %s has reached the limit of %d %ss", workspaceID, maxPerWorkspace, resourceType).WithDetails(driver.ErrorDetails{ResourceID: workspaceID, ResourceType: resourceType})
+		"workspace %s has reached the limit of %d %ss", workspaceID, maxPerWorkspace, resourceType).
+		WithDetails(driver.ErrorDetails{ResourceID: workspaceID, ResourceType: resourceType})
 }
