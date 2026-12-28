@@ -45,7 +45,6 @@ server/azure/aad	debt	G1	G1-def-server-rules
 server/azure/acr	debt	G1	G1-def-server-rules
 server/azure/appconfiguration	debt	G1	G1-def-server-rules
 server/azure/appinsights	debt	G1	G1-def-server-rules
-server/azure/applicationgateway	debt	G1	G1-def-server-rules
 server/azure/batch	debt	G1	G1-def-server-rules
 server/azure/blobstorage	debt	G1	G1-def-server-rules	20
 server/azure/cache	debt	G1	G1-def-server-rules	12
