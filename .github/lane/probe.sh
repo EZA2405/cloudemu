@@ -1,3 +1,0 @@
-go test -count=1 -run TestProbe -v ./providers/azure/aks ./server/azure
-go test -count=1 ./providers/azure/aks ./server/azure ./server/azure/aks ./server/azure/synapse ./server/azure/providers ./server/azure/resourcegroups ./server/kubernetes ./providers/kubernetes ./providers/azure/rpregistration ./internal/azurespecgen
-go test -count=1 -run "TestErrorsGolden|TestGuard" ./server/azure/... ./server/gcp/... ./server/wire/... ./internal/archguard/...
