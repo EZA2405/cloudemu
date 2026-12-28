@@ -93,7 +93,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `filestore` | - | - | [Filestore](./gcp/filestore.md) | - | 8 |
 | `fis` | [FIS](./aws/fis.md) | - | - | - | 12 |
 | `frontdoor` | - | [FrontDoor](./azure/frontdoor.md) | - | - | 12 |
-| `gke` | - | - | [GKE](./gcp/gke.md) | - | 36 |
+| `gke` | - | - | [GKE](./gcp/gke.md) | - | 35 |
 | `gkebackup` | - | - | [GKEBackup](./gcp/gkebackup.md) | - | 11 |
 | `gkehub` | - | - | [GKEHub](./gcp/gkehub.md) | - | 16 |
 | `globalaccelerator` | [GlobalAccelerator](./aws/globalaccelerator.md) | - | - | - | 20 |
@@ -140,7 +140,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `networking` | [VPC](./aws/vpc.md) | [VNet](./azure/vnet.md) | [VPC](./gcp/vpc.md) | [VCN](./oci/vcn.md) | 57 |
 | `notification` | [SNS](./aws/sns.md) | [NotificationHubs](./azure/notificationhubs.md) | [FCM](./gcp/fcm.md) | [Notifications](./oci/notifications.md) | 9 |
 | `oauth` | - | - | [OAuth](./gcp/oauth.md) | - | 1 |
-| `ocm` | - | - | - | - | 6 |
+| `ocm` | - | - | - | - | 8 |
 | `opensearch` | [OpenSearch](./aws/opensearch.md) | - | - | - | 96 |
 | `operations` | - | - | - | - | 4 |
 | `operations-azure` | - | [Operations](./azure/operations.md) | - | - | 2 |

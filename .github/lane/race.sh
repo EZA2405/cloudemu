@@ -1,0 +1,3 @@
+go test -race -count=1 ./providers/gcp/gke ./server/gcp/gke ./providers/gcp/cloudfunctions ./providers/gcp/eventarc ./providers/gcp/loadbalancer ./server/gcp/cloudfunctions ./server/gcp/loadbalancer ./server/gcp/eventarc ./services/iam/driver/gcproles
+golangci-lint run --timeout=9m --new-from-rev=origin/arch/pr3 ./providers/gcp/... ./server/gcp/... ./services/gke/... ./services/iam/... ./services/eventbus/... ./services/loadbalancer/... ./services/serverless/... ./internal/coveragegen
+go run ./internal/interceptgen && go run ./internal/clonegen && go run ./internal/coveragegen && git diff --exit-code
