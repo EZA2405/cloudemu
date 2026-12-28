@@ -61,7 +61,7 @@ func (f *fakeEngine) Copy(ctx context.Context, dst, src config.StorageRef) error
 	return f.Put(ctx, config.StorageObject{Bucket: dst.Bucket, Key: dst.Key, Version: dst.Version, Data: obj.Data})
 }
 
-func TestWithoutEngineBytesStayInMemory(t *testing.T) {
+func TestNilEngineIsNoOp(t *testing.T) {
 	ctx := t.Context()
 
 	body, err := storageengine.Store(ctx, nil, config.StorageObject{Bucket: "b", Key: "k", Data: []byte("x")})
