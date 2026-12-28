@@ -630,6 +630,7 @@ func (m *Mock) redrive(ctx context.Context, arn string) (out driver.Execution, b
 	}
 
 	out = started.exec
+	spec.input.InvokeLambda, spec.input.Integrations = m.lambdaInvoker(), m.integrations()
 
 	if parks {
 		spec.input.SettleBase = 0
@@ -646,7 +647,7 @@ func (m *Mock) redrive(ctx context.Context, arn string) (out driver.Execution, b
 }
 
 // redriveSpec checks that ed can be redriven at now and returns the run that
-// resumes it.
+// resumes it, without the callbacks into other services.
 func (m *Mock) redriveSpec(ed *execData, now time.Time) (*runSpec, error) {
 	observed := observedExec(&ed.exec, ed.settle, now).Status
 	if status, reason := driver.ExecutionRedriveStatus(observed); status != driver.RedriveStatusRedrivable {
@@ -667,7 +668,6 @@ func (m *Mock) redriveSpec(ed *execData, now time.Time) (*runSpec, error) {
 	return &runSpec{definition: definition, input: asl.RunInput{
 		Input: ed.exec.Input, ExecArn: ed.exec.ARN, ExecName: ed.exec.Name, SMArn: ed.exec.StateMachineArn,
 		SMName: smName, RoleArn: roleArn, StartTime: ed.exec.StartDate, ResumeTime: now, SettleBase: settle.DefaultExecutionSettle,
-		InvokeLambda: m.lambdaInvoker(), Integrations: m.integrations(),
 		Redrive: true, ResumeAt: ed.exec.FailedState, ResumeInput: ed.exec.FailedStateInput, ResumePartial: ed.exec.FailedStatePartial,
 		PrevHistory: append([]driver.HistoryEvent(nil), ed.exec.History...),
 	}}, nil
