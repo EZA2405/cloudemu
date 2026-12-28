@@ -2,6 +2,7 @@ package aws_test
 
 import (
 	"context"
+	"strconv"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -10,11 +11,13 @@ import (
 )
 
 func TestRoute53Refusals(t *testing.T) {
-	// zone makes a hosted zone in the fresh server of a row, private when it has a
-	// VPC.
+	refs := 0
+	// zone makes a new hosted zone, private when it has a VPC.
 	zone := func(ctx context.Context, c *route53.Client, vpc *types.VPC) (*string, error) {
+		refs++
+
 		out, err := c.CreateHostedZone(ctx, &route53.CreateHostedZoneInput{
-			Name: aws.String("example.com"), CallerReference: aws.String("r"), VPC: vpc,
+			Name: aws.String("example.com"), CallerReference: aws.String(strconv.Itoa(refs)), VPC: vpc,
 		})
 		if err != nil {
 			return nil, err

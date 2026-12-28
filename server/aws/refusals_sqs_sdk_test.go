@@ -17,7 +17,7 @@ func TestSQSRefusals(t *testing.T) {
 			return err
 		}}
 	}
-	// on calls do with the URL of a queue the fresh server of the row holds.
+	// on calls do with the URL of a standard queue.
 	on := func(name string, do func(ctx context.Context, c *sqs.Client, url *string) error) refusal {
 		return refusal{name, func(ctx context.Context, cfg aws.Config) error {
 			c := sqs.NewFromConfig(cfg)
