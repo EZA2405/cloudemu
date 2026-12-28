@@ -38,18 +38,18 @@ func TestUnlockEffectsSDK(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = client.CreateBucket(ctx, &awss3.CreateBucketInput{Bucket: aws.String("b1")})
+	_, err = client.CreateBucket(ctx, &awss3.CreateBucketInput{Bucket: aws.String("bucket1")})
 	require.NoError(t, err)
 
 	_, err = client.PutBucketNotificationConfiguration(ctx, &awss3.PutBucketNotificationConfigurationInput{
-		Bucket: aws.String("b1"), SkipDestinationValidation: aws.Bool(true),
+		Bucket: aws.String("bucket1"), SkipDestinationValidation: aws.Bool(true),
 		NotificationConfiguration: &s3types.NotificationConfiguration{QueueConfigurations: []s3types.QueueConfiguration{{
 			QueueArn: aws.String(attrs.Attributes["QueueArn"]), Events: []s3types.Event{s3types.EventS3ObjectCreated},
 		}}},
 	})
 	require.NoError(t, err)
 
-	_, err = client.PutObject(ctx, &awss3.PutObjectInput{Bucket: aws.String("b1"), Key: aws.String("k1"), Body: strings.NewReader("x")})
+	_, err = client.PutObject(ctx, &awss3.PutObjectInput{Bucket: aws.String("bucket1"), Key: aws.String("k1"), Body: strings.NewReader("x")})
 	require.NoError(t, err)
 
 	msgs, err := queues.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{QueueUrl: q.QueueUrl, MaxNumberOfMessages: 10})

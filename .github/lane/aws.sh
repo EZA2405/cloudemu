@@ -1,3 +1,0 @@
-go test -count=1 ./providers/aws/... 2>&1 | grep -v "no test files" | grep -v "^ok"; true
-go test -count=1 -run TestUnlockEffectsSDK ./server/aws/rds ./server/aws/sqs ./server/aws/dynamodb ./server/aws/s3 ./server/aws/ssm ./server/aws/glue ./server/aws/cloudwatchlogs
-go test -count=1 ./internal/archguard ./internal/lifecycle/...

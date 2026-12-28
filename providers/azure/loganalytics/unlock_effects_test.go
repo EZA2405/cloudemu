@@ -19,9 +19,13 @@ func TestUnlockEffects(t *testing.T) {
 
 	ctx := context.Background()
 	_, err := m.CreateLogGroup(ctx, driver.LogGroupConfig{Name: "g"})
-	requireNoError(t, err)
+	if err != nil {
+		t.Fatal(err)
+	}
 	_, err = m.CreateLogStream(ctx, "g", "s")
-	requireNoError(t, err)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	lifecycletest.Deferred(t, &mon.Reentrant, func(ctx context.Context) error {
 		return m.PutLogEvents(ctx, "g", "s", []driver.LogEvent{{Timestamp: time.Now(), Message: "hi"}})

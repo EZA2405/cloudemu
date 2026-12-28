@@ -11,7 +11,9 @@ import (
 func TestUnlockEffects(t *testing.T) {
 	m, _ := newTestMock()
 	q, err := m.CreateQueue(context.Background(), driver.QueueConfig{Name: "q"})
-	requireNoError(t, err)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	mon := &lifecycletest.Monitoring{}
 	mon.Back = func(ctx context.Context) { _, _ = m.GetQueueInfo(ctx, q.URL) }

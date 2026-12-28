@@ -17,7 +17,9 @@ func TestUnlockEffects(t *testing.T) {
 	m.SetMonitoring(mon)
 
 	_, err := m.CreateRepository(context.Background(), driver.RepositoryConfig{Name: "r"})
-	requireNoError(t, err)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	lifecycletest.Deferred(t, &mon.Reentrant, func(ctx context.Context) error {
 		_, err := m.PutImage(ctx, &driver.ImageManifest{Repository: "r", Tag: "v1", SizeBytes: 1})

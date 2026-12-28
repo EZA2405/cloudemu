@@ -1,0 +1,3 @@
+go run ./internal/interceptgen
+git diff --exit-code
+go vet ./providers/gcp/... ./providers/oci/... ./server/gcp/...
