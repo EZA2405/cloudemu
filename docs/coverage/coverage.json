@@ -9668,6 +9668,15 @@
             "doc": "ApplyRecordChanges applies every change of the batch or none of them."
           }
         ]
+      },
+      {
+        "name": "VPCZoneLister",
+        "doc": "VPCZoneLister is an OPTIONAL capability, discovered by type assertion:",
+        "operations": [
+          {
+            "name": "ListZonesByVPC"
+          }
+        ]
       }
     ],
     "providers": {
@@ -16959,15 +16968,6 @@
         ]
       },
       {
-        "name": "GCPMonitoring",
-        "doc": "GCPMonitoring is the optional Cloud Monitoring surface of a monitoring",
-        "operations": [
-          {
-            "name": "GCPCreate",
-            "doc": "GCPCreate creates a resource under parent (projects/{p}, or a service"
-          },
-          {
-      {
         "name": "AnomalyDetectorFinder",
         "doc": "AnomalyDetectorFinder is an OPTIONAL capability, discovered by type",
         "operations": [
@@ -16976,6 +16976,15 @@
           }
         ]
       },
+      {
+        "name": "GCPMonitoring",
+        "doc": "GCPMonitoring is the optional Cloud Monitoring surface of a monitoring",
+        "operations": [
+          {
+            "name": "GCPCreate",
+            "doc": "GCPCreate creates a resource under parent (projects/{p}, or a service"
+          },
+          {
             "name": "GCPDelete"
           },
           {
@@ -17001,15 +17010,6 @@
         ]
       },
       {
-        "name": "MetricDefinitionLister",
-        "doc": "MetricDefinitionLister is an OPTIONAL capability, discovered by type",
-        "operations": [
-          {
-            "name": "ListMetricDefinitions",
-            "doc": "ListMetricDefinitions returns the platform metrics of namespace (a"
-          }
-        ]
-      {
         "name": "MetricAlarmFinder",
         "doc": "MetricAlarmFinder is an OPTIONAL capability, discovered by type assertion:",
         "operations": [
@@ -17019,6 +17019,15 @@
           }
         ]
       },
+      {
+        "name": "MetricDefinitionLister",
+        "doc": "MetricDefinitionLister is an OPTIONAL capability, discovered by type",
+        "operations": [
+          {
+            "name": "ListMetricDefinitions",
+            "doc": "ListMetricDefinitions returns the platform metrics of namespace (a"
+          }
+        ]
       },
       {
         "name": "MetricStatisticsReader",
@@ -20560,6 +20569,15 @@
         "operations": [
           {
             "name": "DeleteBackupRun"
+          }
+        ]
+      },
+      {
+        "name": "InstanceFinder",
+        "doc": "InstanceFinder is an OPTIONAL capability, discovered by type assertion:",
+        "operations": [
+          {
+            "name": "FindInstances"
           }
         ]
       },
