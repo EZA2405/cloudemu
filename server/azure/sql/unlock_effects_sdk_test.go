@@ -37,14 +37,14 @@ func TestUnlockEffectsSDK(t *testing.T) {
 	require.NoError(t, err)
 	mustCreateSQLServer(t, factory)
 
-	poller, err := factory.NewDatabasesClient().BeginCreateOrUpdate(ctx, "rg-1", "srv1", "db1",
-		armsql.Database{Location: to.Ptr("eastus")}, nil)
+	poller, err := factory.NewElasticPoolsClient().BeginCreateOrUpdate(ctx, "rg-1", "srv1", "pool1",
+		armsql.ElasticPool{Location: to.Ptr("eastus")}, nil)
 	require.NoError(t, err)
 
 	_, err = poller.PollUntilDone(ctx, nil)
 	require.NoError(t, err)
 
-	metrics, err := cloudP.Monitor.ListMetrics(ctx, "Microsoft.Sql/servers/databases")
+	metrics, err := cloudP.Monitor.ListMetrics(ctx, "Microsoft.Sql/servers/elasticpools")
 	require.NoError(t, err)
 	require.Contains(t, metrics, "cpu_percent")
 }

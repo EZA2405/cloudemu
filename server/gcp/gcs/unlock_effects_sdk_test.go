@@ -18,10 +18,15 @@ import (
 // slowDeleteEngine is a storage engine whose Delete waits for release.
 type slowDeleteEngine struct {
 	config.StorageEngine
+
 	deleting, release chan struct{}
 }
 
 func (slowDeleteEngine) Put(context.Context, config.StorageObject) error { return nil }
+
+func (slowDeleteEngine) Get(context.Context, config.StorageRef) (config.StorageObject, error) {
+	return config.StorageObject{Data: []byte("x")}, nil
+}
 
 func (e slowDeleteEngine) Delete(context.Context, config.StorageRef) error {
 	close(e.deleting)

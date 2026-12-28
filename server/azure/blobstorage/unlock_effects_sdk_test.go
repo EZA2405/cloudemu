@@ -28,15 +28,15 @@ func TestUnlockEffectsSDK(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	_, err = client.CreateContainer(ctx, "c1", nil)
+	_, err = client.CreateContainer(ctx, "ctr1", nil)
 	require.NoError(t, err)
 
-	_, err = client.UploadBuffer(ctx, "c1", "k", []byte("x"), nil)
+	_, err = client.UploadBuffer(ctx, "ctr1", "k", []byte("x"), nil)
 	require.NoError(t, err)
 
 	now := time.Now()
 	got, err := cloud.Monitor.GetMetricData(ctx, mondriver.GetMetricInput{
-		Namespace: "Microsoft.Storage/storageAccounts", MetricName: "Transactions", Dimensions: map[string]string{"containerName": "c1"},
+		Namespace: "Microsoft.Storage/storageAccounts", MetricName: "Transactions", Dimensions: map[string]string{"containerName": "ctr1"},
 		StartTime: now.Add(-time.Hour), EndTime: now.Add(time.Hour), Period: 60, Stat: "Sum",
 	})
 	require.NoError(t, err)
