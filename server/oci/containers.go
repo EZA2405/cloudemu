@@ -8,19 +8,29 @@ import (
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/server"
+	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // containerChecker refuses a call that names a compartment that does not exist
 // or is being deleted, before any service looks at it.
 type containerChecker struct {
-	compartments scope.Containers // nil accepts every compartment
+	compartments scope.Containers  // nil accepts every compartment
+	lookup       compartmentLookup // nil when Identity has no compartments
+}
+
+// compartmentLookup is the Identity call a create or a move makes for its
+// compartment.
+type compartmentLookup interface {
+	GetCompartment(ctx context.Context, id string) (*iamdriver.OCICompartmentInfo, error)
 }
 
 func newContainerChecker(d *Drivers) containerChecker {
 	compartments, _ := d.Identity.(scope.Containers)
 
-	return containerChecker{compartments: compartments}
+	lookup, _ := d.Identity.(compartmentLookup)
+
+	return containerChecker{compartments: compartments, lookup: lookup}
 }
 
 // Check implements server.ContainerChecker.
@@ -30,11 +40,30 @@ func (k containerChecker) Check(ctx context.Context, c *server.Call) error {
 		return nil
 	}
 
+	if err := k.lookUp(ctx, id); err != nil {
+		return err
+	}
+
 	if st, ok := k.compartments.State(ctx, scope.Scope{Compartment: id}); ok && st == scope.StateActive {
 		return nil
 	}
 
 	return cerrors.Newf(cerrors.NotFound, "%s not found", id)
+}
+
+// lookUp returns the error of an Identity call that is throttled or
+// unavailable, which a create or a move answers with. State decides whether
+// the compartment exists.
+func (k containerChecker) lookUp(ctx context.Context, id string) error {
+	if k.lookup == nil || ctx.Value(placesResourceKey{}) == nil {
+		return nil
+	}
+
+	if _, err := k.lookup.GetCompartment(ctx, id); !cerrors.IsNotFound(err) {
+		return err
+	}
+
+	return nil
 }
 
 // maxCompartmentBody is the longest body the compartment is read from. Bodies

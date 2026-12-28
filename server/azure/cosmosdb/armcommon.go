@@ -299,9 +299,9 @@ func armListChildren(
 func armServeThroughput(
 	h *Handler, w http.ResponseWriter, r *http.Request, rp *azurearm.ResourcePath, t *sqlTarget, spec *armAPISpec,
 ) {
-	key, resType, exists := armThroughputTarget(h, rp, t, spec)
-	if !exists {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "parent resource not found"))
+	key, resType, err := armThroughputTarget(r.Context(), h, rp, t, spec)
+	if err != nil {
+		writeThroughputTargetError(w, err)
 		return
 	}
 
@@ -360,9 +360,9 @@ func armMigrateThroughput(
 		return
 	}
 
-	key, resType, exists := armThroughputTarget(h, rp, t, spec)
-	if !exists {
-		azurearm.WriteCErr(w, cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "parent resource not found"))
+	key, resType, err := armThroughputTarget(r.Context(), h, rp, t, spec)
+	if err != nil {
+		writeThroughputTargetError(w, err)
 		return
 	}
 
@@ -379,25 +379,34 @@ func armMigrateThroughput(
 	azurearm.WriteJSON(w, http.StatusOK, renderThroughput(migrated, key, armThroughputID(rp, t, spec), resType))
 }
 
+// writeThroughputTargetError answers a failed armThroughputTarget.
+func writeThroughputTargetError(w http.ResponseWriter, err error) {
+	if cerrors.IsNotFound(err) {
+		err = cerrors.NewReason(cerrors.NotFound, azurearm.ReasonNotFound, "parent resource not found")
+	}
+
+	azurearm.WriteCErr(w, err)
+}
+
 // armThroughputTarget resolves a throughput request to its offer key and
-// response resource type, and reports whether the parent database/child exists.
+// response resource type. A missing parent database or child is NotFound; a
+// lookup that failed for another reason keeps its own error.
 func armThroughputTarget(
-	h *Handler, rp *azurearm.ResourcePath, t *sqlTarget, spec *armAPISpec,
-) (key, resType string, exists bool) {
+	ctx context.Context, h *Handler, rp *azurearm.ResourcePath, t *sqlTarget, spec *armAPISpec,
+) (key, resType string, err error) {
 	if t.container != "" {
 		table := qualify(rp.ResourceName, t.db, t.container)
-		if _, err := h.db.DescribeTable(context.Background(), table); err != nil {
-			return "", "", false
-		}
 
-		return table, spec.childThroughputType, true
+		_, err := h.db.DescribeTable(ctx, table)
+
+		return table, spec.childThroughputType, err
 	}
 
 	if !h.databaseExists(rp.ResourceName, t.db) {
-		return "", "", false
+		return "", "", cerrors.Newf(cerrors.NotFound, "database %s not found", t.db)
 	}
 
-	return dbNS(rp.ResourceName, t.db), spec.databaseThroughputType, true
+	return dbNS(rp.ResourceName, t.db), spec.databaseThroughputType, nil
 }
 
 // Resource IDs ----------------------------------------------------------------

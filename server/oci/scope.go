@@ -21,9 +21,15 @@ func (scopeResolver) Resolve(r *http.Request, c *server.Call) (context.Context, 
 	req, _ := scope.FromContext(r.Context())
 	req.Scope.Compartment = r.URL.Query().Get("compartmentId")
 
-	if req.Scope.Compartment == "" {
-		req.Scope.Compartment = bodyCompartment(r)
+	if req.Scope.Compartment != "" {
+		return r.Context(), req, nil
 	}
 
-	return r.Context(), req, nil
+	req.Scope.Compartment = bodyCompartment(r)
+
+	return context.WithValue(r.Context(), placesResourceKey{}, true), req, nil
 }
+
+// placesResourceKey marks a call whose body names the compartment: a create or
+// a move.
+type placesResourceKey struct{}

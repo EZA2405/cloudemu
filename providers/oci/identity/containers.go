@@ -13,7 +13,7 @@ import (
 // State implements scope.Containers. The tenancy, which is the root compartment,
 // and the configured default compartment always exist.
 //
-//cloudemu:nointercept the compartment check reads it on every request; an Identity fault must not break them
+//cloudemu:nointercept the compartment check reads it on every request; its GetCompartment call takes the faults
 func (m *Mock) State(_ context.Context, s scope.Scope) (scope.State, bool) {
 	if m.builtIn(s.Compartment) {
 		return scope.StateActive, true
