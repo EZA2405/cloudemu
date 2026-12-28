@@ -16934,6 +16934,16 @@
             "doc": "ListMetricDefinitions returns the platform metrics of namespace (a"
           }
         ]
+      },
+      {
+        "name": "MetricStatisticsReader",
+        "doc": "MetricStatisticsReader is an OPTIONAL capability, discovered by type",
+        "operations": [
+          {
+            "name": "GetMetricStatistics",
+            "doc": "GetMetricStatistics returns the datapoints oldest first, then by unit."
+          }
+        ]
       }
     ],
     "providers": {
