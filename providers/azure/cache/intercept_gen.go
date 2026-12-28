@@ -171,6 +171,19 @@ func (a *API) GetCache(ctx context.Context, name string) (*driver.CacheInfo, err
 		func(ctx context.Context) (*driver.CacheInfo, error) { return a.Mock.GetCache(ctx, name) })
 }
 
+func (a *API) GetCacheInScope(ctx context.Context, name string, in scope.Scope) (*driver.CacheInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.GetCacheInScope(ctx, name, in)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "cache", Native: a.native, Operation: "GetCacheInScope", CanFail: true},
+		func() map[string]any { return map[string]any{"name": name, "in": in} },
+		func(ctx context.Context) (*driver.CacheInfo, error) { return a.Mock.GetCacheInScope(ctx, name, in) })
+}
+
 func (a *API) GetFirewallRule(ctx context.Context, cache string, name string) (driver.FirewallRule, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
@@ -292,6 +305,19 @@ func (a *API) ListFirewallRules(ctx context.Context, cache string) ([]driver.Fir
 		func(ctx context.Context) ([]driver.FirewallRule, error) { return a.Mock.ListFirewallRules(ctx, cache) })
 }
 
+func (a *API) ParentCache(ctx context.Context, name string, in scope.Scope) (*driver.CacheInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.ParentCache(ctx, name, in)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "cache", Native: a.native, Operation: "ParentCache", CanFail: true},
+		func() map[string]any { return map[string]any{"name": name, "in": in} },
+		func(ctx context.Context) (*driver.CacheInfo, error) { return a.Mock.ParentCache(ctx, name, in) })
+}
+
 func (a *API) Persist(ctx context.Context, cacheName string, key string) error {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
@@ -330,6 +356,21 @@ func (a *API) RegenerateCacheKey(ctx context.Context, name string, keyType strin
 		func() map[string]any { return map[string]any{"name": name, "keyType": keyType} },
 		func(ctx context.Context) (string, string, error) {
 			return a.Mock.RegenerateCacheKey(ctx, name, keyType)
+		})
+}
+
+func (a *API) RegenerateKeyInScope(ctx context.Context, name string, in scope.Scope, keyType string) (string, string, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.RegenerateKeyInScope(ctx, name, in, keyType)
+	}
+
+	return intercept.Call2(ctx, a.chain, config.Op{Service: "cache", Native: a.native, Operation: "RegenerateKeyInScope", CanFail: true},
+		func() map[string]any { return map[string]any{"name": name, "in": in, "keyType": keyType} },
+		func(ctx context.Context) (string, string, error) {
+			return a.Mock.RegenerateKeyInScope(ctx, name, in, keyType)
 		})
 }
 
@@ -372,4 +413,17 @@ func (a *API) UpdateCache(ctx context.Context, cfg driver.CacheConfig) (*driver.
 	return intercept.Call1(ctx, a.chain, config.Op{Service: "cache", Native: a.native, Operation: "UpdateCache", CanFail: true},
 		func() map[string]any { return map[string]any{"cfg": cfg} },
 		func(ctx context.Context) (*driver.CacheInfo, error) { return a.Mock.UpdateCache(ctx, cfg) })
+}
+
+func (a *API) UpdateCacheInScope(ctx context.Context, cfg driver.CacheConfig) (*driver.CacheInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.UpdateCacheInScope(ctx, cfg)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "cache", Native: a.native, Operation: "UpdateCacheInScope", CanFail: true},
+		func() map[string]any { return map[string]any{"cfg": cfg} },
+		func(ctx context.Context) (*driver.CacheInfo, error) { return a.Mock.UpdateCacheInScope(ctx, cfg) })
 }

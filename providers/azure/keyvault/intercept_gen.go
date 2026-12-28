@@ -82,6 +82,19 @@ func (a *API) CancelCertificateOperation(ctx context.Context, vault string, name
 		})
 }
 
+func (a *API) CheckDeletedManagedHSM(ctx context.Context, name string) error {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.CheckDeletedManagedHSM(ctx, name)
+	}
+
+	return intercept.CallE(ctx, a.chain, config.Op{Service: "secrets", Native: a.native, Operation: "CheckDeletedManagedHSM", CanFail: true},
+		func() map[string]any { return map[string]any{"name": name} },
+		func(ctx context.Context) error { return a.Mock.CheckDeletedManagedHSM(ctx, name) })
+}
+
 func (a *API) CheckManagedHSMNameAvailability(ctx context.Context, name string) driver.KVNameAvailability {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
@@ -482,6 +495,19 @@ func (a *API) GetVault(ctx context.Context, name string) (*driver.KVVaultInfo, e
 	return intercept.Call1(ctx, a.chain, config.Op{Service: "secrets", Native: a.native, Operation: "GetVault", CanFail: true},
 		func() map[string]any { return map[string]any{"name": name} },
 		func(ctx context.Context) (*driver.KVVaultInfo, error) { return a.Mock.GetVault(ctx, name) })
+}
+
+func (a *API) GetVaultInScope(ctx context.Context, name string, in scope.Scope) (*driver.KVVaultInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.GetVaultInScope(ctx, name, in)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "secrets", Native: a.native, Operation: "GetVaultInScope", CanFail: true},
+		func() map[string]any { return map[string]any{"name": name, "in": in} },
+		func(ctx context.Context) (*driver.KVVaultInfo, error) { return a.Mock.GetVaultInScope(ctx, name, in) })
 }
 
 func (a *API) ImportCertificate(ctx context.Context, vault string, name string, params *driver.KVImportCertificateParams) (*driver.KVCertificate, error) {
@@ -952,6 +978,21 @@ func (a *API) UnwrapKey(ctx context.Context, vault string, name string, version 
 		})
 }
 
+func (a *API) UpdateAccessPoliciesInScope(ctx context.Context, name string, in scope.Scope, kind string, entries []driver.KVAccessPolicy) (*driver.KVVaultInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.UpdateAccessPoliciesInScope(ctx, name, in, kind, entries)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "secrets", Native: a.native, Operation: "UpdateAccessPoliciesInScope", CanFail: true},
+		func() map[string]any { return map[string]any{"name": name, "in": in, "kind": kind, "entries": entries} },
+		func(ctx context.Context) (*driver.KVVaultInfo, error) {
+			return a.Mock.UpdateAccessPoliciesInScope(ctx, name, in, kind, entries)
+		})
+}
+
 func (a *API) UpdateCertificate(ctx context.Context, vault string, name string, version string, patch *driver.KVCertificatePatch) (*driver.KVCertificate, error) {
 	ctx, done := lifecycle.Boundary(ctx)
 	defer done()
@@ -1058,6 +1099,21 @@ func (a *API) UpdateVaultAccessPolicies(ctx context.Context, name string, kind d
 		func() map[string]any { return map[string]any{"name": name, "kind": kind, "entries": entries} },
 		func(ctx context.Context) ([]driver.KVAccessPolicy, error) {
 			return a.Mock.UpdateVaultAccessPolicies(ctx, name, kind, entries)
+		})
+}
+
+func (a *API) UpdateVaultInScope(ctx context.Context, name string, in scope.Scope, mutate func(*driver.KVVaultInfo) error) (*driver.KVVaultInfo, error) {
+	ctx, done := lifecycle.Boundary(ctx)
+	defer done()
+
+	if a.chain == nil {
+		return a.Mock.UpdateVaultInScope(ctx, name, in, mutate)
+	}
+
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "secrets", Native: a.native, Operation: "UpdateVaultInScope", CanFail: true},
+		func() map[string]any { return map[string]any{"name": name, "in": in, "mutate": mutate} },
+		func(ctx context.Context) (*driver.KVVaultInfo, error) {
+			return a.Mock.UpdateVaultInScope(ctx, name, in, mutate)
 		})
 }
 

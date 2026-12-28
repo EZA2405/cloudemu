@@ -58,6 +58,7 @@ providers/azure/iam builtInReadOnly | FailedPrecondition | RoleDefinitionUpdateC
 providers/azure/iam putRoleAssignment | FailedPrecondition |  | table of server/azure/iam | Tenant ID, application ID, principal ID, and scope are not allowed to be updated.
 providers/azure/insights remove | FailedPrecondition |  | 409 Conflict | action group %q is in use by %s and cannot be deleted
 providers/azure/keyvault PurgeDeletedVault | FailedPrecondition |  | table of server/azure/keyvault | Vault %q has purge protection enabled and cannot be purged until %s.
+providers/azure/keyvault checkVaultPut | FailedPrecondition | Conflict | table of server/azure/keyvault | vault %s already exists in another resource group
 providers/azure/keyvault opKey | FailedPrecondition |  | table of server/azure/keyvault | key %q is disabled
 providers/azure/kusto locationChange | FailedPrecondition |  | table of server/azure/kusto | The provided location '%s' is not the same as the existing resource location '%s'.
 providers/azure/loadbalancer DeleteAzureLBBackendPool | FailedPrecondition |  | 409 Conflict | backend address pool %q is in use by %s and cannot be deleted
@@ -66,9 +67,11 @@ providers/azure/managedlustre mutateArchive | FailedPrecondition |  | 409 Confli
 providers/azure/mysqlflex FailoverInstance | FailedPrecondition |  | 409 Conflict | MySQL Flexible Server %q has no standby to fail over to; high availability is not enabled
 providers/azure/mysqlflex FailoverInstance | FailedPrecondition |  | 409 Conflict | MySQL Flexible Server %q is in state %q; failover requires %q
 providers/azure/mysqlflex RebootInstance | FailedPrecondition |  | 409 Conflict | MySQL Flexible Server %q is in state %q; restart requires %q
+providers/azure/mysqlflex nameInUse | FailedPrecondition | Conflict | 409 Conflict | server name ... is already in use
 providers/azure/mysqlflex transitionInstance | FailedPrecondition |  | 409 Conflict | MySQL Flexible Server %q is in state %q; %s requires %q
 providers/azure/notificationhubs checkRegion | FailedPrecondition |  | table of server/azure/notificationhubs | The resource '%s' already exists in location '%s' in resource group '%s'. A resource with the same name cannot be created in location '%s'. Please select a new resource name.
 providers/azure/postgresflex RebootInstance | FailedPrecondition |  | 409 Conflict | Postgres Flex server %q is in state %q; restart requires %q
+providers/azure/postgresflex nameInUse | FailedPrecondition | Conflict | 409 Conflict | server name ... is already in use
 providers/azure/postgresflex transitionInstance | FailedPrecondition |  | 409 Conflict | Postgres Flex server %q is in state %q; %s requires %q
 providers/azure/predefinedtags DeleteTagName | FailedPrecondition |  | 409 Conflict | The tag name '%s' cannot be deleted because it is in use as a tag name for a resource.
 providers/azure/predefinedtags DeleteTagName | FailedPrecondition |  | 409 Conflict | The tag name '%s' cannot be deleted because it still has predefined values. Delete the values first.
@@ -78,6 +81,7 @@ providers/azure/resourcegroups checkMovable | FailedPrecondition | ResourceMoveP
 providers/azure/resourcegroups checkMoveLocks | FailedPrecondition | ScopeLocked | table of server/azure/resourcegroups | The scope '%s' cannot perform 'write' operation because the following scope(s) are locked: '%s'. Please remove the lock and try again.
 providers/azure/rpregistration AdmitWrite | FailedPrecondition |  | 409 Conflict | The subscription is not registered to use namespace '%s'. See https://aka.ms/rps-not-found for how to register subscriptions.
 providers/azure/rpregistration UnregisterProvider | FailedPrecondition |  | 409 Conflict | The resource provider '%s' cannot be unregistered because the subscription still has resource types from it.
+providers/azure/servicebus CheckTopicReceive | FailedPrecondition | InvalidOperation | 400 InvalidOperation | cannot receive directly from a topic; address a topic subscription
 providers/azure/servicebus ReceiveSession | FailedPrecondition |  | 409 Conflict | session %q is locked by another receiver
 providers/azure/servicebus RenewSessionLock | FailedPrecondition |  | 409 Conflict | session %q is not locked by this receiver
 providers/azure/sql DeleteElasticPool | FailedPrecondition |  | 409 Conflict | elastic pool %q cannot be deleted while it contains databases
@@ -119,12 +123,8 @@ server/azure/blobstorage errConditionNotMet | Aborted |  | table of server/azure
 server/azure/deployments cancel | FailedPrecondition | DeploymentCannotBeCancelled | 409 DeploymentCannotBeCancelled | The deployment '...' cannot be canceled because it is in the terminal state '...'.
 server/azure/firewall deletePolicy | FailedPrecondition | FirewallPolicyInUse | 400 FirewallPolicyInUse | Firewall policy ... is referenced by Azure Firewall ... and cannot be deleted. Remove the association first.
 server/azure/functions createOrUpdate | FailedPrecondition | Conflict | 409 Conflict | Website with given name ... already exists.
-server/azure/keyvault createOrUpdateVault | FailedPrecondition | Conflict | table of server/azure/keyvault | vault ... already exists in another resource group
 server/azure/keyvault writeDeletedVaultErr | FailedPrecondition | ConflictError | table of server/azure/keyvault | ...
-server/azure/mysqlflex upsertOnNameCollision | FailedPrecondition | Conflict | 409 Conflict | server name ... is already in use
-server/azure/postgresflex upsertOnNameCollision | FailedPrecondition | Conflict | 409 Conflict | server name ... is already in use
 server/azure/servicebus serveDeadLetter | FailedPrecondition | InvalidOperation | 400 InvalidOperation | cannot send to the dead-letter sub-queue
-server/azure/servicebus serveEntityData | FailedPrecondition | InvalidOperation | 400 InvalidOperation | cannot receive directly from a topic; address a topic subscription
 server/azure/servicebus serveSubscriptionData | FailedPrecondition | InvalidOperation | 400 InvalidOperation | cannot send to a subscription; send to the parent topic
 server/azure/storageaccount writeCreateError | FailedPrecondition | StorageAccountInAnotherResourceGroup | 409 StorageAccountInAnotherResourceGroup | The account ... is already in another resource group in this subscription.
 server/azure/virtualmachines capture | FailedPrecondition | OperationNotAllowed | table of server/azure/virtualmachines | the virtual machine must be generalized before it can be captured
