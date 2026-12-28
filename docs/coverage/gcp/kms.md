@@ -3,7 +3,7 @@
 
 provider-native `kms-gcp` wire service (GCP-only) · no portable driver · [GCP index](./README.md)
 
-## Operations (22)
+## Operations (23)
 
 | Operation | Description |
 | --- | --- |
@@ -25,6 +25,7 @@ provider-native `kms-gcp` wire service (GCP-only) · no portable driver · [GCP 
 | `ListKeyRings` |  |
 | `MacSign` |  |
 | `MacVerify` |  |
+| `Purge` |  |
 | `RestoreCryptoKeyVersion` |  |
 | `UpdateCryptoKey` |  |
 | `UpdateCryptoKeyPrimaryVersion` |  |
