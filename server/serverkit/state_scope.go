@@ -33,10 +33,7 @@ func (a *App) wrapStateScope(h http.Handler, label string) http.Handler {
 
 		req := r.WithContext(ctx)
 		if r.Body != nil && r.Body != http.NoBody {
-			body, release := newScopeBody(ctx, w, r)
-			defer release()
-
-			req.Body = body
+			req.Body = &scopeBody{ReadCloser: r.Body, ctx: ctx, setDeadline: http.NewResponseController(w).SetReadDeadline}
 		}
 
 		h.ServeHTTP(&scopeWriter{ResponseWriter: w, ctx: ctx}, req)

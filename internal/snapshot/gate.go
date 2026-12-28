@@ -41,10 +41,10 @@ type Gate struct {
 	ownedDone func()
 }
 
-// OnOwnedDone makes fn run each time the scope of an EnterOwned ends: nobody
+// SetOwnedDone makes fn run each time the scope of an EnterOwned ends: nobody
 // else sees the end of background work, which may have changed state after its
 // request was over. Call it before the Gate is in use.
-func (g *Gate) OnOwnedDone(fn func()) { g.ownedDone = fn }
+func (g *Gate) SetOwnedDone(fn func()) { g.ownedDone = fn }
 
 // pause is one Pause call.
 type pause struct {

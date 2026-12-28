@@ -5,11 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
-	"sync"
 	"time"
 
-	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"
 	"github.com/stackshy/cloudemu/v2/server/wire"
 )
@@ -49,16 +46,17 @@ func (a *App) drain(servers []listenerServer) error {
 	defer cancel()
 
 	done := make(chan error, len(servers))
-	group := lifecycle.NewGroup()
 
 	for _, s := range servers {
-		group.Start(func(context.Context) {
+		startStep(s.name(), func() error {
 			err := s.shutdown(ctx)
 			if errors.Is(err, context.DeadlineExceeded) {
 				err = fmt.Errorf("%s: requests still open after %s were cut off: %w", s.name(), limit, err)
 			}
 
 			done <- err
+
+			return nil
 		})
 	}
 
@@ -86,69 +84,32 @@ type scopeBody struct {
 
 	ctx         context.Context
 	setDeadline func(time.Time) error
-
-	mu      sync.Mutex
-	waiting bool
-	armed   bool
-}
-
-// newScopeBody wraps the body of r, whose context is ctx. release must run
-// before the handler returns.
-func newScopeBody(ctx context.Context, w http.ResponseWriter, r *http.Request) (body *scopeBody, release func()) {
-	body = &scopeBody{ReadCloser: r.Body, ctx: ctx, setDeadline: http.NewResponseController(w).SetReadDeadline}
-	stop := context.AfterFunc(wire.Shutdown(ctx), body.shutdown)
-
-	return body, func() { stop() }
 }
 
 func (b *scopeBody) Read(p []byte) (int, error) {
 	resume := snapshot.Park(b.ctx)
 	defer resume()
 
-	b.begin()
+	// A writer that has no deadlines leaves the upload to the end of the drain.
+	limited := make(chan struct{})
+	stop := context.AfterFunc(wire.Shutdown(b.ctx), func() {
+		defer close(limited)
+
+		_ = b.setDeadline(time.Now().Add(uploadIdleLimit))
+	})
 
 	n, err := b.ReadCloser.Read(p)
-	b.end(err)
-
-	return n, err
-}
-
-func (b *scopeBody) begin() {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	b.waiting = true
-	if wire.Shutdown(b.ctx).Err() != nil {
-		b.arm()
+	if stop() {
+		return n, err
 	}
-}
 
-// end takes the limit back after bytes came. After a failure it stays, so what
-// net/http still reads of the body fails at once too.
-func (b *scopeBody) end(err error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
+	<-limited
 
-	b.waiting = false
-	if b.armed && (err == nil || errors.Is(err, io.EOF)) {
-		b.armed = false
+	// Bytes came, so the limit goes. After a failure it stays, so what net/http
+	// still reads of the body fails at once too.
+	if err == nil || errors.Is(err, io.EOF) {
 		_ = b.setDeadline(time.Time{})
 	}
-}
 
-// shutdown limits the wait that is running when the server shuts down.
-func (b *scopeBody) shutdown() {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-
-	if b.waiting {
-		b.arm()
-	}
-}
-
-// arm limits the wait. A writer that has no deadlines leaves the upload to the
-// end of the drain.
-func (b *scopeBody) arm() {
-	b.armed = true
-	_ = b.setDeadline(time.Now().Add(uploadIdleLimit))
+	return n, err
 }
