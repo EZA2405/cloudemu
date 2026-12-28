@@ -588,7 +588,10 @@ func checkAzureDataPlaneAuth(t *testing.T) {
 	}
 	checked := 0
 
-	for _, h := range declaredServers(t)["azure"] {
+	srv, ok := azureserver.New(azureserver.DriversFrom(cloudemu.NewAzure())).(*server.Server)
+	require.True(t, ok)
+
+	for _, h := range server.HandlersOf(srv) {
 		for _, r := range h.Routes() {
 			if r.DataPlane == "" || slices.Contains(entraOnly, r.DataPlane) {
 				continue

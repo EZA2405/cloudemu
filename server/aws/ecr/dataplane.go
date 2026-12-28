@@ -297,7 +297,7 @@ func (*DataPlane) Routes() []server.Route {
 		routes[i].Owns, routes[i].Auth = claimsRegistry, AuthBasic
 	}
 
-	routes = append(routes, server.Route{Service: iamServiceName, Owns: claimsLayerDownload, Public: claimsLayerDownload})
+	routes = append(routes, server.Route{Service: iamServiceName, Owns: claimsLayerDownload, Public: isPresignedLayer})
 
 	return server.WithCodec(server.PickCodec(codecOf), routes)
 }
@@ -308,8 +308,7 @@ func claimsRegistry(r *http.Request) bool {
 
 // claimsLayerDownload reports whether r fetches a layer from the bucket a
 // registry redirects to. The URL carries its own signature, which the provider
-// checks with its expiry: a client that follows the redirect sends no other
-// credential, also under --enforce-auth.
+// checks with its expiry.
 func claimsLayerDownload(r *http.Request) bool {
 	return StarportBucketRegion(r.URL.Path) != "" && claimsRequest(r)
 }
@@ -340,6 +339,13 @@ func claimsRequest(r *http.Request) bool {
 	}
 
 	return !foreignRequest(r, rt)
+}
+
+// isPresignedLayer reports whether r downloads a layer with a presigned URL. A
+// client that follows the redirect of the registry sends no other credential,
+// also under --enforce-auth. Registry /v2/ routes stay protected.
+func isPresignedLayer(r *http.Request) bool {
+	return (r.Method == http.MethodGet || r.Method == http.MethodHead) && claimsLayerDownload(r) && sigv4.IsPresigned(r)
 }
 
 // foreignRoots are the first path segments other AWS services serve under

@@ -22,14 +22,14 @@ const (
 )
 
 const (
-	refreshTokenUse = "refresh_token" //nolint:gosec // a claim value, not a credential
+	refreshTokenUse = "refresh_token"
 	accessTokenUse  = "access_token"
 
 	signingKeyBytes = 32
 	// signingKeyID is the only entry of the signingKeys store.
 	signingKeyID = "tokens"
 
-	tokenHeader = `{"alg":"HS256","typ":"JWT"}`
+	tokenHeader = `{"alg":"HS256","typ":"JWT"}` //nolint:gosec // the fixed header of every token, not a credential
 )
 
 var _ driver.AzureRegistryTokens = (*Mock)(nil)

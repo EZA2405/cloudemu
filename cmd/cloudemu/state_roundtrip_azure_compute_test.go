@@ -220,6 +220,11 @@ func acrTokenRow() servetest.Case {
 			return "", err
 		}
 
+		// The registry does not know a token from before a reset.
+		if resp.Status == http.StatusUnauthorized && field == "access_token" {
+			return "", fmt.Errorf("%w: the token is unknown", servetest.ErrNotFound)
+		}
+
 		t, _ := resp.jsonField(field).(string)
 
 		return t, resp.want("POST "+path, http.StatusOK)
