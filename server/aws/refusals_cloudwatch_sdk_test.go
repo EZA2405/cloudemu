@@ -191,24 +191,26 @@ func detectorRefusals() []refusal {
 		config("range without end", &cwtypes.AnomalyDetectorConfiguration{ExcludedTimeRanges: []cwtypes.Range{{StartTime: &now}}}),
 		config("range backwards", &cwtypes.AnomalyDetectorConfiguration{ExcludedTimeRanges: []cwtypes.Range{{StartTime: &now, EndTime: &now}}}),
 		{"alarms for no namespace", func(ctx context.Context, cfg aws.Config) error {
-			_, err := cloudwatch.NewFromConfig(cfg).DescribeAlarmsForMetric(ctx, &cloudwatch.DescribeAlarmsForMetricInput{MetricName: aws.String("m")})
+			_, err := cloudwatch.NewFromConfig(cfg).DescribeAlarmsForMetric(ctx,
+				&cloudwatch.DescribeAlarmsForMetricInput{MetricName: aws.String("m")})
 
 			return err
 		}},
 		{"alarms for no metric", func(ctx context.Context, cfg aws.Config) error {
-			_, err := cloudwatch.NewFromConfig(cfg).DescribeAlarmsForMetric(ctx, &cloudwatch.DescribeAlarmsForMetricInput{Namespace: aws.String("n")})
+			_, err := cloudwatch.NewFromConfig(cfg).DescribeAlarmsForMetric(ctx,
+				&cloudwatch.DescribeAlarmsForMetricInput{Namespace: aws.String("n")})
 
 			return err
 		}},
 		{"detector type", func(ctx context.Context, cfg aws.Config) error {
 			_, err := cloudwatch.NewFromConfig(cfg).DescribeAnomalyDetectors(ctx,
-				&cloudwatch.DescribeAnomalyDetectorsInput{AnomalyDetectorTypes: []types.AnomalyDetectorType{"X"}})
+				&cloudwatch.DescribeAnomalyDetectorsInput{AnomalyDetectorTypes: []cwtypes.AnomalyDetectorType{"X"}})
 
 			return err
 		}},
 		{"detector types", func(ctx context.Context, cfg aws.Config) error {
 			_, err := cloudwatch.NewFromConfig(cfg).DescribeAnomalyDetectors(ctx,
-				&cloudwatch.DescribeAnomalyDetectorsInput{AnomalyDetectorTypes: []types.AnomalyDetectorType{"X", "X", "X"}})
+				&cloudwatch.DescribeAnomalyDetectorsInput{AnomalyDetectorTypes: []cwtypes.AnomalyDetectorType{"X", "X", "X"}})
 
 			return err
 		}},
