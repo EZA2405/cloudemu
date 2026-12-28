@@ -69,10 +69,10 @@ func bodyOf(errType, msg string, err error) *errorBody {
 	detail, _ := cerrors.DetailOf[driver.ErrorDetail](err)
 	body := &errorBody{Message: msg, ResourceID: detail.ResourceID, ResourceType: detail.ResourceType}
 
-	switch errType {
-	case driver.ExQuotaExceeded:
+	switch {
+	case cerrors.ReasonOf(err) == driver.ExQuotaExceeded:
 		body.ServiceCode = serviceCode
-	case driver.ExValidation:
+	case errType == driver.ExValidation:
 		body.Reason = reasonOther
 		if detail.Field != "" {
 			body.Reason = reasonFieldValidation

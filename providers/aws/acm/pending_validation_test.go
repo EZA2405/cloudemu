@@ -2,7 +2,6 @@ package acm_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -53,12 +52,8 @@ func assertException(t *testing.T, err error, want string) {
 		return
 	}
 
-	got := ""
-
-	var apiErr *cerrors.Error
-	if errors.As(err, &apiErr) {
-		got = apiErr.Reason
-	} else if cerrors.IsInvalidArgument(err) {
+	got := cerrors.ReasonOf(err)
+	if got == "" && cerrors.IsInvalidArgument(err) {
 		got = validation
 	}
 
