@@ -6,6 +6,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/internal/idempotency"
+	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/outbound"
 	snap "github.com/stackshy/cloudemu/v2/internal/snapshot"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"

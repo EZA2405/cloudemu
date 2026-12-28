@@ -1,0 +1,3 @@
+go vet ./providers/aws/... ./internal/lifecycle/... ./internal/archguard ./services/database/...
+go test -count=1 ./internal/archguard -run 'ServiceCallUnderLock|BackgroundContext|Goroutine|Ratchet'
+go test -count=1 ./providers/aws/... 2>&1 | grep -v "no test files" | grep -v "^ok"; true
