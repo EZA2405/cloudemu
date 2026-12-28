@@ -1,0 +1,1 @@
+go build -o /tmp/ce ./cmd/cloudemu && go vet ./cmd/cloudemu && CLOUDEMU_BIN=/tmp/ce go test -count=1 -timeout 25m ./cmd/cloudemu -run 'TestServeEnforceAuth/azure/auth/|TestServeScope/azure/scope/(queue|table)-sas-out-of-scope' && CLOUDEMU_BIN=/tmp/ce go test -count=1 -timeout 25m ./cmd/cloudemu -run 'TestServeStateRoundTrip//azure/acr/'
