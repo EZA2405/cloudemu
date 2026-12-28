@@ -614,6 +614,14 @@ unrestricted and can create the others over the IAM API:
     { "accessKeyId": "AKIAADMIN00000000001", "secretAccessKey": "change-me" } ] }] }
 ```
 
+On the OCI port seed the first user with the public half of its API signing key
+(PEM). `id` is the user OCID your OCI config file names:
+
+```json
+{ "ociUsers": [{ "id": "ocid1.user.oc1..aaaaaaaaexample", "name": "admin",
+    "apiKeys": ["-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----"] }] }
+```
+
 Azure subscriptions must exist before anything is created in them. Seed the ids
 that `--azure-subscription` does not name, on the Azure port:
 

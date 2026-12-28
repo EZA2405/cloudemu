@@ -3,8 +3,8 @@ package iam
 import (
 	"net/http"
 
-	rolecatalog "github.com/stackshy/cloudemu/v2/providers/gcp/iam/catalog"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
+	"github.com/stackshy/cloudemu/v2/services/iam/driver/gcproles"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
@@ -14,7 +14,7 @@ const wildcardProject = "-"
 // or "" when all are valid.
 func invalidPermission(perms []string) string {
 	for _, p := range perms {
-		if !rolecatalog.Valid(p) {
+		if !gcproles.Valid(p) {
 			return p
 		}
 	}

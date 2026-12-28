@@ -42,6 +42,8 @@ type Fixtures struct {
 	AzureSubscriptions []string `json:"azureSubscriptions,omitempty"`
 	// GCPProjects are the ids of GCP projects to create.
 	GCPProjects []string `json:"gcpProjects,omitempty"`
+	// OCIUsers are OCI Identity users with the API keys they sign with.
+	OCIUsers []OCIUser `json:"ociUsers,omitempty"`
 }
 
 // IAMUser is an IAM user plus access keys whose id and secret the fixture sets.
@@ -110,6 +112,9 @@ type Target struct {
 
 	// Projects is where GCP keeps the projects that exist.
 	Projects crmdriver.ResourceManager
+
+	// OCIUsers is where OCI keeps the users that sign requests.
+	OCIUsers OCIUsers
 }
 
 // Load parses fixtures from JSON bytes.
@@ -152,6 +157,10 @@ func (f Fixtures) ResourceCount() int {
 
 	for _, u := range f.IAMUsers {
 		n += 1 + len(u.AccessKeys)
+	}
+
+	for i := range f.OCIUsers {
+		n += 1 + len(f.OCIUsers[i].APIKeys)
 	}
 
 	return n + len(f.AzureSubscriptions) + len(f.GCPProjects)
@@ -208,6 +217,10 @@ func (f Fixtures) Validate(t Target) error {
 	}
 
 	if err := validateProjects(f.GCPProjects, t.Projects); err != nil {
+		return err
+	}
+
+	if err := validateOCIUsers(f.OCIUsers, t.OCIUsers); err != nil {
 		return err
 	}
 
@@ -323,6 +336,10 @@ func Apply(ctx context.Context, f Fixtures, t Target, opts ...Option) error {
 	}
 
 	if err := applyProjects(ctx, f.GCPProjects, t.Projects, o.ignoreExisting); err != nil {
+		return err
+	}
+
+	if err := applyOCIUsers(ctx, f.OCIUsers, t.OCIUsers, o.ignoreExisting); err != nil {
 		return err
 	}
 

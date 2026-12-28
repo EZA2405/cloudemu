@@ -10812,7 +10812,7 @@
   },
   {
     "service": "gke",
-    "interface": "provider-native",
+    "interface": "GKE",
     "operations": [
       {
         "name": "CancelOperation"
@@ -10854,7 +10854,8 @@
         "name": "HasClusters"
       },
       {
-        "name": "HasOperation"
+        "name": "HasOperation",
+        "doc": "Route probes: they pick the service that answers a shared path."
       },
       {
         "name": "ListClusters"
@@ -10918,9 +10919,6 @@
       },
       {
         "name": "UpdateNodePool"
-      },
-      {
-        "name": "Zones"
       }
     ],
     "providers": {
@@ -14656,6 +14654,16 @@
           },
           {
             "name": "ListGCPNetworkEndpoints"
+          }
+        ]
+      },
+      {
+        "name": "GCPSSLPolicyCatalog",
+        "doc": "GCPSSLPolicyCatalog is an OPTIONAL, type-asserted capability implemented only",
+        "operations": [
+          {
+            "name": "ListSSLPolicyFeatures",
+            "doc": "ListSSLPolicyFeatures returns the cipher suites a custom SSL policy may list"
           }
         ]
       },
@@ -20519,22 +20527,36 @@
     "interface": "ResourceManager",
     "operations": [
       {
+        "name": "CreateLien",
+        "doc": "CreateLien puts a lien on the project in.Parent names."
+      },
+      {
         "name": "CreateProject",
         "doc": "CreateProject registers an ACTIVE project. The id stays reserved after"
       },
       {
+        "name": "DeleteLien"
+      },
+      {
         "name": "DeleteProject",
-        "doc": "DeleteProject moves the project to DELETE_REQUESTED. It is idempotent."
+        "doc": "DeleteProject moves the project to DELETE_REQUESTED. It is idempotent. A"
       },
       {
         "name": "GetAncestry",
         "doc": "GetAncestry returns the project and the resources above it, bottom up."
       },
       {
+        "name": "GetLien"
+      },
+      {
         "name": "GetOperation"
       },
       {
         "name": "GetProject"
+      },
+      {
+        "name": "ListLiens",
+        "doc": "ListLiens returns the liens of the project parent names, oldest first."
       },
       {
         "name": "ListProjects",
@@ -23306,12 +23328,20 @@
             "doc": "ListGen2Functions returns every 2nd gen function, ordered by name."
           },
           {
+            "name": "ListRuntimes",
+            "doc": "ListRuntimes lists the language runtimes of both generations."
+          },
+          {
             "name": "PutGen1Metadata",
             "doc": "PutGen1Metadata is the last step of a 1st gen create. It fills in what the"
           },
           {
             "name": "UpdateGen2Function",
             "doc": "UpdateGen2Function merges fn into the function under mask and redeploys"
+          },
+          {
+            "name": "ValidateGen1Function",
+            "doc": "ValidateGen1Function applies the rules of a 1st gen create to the runtime"
           }
         ]
       },

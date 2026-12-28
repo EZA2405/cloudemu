@@ -77,7 +77,7 @@ type Mock struct {
 	history          []driver.AlarmHistoryEntry
 	opts             *config.Options
 	webhookDeliverer WebhookDeliverer
-	pubsubPublisher  PubSubPublisher
+	pubsubPublisher  driver.PubSubPublisher
 	// webhooks runs the webhook deliveries; Close and Restore stop them.
 	webhooks *lifecycle.Pool
 }

@@ -93,7 +93,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `filestore` | - | - | [Filestore](./gcp/filestore.md) | - | 8 |
 | `fis` | [FIS](./aws/fis.md) | - | - | - | 12 |
 | `frontdoor` | - | [FrontDoor](./azure/frontdoor.md) | - | - | 12 |
-| `gke` | - | - | [GKE](./gcp/gke.md) | - | 36 |
+| `gke` | - | - | [GKE](./gcp/gke.md) | - | 35 |
 | `gkebackup` | - | - | [GKEBackup](./gcp/gkebackup.md) | - | 11 |
 | `gkehub` | - | - | [GKEHub](./gcp/gkehub.md) | - | 16 |
 | `globalaccelerator` | [GlobalAccelerator](./aws/globalaccelerator.md) | - | - | - | 20 |
@@ -161,7 +161,7 @@ code does not implement. Machine-readable: [`coverage.json`](./coverage.json).
 | `resourcegroups` | - | [ResourceGroups](./azure/resourcegroups.md) | - | - | 7 |
 | `resourcegroupstaggingapi` | [Resourcegroupstaggingapi](./aws/resourcegroupstaggingapi.md) | - | - | - | 5 |
 | `resourceiam` | - | - | [ResourceIAM](./gcp/resourceiam.md) | - | 4 |
-| `resourcemanager` | - | - | [ResourceManager](./gcp/resourcemanager.md) | - | 11 |
+| `resourcemanager` | - | - | [ResourceManager](./gcp/resourcemanager.md) | - | 15 |
 | `route53resolver` | [Route53Resolver](./aws/route53resolver.md) | - | - | - | 72 |
 | `rpregistration` | - | [RPRegistration](./azure/rpregistration.md) | - | - | 4 |
 | `s3control` | [S3Control](./aws/s3control.md) | - | - | - | 3 |

@@ -31,16 +31,6 @@ type WebhookDeliverer interface {
 	Deliver(ctx context.Context, url, payload string) error
 }
 
-// PubSubPublisher publishes an incident to a Pub/Sub notification channel's
-// topic. Pub/Sub topic fanout (topic -> subscriptions) lives in the wire
-// handler, not the SQS-shaped message-queue driver, so this is wired at the
-// server layer (server/gcp/gcp.go) with an adapter over the Pub/Sub handler,
-// mirroring where #803 wired the Pub/Sub function-invoker. Nil (the library
-// path, which has no topic fanout) leaves Pub/Sub delivery record-only.
-type PubSubPublisher interface {
-	PublishIncident(ctx context.Context, topic string, data []byte)
-}
-
 // httpWebhookDeliverer is the production WebhookDeliverer: a best-effort real
 // HTTP POST of the incident payload to a webhook channel's URL. Errors are
 // surfaced to the caller (queueWebhook), which swallows them: no caller waits
@@ -79,7 +69,7 @@ func (m *Mock) SetWebhookDeliverer(d WebhookDeliverer) {
 // pubsub notification channel publishes the incident to the channel's topic.
 // It is wired at the server layer because topic fanout is wire-only; the
 // library path leaves it nil (record-only).
-func (m *Mock) SetPubSubPublisher(p PubSubPublisher) {
+func (m *Mock) SetPubSubPublisher(p driver.PubSubPublisher) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -144,7 +134,7 @@ func (m *Mock) fireNotificationChannels(ctx context.Context, f *incidentFire) {
 // record, and the emulator cannot deliver them externally). Delivery is
 // best-effort and goes on when the caller of ctx leaves.
 func (m *Mock) deliverIncident(
-	ctx context.Context, ch *driver.NotificationChannelInfo, webhook WebhookDeliverer, publisher PubSubPublisher, body []byte,
+	ctx context.Context, ch *driver.NotificationChannelInfo, webhook WebhookDeliverer, publisher driver.PubSubPublisher, body []byte,
 ) {
 	if ch.Endpoint == "" {
 		return
@@ -157,7 +147,7 @@ func (m *Mock) deliverIncident(
 		}
 	case ch.Type == channelTypePubSub:
 		if publisher != nil {
-			publisher.PublishIncident(context.WithoutCancel(ctx), ch.Endpoint, body)
+			publisher(context.WithoutCancel(ctx), ch.Endpoint, body)
 		}
 	}
 }

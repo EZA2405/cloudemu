@@ -32,7 +32,7 @@ func newPolicyTest(t *testing.T, combiner string, extra map[string]any, conditio
 
 	m, clk := newTestMock()
 	pt := &policyTest{m: m, clk: clk, pub: &fakePublisher{}}
-	m.SetPubSubPublisher(pt.pub)
+	m.SetPubSubPublisher(pt.pub.PublishIncident)
 
 	ch, err := m.GCPCreate(context.Background(), driver.GCPNotificationChannels, "projects/"+testProject, "", map[string]any{
 		"type": "pubsub", "labels": map[string]any{"topic": "projects/" + testProject + "/topics/alerts"},
@@ -421,7 +421,7 @@ func TestAlertPolicyIncidentSurvivesRestore(t *testing.T) {
 	require.NoError(t, err)
 
 	pt.m = New(config.NewOptions(config.WithClock(pt.clk), config.WithProjectID(testProject)))
-	pt.m.SetPubSubPublisher(pt.pub)
+	pt.m.SetPubSubPublisher(pt.pub.PublishIncident)
 	require.NoError(t, pt.m.Restore(ctx, seg))
 
 	pt.write(t, time.Minute, 99, "a")

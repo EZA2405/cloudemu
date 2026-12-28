@@ -90,6 +90,7 @@ cmd/cloudemu:TestRunStopStaleState
 cmd/cloudemu:TestSameBodyStoredOnce
 cmd/cloudemu:TestSecondServerRefusesStateInUse
 cmd/cloudemu:TestServeAccountIDValueIsNotAnEngineFlag
+cmd/cloudemu:TestServeContainers/oci/container/non-empty-compartment
 cmd/cloudemu:TestServeEnforceAuth/admin/auth
 cmd/cloudemu:TestServeEnforceAuth/k8s/auth/after-restore
 cmd/cloudemu:TestServeEnforceAuth/k8s/auth/anonymous
@@ -137,6 +138,8 @@ cmd/cloudemu:TestServeEnginesImage/state/admin-restore/k8s/cluster-token
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/k8s/deployment
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/oci/compartment
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/oci/compute/iscsi-attachment
+cmd/cloudemu:TestServeEnginesImage/state/admin-restore/oci/identity/api-key
+cmd/cloudemu:TestServeEnginesImage/state/admin-restore/oci/identity/compartment-deleting
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/oci/logging/log
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/oci/monitoring/metrics
 cmd/cloudemu:TestServeEnginesImage/state/admin-restore/oci/nosql/table
@@ -156,6 +159,8 @@ cmd/cloudemu:TestServeEnginesImage/state/crash/k8s/cluster-token
 cmd/cloudemu:TestServeEnginesImage/state/crash/k8s/deployment
 cmd/cloudemu:TestServeEnginesImage/state/crash/oci/compartment
 cmd/cloudemu:TestServeEnginesImage/state/crash/oci/compute/iscsi-attachment
+cmd/cloudemu:TestServeEnginesImage/state/crash/oci/identity/api-key
+cmd/cloudemu:TestServeEnginesImage/state/crash/oci/identity/compartment-deleting
 cmd/cloudemu:TestServeEnginesImage/state/crash/oci/logging/log
 cmd/cloudemu:TestServeEnginesImage/state/crash/oci/monitoring/metrics
 cmd/cloudemu:TestServeEnginesImage/state/crash/oci/nosql/table
@@ -175,6 +180,8 @@ cmd/cloudemu:TestServeEnginesImage/state/volume/k8s/cluster-token
 cmd/cloudemu:TestServeEnginesImage/state/volume/k8s/deployment
 cmd/cloudemu:TestServeEnginesImage/state/volume/oci/compartment
 cmd/cloudemu:TestServeEnginesImage/state/volume/oci/compute/iscsi-attachment
+cmd/cloudemu:TestServeEnginesImage/state/volume/oci/identity/api-key
+cmd/cloudemu:TestServeEnginesImage/state/volume/oci/identity/compartment-deleting
 cmd/cloudemu:TestServeEnginesImage/state/volume/oci/logging/log
 cmd/cloudemu:TestServeEnginesImage/state/volume/oci/monitoring/metrics
 cmd/cloudemu:TestServeEnginesImage/state/volume/oci/nosql/table
@@ -221,6 +228,8 @@ cmd/cloudemu:TestServeStateRoundTrip/admin-restore/k8s/cluster-token
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/k8s/deployment
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/oci/compartment
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/oci/compute/iscsi-attachment
+cmd/cloudemu:TestServeStateRoundTrip/admin-restore/oci/identity/api-key
+cmd/cloudemu:TestServeStateRoundTrip/admin-restore/oci/identity/compartment-deleting
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/oci/logging/log
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/oci/monitoring/metrics
 cmd/cloudemu:TestServeStateRoundTrip/admin-restore/oci/nosql/table
@@ -240,6 +249,8 @@ cmd/cloudemu:TestServeStateRoundTrip/crash/k8s/cluster-token
 cmd/cloudemu:TestServeStateRoundTrip/crash/k8s/deployment
 cmd/cloudemu:TestServeStateRoundTrip/crash/oci/compartment
 cmd/cloudemu:TestServeStateRoundTrip/crash/oci/compute/iscsi-attachment
+cmd/cloudemu:TestServeStateRoundTrip/crash/oci/identity/api-key
+cmd/cloudemu:TestServeStateRoundTrip/crash/oci/identity/compartment-deleting
 cmd/cloudemu:TestServeStateRoundTrip/crash/oci/logging/log
 cmd/cloudemu:TestServeStateRoundTrip/crash/oci/monitoring/metrics
 cmd/cloudemu:TestServeStateRoundTrip/crash/oci/nosql/table
@@ -259,6 +270,8 @@ cmd/cloudemu:TestServeStateRoundTrip/volume/k8s/cluster-token
 cmd/cloudemu:TestServeStateRoundTrip/volume/k8s/deployment
 cmd/cloudemu:TestServeStateRoundTrip/volume/oci/compartment
 cmd/cloudemu:TestServeStateRoundTrip/volume/oci/compute/iscsi-attachment
+cmd/cloudemu:TestServeStateRoundTrip/volume/oci/identity/api-key
+cmd/cloudemu:TestServeStateRoundTrip/volume/oci/identity/compartment-deleting
 cmd/cloudemu:TestServeStateRoundTrip/volume/oci/logging/log
 cmd/cloudemu:TestServeStateRoundTrip/volume/oci/monitoring/metrics
 cmd/cloudemu:TestServeStateRoundTrip/volume/oci/nosql/table
