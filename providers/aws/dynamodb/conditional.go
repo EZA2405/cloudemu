@@ -292,12 +292,10 @@ func (m *Mock) TransactWrite(ctx context.Context, ops []driver.TransactOp, clien
 		return err
 	}
 
-	changes, committed, err := m.transactWriteLocked(ops, clientRequestToken)
+	committed, err := m.transactWriteLocked(ctx, ops, clientRequestToken)
 	if err != nil {
 		return err
 	}
-
-	m.deliverStreams(ctx, changes)
 
 	// Metrics are published after m.mu is released. A committed transaction
 	// consumes 2 write capacity units per item, as real DynamoDB transactions do;
@@ -349,42 +347,44 @@ func transactItemCount(ops []driver.TransactOp, table string) int {
 }
 
 // transactWriteLocked runs the transaction under m.mu. committed reports whether
-// writes were applied (false for an idempotent replay); the caller delivers their
-// change records after the unlock.
+// writes were applied (false for an idempotent replay).
 func (m *Mock) transactWriteLocked(
-	ops []driver.TransactOp, clientRequestToken string,
-) (changes streamBatch, committed bool, err error) {
+	ctx context.Context, ops []driver.TransactOp, clientRequestToken string,
+) (committed bool, err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	if done, terr := m.checkTransactToken(clientRequestToken, ops); done {
-		return nil, false, terr
+		return false, terr
 	}
 
 	tds, err := m.resolveTransactTables(ops)
 	if err != nil {
-		return nil, false, err
+		return false, err
 	}
 
 	failed, err := evalTransactConditions(tds, ops)
 	if err != nil {
-		return nil, false, err
+		return false, err
 	}
 
 	if len(failed) > 0 {
-		return nil, false, cerrors.NewReason(cerrors.FailedPrecondition, driver.ReasonTransactionCanceled,
+		return false, cerrors.NewReason(cerrors.FailedPrecondition, driver.ReasonTransactionCanceled,
 			"transaction canceled: one or more condition checks failed").WithDetails(driver.CancellationReasons{FailedConditions: failed})
 	}
 
 	plans, err := planTransactMutations(tds, ops)
 	if err != nil {
-		return nil, false, err
+		return false, err
 	}
 
+	var changes streamBatch
+
 	m.commitTransactMutations(&changes, plans)
+	m.deliverStreams(ctx, changes)
 	m.rememberTransactToken(clientRequestToken, ops)
 
-	return changes, true, nil
+	return true, nil
 }
 
 // checkTransactToken applies TransactWriteItems idempotency. A replay carrying a

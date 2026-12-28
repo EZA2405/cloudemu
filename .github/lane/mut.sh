@@ -1,0 +1,1 @@
+go test -count=1 -run "Boundary|HandlerSees|Workflow|LambdaHandler|SDKTaskSees|TransactWritesDeliver|RegistryActions" ./internal/lifecycle ./providers/aws ./providers/aws/lambda ./providers/aws/dynamodb ./providers/azure/functions ./providers/gcp/cloudfunctions ./providers/gcp/cloudrun ./server/aws/sfn ./server/aws/ecr
