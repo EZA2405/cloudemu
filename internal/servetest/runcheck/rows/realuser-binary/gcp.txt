@@ -5,12 +5,14 @@ cmd/cloudemu:TestAdminEndpointOnEveryListener/oci_only
 cmd/cloudemu:TestCLI/CL5
 cmd/cloudemu:TestCLI/CL5/disk-delete-attached
 cmd/cloudemu:TestCLI/CL5/storage-ls-missing
+cmd/cloudemu:TestCLI/CL5/topic-unknown-project
 cmd/cloudemu:TestCLIAdminCommandsUnderEnforceAuth
 cmd/cloudemu:TestCLIRestart/gcloud-access-token
 cmd/cloudemu:TestCLIRestart/gcloud-asset-feed
 cmd/cloudemu:TestCLIRestart/gcloud-billing-project
 cmd/cloudemu:TestCLIRestart/gcloud-compute-operation
 cmd/cloudemu:TestCLIRestart/gcloud-filestore
+cmd/cloudemu:TestCLIRestart/gcloud-functions-deploy
 cmd/cloudemu:TestCLIRestart/gcloud-gke-cluster
 cmd/cloudemu:TestCLIRestart/gcloud-pubsub-pull
 cmd/cloudemu:TestCLIRestart/gcloud-pubsub-seek
