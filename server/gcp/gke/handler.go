@@ -51,8 +51,6 @@
 package gke
 
 import (
-	"context"
-	"encoding/json"
 	"net/http"
 	"strings"
 

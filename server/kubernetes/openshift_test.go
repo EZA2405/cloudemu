@@ -9,7 +9,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	k8sserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/rest"

@@ -11,7 +11,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/services/aks/driver"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 func TestSetK8sAPI_CreateRegistersWithAPIServer(t *testing.T) {

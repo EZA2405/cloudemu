@@ -21,7 +21,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/config"
 	"github.com/stackshy/cloudemu/v2/features/intercept"
 	"github.com/stackshy/cloudemu/v2/internal/outbound"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // PathPrefix is the URL segment that namespaces every cluster's data plane.

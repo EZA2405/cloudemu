@@ -9,6 +9,8 @@ import (
 
 // GKE is the Kubernetes Engine API: clusters, node pools and the operations
 // their changes return.
+//
+//cloudemu:primary
 type GKE interface {
 	CreateCluster(ctx context.Context, input *CreateClusterInput) (*Cluster, *Operation, error)
 	GetCluster(ctx context.Context, location, name string) (*Cluster, error)

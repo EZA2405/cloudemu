@@ -18,7 +18,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/config"
 	k8s "github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // eksToken builds the token `aws eks get-token` prints: a presigned STS

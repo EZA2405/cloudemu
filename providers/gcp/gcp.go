@@ -62,6 +62,7 @@ import (
 	securesourcemanagerprov "github.com/stackshy/cloudemu/v2/providers/gcp/securesourcemanager"
 	"github.com/stackshy/cloudemu/v2/providers/gcp/servicedirectory"
 	servicenetworkingprov "github.com/stackshy/cloudemu/v2/providers/gcp/servicenetworking"
+	"github.com/stackshy/cloudemu/v2/providers/gcp/serviceusage"
 	spannerprov "github.com/stackshy/cloudemu/v2/providers/gcp/spanner"
 	"github.com/stackshy/cloudemu/v2/providers/gcp/vertexai"
 	"github.com/stackshy/cloudemu/v2/providers/gcp/vpc"
@@ -69,6 +70,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/providers/gcp/workflows"
 	"github.com/stackshy/cloudemu/v2/providers/operations"
 	"github.com/stackshy/cloudemu/v2/services/resourcediscovery"
+	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
 // gkeDiscovery adapts the GKE mock to the resourcediscovery KubernetesClusters
@@ -157,6 +159,7 @@ type Provider struct {
 	CloudBilling         *cloudbillingprov.API        `snapshot:"cloudbilling"`
 	OAuth                *oauthprov.API               `snapshot:"oauth"`
 	ServiceNetworking    *servicenetworkingprov.API   `snapshot:"servicenetworking"`
+	ServiceUsage         *serviceusage.API            `snapshot:"serviceusage"`
 	// CloudAsset holds the Cloud Asset Inventory feeds; asset search reads
 	// the other services through ResourceDiscovery.
 	CloudAsset *cloudassetprov.API `snapshot:"cloudasset"`
@@ -252,6 +255,7 @@ func New(opts ...config.Option) *Provider {
 		CloudBilling:         cloudbillingprov.NewAPI(cloudbillingprov.New(), chain, "cloudbilling"),
 		OAuth:                oauthprov.NewAPI(oauthprov.New(o), chain, "oauth"),
 		ServiceNetworking:    servicenetworkingprov.NewAPI(servicenetworkingprov.New(o), chain, "servicenetworking"),
+		ServiceUsage:         serviceusage.NewAPI(serviceusage.New(projects), chain, "serviceusage"),
 		CloudAsset:           cloudassetprov.NewAPI(cloudassetprov.New(o), chain, "cloudasset"),
 		ResourceIAM:          resourceiam.NewAPI(resourceiam.New(), chain, "resourceiam"),
 		ResourceManager:      resourcemanagerprov.NewAPI(projects, chain, "resourcemanager"),
@@ -263,6 +267,11 @@ func New(opts ...config.Option) *Provider {
 	}
 	p.NetworkConnectivity.SetProjectNumberResolver(p.ResourceManager.Mock.IDForNumber)
 	p.ResourceManager.SetDefaultNetworks(p.VPC.Mock)
+
+	for _, s := range p.projectMembers() {
+		p.ResourceManager.AddPurger(s)
+	}
+
 	p.GCE.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 	// Instances and internal forwarding rules lease their IPs in the VPC's
 	// subnetworks, the same store internal addresses lease from.
@@ -298,7 +307,7 @@ func New(opts ...config.Option) *Provider {
 	p.GKE.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 	p.VertexAI.SetMonitoring(p.CloudMonitoring.Mock.AutoMetrics())
 
-	p.ResourceDiscovery = resourcediscovery.New(
+	inventory := resourcediscovery.New(
 		resourcediscovery.ProviderGCP, o.ProjectID, o.Region,
 		&resourcediscovery.Drivers{
 			Compute:      p.GCE.Mock,
@@ -323,10 +332,26 @@ func New(opts ...config.Option) *Provider {
 			},
 		},
 	)
-	p.CloudAsset.SetInventory(p.ResourceDiscovery)
+	p.ResourceDiscovery = inventory.Intercepted(chain, "cloudasset")
+	p.CloudAsset.SetInventory(inventory)
 	p.CloudAsset.SetProjectNumberResolver(p.ResourceManager.Mock.IDForNumber)
 
 	return p
+}
+
+// projectMembers are the services whose resources go when a deleted project is
+// purged.
+func (p *Provider) projectMembers() []scope.Purger {
+	return []scope.Purger{
+		p.GCS.Mock, p.GCE.Mock, p.Firestore.Mock, p.CloudFunctions.Mock, p.VPC.Mock, p.CloudMonitoring.Mock, p.IAM.Mock,
+		p.CloudDNS.Mock, p.LB.Mock, p.PubSub.Mock, p.SecretManager.Mock, p.CloudLogging.Mock, p.Eventarc.Mock, p.Bigtable.Mock,
+		p.BigQuery.Mock, p.VertexAI.Mock, p.Spanner.Mock, p.Dataproc.Mock, p.Datastream.Mock, p.CertificateManager.Mock,
+		p.PrivateCA.Mock, p.KMS.Mock, p.Dataplex.Mock, p.Metastore.Mock, p.VPCAccess.Mock, p.CloudIDS.Mock, p.ManagedKafka.Mock,
+		p.BackupDR.Mock, p.SecureSourceManager.Mock, p.NetworkConnectivity.Mock, p.Composer.Mock, p.CloudDeploy.Mock,
+		p.Workflows.Mock, p.Scheduler.Mock, p.CloudTasks.Mock, p.BinaryAuthorization.Mock, p.ServiceDirectory.Mock,
+		p.Dataform.Mock, p.APIGateway.Mock, p.DataCatalog.Mock, p.GKEBackup.Mock, p.GKEHub.Mock, p.DataFusion.Mock,
+		p.Filestore.Mock, p.CloudBilling.Mock, p.ServiceNetworking.Mock, p.ServiceUsage.Mock, p.CloudAsset.Mock, p.ResourceIAM.Mock,
+	}
 }
 
 // Tickables returns the services that do time-driven work, found by

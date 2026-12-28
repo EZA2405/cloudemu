@@ -11,7 +11,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	k8sserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // ocBinary returns the path to a real `oc` CLI to exercise: OC_BIN, else a

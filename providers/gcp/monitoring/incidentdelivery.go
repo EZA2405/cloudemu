@@ -147,7 +147,7 @@ func (m *Mock) deliverIncident(
 		}
 	case ch.Type == channelTypePubSub:
 		if publisher != nil {
-			publisher.PublishIncident(context.WithoutCancel(ctx), ch.Endpoint, body)
+			publisher(context.WithoutCancel(ctx), ch.Endpoint, body)
 		}
 	}
 }

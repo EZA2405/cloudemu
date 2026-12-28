@@ -42,7 +42,7 @@ type GCPNetworkEndpointStore interface {
 // GCPSSLPolicyCatalog is an OPTIONAL, type-asserted capability implemented only
 // by the GCP load-balancer provider.
 type GCPSSLPolicyCatalog interface {
-	// SSLPolicyFeatures returns the cipher suites a custom SSL policy may list
+	// ListSSLPolicyFeatures returns the cipher suites a custom SSL policy may list
 	// (compute.sslPolicies.listAvailableFeatures).
-	SSLPolicyFeatures() []string
+	ListSSLPolicyFeatures(ctx context.Context) ([]string, error)
 }

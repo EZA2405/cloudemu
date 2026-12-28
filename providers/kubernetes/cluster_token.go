@@ -3,7 +3,7 @@ package kubernetes
 import (
 	"crypto/subtle"
 
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // clusterTokenPrefix starts every bearer token a cluster issues in its

@@ -244,14 +244,20 @@ func (h *Handler) backendServiceAction(w http.ResponseWriter, r *http.Request, r
 }
 
 // listSSLPolicyFeatures serves sslPolicies.listAvailableFeatures.
-func (h *Handler) listSSLPolicyFeatures(w http.ResponseWriter) {
+func (h *Handler) listSSLPolicyFeatures(w http.ResponseWriter, r *http.Request) {
 	c, ok := h.lb.(lbdriver.GCPSSLPolicyCatalog)
 	if !ok {
-		gcprest.WriteError(w, http.StatusNotImplemented, "notImplemented", "SSL policies are not supported by this backend")
+		writeUnknownVerb(w, r)
 		return
 	}
 
-	gcprest.WriteJSON(w, http.StatusOK, map[string]any{"features": c.SSLPolicyFeatures()})
+	features, err := c.ListSSLPolicyFeatures(r.Context())
+	if err != nil {
+		gcprest.WriteCErr(w, err)
+		return
+	}
+
+	gcprest.WriteJSON(w, http.StatusOK, map[string]any{"features": features})
 }
 
 // routeOpaqueResource serves the collections kept in the opaque resource store.
@@ -264,7 +270,7 @@ func (h *Handler) routeOpaqueResource(w http.ResponseWriter, r *http.Request, rp
 	}
 
 	if rp.ResourceType == resourceSslPolicies && rp.ResourceName == nameListAvailableFeatures && r.Method == http.MethodGet {
-		h.listSSLPolicyFeatures(w)
+		h.listSSLPolicyFeatures(w, r)
 		return
 	}
 

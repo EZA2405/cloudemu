@@ -18,7 +18,7 @@ import (
 
 	k8s "github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 const adminToken = "admin-token"

@@ -25,7 +25,7 @@ import (
 	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
 	ociserver "github.com/stackshy/cloudemu/v2/server/oci"
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // cloudAdminToken is the admin token of the GCP and OCI servers under test.

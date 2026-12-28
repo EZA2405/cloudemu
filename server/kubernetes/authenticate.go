@@ -22,7 +22,7 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	k8s "github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/server"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // Verifier is a cloud's adapter: it reports whether token is a credential the

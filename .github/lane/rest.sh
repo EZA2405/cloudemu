@@ -1,0 +1,1 @@
+go run ./internal/interceptgen; go run ./internal/clonegen; go run ./internal/interceptgen; go test -count=1 ./internal/containers/... ./providers/oci/... ./server/oci/... ./seed/... ./server/kubernetes/... ./services/... ./providers ./server/serverkit/... ./internal/... ./cmd/cloudemu 2>&1 | grep -v "no test files\|^ok"

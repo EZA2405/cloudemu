@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	iamdriver "github.com/stackshy/cloudemu/v2/services/iam/driver"
-	"github.com/stackshy/cloudemu/v2/services/iam/gcproles"
+	"github.com/stackshy/cloudemu/v2/services/iam/driver/gcproles"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 

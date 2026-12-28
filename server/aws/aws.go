@@ -9,7 +9,6 @@ package aws
 import (
 	"github.com/stackshy/cloudemu/v2/config"
 	awsprovider "github.com/stackshy/cloudemu/v2/providers/aws"
-	eksdriver "github.com/stackshy/cloudemu/v2/providers/aws/eks/driver"
 	"github.com/stackshy/cloudemu/v2/server"
 	acmsrv "github.com/stackshy/cloudemu/v2/server/aws/acm"
 	aosssrv "github.com/stackshy/cloudemu/v2/server/aws/aoss"
@@ -118,6 +117,7 @@ import (
 	dnsdriver "github.com/stackshy/cloudemu/v2/services/dns/driver"
 	ecsdriver "github.com/stackshy/cloudemu/v2/services/ecs/driver"
 	efsdriver "github.com/stackshy/cloudemu/v2/services/efs/driver"
+	eksdriver "github.com/stackshy/cloudemu/v2/services/eks/driver"
 	emrdriver "github.com/stackshy/cloudemu/v2/services/emr/driver"
 	schedulerdriver "github.com/stackshy/cloudemu/v2/services/eventbridgescheduler/driver"
 	ebdriver "github.com/stackshy/cloudemu/v2/services/eventbus/driver"
@@ -134,7 +134,7 @@ import (
 	kinesisdriver "github.com/stackshy/cloudemu/v2/services/kinesis/driver"
 	kinesisvideodriver "github.com/stackshy/cloudemu/v2/services/kinesisvideo/driver"
 	kmsdriver "github.com/stackshy/cloudemu/v2/services/kms/driver"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 	lbdriver "github.com/stackshy/cloudemu/v2/services/loadbalancer/driver"
 	locationdriver "github.com/stackshy/cloudemu/v2/services/location/driver"
 	logdriver "github.com/stackshy/cloudemu/v2/services/logging/driver"
@@ -476,8 +476,8 @@ type Drivers struct {
 	// uses the default clock of config.NewOptions.
 	Clock config.Clock
 	// Authorizer is the IAM backend the EnforceAuth gate resolves access keys
-	// and evaluates policies with, and identity lookups read. serve passes the
-	// raw IAM mock, so a gate check is never a recorded, injected or throttled IAM call. Nil uses IAM.
+	// and evaluates policies with, and identity lookups read. Nil uses IAM,
+	// whose lookups for the gate the interceptors do not see.
 	Authorizer iamdriver.IAM
 	// ResourceExplorerLister overrides the inventory the Resource Explorer 2
 	// handler queries. The RegionSet sets it to a cross-region aggregator so
@@ -821,7 +821,7 @@ func handlers(d Drivers) []server.Handler {
 	}
 
 	if d.EMR != nil {
-		hs = append(hs, emrsrv.NewWithDriver(d.EMR))
+		hs = append(hs, emrsrv.New(d.EMR))
 	}
 
 	// Kinesis Video Streams is a REST-JSON service dispatched on POST to

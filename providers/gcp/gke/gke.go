@@ -11,7 +11,6 @@ package gke
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"hash/fnv"
 	"sort"
@@ -27,7 +26,7 @@ import (
 	"github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	"github.com/stackshy/cloudemu/v2/providers/operations"
 	gkedriver "github.com/stackshy/cloudemu/v2/services/gke/driver"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
 	opdriver "github.com/stackshy/cloudemu/v2/services/operations/driver"
 )
@@ -179,6 +178,8 @@ func (m *Mock) SetK8sAPI(api *kubernetes.APIServer) {
 
 // ClusterCA returns the CA a cluster advertises in
 // masterAuth.clusterCaCertificate: base64 of the PEM certificate.
+//
+//cloudemu:nointercept a part of the cluster answer; no Kubernetes Engine operation
 func (m *Mock) ClusterCA() string { return m.opts.ClusterCAData() }
 
 // Endpoint returns the data-plane URL clients should target for a given
@@ -190,6 +191,8 @@ func (m *Mock) ClusterCA() string { return m.opts.ClusterCAData() }
 // scheme, since prefixing https would not reach it. Otherwise returns the
 // cluster's synthesized control-plane IP (a bare IPv4 address, matching real
 // GKE's `endpoint` field) so a kubeconfig renders to a well-formed host.
+//
+//cloudemu:nointercept a part of the cluster answer; no Kubernetes Engine operation
 func (m *Mock) Endpoint(location, name string) string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()

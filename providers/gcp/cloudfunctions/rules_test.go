@@ -52,7 +52,12 @@ func TestRuntimesStageFollowsClock(t *testing.T) {
 	m := New(config.NewOptions(config.WithClock(clock)))
 
 	stages := map[string]string{}
-	for _, r := range m.Runtimes() {
+	all, err := m.ListRuntimes(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, r := range all {
 		stages[r.Environment+"/"+r.Name] = r.Stage
 	}
 
@@ -64,7 +69,12 @@ func TestRuntimesStageFollowsClock(t *testing.T) {
 
 	clock.Set(time.Date(2027, 11, 1, 0, 0, 0, 0, time.UTC))
 
-	for _, r := range m.Runtimes() {
+	all, err := m.ListRuntimes(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, r := range all {
 		if r.Name == "nodejs22" {
 			assert.Equal(t, "DECOMMISSIONED", r.Stage)
 		}

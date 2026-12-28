@@ -5,7 +5,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/server/gcp/oauth"
 	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // gkeTokenVerifier is the GCP adapter of the Kubernetes authenticate stage: a

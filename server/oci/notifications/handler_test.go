@@ -104,14 +104,6 @@ func serve(h *ocinotif.Handler, method, target string, header http.Header, body 
 	return w
 }
 
-// knownCompartments wires a compartment checker that recognises only the two
-// test compartments.
-func (f *fixture) knownCompartments() {
-	f.handler.SetCompartmentChecker(func(id string) bool {
-		return id == compartment || id == otherCompartment
-	})
-}
-
 func decode(t *testing.T, w *httptest.ResponseRecorder) map[string]any {
 	t.Helper()
 

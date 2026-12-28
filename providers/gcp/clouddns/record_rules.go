@@ -40,6 +40,8 @@ func recordTypes() []string {
 // ValidateRecordSet applies Cloud DNS's record set rules: a known type, rrdata
 // in the type's presentation format, and a well-formed routing policy instead
 // of (never beside) static rrdatas.
+//
+//cloudemu:nointercept a check inside the intercepted record write; no Cloud DNS operation
 func (*Mock) ValidateRecordSet(cfg *driver.RecordConfig) error {
 	rtype := strings.ToUpper(cfg.Type)
 	if !slices.Contains(recordTypes(), rtype) {

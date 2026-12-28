@@ -49,8 +49,8 @@ type GCPFunctions interface {
 	// ValidateGen1Function applies the rules of a 1st gen create to the runtime
 	// and the trigger, before any source is staged or fetched.
 	ValidateGen1Function(runtime string, trigger Gen1Trigger) error
-	// Runtimes lists the language runtimes of both generations.
-	Runtimes() []GCPRuntime
+	// ListRuntimes lists the language runtimes of both generations.
+	ListRuntimes(ctx context.Context) ([]GCPRuntime, error)
 }
 
 // Gen2Function is a 2nd gen function. The service fills in Name, Environment,

@@ -40,7 +40,12 @@ func (h *Handler) listRuntimes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	all := h.gcp.Runtimes()
+	all, err := h.gcp.ListRuntimes(r.Context())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+
 	out := listRuntimesResponse{Runtimes: make([]runtimeResource, 0, len(all))}
 
 	for i := range all {

@@ -1,6 +1,7 @@
 package cloudfunctions
 
 import (
+	"context"
 	"time"
 
 	"github.com/stackshy/cloudemu/v2/services/serverless/driver"
@@ -86,9 +87,9 @@ func runtimeTable() []runtimeEntry {
 	}
 }
 
-// Runtimes lists the runtimes of every generation, with each release stage
+// ListRuntimes lists the runtimes of every generation, with each release stage
 // judged against the mock's clock.
-func (m *Mock) Runtimes() []driver.GCPRuntime {
+func (m *Mock) ListRuntimes(_ context.Context) ([]driver.GCPRuntime, error) {
 	now := m.opts.Clock.Now()
 
 	var out []driver.GCPRuntime
@@ -111,7 +112,7 @@ func (m *Mock) Runtimes() []driver.GCPRuntime {
 		out = append(out, rt)
 	}
 
-	return out
+	return out, nil
 }
 
 func parseDate(s string) time.Time {

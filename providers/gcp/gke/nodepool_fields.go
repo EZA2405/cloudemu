@@ -1,8 +1,6 @@
 package gke
 
 import (
-	"encoding/json"
-
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	gkedriver "github.com/stackshy/cloudemu/v2/services/gke/driver"
 )
@@ -51,9 +49,9 @@ func validateUpgradeSettings(u *gkedriver.UpgradeSettings) error {
 	}
 
 	switch u.Strategy {
-	case "", StrategyBlueGreen:
+	case "", gkedriver.StrategyBlueGreen:
 		return nil
-	case StrategySurge:
+	case gkedriver.StrategySurge:
 		if u.MaxSurge == 0 && u.MaxUnavailable == 0 {
 			return cerrors.New(cerrors.InvalidArgument,
 				"Invalid value for field 'node_pool.upgrade_settings': max_surge and max_unavailable cannot both be 0.")

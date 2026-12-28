@@ -10,7 +10,7 @@ import (
 	k8s "github.com/stackshy/cloudemu/v2/providers/kubernetes"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 	kubeserver "github.com/stackshy/cloudemu/v2/server/kubernetes"
-	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetes/driver"
+	k8sdriver "github.com/stackshy/cloudemu/v2/services/kubernetescluster/driver"
 )
 
 // TestGKEClusterTakesIssuedAccessToken signs in with a service-account key the

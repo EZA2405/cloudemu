@@ -65,6 +65,8 @@ func ValidateRuntime(field, runtime string) error {
 }
 
 // ValidateGen1Function implements driver.GCPFunctions.
+//
+//cloudemu:nointercept a check before the intercepted create; no Cloud Functions operation
 func (*Mock) ValidateGen1Function(runtime string, trigger driver.Gen1Trigger) error {
 	if err := ValidateRuntime("function.runtime", runtime); err != nil {
 		return err

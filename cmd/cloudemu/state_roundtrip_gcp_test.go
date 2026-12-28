@@ -45,6 +45,7 @@ import (
 	redis "google.golang.org/api/redis/v1"
 	run "google.golang.org/api/run/v2"
 	servicenetworking "google.golang.org/api/servicenetworking/v1"
+	"google.golang.org/api/serviceusage/v1"
 	spanner "google.golang.org/api/spanner/v1"
 	"google.golang.org/api/sqladmin/v1"
 	storagev1 "google.golang.org/api/storage/v1"
@@ -58,13 +59,14 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 )
 
-// gcpRows are the GCP and gRPC state round-trip rows (plan 6.1). They use
+// gcpRows are the GCP and gRPC state round-trip rows. They use
 // serve's --project-id (the default cloudemu-local, or the one a row passes)
 // and make sure it exists with sdkconfig.EnsureGCPProject first.
 func gcpRows() []servetest.Case {
 	return []servetest.Case{
 		{Name: "gcp/gcs/bucket+object", Create: gcsCreate, Read: gcsRead, Check: gcsCheck, Want: gcsWant()},
 		{Name: "gcp/project/delete-requested", Create: projectDeletedCreate, Read: projectDeletedRead, Want: projectDeletedWant()},
+		{Name: "gcp/resourcemanager/lien", Create: lienCreate, Read: lienRead, Want: lienWant()},
 		{Name: "gcp/pubsub/topic+subscription", Create: pubsubCreate, Read: pubsubRead, Want: pubsubWant()},
 		{Name: "gcp/pubsub/schema", Create: schemaCreate, Read: schemaRead, Check: schemaCheck, Want: schemaWant()},
 		{
@@ -144,6 +146,8 @@ func gcpRows() []servetest.Case {
 		{Name: "gcp/operation/filestore", Create: filestoreOpCreate, Read: filestoreOpRead, Want: filestoreOpWant()},
 		{Name: "gcp/cloudbilling/account+budget+project", Create: billingCreate, Read: billingRead, Want: billingWant()},
 		{Name: "gcp/servicenetworking/connection", Create: snConnectionCreate, Read: snConnectionRead, Want: snConnectionWant()},
+		{Name: "gcp/serviceusage/service", Create: suCreate, Read: suRead, Want: suWant()},
+		{Name: "gcp/operation/serviceusage", Create: suOpCreate, Read: suOpRead, Want: suOpWant()},
 		{Name: "gcp/cloudasset/feed", Create: assetFeedCreate, Read: assetFeedRead, Want: assetFeedWant()},
 		{
 			Name: "gcp/cloudfunctions/upload-url", Create: uploadURLCreate, Read: uploadURLRead, Check: uploadURLCheck,
@@ -1974,6 +1978,55 @@ func projectDeletedRead(ctx context.Context, e *servetest.Env, r servetest.Ref) 
 	return obs, observe(obs, "project", p)
 }
 
+const lienProject = "rt-lien-project"
+
+func lienCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	svc, err := crm.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := gcpEnsureProject(ctx, e.Inst, lienProject); err != nil {
+		return nil, err
+	}
+
+	l, err := svc.Liens.Create(&crm.Lien{
+		Parent: "projects/" + lienProject, Restrictions: []string{"resourcemanager.projects.delete"}, Reason: "rt reason", Origin: "rt origin",
+	}).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"lien": l.Name}, nil
+}
+
+func lienWant() servetest.Observed {
+	return servetest.Observed{
+		"lien.origin":         `"rt origin"`,
+		"lien.reason":         `"rt reason"`,
+		"lien.restrictions.0": `"resourcemanager.projects.delete"`,
+		"delete.status":       "400",
+	}
+}
+
+// lienRead reads the lien and tries to delete its project, which must stay.
+func lienRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := crm.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	l, err := svc.Liens.Get(r["lien"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(err)
+	}
+
+	_, err = svc.Projects.Delete("projects/" + lienProject).Context(ctx).Do()
+	obs := servetest.Observed{"delete.status": strconv.Itoa(httpStatusOf(err))}
+
+	return obs, observe(obs, "lien", l)
+}
+
 // snOpCreate connects a network and keeps the name of the connect operation.
 func snOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
 	svc, err := servicenetworking.NewService(ctx, gcpOpts(e.Inst, "/")...)
@@ -3135,6 +3188,101 @@ func snConnectionRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (s
 	obs := servetest.Observed{"count": fmt.Sprint(len(list.Connections))}
 
 	return obs, observe(obs, "connection", list.Connections[0])
+}
+
+// suCreate enables a service that a new project has disabled, and disables one
+// that it has enabled.
+func suCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	svc, err := serviceusage.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	ref := servetest.Ref{
+		"enabled":  "projects/" + gcpProject + "/services/dataflow.googleapis.com",
+		"disabled": "projects/" + gcpProject + "/services/composer.googleapis.com",
+	}
+
+	if _, err := svc.Services.Enable(ref["enabled"], &serviceusage.EnableServiceRequest{}).Context(ctx).Do(); err != nil {
+		return nil, err
+	}
+
+	_, err = svc.Services.Disable(ref["disabled"], &serviceusage.DisableServiceRequest{}).Context(ctx).Do()
+
+	return ref, err
+}
+
+func suWant() servetest.Observed {
+	return servetest.Observed{
+		"enabled.state":  `"ENABLED"`,
+		"disabled.state": `"DISABLED"`,
+	}
+}
+
+func suRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := serviceusage.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	obs := servetest.Observed{}
+
+	for key, name := range map[string]string{"enabled": r["enabled"], "disabled": r["disabled"]} {
+		s, err := svc.Services.Get(name).Context(ctx).Do()
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+
+		// Every service always reads: one that lost its state is in the default one.
+		if key == "enabled" && s.State != "ENABLED" {
+			return nil, fmt.Errorf("%w: %s is %s", servetest.ErrNotFound, name, s.State)
+		}
+
+		if err := observe(obs, key, s); err != nil {
+			return nil, err
+		}
+	}
+
+	return obs, nil
+}
+
+// suOpCreate enables a service and keeps the name of the operation.
+func suOpCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {
+	svc, err := serviceusage.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Services.Enable("projects/"+gcpProject+"/services/iap.googleapis.com", &serviceusage.EnableServiceRequest{}).Context(ctx).Do()
+	if err != nil {
+		return nil, err
+	}
+
+	return servetest.Ref{"operation": op.Name}, nil
+}
+
+func suOpWant() servetest.Observed {
+	return servetest.Observed{
+		"operation.done":                         "true",
+		"operation.response.service.config.name": `"iap.googleapis.com"`,
+		"operation.response.service.state":       `"ENABLED"`,
+	}
+}
+
+func suOpRead(ctx context.Context, e *servetest.Env, r servetest.Ref) (servetest.Observed, error) {
+	svc, err := serviceusage.NewService(ctx, gcpOpts(e.Inst, "/")...)
+	if err != nil {
+		return nil, err
+	}
+
+	op, err := svc.Operations.Get(r["operation"]).Context(ctx).Do()
+	if err != nil {
+		return nil, notFound(fmt.Errorf("operation %s: %w", r["operation"], err))
+	}
+
+	obs := servetest.Observed{}
+
+	return obs, observe(obs, "operation", op)
 }
 
 func assetFeedCreate(ctx context.Context, e *servetest.Env) (servetest.Ref, error) {

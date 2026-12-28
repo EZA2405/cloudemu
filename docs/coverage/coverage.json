@@ -4472,6 +4472,15 @@
         ]
       },
       {
+        "name": "ReplicationGroupSettingsChecker",
+        "doc": "ReplicationGroupSettingsChecker checks a settings change of a replication",
+        "operations": [
+          {
+            "name": "CheckReplicationGroupSettings"
+          }
+        ]
+      },
+      {
         "name": "ReplicationGroups",
         "doc": "ReplicationGroups is an OPTIONAL capability, discovered by type assertion.",
         "operations": [
@@ -9781,25 +9790,30 @@
   },
   {
     "service": "eks",
-    "interface": "provider-native",
+    "interface": "EKS",
     "operations": [
       {
         "name": "AssociateAccessPolicy"
       },
       {
-        "name": "CreateAccessEntry"
+        "name": "CreateAccessEntry",
+        "doc": "Access entries"
       },
       {
-        "name": "CreateAddon"
+        "name": "CreateAddon",
+        "doc": "Add-ons"
       },
       {
-        "name": "CreateCluster"
+        "name": "CreateCluster",
+        "doc": "Clusters"
       },
       {
-        "name": "CreateFargateProfile"
+        "name": "CreateFargateProfile",
+        "doc": "Fargate profiles"
       },
       {
-        "name": "CreateNodegroup"
+        "name": "CreateNodegroup",
+        "doc": "Node groups"
       },
       {
         "name": "DeleteAccessEntry"
@@ -9826,7 +9840,8 @@
         "name": "DescribeAddonConfiguration"
       },
       {
-        "name": "DescribeAddonVersions"
+        "name": "DescribeAddonVersions",
+        "doc": "Add-on catalog"
       },
       {
         "name": "DescribeCluster"
@@ -9838,22 +9853,18 @@
         "name": "DescribeNodegroup"
       },
       {
-        "name": "DescribeUpdate"
+        "name": "DescribeUpdate",
+        "doc": "Updates"
       },
       {
         "name": "DisassociateAccessPolicy"
       },
       {
-        "name": "EKSException"
-      },
-      {
-        "name": "Error"
-      },
-      {
         "name": "ListAccessEntries"
       },
       {
-        "name": "ListAccessPolicies"
+        "name": "ListAccessPolicies",
+        "doc": "Access policies"
       },
       {
         "name": "ListAddons"
@@ -9871,19 +9882,7 @@
         "name": "ListNodegroups"
       },
       {
-        "name": "ListResourceTags"
-      },
-      {
         "name": "ListUpdates"
-      },
-      {
-        "name": "TagResource"
-      },
-      {
-        "name": "UntagResource"
-      },
-      {
-        "name": "Unwrap"
       },
       {
         "name": "UpdateAccessEntry"
@@ -10813,7 +10812,7 @@
   },
   {
     "service": "gke",
-    "interface": "provider-native",
+    "interface": "GKE",
     "operations": [
       {
         "name": "CancelOperation"
@@ -10855,7 +10854,8 @@
         "name": "HasClusters"
       },
       {
-        "name": "HasOperation"
+        "name": "HasOperation",
+        "doc": "Route probes: they pick the service that answers a shared path."
       },
       {
         "name": "ListClusters"
@@ -10919,9 +10919,6 @@
       },
       {
         "name": "UpdateNodePool"
-      },
-      {
-        "name": "Zones"
       }
     ],
     "providers": {
@@ -12760,6 +12757,16 @@
           },
           {
             "name": "UserDisabled"
+          }
+        ]
+      },
+      {
+        "name": "GCPSigningKeys",
+        "doc": "GCPSigningKeys is the lookup the auth gate makes before a request runs: the",
+        "operations": [
+          {
+            "name": "SigningKeys",
+            "doc": "SigningKeys returns the keys of a service account, disabled ones"
           }
         ]
       },
@@ -14651,6 +14658,16 @@
         ]
       },
       {
+        "name": "GCPSSLPolicyCatalog",
+        "doc": "GCPSSLPolicyCatalog is an OPTIONAL, type-asserted capability implemented only",
+        "operations": [
+          {
+            "name": "ListSSLPolicyFeatures",
+            "doc": "ListSSLPolicyFeatures returns the cipher suites a custom SSL policy may list"
+          }
+        ]
+      },
+      {
         "name": "GCPSecurityPolicyRules",
         "doc": "GCPSecurityPolicyRules is an OPTIONAL, type-asserted capability implemented",
         "operations": [
@@ -15206,6 +15223,15 @@
           {
             "name": "PutWorkspaceChild",
             "doc": "PutWorkspaceChild creates or replaces a child of a workspace."
+          }
+        ]
+      },
+      {
+        "name": "GCPAuditSink",
+        "doc": "GCPAuditSink is the Cloud Logging backend as the server reports requests to",
+        "operations": [
+          {
+            "name": "RecordAuditEntry"
           }
         ]
       },
@@ -20501,22 +20527,36 @@
     "interface": "ResourceManager",
     "operations": [
       {
+        "name": "CreateLien",
+        "doc": "CreateLien puts a lien on the project in.Parent names."
+      },
+      {
         "name": "CreateProject",
         "doc": "CreateProject registers an ACTIVE project. The id stays reserved after"
       },
       {
+        "name": "DeleteLien"
+      },
+      {
         "name": "DeleteProject",
-        "doc": "DeleteProject moves the project to DELETE_REQUESTED. It is idempotent."
+        "doc": "DeleteProject moves the project to DELETE_REQUESTED. It is idempotent. A"
       },
       {
         "name": "GetAncestry",
         "doc": "GetAncestry returns the project and the resources above it, bottom up."
       },
       {
+        "name": "GetLien"
+      },
+      {
         "name": "GetOperation"
       },
       {
         "name": "GetProject"
+      },
+      {
+        "name": "ListLiens",
+        "doc": "ListLiens returns the liens of the project parent names, oldest first."
       },
       {
         "name": "ListProjects",
@@ -23288,12 +23328,20 @@
             "doc": "ListGen2Functions returns every 2nd gen function, ordered by name."
           },
           {
+            "name": "ListRuntimes",
+            "doc": "ListRuntimes lists the language runtimes of both generations."
+          },
+          {
             "name": "PutGen1Metadata",
             "doc": "PutGen1Metadata is the last step of a 1st gen create. It fills in what the"
           },
           {
             "name": "UpdateGen2Function",
             "doc": "UpdateGen2Function merges fn into the function under mask and redeploys"
+          },
+          {
+            "name": "ValidateGen1Function",
+            "doc": "ValidateGen1Function applies the rules of a 1st gen create to the runtime"
           }
         ]
       },
@@ -23470,6 +23518,37 @@
     ],
     "providers": {
       "aws": "ServiceQuotas"
+    }
+  },
+  {
+    "service": "serviceusage",
+    "interface": "ServiceUsage",
+    "operations": [
+      {
+        "name": "BatchEnableServices",
+        "doc": "BatchEnableServices enables every service or, when one is unknown, none."
+      },
+      {
+        "name": "BatchGetServices",
+        "doc": "BatchGetServices returns the services called names"
+      },
+      {
+        "name": "DisableService",
+        "doc": "DisableService disables an enabled service."
+      },
+      {
+        "name": "EnableService",
+        "doc": "EnableService enables a service. An enabled service is not an error."
+      },
+      {
+        "name": "GetService"
+      },
+      {
+        "name": "ListServices"
+      }
+    ],
+    "providers": {
+      "gcp": "ServiceUsage"
     }
   },
   {
@@ -25489,6 +25568,10 @@
         "doc": "CreateOrUpdateBigDataPool creates or replaces a Spark pool."
       },
       {
+        "name": "CreateOrUpdateFirewallRule",
+        "doc": "CreateOrUpdateFirewallRule creates or replaces a rule and reports"
+      },
+      {
         "name": "CreateOrUpdateIntegrationRuntime",
         "doc": "CreateOrUpdateIntegrationRuntime creates or replaces an integration runtime."
       },
@@ -25505,6 +25588,10 @@
         "doc": "DeleteBigDataPool deletes a Spark pool."
       },
       {
+        "name": "DeleteFirewallRule",
+        "doc": "DeleteFirewallRule deletes a rule."
+      },
+      {
         "name": "DeleteIntegrationRuntime",
         "doc": "DeleteIntegrationRuntime deletes an integration runtime."
       },
@@ -25519,6 +25606,10 @@
       {
         "name": "GetBigDataPool",
         "doc": "GetBigDataPool returns one Spark pool."
+      },
+      {
+        "name": "GetFirewallRule",
+        "doc": "GetFirewallRule returns one rule."
       },
       {
         "name": "GetIntegrationRuntime",
@@ -25541,6 +25632,10 @@
         "doc": "ListBigDataPools returns the Spark pools of a workspace, ordered by name."
       },
       {
+        "name": "ListFirewallRules",
+        "doc": "ListFirewallRules returns the rules of a workspace, ordered by name."
+      },
+      {
         "name": "ListIntegrationRuntimes",
         "doc": "ListIntegrationRuntimes returns the integration runtimes of a workspace, ordered by name."
       },
@@ -25555,6 +25650,10 @@
       {
         "name": "PauseSQLPool",
         "doc": "PauseSQLPool pauses a SQL pool."
+      },
+      {
+        "name": "ReplaceAllFirewallRules",
+        "doc": "ReplaceAllFirewallRules replaces every rule of a workspace by rules,"
       },
       {
         "name": "ResumeSQLPool",
@@ -25609,6 +25708,32 @@
           {
             "name": "ListBigDataPools",
             "doc": "ListBigDataPools returns the Spark pools of a workspace, ordered by name."
+          }
+        ]
+      },
+      {
+        "name": "FirewallRules",
+        "doc": "FirewallRules manages the IP firewall rules of a workspace: the public",
+        "operations": [
+          {
+            "name": "CreateOrUpdateFirewallRule",
+            "doc": "CreateOrUpdateFirewallRule creates or replaces a rule and reports"
+          },
+          {
+            "name": "DeleteFirewallRule",
+            "doc": "DeleteFirewallRule deletes a rule."
+          },
+          {
+            "name": "GetFirewallRule",
+            "doc": "GetFirewallRule returns one rule."
+          },
+          {
+            "name": "ListFirewallRules",
+            "doc": "ListFirewallRules returns the rules of a workspace, ordered by name."
+          },
+          {
+            "name": "ReplaceAllFirewallRules",
+            "doc": "ReplaceAllFirewallRules replaces every rule of a workspace by rules,"
           }
         ]
       },

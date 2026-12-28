@@ -45,15 +45,15 @@ func TestRulesSharingAnIPNeedDistinctPorts(t *testing.T) {
 		tags map[string]string
 		ok   bool
 	}{
-		{"tcp-web", map[string]string{RuleProtocolTag: "TCP", RulePortsTag: `["80","443"]`}, true},
-		{"tcp-range", map[string]string{RuleProtocolTag: "TCP", RulePortRangeTag: "8000-8010"}, true},
-		{"tcp-443", map[string]string{RuleProtocolTag: "TCP", RulePortsTag: `["443"]`}, false},
-		{"tcp-in-range", map[string]string{RuleProtocolTag: "TCP", RulePortsTag: `["8005"]`}, false},
-		{"tcp-all", map[string]string{RuleProtocolTag: "TCP"}, false},
-		{"tcp-8080", map[string]string{RuleProtocolTag: "TCP", RulePortsTag: `["8080"]`}, true},
-		{"udp-443", map[string]string{RuleProtocolTag: "UDP", RulePortsTag: `["443"]`}, true},
-		{"l3", map[string]string{RuleProtocolTag: "L3_DEFAULT"}, true},
-		{"default-protocol-80", map[string]string{RulePortsTag: `["80"]`}, false},
+		{"tcp-web", map[string]string{driver.GCPRuleProtocolTag: "TCP", driver.GCPRulePortsTag: `["80","443"]`}, true},
+		{"tcp-range", map[string]string{driver.GCPRuleProtocolTag: "TCP", driver.GCPRulePortRangeTag: "8000-8010"}, true},
+		{"tcp-443", map[string]string{driver.GCPRuleProtocolTag: "TCP", driver.GCPRulePortsTag: `["443"]`}, false},
+		{"tcp-in-range", map[string]string{driver.GCPRuleProtocolTag: "TCP", driver.GCPRulePortsTag: `["8005"]`}, false},
+		{"tcp-all", map[string]string{driver.GCPRuleProtocolTag: "TCP"}, false},
+		{"tcp-8080", map[string]string{driver.GCPRuleProtocolTag: "TCP", driver.GCPRulePortsTag: `["8080"]`}, true},
+		{"udp-443", map[string]string{driver.GCPRuleProtocolTag: "UDP", driver.GCPRulePortsTag: `["443"]`}, true},
+		{"l3", map[string]string{driver.GCPRuleProtocolTag: "L3_DEFAULT"}, true},
+		{"default-protocol-80", map[string]string{driver.GCPRulePortsTag: `["80"]`}, false},
 	} {
 		if err := rule(tt.name, tt.tags); tt.ok && err != nil || !tt.ok && !cerrors.IsInvalidArgument(err) {
 			t.Errorf("%s: err %v, want accepted: %v", tt.name, err, tt.ok)

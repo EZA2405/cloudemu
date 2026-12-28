@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/stackshy/cloudemu/v2/services/iam/gcproles"
+	"github.com/stackshy/cloudemu/v2/services/iam/driver/gcproles"
 )
 
 const (
