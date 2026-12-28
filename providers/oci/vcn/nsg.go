@@ -91,7 +91,7 @@ func (m *Mock) DescribeSecurityGroups(_ context.Context, ids []string) ([]driver
 
 // AddIngressRule adds an ingress security rule to an NSG.
 func (m *Mock) AddIngressRule(_ context.Context, groupID string, rule driver.SecurityRule) error {
-	rule.CIDR = orAnywhere(rule.CIDR)
+	defaultSource(&rule)
 
 	if err := driver.ValidateSecurityRule(&rule); err != nil {
 		return err
@@ -114,7 +114,7 @@ func (m *Mock) AddIngressRule(_ context.Context, groupID string, rule driver.Sec
 
 // AddEgressRule adds an egress security rule to an NSG.
 func (m *Mock) AddEgressRule(_ context.Context, groupID string, rule driver.SecurityRule) error {
-	rule.CIDR = orAnywhere(rule.CIDR)
+	defaultSource(&rule)
 
 	if err := driver.ValidateSecurityRule(&rule); err != nil {
 		return err
@@ -137,8 +137,6 @@ func (m *Mock) AddEgressRule(_ context.Context, groupID string, rule driver.Secu
 
 // RemoveIngressRule removes a matching ingress rule from an NSG.
 func (m *Mock) RemoveIngressRule(_ context.Context, groupID string, rule driver.SecurityRule) error {
-	rule.CIDR = orAnywhere(rule.CIDR)
-
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -156,8 +154,6 @@ func (m *Mock) RemoveIngressRule(_ context.Context, groupID string, rule driver.
 
 // RemoveEgressRule removes a matching egress rule from an NSG.
 func (m *Mock) RemoveEgressRule(_ context.Context, groupID string, rule driver.SecurityRule) error {
-	rule.CIDR = orAnywhere(rule.CIDR)
-
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -203,6 +199,14 @@ func (m *Mock) RemoveSecurityGroupTags(_ context.Context, id string, keys []stri
 	return nil
 }
 
+// defaultSource opens a rule to every address when it names no source or
+// destination of any kind.
+func defaultSource(rule *driver.SecurityRule) {
+	if rule.IPv6CIDR == "" && rule.PrefixListID == "" && rule.ReferencedGroupID == "" {
+		rule.CIDR = orAnywhere(rule.CIDR)
+	}
+}
+
 func nsgNotFound(id string) error {
 	return cerrors.Newf(cerrors.NotFound, "network security group %q not found", id)
 }
@@ -214,6 +218,8 @@ func addRule(
 	rules []driver.SecurityRule, rule driver.SecurityRule, direction, groupID string,
 ) ([]driver.SecurityRule, error) {
 	for _, r := range rules {
+		defaultSource(&r)
+
 		if r.Equal(&rule) {
 			return nil, cerrors.Newf(cerrors.AlreadyExists,
 				"%s rule already exists in network security group %q", direction, groupID)
@@ -223,15 +229,27 @@ func addRule(
 	return append(rules, rule), nil
 }
 
-// dropRule removes the first rule equal to want, reporting whether it was there.
+// dropRule removes the rule equal to want, reporting whether it was there. A
+// snapshot of an older version can hold a rule without a source, so a rule that
+// is equal only once both have their default source counts too.
 func dropRule(rules []driver.SecurityRule, want driver.SecurityRule) ([]driver.SecurityRule, bool) {
-	for i, r := range rules {
-		if r.Equal(&want) {
-			return slices.Delete(rules, i, i+1), true
-		}
+	i := slices.IndexFunc(rules, func(r driver.SecurityRule) bool { return r.Equal(&want) })
+
+	if i < 0 {
+		defaultSource(&want)
+
+		i = slices.IndexFunc(rules, func(r driver.SecurityRule) bool {
+			defaultSource(&r)
+
+			return r.Equal(&want)
+		})
 	}
 
-	return rules, false
+	if i < 0 {
+		return rules, false
+	}
+
+	return slices.Delete(rules, i, i+1), true
 }
 
 func toNSGInfo(nsg *nsgData) driver.SecurityGroupInfo {
@@ -376,7 +394,7 @@ func (m *Mock) addNSGRule(ctx context.Context, nsgID string, r *driver.OCINSGRul
 	}
 
 	rule := r.Rule
-	rule.CIDR = orAnywhere(rule.CIDR)
+	defaultSource(&rule)
 
 	return driver.OCINSGRule{ID: driver.OCIRuleID(direction, &rule), Egress: r.Egress, Rule: rule}, add(ctx, nsgID, rule)
 }
