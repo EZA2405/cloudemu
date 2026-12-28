@@ -22,13 +22,6 @@ import (
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
 
-// Dimensions of the metrics this package emits.
-const (
-	dimService = "service"
-	dimIndex   = "index"
-	dimSKU     = "sku"
-)
-
 // Compile-time check that Mock implements the full surface.
 var _ driver.AzureSearch = (*Mock)(nil)
 
@@ -108,12 +101,12 @@ func (m *Mock) etag() string {
 	return fmt.Sprintf(`"%016x"`, m.seq.Add(1))
 }
 
-func (m *Mock) emitMetric(ctx context.Context, metricName string, value float64, dims map[string]string) {
+func (m *Mock) emitMetric(metricName string, value float64, dims map[string]string) {
 	if m.monitoring == nil {
 		return
 	}
 
-	_ = m.monitoring.PutMetricData(ctx, []mondriver.MetricDatum{{
+	_ = m.monitoring.PutMetricData(context.Background(), []mondriver.MetricDatum{{
 		Namespace: searchProvider, MetricName: metricName, Value: value,
 		Unit: "Count", Dimensions: dims, Timestamp: m.opts.Clock.Now(),
 	}})
@@ -146,7 +139,7 @@ func cloneService(s *driver.Service) *driver.Service {
 }
 
 //nolint:gocritic // cfg matches the driver signature; copied once on entry.
-func (m *Mock) CreateService(ctx context.Context, cfg driver.ServiceConfig) (*driver.Service, error) {
+func (m *Mock) CreateService(_ context.Context, cfg driver.ServiceConfig) (*driver.Service, error) {
 	switch {
 	case cfg.Name == "":
 		return nil, errors.New(errors.InvalidArgument, "service name is required")
@@ -200,7 +193,7 @@ func (m *Mock) CreateService(ctx context.Context, cfg driver.ServiceConfig) (*dr
 		CreatedAt:         m.now(),
 	}
 	m.services.Set(k, svc)
-	m.emitMetric(ctx, "service/count", 1, map[string]string{dimSKU: svc.SKUName})
+	m.emitMetric("service/count", 1, map[string]string{"sku": svc.SKUName})
 
 	return cloneService(svc), nil
 }

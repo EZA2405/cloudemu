@@ -19,7 +19,6 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/idempotency"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
-	"github.com/stackshy/cloudemu/v2/internal/lifecycle"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
 	"github.com/stackshy/cloudemu/v2/internal/settle"
 	mondriver "github.com/stackshy/cloudemu/v2/services/monitoring/driver"
@@ -118,7 +117,7 @@ func (m *Mock) SetMonitoring(mon mondriver.Monitoring) {
 // Cloud SQL emits utilization-style metrics on the
 // cloudsql.googleapis.com namespace. The metric type strings come straight
 // from the GCP metric explorer.
-func (m *Mock) emitInstanceMetrics(ctx context.Context, instanceID string, cpuFrac, connections float64) {
+func (m *Mock) emitInstanceMetrics(instanceID string, cpuFrac, connections float64) {
 	if m.monitoring == nil {
 		return
 	}
@@ -126,7 +125,7 @@ func (m *Mock) emitInstanceMetrics(ctx context.Context, instanceID string, cpuFr
 	now := m.opts.Clock.Now()
 	dims := map[string]string{"database_id": m.opts.ProjectID + ":" + instanceID}
 
-	data := []mondriver.MetricDatum{
+	_ = m.monitoring.PutMetricData(context.Background(), []mondriver.MetricDatum{
 		{Namespace: "cloudsql.googleapis.com", MetricName: "database/cpu/utilization",
 			Value: cpuFrac, Unit: "1", Dimensions: dims, Timestamp: now},
 		{Namespace: "cloudsql.googleapis.com", MetricName: "database/network/connections",
@@ -137,9 +136,7 @@ func (m *Mock) emitInstanceMetrics(ctx context.Context, instanceID string, cpuFr
 			Value: 10, Unit: "1", Dimensions: dims, Timestamp: now},
 		{Namespace: "cloudsql.googleapis.com", MetricName: "database/disk/write_ops_count",
 			Value: 5, Unit: "1", Dimensions: dims, Timestamp: now},
-	}
-
-	lifecycle.Defer(ctx, func(ctx context.Context) { _ = m.monitoring.PutMetricData(ctx, data) })
+	})
 }
 
 func defaultPortFor(engine string) int {
@@ -252,7 +249,7 @@ func (m *Mock) CreateInstance(ctx context.Context, cfg rdsdriver.InstanceConfig)
 	out.State = m.settleState(cfg.ID, out.State)
 
 	release()
-	m.emitInstanceMetrics(ctx, cfg.ID, cpuMetricRunning, connRunning)
+	m.emitInstanceMetrics(cfg.ID, cpuMetricRunning, connRunning)
 
 	return &out, nil
 }
@@ -499,7 +496,7 @@ func (m *Mock) ModifyInstance(
 
 	// checkModifyLocked accepted the activationPolicy, so the transition cannot
 	// fail here.
-	if err := m.applyActivationLocked(ctx, id, input.GCPActivationPolicy); err != nil {
+	if err := m.applyActivationLocked(id, input.GCPActivationPolicy); err != nil {
 		return nil, err
 	}
 
@@ -727,11 +724,11 @@ func (m *Mock) deleteChildren(instance string) {
 // corresponds to setting settings.activationPolicy=ALWAYS.
 //
 //cloudemu:operation sqladmin
-func (m *Mock) StartInstance(ctx context.Context, id string) error {
+func (m *Mock) StartInstance(_ context.Context, id string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	return m.transitionInstanceLocked(ctx, id, rdsdriver.StateStopped, rdsdriver.StateAvailable, cpuMetricRunning, connRunning, "start")
+	return m.transitionInstanceLocked(id, rdsdriver.StateStopped, rdsdriver.StateAvailable, cpuMetricRunning, connRunning, "start")
 }
 
 // StopInstance moves a runnable instance to stopped. In Cloud SQL this
@@ -741,7 +738,7 @@ func (m *Mock) StartInstance(ctx context.Context, id string) error {
 // attached in the window between the check and the state change.
 //
 //cloudemu:operation sqladmin
-func (m *Mock) StopInstance(ctx context.Context, id string) error {
+func (m *Mock) StopInstance(_ context.Context, id string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -754,7 +751,7 @@ func (m *Mock) StopInstance(ctx context.Context, id string) error {
 		return err
 	}
 
-	return m.transitionInstanceLocked(ctx, id, rdsdriver.StateAvailable, rdsdriver.StateStopped, cpuMetricStopped, 0, "stop")
+	return m.transitionInstanceLocked(id, rdsdriver.StateAvailable, rdsdriver.StateStopped, cpuMetricStopped, 0, "stop")
 }
 
 // liveReplicas returns the ids of inst's read replicas that still exist in the
@@ -781,7 +778,7 @@ func (m *Mock) liveReplicas(inst *rdsdriver.Instance) []string {
 // corresponds to the :restart endpoint.
 //
 //cloudemu:operation sqladmin
-func (m *Mock) RebootInstance(ctx context.Context, id string) error {
+func (m *Mock) RebootInstance(_ context.Context, id string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -802,14 +799,14 @@ func (m *Mock) RebootInstance(ctx context.Context, id string) error {
 	m.instSettle.Begin(id, rdsdriver.StateRebooting, m.opts.Clock.Now(),
 		m.opts.SettleDuration(settle.DefaultDBRebootSettle))
 
-	m.emitInstanceMetrics(ctx, id, cpuMetricRunning, connRunning)
+	m.emitInstanceMetrics(id, cpuMetricRunning, connRunning)
 
 	return nil
 }
 
 // transitionInstanceLocked performs a guarded state transition (idempotent when
 // the instance is already in the target state). The caller holds the write lock.
-func (m *Mock) transitionInstanceLocked(ctx context.Context, id, from, to string, cpu, conns float64, verb string) error {
+func (m *Mock) transitionInstanceLocked(id, from, to string, cpu, conns float64, verb string) error {
 	inst, ok := m.instances.Get(id)
 	if !ok {
 		return cerrors.Newf(cerrors.NotFound, "instance %q not found", id)
@@ -831,7 +828,7 @@ func (m *Mock) transitionInstanceLocked(ctx context.Context, id, from, to string
 	// new terminal state (RUNNABLE / SUSPENDED) is observed immediately.
 	m.instSettle.Clear(id)
 
-	m.emitInstanceMetrics(ctx, id, cpu, conns)
+	m.emitInstanceMetrics(id, cpu, conns)
 
 	return nil
 }
@@ -1004,7 +1001,7 @@ func (m *Mock) RestoreInstanceFromSnapshot(
 	}
 
 	release()
-	m.emitInstanceMetrics(ctx, out.ID, cpuMetricRunning, connRunning)
+	m.emitInstanceMetrics(out.ID, cpuMetricRunning, connRunning)
 
 	return out, nil
 }
@@ -1105,7 +1102,7 @@ func (m *Mock) planRestore(input *rdsdriver.RestoreInstanceInput) (rdsdriver.Ins
 //
 //cloudemu:operation sqladmin
 func (m *Mock) RestoreBackup(
-	ctx context.Context, targetInstanceID, backupRunID string,
+	_ context.Context, targetInstanceID, backupRunID string,
 ) (*rdsdriver.Instance, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -1126,7 +1123,7 @@ func (m *Mock) RestoreBackup(
 	inst.State = rdsdriver.StateAvailable
 
 	m.instances.Set(targetInstanceID, inst)
-	m.emitInstanceMetrics(ctx, targetInstanceID, cpuMetricRunning, connRunning)
+	m.emitInstanceMetrics(targetInstanceID, cpuMetricRunning, connRunning)
 
 	out := cloneInstance(inst)
 
