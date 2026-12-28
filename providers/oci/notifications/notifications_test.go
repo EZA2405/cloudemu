@@ -170,7 +170,7 @@ func TestTopicNotFound(t *testing.T) {
 			name: "subscribe",
 			call: func() error {
 				_, err := m.Subscribe(t.Context(), driver.SubscriptionConfig{
-					TopicID: missing, CompartmentID: compartment, Protocol: "EMAIL", Endpoint: "a@b.c",
+					TopicID: missing, Protocol: "EMAIL", Endpoint: "a@b.c",
 				})
 
 				return err

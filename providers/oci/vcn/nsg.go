@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/internal/ocierr"
 	"github.com/stackshy/cloudemu/v2/services/networking/driver"
 )
 
@@ -21,6 +22,10 @@ type nsgData struct {
 // CreateSecurityGroup creates a network security group in a VCN. An NSG is
 // empty on creation; OCI's default-allow rules live on the security list.
 func (m *Mock) CreateSecurityGroup(ctx context.Context, cfg driver.SecurityGroupConfig) (*driver.SecurityGroupInfo, error) {
+	if err := ocierr.CheckCompartment(ctx); err != nil {
+		return nil, err
+	}
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -86,6 +91,8 @@ func (m *Mock) DescribeSecurityGroups(_ context.Context, ids []string) ([]driver
 
 // AddIngressRule adds an ingress security rule to an NSG.
 func (m *Mock) AddIngressRule(_ context.Context, groupID string, rule driver.SecurityRule) error {
+	rule.CIDR = orAnywhere(rule.CIDR)
+
 	if err := driver.ValidateSecurityRule(&rule); err != nil {
 		return err
 	}
@@ -107,6 +114,8 @@ func (m *Mock) AddIngressRule(_ context.Context, groupID string, rule driver.Sec
 
 // AddEgressRule adds an egress security rule to an NSG.
 func (m *Mock) AddEgressRule(_ context.Context, groupID string, rule driver.SecurityRule) error {
+	rule.CIDR = orAnywhere(rule.CIDR)
+
 	if err := driver.ValidateSecurityRule(&rule); err != nil {
 		return err
 	}
@@ -128,6 +137,8 @@ func (m *Mock) AddEgressRule(_ context.Context, groupID string, rule driver.Secu
 
 // RemoveIngressRule removes a matching ingress rule from an NSG.
 func (m *Mock) RemoveIngressRule(_ context.Context, groupID string, rule driver.SecurityRule) error {
+	rule.CIDR = orAnywhere(rule.CIDR)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -145,6 +156,8 @@ func (m *Mock) RemoveIngressRule(_ context.Context, groupID string, rule driver.
 
 // RemoveEgressRule removes a matching egress rule from an NSG.
 func (m *Mock) RemoveEgressRule(_ context.Context, groupID string, rule driver.SecurityRule) error {
+	rule.CIDR = orAnywhere(rule.CIDR)
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 

@@ -101,6 +101,8 @@ const maxPathSegments = 5
 // *providers/oci/vcn.Mock satisfies it; any driver that does not is served
 // 501 for every path this handler claims.
 type Extras interface {
+	netdriver.OCINetwork
+
 	Scope(id string) scope.Scope
 	ChangeCompartment(ctx context.Context, id, compartmentID string) error
 	Created(id string) string
@@ -109,7 +111,6 @@ type Extras interface {
 
 	VCNCIDRs(vcnID string) []string
 	AddVCNCIDR(ctx context.Context, vcnID, cidr string) error
-	AddVCNCIDRs(ctx context.Context, vcnID string, cidrs []string) error
 	RemoveVCNCIDR(ctx context.Context, vcnID, cidr string) error
 
 	ReplaceRoutes(ctx context.Context, routeTableID string, routes []netdriver.Route) error
@@ -131,13 +132,11 @@ type Extras interface {
 	DescribeLocalPeeringGateways(ctx context.Context, ids []string) ([]netdriver.OCILocalPeeringGateway, error)
 	ConnectLocalPeeringGateways(ctx context.Context, id, peerID string) error
 
-	DescribeVNICs(ctx context.Context, ids []string) ([]netdriver.OCIVNIC, error)
 	UpdateVNIC(ctx context.Context, id string, name, hostname *string, nsgIDs []string) (*netdriver.OCIVNIC, error)
 	VNICsInNSG(ctx context.Context, nsgID string) ([]netdriver.OCIVNIC, error)
 
 	CreatePrivateIP(ctx context.Context, vnicID, address, name, hostname string) (*netdriver.OCIPrivateIP, error)
 	DeletePrivateIP(ctx context.Context, id string) error
-	DescribePrivateIPs(ctx context.Context, ids []string) ([]netdriver.OCIPrivateIP, error)
 	UpdatePrivateIP(ctx context.Context, id string, name, hostname *string) (*netdriver.OCIPrivateIP, error)
 }
 
@@ -330,11 +329,6 @@ func (h *Handler) changeCompartment(w http.ResponseWriter, r *http.Request, id s
 	var req changeCompartmentRequest
 
 	if !ocirest.DecodeJSON(w, r, &req) {
-		return
-	}
-
-	if req.CompartmentID == "" {
-		ocirest.WriteDriverError(w, r, cerrors.New(cerrors.InvalidArgument, "compartmentId is required"))
 		return
 	}
 

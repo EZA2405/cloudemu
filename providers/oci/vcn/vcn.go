@@ -8,7 +8,9 @@ import (
 	"context"
 	"encoding/binary"
 	"net"
+	"regexp"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,6 +18,7 @@ import (
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/idgen"
 	"github.com/stackshy/cloudemu/v2/internal/memstore"
+	"github.com/stackshy/cloudemu/v2/internal/ocierr"
 	"github.com/stackshy/cloudemu/v2/services/networking/driver"
 	"github.com/stackshy/cloudemu/v2/services/scope"
 )
@@ -152,8 +155,8 @@ func (m *Mock) ChangeCompartment(_ context.Context, id, compartmentID string) er
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	if compartmentID == "" {
-		return cerrors.New(cerrors.InvalidArgument, "compartmentId is required")
+	if err := ocierr.RequireCompartment(compartmentID); err != nil {
+		return err
 	}
 
 	if !m.created.Has(id) {
@@ -230,6 +233,82 @@ func (m *Mock) CreateVPC(ctx context.Context, cfg driver.VPCConfig) (*driver.VPC
 	info := toVPCInfo(v)
 
 	return &info, nil
+}
+
+// CreateVCN creates a VCN with all its CIDR blocks. A refused block leaves no
+// VCN behind.
+func (m *Mock) CreateVCN(ctx context.Context, spec driver.OCIVCNSpec) (*driver.VPCInfo, error) {
+	if err := ocierr.RequireCompartment(spec.CompartmentID); err != nil {
+		return nil, err
+	}
+
+	if err := checkDNSLabel(spec.Tags); err != nil {
+		return nil, err
+	}
+
+	if spec.CIDRBlock != "" && len(spec.CIDRBlocks) > 0 {
+		return nil, cerrors.New(cerrors.InvalidArgument, "cidrBlock and cidrBlocks are mutually exclusive")
+	}
+
+	cidrs := spec.CIDRBlocks
+	if len(cidrs) == 0 {
+		cidrs = []string{spec.CIDRBlock}
+	}
+
+	info, err := m.CreateVPC(scope.WithCompartment(ctx, spec.CompartmentID),
+		driver.VPCConfig{CIDRBlock: cidrs[0], Tags: spec.Tags})
+	if err != nil {
+		return nil, err
+	}
+
+	if err := m.AddVCNCIDRs(ctx, info.ID, cidrs[1:]); err != nil {
+		_ = m.DeleteVPC(ctx, info.ID)
+
+		return nil, err
+	}
+
+	return info, nil
+}
+
+// FindVCNs lists the VCNs with the given display name (exact) and state (any
+// case). A state OCI does not know is refused.
+func (m *Mock) FindVCNs(ctx context.Context, filter driver.OCIVCNFilter) ([]driver.VPCInfo, error) {
+	if !validState(filter.State) {
+		return nil, cerrors.New(cerrors.InvalidArgument, "lifecycleState "+filter.State+
+			" is not one of PROVISIONING, AVAILABLE, TERMINATING, TERMINATED")
+	}
+
+	infos, err := m.DescribeVPCs(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return slices.DeleteFunc(infos, func(v driver.VPCInfo) bool {
+		return filter.DisplayName != "" && v.Tags[driver.OCITagDisplayName] != filter.DisplayName ||
+			filter.State != "" && !strings.EqualFold(v.State, filter.State)
+	}), nil
+}
+
+func validState(state string) bool {
+	switch strings.ToUpper(state) {
+	case "", "PROVISIONING", "AVAILABLE", "TERMINATING", "TERMINATED":
+		return true
+	default:
+		return false
+	}
+}
+
+// dnsLabelPattern is OCI's rule for the DNS label of a VCN or subnet.
+var dnsLabelPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]{0,14}$`)
+
+// checkDNSLabel checks the DNS label among a resource's tags, if it has one.
+func checkDNSLabel(tags map[string]string) error {
+	if label := tags[driver.OCITagDNSLabel]; label != "" && !dnsLabelPattern.MatchString(label) {
+		return cerrors.New(cerrors.InvalidArgument,
+			"dnsLabel must start with a letter, contain only letters and digits, and be at most 15 characters")
+	}
+
+	return nil
 }
 
 // DeleteVPC deletes a VCN. Real OCI refuses while the VCN still holds
@@ -379,6 +458,14 @@ func (m *Mock) VCNCIDRs(vcnID string) []string {
 //
 //cloudemu:operation workrequest
 func (m *Mock) AddVCNCIDR(_ context.Context, vcnID, cidr string) error {
+	if err := ocierr.Required("cidrBlock", cidr); err != nil {
+		return err
+	}
+
+	return m.addCIDR(vcnID, cidr)
+}
+
+func (m *Mock) addCIDR(vcnID, cidr string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -411,9 +498,9 @@ func (m *Mock) AddVCNCIDR(_ context.Context, vcnID, cidr string) error {
 
 // AddVCNCIDRs adds the further blocks a CreateVcn names. OCI reports no work
 // request for them, unlike AddVCNCIDR.
-func (m *Mock) AddVCNCIDRs(ctx context.Context, vcnID string, cidrs []string) error {
+func (m *Mock) AddVCNCIDRs(_ context.Context, vcnID string, cidrs []string) error {
 	for _, cidr := range cidrs {
-		if err := m.AddVCNCIDR(ctx, vcnID, cidr); err != nil {
+		if err := m.addCIDR(vcnID, cidr); err != nil {
 			return err
 		}
 	}
@@ -426,6 +513,10 @@ func (m *Mock) AddVCNCIDRs(ctx context.Context, vcnID string, cidrs []string) er
 //
 //cloudemu:operation workrequest
 func (m *Mock) RemoveVCNCIDR(_ context.Context, vcnID, cidr string) error {
+	if err := ocierr.Required("cidrBlock", cidr); err != nil {
+		return err
+	}
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
