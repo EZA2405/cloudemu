@@ -204,3 +204,4 @@ Behavior that changes on purpose in the next release. Read it before you upgrade
 - Go library: `LaunchManaged` of the EC2 mock, and of the ECS mock's `ManagedInstanceLauncher`, takes a context first (WS4-12, I2).
 - Athena: while one request runs the statement of a query whose settle window has elapsed, another reads the query as `RUNNING`; it used to wait. Only with `--async-settle` (WS4-12, I2).
 - Azure Event Grid: interceptors, faults and latency reach the deletes of a namespace, a namespace topic and a namespace event subscription. Go library: `DeleteNamespace`, `DeleteNamespaceTopic` and `DeleteNamespaceSubscription` take a context first (WS4-13, I2).
+- GCP: Resource Manager serves liens (`/v1/liens`, `/v3/liens`). A project with a lien is not deleted: the call answers 400 `FAILED_PRECONDITION` until the lien is gone (WS3-37a, D3).
