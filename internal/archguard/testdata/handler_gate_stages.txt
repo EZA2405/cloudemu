@@ -1,4 +1,3 @@
-server/aws/ec2/availability_zone.go:regionFromRequest	debt	D1	WS3-31
 server/aws/ecr/dataplane.go:isPresignedLayer	debt	D2	WS3-33
 server/aws/ecr/dataplane_blobs.go:DataPlane.servePresignedBlob	debt	D2	WS3-33
 server/azure/acr/handler.go:Handler.ServeHTTP	debt	D2	WS3-33	2
@@ -6,9 +5,6 @@ server/azure/cosmosdb/handler.go:Handler.unknownAccount	debt	D2	WS3-33
 server/azure/eventgrid/publish_auth.go:publishAuthorized	debt	D2	WS3-33
 server/azure/keyvault/handler.go:bearerChallenge	debt	D2	WS3-33
 server/azure/servicebus/dataplane.go:readMessageBody	debt	D2	WS3-33
-server/gcp/iam/resolve.go:Handler.resolveAccountProject	debt	D1	WS3-31
-server/gcp/iam/verbs.go:writeTokenDenied	debt	D1	WS3-31
-server/gcp/oauth/handler.go:Handler.jwtBearer	debt	D1	WS3-31
 server/oci/compute/handler.go:Handler.SetCompartmentChecker	debt	D3	WS3-39
 server/oci/logging/handler.go:Handler.SetCompartmentChecker	debt	D3	WS3-39
 server/oci/nosql/handler.go:Handler.SetCompartmentChecker	debt	D3	WS3-39

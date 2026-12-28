@@ -7,6 +7,7 @@ import (
 	"time"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/server/wire/oauth2"
 )
 
 // Real ACR's data-plane requires challenge-based bearer auth: an unauthenticated
@@ -73,7 +74,7 @@ func serveOAuthExchange(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxOAuthFormBytes)
 
 	if err := r.ParseForm(); err != nil {
-		writeCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed oauth2/exchange form body"))
+		oauth2.WriteError(w, oauth2.InvalidRequest, "malformed oauth2/exchange form body")
 		return
 	}
 
@@ -86,7 +87,7 @@ func serveOAuthToken(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxOAuthFormBytes)
 
 	if err := r.ParseForm(); err != nil {
-		writeCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed oauth2/token form body"))
+		oauth2.WriteError(w, oauth2.InvalidRequest, "malformed oauth2/token form body")
 		return
 	}
 

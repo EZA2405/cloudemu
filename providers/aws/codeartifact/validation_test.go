@@ -32,6 +32,13 @@ func requireAPIError(t *testing.T, err error, exception string) *cerrors.Error {
 	return apiErr
 }
 
+// resourceDetail is what a CodeArtifact error says besides its message.
+func resourceDetail(err error) driver.ResourceDetail {
+	d, _ := cerrors.DetailOf[driver.ResourceDetail](err)
+
+	return d
+}
+
 func TestDomainNamePattern(t *testing.T) {
 	cases := []struct {
 		name string
@@ -247,15 +254,15 @@ func TestNotFoundAndConflictCarryResourceIdentity(t *testing.T) {
 	_, err := m.CreateDomain(context.Background(), &driver.CreateDomainInput{Name: "dom"})
 	e := requireAPIError(t, err, driver.ExConflict)
 
-	if e.ResourceID != "dom" || e.ResourceType != driver.ResourceTypeDomain {
-		t.Fatalf("conflict identity = %q/%q", e.ResourceID, e.ResourceType)
+	if d := resourceDetail(e); d.ResourceID != "dom" || d.ResourceType != driver.ResourceTypeDomain {
+		t.Fatalf("conflict identity = %q/%q", d.ResourceID, d.ResourceType)
 	}
 
 	_, err = m.DescribeRepository(context.Background(), "dom", "", "nope-repo")
 	e = requireAPIError(t, err, driver.ExNotFound)
 
-	if e.ResourceType != driver.ResourceTypeRepository {
-		t.Fatalf("not-found resource type = %q", e.ResourceType)
+	if d := resourceDetail(e); d.ResourceType != driver.ResourceTypeRepository {
+		t.Fatalf("not-found resource type = %q", d.ResourceType)
 	}
 
 	if !cerrors.IsNotFound(err) {
@@ -268,7 +275,7 @@ func TestValidationErrorsCarryFieldReason(t *testing.T) {
 	_, err := m.CreateDomain(context.Background(), &driver.CreateDomainInput{Name: "A"})
 	e := requireAPIError(t, err, driver.ExValidation)
 
-	if e.Reason != driver.ReasonFieldValidationFailed {
-		t.Fatalf("reason = %q, want %q", e.Reason, driver.ReasonFieldValidationFailed)
+	if d := resourceDetail(e); d.Reason != driver.ReasonFieldValidationFailed {
+		t.Fatalf("reason = %q, want %q", d.Reason, driver.ReasonFieldValidationFailed)
 	}
 }

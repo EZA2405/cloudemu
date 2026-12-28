@@ -308,8 +308,7 @@ func TestFeaturedConflictListsEveryConflictingQuery(t *testing.T) {
 
 	_, err = m.CreateFeaturedResultsSet(bg, &driver.CreateFeaturedResultsSetInput{IndexID: idx.ID, Name: "S4", QueryTexts: []string{"a", "B", "c"}})
 
-	var apiErr *cerrors.Error
-	if !isAPIError(err, &apiErr) || len(apiErr.ConflictingItems) != 2 {
-		t.Fatalf("want both conflicting queries, got %+v (%v)", apiErr, err)
+	if items, _ := cerrors.DetailOf[[]driver.ConflictingItem](err); len(items) != 2 {
+		t.Fatalf("want both conflicting queries, got %+v (%v)", items, err)
 	}
 }
