@@ -59,6 +59,26 @@ func loadGraph(ctx context.Context, root, module string) (*graph, error) {
 
 // parseGraph builds the graph from the output of go list.
 func parseGraph(out []byte, root, module string) (*graph, error) {
+	pkgs, dirs, err := parseList(out, root)
+	if err != nil {
+		return nil, err
+	}
+
+	g := &graph{packages: map[string]bool{}, tests: map[string]map[string]bool{}, users: map[string]map[string]bool{}}
+
+	for i := range pkgs {
+		g.add(&pkgs[i], dirs, module)
+	}
+
+	if len(g.packages) == 0 {
+		return nil, fmt.Errorf("%w: no package in %s", errGoList, path.Join(root, module))
+	}
+
+	return g, nil
+}
+
+// parseList returns the packages of the repository and the directory of each.
+func parseList(out []byte, root string) ([]listed, map[string]string, error) {
 	var pkgs []listed
 
 	dirs := map[string]string{}
@@ -66,11 +86,11 @@ func parseGraph(out []byte, root, module string) (*graph, error) {
 	for dec := json.NewDecoder(bytes.NewReader(out)); dec.More(); {
 		var p listed
 		if err := dec.Decode(&p); err != nil {
-			return nil, fmt.Errorf("%w: %w", errGoList, err)
+			return nil, nil, fmt.Errorf("%w: %w", errGoList, err)
 		}
 
 		if p.Error != nil || len(p.DepsErrors) > 0 {
-			return nil, fmt.Errorf("%w: package %s has errors", errGoList, p.ImportPath)
+			return nil, nil, fmt.Errorf("%w: package %s has errors", errGoList, p.ImportPath)
 		}
 
 		if dir, ok := within(root, p.Dir); ok && !p.Standard {
@@ -80,36 +100,37 @@ func parseGraph(out []byte, root, module string) (*graph, error) {
 		}
 	}
 
-	g := &graph{packages: map[string]bool{}, tests: map[string]map[string]bool{}, users: map[string]map[string]bool{}}
+	return pkgs, dirs, nil
+}
 
-	for i := range pkgs {
-		p := &pkgs[i]
-		dir := dirs[p.ImportPath]
-		main := strings.HasSuffix(p.ImportPath, ".test")
+// add adds one package or test binary of go list.
+func (g *graph) add(p *listed, dirs map[string]string, module string) {
+	dir := dirs[p.ImportPath]
+	own := under(dir, module)
 
-		if under(dir, module) {
-			g.packages[dir] = true
-		}
+	if own {
+		g.packages[dir] = true
+	}
 
-		switch {
-		case main && under(dir, module):
+	if strings.HasSuffix(p.ImportPath, ".test") {
+		if own {
 			g.tests[dir] = closure(p, dir, dirs)
-		case !main && p.ForTest == "":
-			for d := range closure(p, dir, dirs) {
-				if g.users[d] == nil {
-					g.users[d] = map[string]bool{}
-				}
-
-				g.users[d][dir] = true
-			}
 		}
+
+		return
 	}
 
-	if len(g.packages) == 0 {
-		return nil, fmt.Errorf("%w: no package in %s", errGoList, path.Join(root, module))
+	if p.ForTest != "" {
+		return
 	}
 
-	return g, nil
+	for d := range closure(p, dir, dirs) {
+		if g.users[d] == nil {
+			g.users[d] = map[string]bool{}
+		}
+
+		g.users[d][dir] = true
+	}
 }
 
 // closure returns the repository directories p is built from.

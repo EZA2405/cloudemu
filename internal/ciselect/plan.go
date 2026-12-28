@@ -10,8 +10,14 @@ import (
 	"github.com/stackshy/cloudemu/v2/internal/servetest"
 )
 
-// guards reads every document of the repository, so it runs on every change.
+// guards holds the architecture guards, which read the whole repository.
 const guards = "internal/archguard"
+
+// documentReaders are the readers that check documents. They run when only
+// documents changed.
+func documentReaders() []string {
+	return []string{guards, "internal/coveragegen", "internal/servetest"}
+}
 
 // serveDir is the server the real-user and Terraform jobs run.
 const serveDir = "cmd/cloudemu"
@@ -26,11 +32,18 @@ const (
 	shift = "openshift"
 )
 
+// The Terraform leg of Kubernetes, and the contrib modules that run the server.
+const (
+	k8sLeg         = "k8s"
+	terraform      = "terraform"
+	testcontainers = "testcontainers"
+)
+
 func clouds() []string { return []string{aws, azure, gcp, k8s, oci, shift} }
 
 // contribModules are the modules with a job of their own.
 func contribModules() []string {
-	return []string{"dockerengine", "realengine", "server", "terraform", "testcontainers"}
+	return []string{"dockerengine", "realengine", "server", terraform, testcontainers}
 }
 
 // everything are the files whose change runs everything: the module files, the
@@ -41,7 +54,7 @@ func everything(file string) bool {
 		return true
 	}
 
-	return under(file, ".github") || under(file, "internal/ciselect")
+	return file == ".github/workflows/ci.yml" || under(file, ".github/scripts") || under(file, "internal/ciselect")
 }
 
 // readers are the packages with a test that reads the repository while it runs,
@@ -77,10 +90,10 @@ type plan struct {
 	Contrib []string
 }
 
-func terraformLegs() []string { return []string{"aws-inprocess", "aws-serve", azure, gcp, "k8s", oci} }
+func terraformLegs() []string { return []string{"aws-inprocess", "aws-serve", azure, gcp, k8sLeg, oci} }
 
 func realUserLegs() []string {
-	var out []string
+	out := make([]string, 0, len(servetest.Legs()))
 	for _, l := range servetest.Legs() {
 		out = append(out, string(l))
 	}
@@ -133,22 +146,22 @@ func chooseByName(changes []change) (plan, bool) {
 		documents = documents && document(c.file) && !c.docker
 	}
 
-	return plan{Tests: []string{guards}}, documents
+	return plan{Tests: documentReaders()}, documents
 }
 
-// document reports a file no test runs or builds. The guards read documents, and
-// they run on every change.
+// document reports a page or picture outside the code. One in a package may be
+// built into it or read by its tests.
 func document(file string) bool {
-	if strings.Contains(file, "/testdata/") || under(file, "docs/compat") || under(file, "docs/coverage") {
+	if under(file, "docs/compat") || under(file, "docs/coverage") {
 		return false
 	}
 
-	switch path.Ext(file) {
-	case ".md", ".png", ".svg", ".jpg", ".gif":
-		return true
-	}
+	return file == "LICENSE" || page(file) && !strings.Contains(file, "/") || under(file, "docs") && path.Ext(file) != ".go"
+}
 
-	return file == "LICENSE" || under(file, "docs") && path.Ext(file) != ".go"
+// page reports a file people read.
+func page(file string) bool {
+	return slices.Contains([]string{".md", ".png", ".svg", ".jpg", ".gif"}, path.Ext(file))
 }
 
 // hits collects what the changed files reach.
@@ -169,52 +182,57 @@ func (h *hits) add(file string, graphs []*graph, contrib map[string][]*graph) st
 
 	h.code = true
 
-	// Generated pages: their checks run on every code change.
-	if under(file, "docs/compat") || under(file, "docs/coverage") {
+	// The checks of the generated pages and the guards that read .github run on
+	// every code change.
+	if under(file, "docs") && !strings.HasSuffix(file, ".go") || under(file, ".github") {
 		return ""
 	}
 
 	placed := false
 
 	for _, g := range graphs {
-		dir, ok := g.owner(file)
-		if !ok {
-			continue
-		}
+		if dir, ok := g.owner(file); ok {
+			placed = true
 
-		placed = true
-
-		if strings.HasSuffix(file, ".go") {
-			h.race[dir] = true
-		}
-
-		if ownTest(file) {
-			h.tests[dir] = true
-			h.testOnly(dir)
-
-			continue
-		}
-
-		for t, from := range g.tests {
-			if from[dir] {
-				h.tests[t] = true
-			}
-		}
-
-		if why := h.serve(dir, g); why != "" {
-			return why
-		}
-
-		for m, gs := range contrib {
-			h.contrib[m] = h.contrib[m] || slices.ContainsFunc(gs, func(c *graph) bool { return c.uses(dir) })
+			h.reach(file, dir, g, contrib)
 		}
 	}
 
-	if !placed {
+	if !placed && !page(file) {
 		return file + " belongs to no package"
 	}
 
 	return ""
+}
+
+// reach adds what one graph builds from a file of the package dir.
+func (h *hits) reach(file, dir string, g *graph, contrib map[string][]*graph) {
+	if strings.HasSuffix(file, ".go") {
+		h.race[dir] = true
+	}
+
+	if ownTest(file) {
+		h.tests[dir] = true
+		h.testOnly(dir)
+
+		return
+	}
+
+	for t, from := range g.tests {
+		if from[dir] {
+			h.tests[t] = true
+		}
+	}
+
+	h.serve(dir, g)
+	h.modules(dir, contrib)
+}
+
+// modules adds the contrib modules built from the package dir.
+func (h *hits) modules(dir string, contrib map[string][]*graph) {
+	for m, gs := range contrib {
+		h.contrib[m] = h.contrib[m] || slices.ContainsFunc(gs, func(g *graph) bool { return g.uses(dir) })
+	}
 }
 
 // ownTest reports a test file, which is built into the tests of its own package
@@ -240,38 +258,37 @@ func (h *hits) every() {
 // serve adds the clouds whose real-user rows run the package dir: those whose
 // providers or handlers are built from it. A package none of them is built from
 // and the server is, is shared code.
-func (h *hits) serve(dir string, g *graph) string {
-	if under(dir, "internal/servetest") || under(dir, "internal/sdkconfig") || dir == serveDir {
+func (h *hits) serve(dir string, g *graph) {
+	if testCode(dir) {
 		h.every()
 
-		return ""
+		return
 	}
 
 	users := g.users[dir]
 	if !users[serveDir] {
-		return ""
-	}
-
-	if !under(dir, "providers") && !under(dir, "server") && !under(dir, "services") {
-		h.every()
-
-		return ""
+		return
 	}
 
 	found := false
 
-	for u := range users {
-		if c := cloudOf(u); c != "" {
-			h.clouds[c] = true
-			found = true
+	if under(dir, "providers") || under(dir, "server") || under(dir, "services") {
+		for u := range users {
+			if c := cloudOf(u); c != "" {
+				h.clouds[c] = true
+				found = true
+			}
 		}
 	}
 
 	if !found {
 		h.every()
 	}
+}
 
-	return ""
+// testCode reports a package the real-user tests themselves are made of.
+func testCode(dir string) bool {
+	return dir == serveDir || under(dir, "internal/servetest") || under(dir, "internal/sdkconfig")
 }
 
 // cloudOf returns the cloud a package belongs to, "" for shared code.
@@ -312,11 +329,9 @@ func (h *hits) addContrib(file, rest string, contrib map[string][]*graph) string
 	h.contrib[m] = true
 	dir := path.Dir(file)
 
-	for other, gs := range contrib {
-		h.contrib[other] = h.contrib[other] || slices.ContainsFunc(gs, func(g *graph) bool { return g.uses(dir) })
-	}
+	h.modules(dir, contrib)
 
-	if m != "testcontainers" {
+	if m != testcontainers {
 		h.code = true
 		h.every()
 	}
@@ -326,44 +341,39 @@ func (h *hits) addContrib(file, rest string, contrib map[string][]*graph) string
 
 // plan turns the hits into the jobs to run.
 func (h *hits) plan(graphs []*graph) plan {
-	p := plan{Code: h.code}
+	p := plan{Code: h.code, Tests: h.selected(graphs[len(graphs)-1]), Race: slices.Sorted(maps.Keys(h.race))}
 
-	head := graphs[len(graphs)-1]
+	switch {
+	case len(h.clouds) > 0:
+		h.contrib[terraform], h.contrib[testcontainers] = true, true
+		p.Legs = h.legs()
+	case h.docker:
+		p.Legs = []string{string(servetest.LegOther)}
+	}
 
+	for _, m := range contribModules() {
+		if h.contrib[m] {
+			p.Contrib = append(p.Contrib, m)
+		}
+	}
+
+	if h.contrib[terraform] {
+		p.Terraform = h.terraform()
+	}
+
+	return p
+}
+
+// selected are the reached packages that still have tests, and on a code change
+// the readers.
+func (h *hits) selected(head *graph) []string {
 	if h.code {
 		for _, r := range readers() {
 			h.tests[r] = true
 		}
 	}
 
-	for _, t := range slices.Sorted(maps.Keys(h.tests)) {
-		if head.tests[t] != nil {
-			p.Tests = append(p.Tests, t)
-		}
-	}
-
-	p.Race = slices.Sorted(maps.Keys(h.race))
-
-	if len(h.clouds) > 0 {
-		h.contrib["terraform"], h.contrib["testcontainers"] = true, true
-		p.Legs = h.legs()
-	}
-
-	if h.docker && len(p.Legs) == 0 {
-		p.Legs = []string{string(servetest.LegOther)}
-	}
-
-	for _, m := range slices.Sorted(maps.Keys(h.contrib)) {
-		if h.contrib[m] {
-			p.Contrib = append(p.Contrib, m)
-		}
-	}
-
-	if h.contrib["terraform"] {
-		p.Terraform = h.terraform()
-	}
-
-	return p
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(h.tests)), func(t string) bool { return head.tests[t] == nil })
 }
 
 // legs are the Real-user legs of the clouds, and other, which holds the rows
@@ -387,12 +397,12 @@ func (h *hits) terraform() []string {
 	return slices.DeleteFunc(terraformLegs(), func(l string) bool {
 		cloud, _, _ := strings.Cut(l, "-")
 
-		return cloud != "k8s" && !h.clouds[cloud]
+		return cloud != k8sLeg && !h.clouds[cloud]
 	})
 }
 
 // summary is what the run shows: what it leaves out and why.
-func (p plan) summary(total int) string {
+func (p *plan) summary(total int) string {
 	if p.Why != "" {
 		return "Everything runs: " + p.Why + "."
 	}

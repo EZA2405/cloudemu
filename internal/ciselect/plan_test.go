@@ -43,7 +43,7 @@ func TestChoose(t *testing.T) {
 		terraform []string
 	}{
 		"aws-provider": {file: "providers/aws/s3/s3.go", legs: awsLegs, tests: []string{"providers/aws/s3", "server/aws/s3", guards},
-			left: []string{"providers/azure/vnet", "server/gcp/gcs", "internal/memstore"}, terraform: []string{"aws-inprocess", "aws-serve", "k8s"}},
+			left: []string{"providers/azure/vnet", "internal/memstore"}, terraform: []string{"aws-inprocess", "aws-serve", "k8s"}},
 		"azure-handler": {file: "server/azure/vnet/handler.go", legs: []string{"azure", "other"}, tests: []string{"server/azure/vnet"},
 			left: []string{"providers/aws/s3", "server/aws/s3"}, terraform: []string{"azure", "k8s"}},
 		"gcp-handler": {file: "server/gcp/gcs/handler.go", legs: []string{"gcp", "other"}, tests: []string{"server/gcp/gcs"},
@@ -67,6 +67,7 @@ func TestChoose(t *testing.T) {
 		"selector":       {file: "internal/ciselect/plan.go", why: true},
 		"dockerfile":     {file: "contrib/server/Dockerfile", why: true},
 		"root-file":      {file: "cloudemu.go", why: true},
+		"code-owners":    {file: ".github/CODEOWNERS", tests: []string{guards}, left: []string{"server/aws/s3"}},
 		"unknown":        {file: "somewhere/new.txt", why: true},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -120,7 +121,7 @@ func TestDeletedFileCounts(t *testing.T) {
 
 // readsRepo matches a test that reads the repository while it runs: a path that
 // leaves the package, go list, git, or the harness's repository root.
-var readsRepo = regexp.MustCompile("RepoRoot\\(|[\"`]\\.\\./|[\"`]\\.\\.[\"`]|packages\\.Load|\\b(exec\\.Command(Context)?|git|goList)\\([^)]*\"(go|git|list)\"")
+var readsRepo = regexp.MustCompile("RepoRoot\\(|[\"`]\\.\\./|Join\\(\"\\.\\.\"|packages\\.Load|\\b(exec\\.Command(Context)?|git|goList)\\([^)]*\"(go|git|list)\"")
 
 // TestReadersAreListed keeps readers complete: a test package that reads the
 // repository at run time and is not listed would not run on a change it checks.
@@ -151,7 +152,7 @@ func TestReadersAreListed(t *testing.T) {
 
 // TestOutputs holds the lines ci.yml reads.
 func TestOutputs(t *testing.T) {
-	got := plan{Code: true, Tests: []string{".", "a"}, Legs: []string{"aws"}, Contrib: []string{"server"}}.outputs()
+	got := (&plan{Code: true, Tests: []string{".", "a"}, Legs: []string{"aws"}, Contrib: []string{"server"}}).outputs()
 	for _, want := range []string{"everything=false\n", "root=true\n", "tests=./ ./a\n", "shards=[1]\n", `legs=["aws"]` + "\n", "terraform_legs=[]\n",
 		"contrib_server=true\n", "contrib_terraform=false\n"} {
 		if !strings.Contains(got, want) {
@@ -159,7 +160,8 @@ func TestOutputs(t *testing.T) {
 		}
 	}
 
-	if got := all("x").outputs(); !strings.Contains(got, "everything=true\nroot=true\ncode=true\ntests=\nshards=[1,2,3,4,5,6]\n") {
+	full := all("x")
+	if got := full.outputs(); !strings.Contains(got, "everything=true\nroot=true\ncode=true\ntests=\nshards=[1,2,3,4,5,6]\n") {
 		t.Errorf("a full run prints\n%s", got)
 	}
 }

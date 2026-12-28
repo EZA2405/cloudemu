@@ -18,6 +18,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -28,10 +29,11 @@ import (
 const (
 	shardPackages = 60
 	maxShards     = 6
+	outputMode    = 0o600
 )
 
 var (
-	errEmpty = errors.New("a code change selects no test package: the selection is broken")
+	errEmpty = errors.New("the change selects no test package: the selection is broken")
 	errUsage = errors.New("usage: ciselect -base <commit> -head <commit>")
 )
 
@@ -65,7 +67,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 
-	if p.Why == "" && p.Code && len(p.Tests) == 0 {
+	return p.print(out, total)
+}
+
+// print writes the plan to the log, the summary of the run and its outputs.
+func (p *plan) print(out io.Writer, total int) error {
+	if p.Why == "" && len(p.Tests) == 0 {
 		return errEmpty
 	}
 
@@ -105,9 +112,10 @@ func planFor(ctx context.Context, root, base, head string) (plan, int, error) {
 	defer os.RemoveAll(tmp)
 
 	old := filepath.Join(tmp, "base")
-	if _, err := git(ctx, root, "worktree", "add", "--detach", old, start); err != nil {
+	if _, err = git(ctx, root, "worktree", "add", "--detach", old, start); err != nil {
 		return plan{}, 0, err
 	}
+
 	defer func() { _, _ = git(ctx, root, "worktree", "remove", "--force", old) }()
 
 	graphs, contrib, err := load(ctx, old, root)
@@ -156,7 +164,8 @@ func changed(ctx context.Context, root, base, head string) ([]change, error) {
 
 	for _, f := range strings.Split(strings.Trim(names, "\x00"), "\x00") {
 		if f != "" {
-			out = append(out, change{file: f, docker: strings.HasSuffix(f, ".md") && (dockerDoc(ctx, root, base, f) || dockerDoc(ctx, root, head, f))})
+			docker := path.Ext(f) == ".md" && (dockerDoc(ctx, root, base, f) || dockerDoc(ctx, root, head, f))
+			out = append(out, change{file: f, docker: docker})
 		}
 	}
 
@@ -189,7 +198,7 @@ func git(ctx context.Context, dir string, args ...string) (string, error) {
 
 // outputs are the lines ci.yml reads. An empty tests with everything=true means
 // every package.
-func (p plan) outputs() string {
+func (p *plan) outputs() string {
 	full := p.Why != ""
 
 	var b strings.Builder
@@ -254,7 +263,7 @@ func appendTo(name, text string) error {
 		return nil
 	}
 
-	f, err := os.OpenFile(name, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) //nolint:gosec // the file GitHub names
+	f, err := os.OpenFile(name, os.O_APPEND|os.O_CREATE|os.O_WRONLY, outputMode) //nolint:gosec // the file GitHub names
 	if err != nil {
 		return err
 	}
