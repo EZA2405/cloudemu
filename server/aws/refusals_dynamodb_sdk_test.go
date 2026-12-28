@@ -2,6 +2,7 @@ package aws_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -51,6 +52,21 @@ func TestDynamoDBLegacyRefusals(t *testing.T) {
 			return err
 		}}
 	}
+	transact := func(name string, table *string, items int) refusal {
+		return refusal{"transaction " + name, func(ctx context.Context, cfg aws.Config) error {
+			c := dynamodb.NewFromConfig(cfg)
+			_, _ = c.CreateTable(ctx, &dynamodb.CreateTableInput{
+				TableName: aws.String("orders"), BillingMode: types.BillingModePayPerRequest,
+				KeySchema:            []types.KeySchemaElement{{AttributeName: aws.String("id"), KeyType: types.KeyTypeHash}},
+				AttributeDefinitions: []types.AttributeDefinition{{AttributeName: aws.String("id"), AttributeType: types.ScalarAttributeTypeS}},
+			})
+
+			ops := slices.Repeat([]types.TransactWriteItem{{Delete: &types.Delete{TableName: table, Key: key}}}, items)
+			_, err := c.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{TransactItems: ops})
+
+			return err
+		}}
+	}
 	n := aws.String("n")
 	good := types.ExpectedAttributeValue{Value: str("x")}
 
@@ -78,6 +94,8 @@ func TestDynamoDBLegacyRefusals(t *testing.T) {
 		read("select", "X", nil, nil), read("select nothing", "SPECIFIC_ATTRIBUTES", nil, nil),
 		read("select no index", "ALL_PROJECTED_ATTRIBUTES", nil, nil), read("select count and projection", "COUNT", n, nil),
 		read("select index no table", "ALL_PROJECTED_ATTRIBUTES", nil, n), read("select no table", "SPECIFIC_ATTRIBUTES", n, nil),
+		transact("one item twice", aws.String("orders"), 2), transact("too long", aws.String("orders"), 101),
+		transact("no table", aws.String("none"), 2),
 		scan("select", "X", nil), scan("select nothing", "SPECIFIC_ATTRIBUTES", nil),
 		scan("select no index", "ALL_PROJECTED_ATTRIBUTES", nil), scan("select all and projection", "ALL_ATTRIBUTES", n),
 	})
