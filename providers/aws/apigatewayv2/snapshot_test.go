@@ -1,6 +1,7 @@
 package apigatewayv2_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stackshy/cloudemu/v2/internal/snapshot"

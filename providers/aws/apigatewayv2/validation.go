@@ -1,6 +1,7 @@
 package apigatewayv2
 
 import (
+	"context"
 	"regexp"
 	"strings"
 

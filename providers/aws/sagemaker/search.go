@@ -162,12 +162,12 @@ var searchResources = map[string]bool{ //nolint:gochecknoglobals // enum values
 	driver.SearchHyperParameterTuningJob: true, driver.SearchModelCard: true, driver.SearchPipelineVersion: true, driver.SearchJob: true,
 }
 
-func (m *Mock) searchTrainingJobs() []*srec {
+func (m *Mock) searchTrainingJobs(ctx context.Context) []*srec {
 	vals := m.trainingJobs.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
 	for _, j := range vals {
-		o := m.observeTrainingJob(j)
+		o := m.observeTrainingJob(ctx, j)
 		r := newRec(o.JobName).str("TrainingJobName", o.JobName).str("TrainingJobArn", o.JobARN).str("TrainingJobStatus", o.Status).
 			str("SecondaryStatus", o.SecondaryStatus).str("RoleArn", o.RoleARN).str("FailureReason", o.FailureReason).
 			at("CreationTime", o.CreationTime).at("LastModifiedTime", o.LastModifiedTime).
@@ -195,12 +195,12 @@ func (m *Mock) searchTrainingJobs() []*srec {
 	return out
 }
 
-func (m *Mock) searchTuningJobs() []*srec {
+func (m *Mock) searchTuningJobs(ctx context.Context) []*srec {
 	vals := m.tuningJobs.SortedValues()
 	out := make([]*srec, 0, len(vals))
 
 	for _, j := range vals {
-		o := m.observeTuningJob(j)
+		o := m.observeTuningJob(ctx, j)
 		r := newRec(o.JobName).str("HyperParameterTuningJobName", o.JobName).str("HyperParameterTuningJobArn", o.JobARN).
 			str("HyperParameterTuningJobStatus", o.Status).at("CreationTime", o.CreationTime).at("LastModifiedTime", o.LastModifiedTime).
 			at("HyperParameterTuningEndTime", o.HPOJobEndTime)
@@ -210,7 +210,7 @@ func (m *Mock) searchTuningJobs() []*srec {
 	return out
 }
 
-func (m *Mock) searchEndpoints() []*srec {
+func (m *Mock) searchEndpoints(ctx context.Context) []*srec {
 	m.epMu.Lock()
 	now := m.opts.Clock.Now()
 	stored := m.endpoints.SortedValues()
@@ -223,7 +223,7 @@ func (m *Mock) searchEndpoints() []*srec {
 	}
 
 	// Search lists carry no ctx; the event queue is flushed with a background one.
-	m.unlockEndpoints(context.Background())
+	m.unlockEndpoints(ctx)
 
 	out := make([]*srec, 0, len(live))
 
