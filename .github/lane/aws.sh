@@ -1,0 +1,1 @@
+go test -timeout 30m -count=1 ./server/aws/acm/... ./server/aws/batch/... ./server/aws/dynamodb/... ./server/aws/ecr/... ./server/aws/ecs/... ./server/aws/efs/... ./server/aws/eks/... ./server/aws/rds/... ./server/aws/redshift/... ./server/aws/s3/... ./server/aws/vpclattice/... ./server/aws/wafv2/...  ./providers/aws/ecs/... ./server/aws
