@@ -325,7 +325,9 @@ func TestReleaseShipsWhatCITestedCatches(t *testing.T) {
 		"build-failure-ignored": {func(files map[string]ciWorkflow, _ *goreleaserConfig) {
 			ci := files["ci.yml"]
 			editJob(&ci, releaseJobName, func(j *ciJob) {
-				editRunSteps(j, "go build", func(st *ciStep) { st.Run = strings.Replace(st.Run, "./cmd/cloudemu", "./cmd/cloudemu || echo red", 1) })
+				editRunSteps(j, "go build", func(st *ciStep) {
+					st.Run = strings.Replace(st.Run, "/dev/null ./cmd/cloudemu", "/dev/null ./cmd/cloudemu || echo red", 1)
+				})
 			})
 		}, "passes when the build for"},
 		"platform-check-ignored": {func(files map[string]ciWorkflow, _ *goreleaserConfig) {

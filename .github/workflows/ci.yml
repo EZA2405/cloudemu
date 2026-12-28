@@ -956,14 +956,12 @@ jobs:
             exit 1
           fi
           echo "shard $shard/$total: $(echo "$pkgs" | wc -l | tr -d ' ') packages"
-          # shellcheck disable=SC2086 # word-splitting the newline package list is intended
-          # vet only this shard's packages, reusing what the test build compiles
-          go vet $pkgs
           # -count=1: many guards read files through git or go list, which the
           # test cache cannot see, so a cached pass could hide a new violation.
-          # -w drops DWARF from the test binaries: much faster links, same results
+          # -vet=all runs every check of go vet on what the test build compiles. A
+          # go vet of its own compiled most of it a second time, without coverage.
           # shellcheck disable=SC2086 # word-splitting the flags and package list is intended
-          go test -count=1 -vet=off -ldflags=-w -coverprofile=coverage.out $pkgs
+          go test -count=1 -vet=all -ldflags=-w -coverprofile=coverage.out $pkgs
       - name: upload coverage (shard ${{ matrix.shard }}/${{ strategy.job-total }})
         if: ${{ !cancelled() && hashFiles('coverage.out') != '' }}
         uses: codecov/codecov-action@v5

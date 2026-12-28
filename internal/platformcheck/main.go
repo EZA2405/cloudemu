@@ -23,9 +23,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
-	"sync"
 )
 
 const minArgs = 3 // the program, the package and one platform
@@ -71,17 +69,8 @@ type listed struct {
 	Dir        string
 	Standard   bool
 	GoFiles    []string
-	Imports    []string
 	ImportMap  map[string]string
 	Module     *struct{ GoVersion string }
-}
-
-// node is one package: done is closed when its result is set.
-type node struct {
-	listed
-	done chan struct{}
-	pkg  *types.Package
-	err  error
 }
 
 // checkPlatform type-checks pkg and its dependencies, found from dir, and
@@ -94,34 +83,35 @@ func checkPlatform(ctx context.Context, dir, pkg, platform string) (int, error) 
 		return 0, errUsage
 	}
 
-	nodes, err := list(ctx, dir, pkg, goos, goarch)
+	pkgs, err := list(ctx, dir, pkg, goos, goarch)
 	if err != nil {
 		return 0, err
 	}
 
-	c := checker{fset: token.NewFileSet(), sizes: sizes, nodes: nodes, slots: make(chan struct{}, runtime.GOMAXPROCS(0))}
-
-	var wg sync.WaitGroup
-
-	for _, n := range nodes {
-		wg.Go(func() { c.check(n) })
-	}
-
-	wg.Wait()
-
 	var errs []error
 
-	for _, n := range nodes {
-		errs = append(errs, n.err)
+	fset := token.NewFileSet()
+	checked := map[string]*types.Package{"unsafe": types.Unsafe}
+
+	for i := range pkgs {
+		p := &pkgs[i]
+		if checked[p.ImportPath] != nil {
+			continue
+		}
+
+		if checked[p.ImportPath], err = check(fset, sizes, p, checked); err != nil {
+			errs = append(errs, fmt.Errorf("%s %w: %w", p.ImportPath, errTypeCheck, err))
+		}
 	}
 
-	return len(nodes), errors.Join(errs...)
+	return len(pkgs), errors.Join(errs...)
 }
 
-// list returns pkg and its dependencies for a platform, without cgo as a
-// release builds. go list fails on a missing package, file or embed pattern.
-func list(ctx context.Context, dir, pkg, goos, goarch string) (map[string]*node, error) {
-	const fields = "-json=ImportPath,Dir,Standard,GoFiles,Imports,ImportMap,Module"
+// list returns pkg and its dependencies for a platform, each after the ones it
+// imports, without cgo as a release builds. go list fails on a missing package,
+// file or embed pattern.
+func list(ctx context.Context, dir, pkg, goos, goarch string) ([]listed, error) {
+	const fields = "-json=ImportPath,Dir,Standard,GoFiles,ImportMap,Module"
 
 	var stderr bytes.Buffer
 
@@ -135,75 +125,27 @@ func list(ctx context.Context, dir, pkg, goos, goarch string) (map[string]*node,
 		return nil, fmt.Errorf("go list: %w: %s", err, stderr.String())
 	}
 
-	nodes := map[string]*node{}
+	var pkgs []listed
 
 	for dec := json.NewDecoder(bytes.NewReader(out)); dec.More(); {
-		n := &node{done: make(chan struct{})}
-		if err := dec.Decode(&n.listed); err != nil {
+		var p listed
+		if err := dec.Decode(&p); err != nil {
 			return nil, fmt.Errorf("go list: %w", err)
 		}
 
-		nodes[n.ImportPath] = n
+		pkgs = append(pkgs, p)
 	}
 
-	return nodes, nil
+	return pkgs, nil
 }
 
-type checker struct {
-	fset  *token.FileSet
-	sizes types.Sizes
-	nodes map[string]*node
-	slots chan struct{} // one per package checked at the same time
-}
+// check type-checks one package against the ones it imports.
+func check(fset *token.FileSet, sizes types.Sizes, p *listed, checked map[string]*types.Package) (*types.Package, error) {
+	files := make([]*ast.File, 0, len(p.GoFiles))
 
-// check type-checks one package once its imports are checked.
-func (c *checker) check(n *node) {
-	defer close(n.done)
-
-	if n.ImportPath == "unsafe" {
-		n.pkg = types.Unsafe
-
-		return
-	}
-
-	for _, path := range n.Imports {
-		if dep := c.nodes[path]; dep != nil {
-			<-dep.done
-		}
-	}
-
-	c.slots <- struct{}{}
-
-	defer func() { <-c.slots }()
-
-	files, err := c.parse(n)
-	if err != nil {
-		n.err = err
-
-		return
-	}
-
-	conf := types.Config{
-		Importer: importer{n: n, nodes: c.nodes},
-		Sizes:    c.sizes,
-		// The toolchain's own tests cover the bodies of the standard library.
-		IgnoreFuncBodies: n.Standard,
-	}
-	if n.Module != nil && n.Module.GoVersion != "" {
-		conf.GoVersion = "go" + n.Module.GoVersion
-	}
-
-	if n.pkg, err = conf.Check(n.ImportPath, c.fset, files, nil); err != nil {
-		n.err = fmt.Errorf("%s %w: %w", n.ImportPath, errTypeCheck, err)
-	}
-}
-
-func (c *checker) parse(n *node) ([]*ast.File, error) {
-	files := make([]*ast.File, 0, len(n.GoFiles))
-
-	for _, name := range n.GoFiles {
+	for _, name := range p.GoFiles {
 		// Comments hold the go:build line that sets a file's language version.
-		f, err := parser.ParseFile(c.fset, filepath.Join(n.Dir, name), nil, parser.ParseComments|parser.SkipObjectResolution)
+		f, err := parser.ParseFile(fset, filepath.Join(p.Dir, name), nil, parser.ParseComments|parser.SkipObjectResolution)
 		if err != nil {
 			return nil, err
 		}
@@ -211,24 +153,33 @@ func (c *checker) parse(n *node) ([]*ast.File, error) {
 		files = append(files, f)
 	}
 
-	return files, nil
+	conf := types.Config{
+		Importer: importer{importMap: p.ImportMap, checked: checked},
+		Sizes:    sizes,
+		// The toolchain's own tests cover the bodies of the standard library.
+		IgnoreFuncBodies: p.Standard,
+	}
+	if p.Module != nil && p.Module.GoVersion != "" {
+		conf.GoVersion = "go" + p.Module.GoVersion
+	}
+
+	return conf.Check(p.ImportPath, fset, files, nil)
 }
 
 // importer resolves the imports of one package among the checked ones.
 type importer struct {
-	n     *node
-	nodes map[string]*node
+	importMap map[string]string
+	checked   map[string]*types.Package
 }
 
 func (i importer) Import(path string) (*types.Package, error) {
-	if mapped := i.n.ImportMap[path]; mapped != "" {
+	if mapped := i.importMap[path]; mapped != "" {
 		path = mapped
 	}
 
-	dep := i.nodes[path]
-	if dep == nil || dep.pkg == nil {
-		return nil, fmt.Errorf("%s: %w", path, errNoImport)
+	if pkg := i.checked[path]; pkg != nil {
+		return pkg, nil
 	}
 
-	return dep.pkg, nil
+	return nil, fmt.Errorf("%s: %w", path, errNoImport)
 }
