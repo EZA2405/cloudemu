@@ -315,13 +315,16 @@ func (m *Mock) SetBucketAttributes(name string, attrs driver.AccountAttributes) 
 	m.bucketAttrs.Set(name, attrs)
 }
 
+// defaultAccountLocation is the region of an account created without one.
+const defaultAccountLocation = "eastus"
+
 // BucketAttributes implements the storage BucketAttributes optional capability,
 // returning the seeded attributes or the real-Azure defaults (Standard_LRS /
 // StorageV2 / Hot) so a cost discoverer always sees a priceable SKU.
 func (m *Mock) BucketAttributes(_ context.Context, bucket string) (driver.AccountAttributes, error) {
 	a, ok := m.bucketAttrs.Get(bucket)
 	if !ok {
-		return driver.AccountAttributes{SKU: "Standard_LRS", Kind: "StorageV2", AccessTier: "Hot"}, nil
+		return driver.AccountAttributes{SKU: "Standard_LRS", Kind: "StorageV2", AccessTier: "Hot", Location: defaultAccountLocation}, nil
 	}
 
 	if a.SKU == "" {
@@ -334,6 +337,10 @@ func (m *Mock) BucketAttributes(_ context.Context, bucket string) (driver.Accoun
 
 	if a.AccessTier == "" {
 		a.AccessTier = "Hot"
+	}
+
+	if a.Location == "" {
+		a.Location = defaultAccountLocation
 	}
 
 	return a, nil

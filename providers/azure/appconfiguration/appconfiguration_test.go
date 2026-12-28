@@ -329,7 +329,7 @@ func TestRegenerateKeyNamesAKeyOfTheStore(t *testing.T) {
 	}
 
 	_, _, err = m.RegenerateKey(ctx, "sub", "rg", "store1", "Tertiary")
-	if !cerrors.IsNotFound(err) || cerrors.Reason(err) != "KeyNotFound" || cerrors.Message(err) != "access key Tertiary not found" {
+	if !cerrors.IsNotFound(err) || cerrors.ReasonOf(err) != "KeyNotFound" || cerrors.Message(err) != "access key Tertiary not found" {
 		t.Errorf("unknown key: err = %v, want KeyNotFound", err)
 	}
 }

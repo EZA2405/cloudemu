@@ -3,9 +3,11 @@ package blobstorage
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"slices"
 	"strings"
 
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
 	"github.com/stackshy/cloudemu/v2/internal/containers"
 	"github.com/stackshy/cloudemu/v2/services/storage/driver"
 )
@@ -22,6 +24,11 @@ func settingKey(account, kind string) string {
 // SetAccountSetting implements driver.AccountServiceSettings. The document
 // replaces any earlier one wholesale, as an ARM PUT does.
 func (m *Mock) SetAccountSetting(_ context.Context, account, kind string, props []byte) (driver.AccountSetting, error) {
+	if strings.EqualFold(kind, driver.AzureManagementPolicyKind) && !hasPolicy(props) {
+		return driver.AccountSetting{}, cerrors.NewReason(cerrors.InvalidArgument, "InvalidRequestContent",
+			"The management policy requires properties.policy.")
+	}
+
 	s := driver.AccountSetting{Properties: slices.Clone(props), LastModified: m.opts.Clock.Now().UTC()}
 	m.acctSettings.Set(settingKey(account, kind), s)
 
@@ -42,6 +49,27 @@ func (m *Mock) DeleteAccountSetting(ctx context.Context, account, kind string) (
 	}
 
 	return m.acctSettings.Delete(settingKey(account, kind)), nil
+}
+
+// hasPolicy reports whether the properties of a management policy hold one.
+func hasPolicy(props []byte) bool {
+	var p struct {
+		Policy json.RawMessage `json:"policy"`
+	}
+
+	return json.Unmarshal(props, &p) == nil && len(p.Policy) > 0 && string(p.Policy) != "null"
+}
+
+// CheckManagementPolicy returns NotFound for an account without a management
+// policy.
+//
+//cloudemu:nointercept AccountSetting is the operation; this judges a miss
+func (m *Mock) CheckManagementPolicy(account string) error {
+	if _, ok := m.acctSettings.Get(settingKey(account, driver.AzureManagementPolicyKind)); ok {
+		return nil
+	}
+
+	return cerrors.NewReason(cerrors.NotFound, "ManagementPolicyNotFound", "No ManagementPolicy found for account "+account)
 }
 
 // deleteAccountSettings drops every settings document of one account.
