@@ -390,7 +390,7 @@ func toLaunchTemplateDataXML(cfg computedriver.InstanceConfig) launchTemplateDat
 		tagSpecs = append(tagSpecs, launchTemplateTagSpecXML{ResourceType: s.ResourceType, Tags: toTagItems(s.Tags)})
 	}
 
-	// A template from the Go API or an older snapshot has only the tags of the instance.
+	// The Go API and GetLaunchTemplateData may give only the tags of the instance.
 	if len(tagSpecs) == 0 && len(cfg.Tags) > 0 {
 		tagSpecs = []launchTemplateTagSpecXML{{ResourceType: resourceInstance, Tags: toTagItems(cfg.Tags)}}
 	}

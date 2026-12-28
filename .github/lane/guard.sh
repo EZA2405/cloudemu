@@ -1,0 +1,3 @@
+CLOUDEMU_RATCHET_BASE=origin/development go test -count=1 ./internal/archguard/
+go test -count=1 ./server/aws/ec2/
+golangci-lint run --timeout=9m --new-from-rev=origin/development ./server/aws/ec2/...
