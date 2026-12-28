@@ -77,7 +77,6 @@ resource "azurerm_managed_disk" "data" {
   storage_account_type = "Standard_LRS"
   create_option        = "Empty"
   disk_size_gb         = 8
-  tags                 = { env = var.tag_value }
 }
 
 resource "azurerm_virtual_machine_data_disk_attachment" "data" {
