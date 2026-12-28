@@ -1,0 +1,1 @@
+go generate ./... && echo PATCHBEGIN && git diff --binary | gzip -9 | base64 && echo PATCHEND && go vet ./providers/oci/... ./server/oci/... ./seed ./server/serverkit ./services/operations/... ./internal/ocierr ./server/wire/ocirest && go test ./providers/oci/... ./server/oci/... ./seed ./server/serverkit ./services/operations/... ./internal/ocierr ./server/wire/ocirest

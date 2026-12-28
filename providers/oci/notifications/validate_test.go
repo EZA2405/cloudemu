@@ -25,6 +25,7 @@ func TestInvalidInput(t *testing.T) {
 		{"topics by an unknown key", errOf(m.FindOCITopics(ctx, driver.OCITopicFilter{SortBy: "NAME"})),
 			"sortBy must be TIMECREATED or LIFECYCLESTATE"},
 		{"topics in an unknown order", errOf(m.FindOCITopics(ctx, driver.OCITopicFilter{SortOrder: "UP"})), "sortOrder must be ASC or DESC"},
+		{"move of a topic to nowhere", errOf(m.ChangeOCITopicCompartment(ctx, "t", "", "")), "compartmentId is required"},
 		{"subscription without a compartment", errOf(m.CreateSubscription(ctx, driver.OCISubscriptionSpec{TopicID: "t"})),
 			"compartmentId is required"},
 		{"subscription without a topic", errOf(m.CreateSubscription(ctx, driver.OCISubscriptionSpec{CompartmentID: "c"})),

@@ -168,10 +168,7 @@ func (h *Handler) changeTopicCompartment(w http.ResponseWriter, r *http.Request,
 		return
 	}
 
-	if _, err := h.extras.UpdateTopicIfMatch(r.Context(), notifdriver.TopicConfig{
-		Name:  id,
-		Scope: scope.Scope{Compartment: req.CompartmentID},
-	}, ifMatch(r)); err != nil {
+	if _, err := h.extras.ChangeOCITopicCompartment(r.Context(), id, req.CompartmentID, ifMatch(r)); err != nil {
 		writeError(w, r, err)
 		return
 	}

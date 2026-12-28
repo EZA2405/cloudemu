@@ -43,6 +43,9 @@ type OCITopics interface {
 	// FindOCITopics returns the topics filter selects, in its order. A key or
 	// order OCI does not have is an InvalidArgument error.
 	FindOCITopics(ctx context.Context, filter OCITopicFilter) ([]TopicInfo, error)
+	// ChangeOCITopicCompartment moves a topic. A non-empty ifMatch has to be its
+	// etag.
+	ChangeOCITopicCompartment(ctx context.Context, id, compartmentID, ifMatch string) (*TopicInfo, error)
 }
 
 // OCIBackoffRetryPolicy is the retry schedule a delivery policy applies.

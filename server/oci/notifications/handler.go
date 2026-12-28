@@ -75,9 +75,6 @@ type Extras interface {
 	notifdriver.OCITopics
 
 	TopicDetails(id string) (notifdriver.OCITopicDetails, bool)
-	UpdateTopicIfMatch(
-		ctx context.Context, cfg notifdriver.TopicConfig, ifMatch string,
-	) (*notifdriver.TopicInfo, error)
 	UpdateTopicAttributes(
 		ctx context.Context, id string, description *string, tags map[string]string, definedTags map[string]map[string]string, ifMatch string,
 	) (*notifdriver.TopicInfo, error)

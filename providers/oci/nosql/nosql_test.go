@@ -997,7 +997,7 @@ func TestTableNamesScopePerCompartment(t *testing.T) {
 
 // TestGetOCITableRejectsOtherCompartment pins that naming a table from a
 // compartment that does not hold it is a 404, whether it is addressed by name
-// or by the OCID the handler checks the compartment of.
+// or by its OCID.
 func TestGetOCITableRejectsOtherCompartment(t *testing.T) {
 	m, _ := newMock(t)
 	table := createUsers(t, m)
@@ -1005,9 +1005,12 @@ func TestGetOCITableRejectsOtherCompartment(t *testing.T) {
 	_, err := m.GetOCITable(context.Background(), compartmentB, "users")
 	assert.Equal(t, cerrors.NotFound, cerrors.GetCode(err))
 
-	// An OCID is unique across the tenancy, so it still resolves; the handler
-	// is what collapses the compartment mismatch into a 404.
-	got, err := m.GetOCITable(context.Background(), compartmentB, table.ID)
+	// An OCID is unique across the tenancy, but a table of another compartment
+	// answers as one that is not there.
+	_, err = m.GetOCITable(context.Background(), compartmentB, table.ID)
+	assert.Equal(t, cerrors.NotFound, cerrors.GetCode(err))
+
+	got, err := m.GetOCITable(context.Background(), "", table.ID)
 	require.NoError(t, err)
 	assert.Equal(t, compartmentA, got.CompartmentID)
 }
@@ -1271,7 +1274,7 @@ func TestTypedColumnCoercion(t *testing.T) {
 		"blob BINARY, at TIMESTAMP, doc JSON, PRIMARY KEY (id))"
 
 	_, err := m.CreateOCITable(ctx, driver.OCITableSpec{
-		Name:          "users",
+		Name:          "typed",
 		CompartmentID: compartmentA, DDLStatement: ddl, Limits: provisioned(),
 	})
 	require.NoError(t, err)
@@ -1301,7 +1304,7 @@ func TestTypedColumnCoercionErrors(t *testing.T) {
 	ddl := "CREATE TABLE typed (id LONG, ratio DOUBLE, ok BOOLEAN, at TIMESTAMP, PRIMARY KEY (id))"
 
 	_, err := m.CreateOCITable(ctx, driver.OCITableSpec{
-		Name:          "users",
+		Name:          "typed",
 		CompartmentID: compartmentA, DDLStatement: ddl, Limits: provisioned(),
 	})
 	require.NoError(t, err)
@@ -1343,7 +1346,7 @@ func TestTypedColumnDefaults(t *testing.T) {
 		"ok BOOLEAN DEFAULT true, tag STRING, PRIMARY KEY (id))"
 
 	_, err := m.CreateOCITable(ctx, driver.OCITableSpec{
-		Name:          "users",
+		Name:          "defs",
 		CompartmentID: compartmentA, DDLStatement: ddl, Limits: provisioned(),
 	})
 	require.NoError(t, err)

@@ -141,7 +141,7 @@ func (h *Handler) commitUpload(w http.ResponseWriter, r *http.Request, bucket, o
 		parts = append(parts, driver.UploadPart{PartNumber: p.PartNum, ETag: p.ETag})
 	}
 
-	if err := h.store.CompleteMultipartUpload(r.Context(), bucket, object, uploadID, parts); err != nil {
+	if err := h.extras.CommitOCIUpload(r.Context(), bucket, object, uploadID, parts); err != nil {
 		writeDriverError(w, r, err)
 		return
 	}

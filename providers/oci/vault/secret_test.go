@@ -60,32 +60,32 @@ func TestCreateOCISecretRejections(t *testing.T) {
 		},
 		{
 			name:   "no vault",
-			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, KeyID: keyID, Name: "x"},
+			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, KeyID: keyID, Name: "x", Content: []byte("v")},
 			expect: cerrors.InvalidArgument,
 		},
 		{
 			name:   "no key",
-			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, Name: "x"},
+			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, Name: "x", Content: []byte("v")},
 			expect: cerrors.InvalidArgument,
 		},
 		{
 			name:   "unknown vault",
-			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: "ocid1.vault.oc1.iad.x", KeyID: keyID, Name: "x"},
+			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: "ocid1.vault.oc1.iad.x", KeyID: keyID, Name: "x", Content: []byte("v")},
 			expect: cerrors.NotFound,
 		},
 		{
 			name:   "unknown key",
-			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, KeyID: "ocid1.key.oc1.iad.x", Name: "x"},
+			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, KeyID: "ocid1.key.oc1.iad.x", Name: "x", Content: []byte("v")},
 			expect: cerrors.NotFound,
 		},
 		{
 			name:   "key from another vault",
-			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, KeyID: otherKey, Name: "x"},
+			spec:   &driver.OCISecretSpec{CompartmentID: testCompartment, VaultID: vaultID, KeyID: otherKey, Name: "x", Content: []byte("v")},
 			expect: cerrors.InvalidArgument,
 		},
 		{
 			name:   "vault from another compartment still resolves by OCID",
-			spec:   &driver.OCISecretSpec{CompartmentID: otherCompart, VaultID: otherVault, KeyID: otherKey, Name: "x"},
+			spec:   &driver.OCISecretSpec{CompartmentID: otherCompart, VaultID: otherVault, KeyID: otherKey, Name: "x", Content: []byte("v")},
 			expect: cerrors.OK,
 		},
 	}

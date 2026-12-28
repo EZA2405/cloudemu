@@ -28,6 +28,17 @@ func (m *Mock) CreateOCITopic(ctx context.Context, cfg driver.TopicConfig) (*dri
 	return m.CreateTopic(ctx, cfg)
 }
 
+// ChangeOCITopicCompartment implements driver.OCITopics.
+//
+//cloudemu:operation workrequest
+func (m *Mock) ChangeOCITopicCompartment(ctx context.Context, id, compartmentID, ifMatch string) (*driver.TopicInfo, error) {
+	if err := ocierr.RequireCompartment(compartmentID); err != nil {
+		return nil, err
+	}
+
+	return m.UpdateTopicIfMatch(ctx, driver.TopicConfig{Name: id, Scope: scope.Scope{Compartment: compartmentID}}, ifMatch)
+}
+
 // FindOCITopics implements driver.OCITopics.
 func (m *Mock) FindOCITopics(_ context.Context, filter driver.OCITopicFilter) ([]driver.TopicInfo, error) {
 	if err := checkTopicOrder(filter.SortBy, filter.SortOrder); err != nil {

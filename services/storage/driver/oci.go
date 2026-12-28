@@ -123,6 +123,9 @@ type OCIPartSpec struct {
 // OCI API does.
 type OCIPartUploader interface {
 	UploadOCIPart(ctx context.Context, bucket, object string, spec OCIPartSpec, data []byte) (*UploadPart, error)
+	// CommitOCIUpload is CompleteMultipartUpload for a caller that has to send the
+	// etag of every part.
+	CommitOCIUpload(ctx context.Context, bucket, object, uploadID string, parts []UploadPart) error
 }
 
 // OCINamespaceChecker knows the Object Storage namespace of the tenancy.

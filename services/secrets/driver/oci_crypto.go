@@ -11,6 +11,9 @@ type OCIEncryptInput struct {
 	Algorithm      string
 	Plaintext      []byte
 	AssociatedData map[string]string
+	// EndpointLabel is the label of the vault whose own endpoint the call came
+	// in on. That endpoint serves no key of another vault. Empty serves every key.
+	EndpointLabel string
 }
 
 // OCIDecryptInput is what Decrypt opens. CloudEmu's ciphertext names its version
@@ -23,6 +26,9 @@ type OCIDecryptInput struct {
 	Algorithm      string
 	Ciphertext     []byte
 	AssociatedData map[string]string
+	// EndpointLabel is the label of the vault whose own endpoint the call came
+	// in on. That endpoint serves no key of another vault. Empty serves every key.
+	EndpointLabel string
 }
 
 // OCIEncryptedData is a ciphertext and what sealed it.
@@ -46,6 +52,11 @@ type OCIDataKeyInput struct {
 	KeyID          string
 	Shape          OCIKeyShape
 	AssociatedData map[string]string
+	// IncludePlaintext asks for the key in the clear as well. It is required.
+	IncludePlaintext *bool
+	// EndpointLabel is the label of the vault whose own endpoint the call came
+	// in on. That endpoint serves no key of another vault. Empty serves every key.
+	EndpointLabel string
 }
 
 // OCIDataKey is a data encryption key, in the clear and sealed under its master
@@ -63,6 +74,9 @@ type OCISignInput struct {
 	Algorithm    string
 	MessageType  string
 	Message      []byte
+	// EndpointLabel is the label of the vault whose own endpoint the call came
+	// in on. That endpoint serves no key of another vault. Empty serves every key.
+	EndpointLabel string
 }
 
 // OCISignedData is a signature and what made it.

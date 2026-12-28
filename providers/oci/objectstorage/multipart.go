@@ -110,6 +110,21 @@ func (m *Mock) UploadOCIPart(
 	return m.UploadPart(ctx, bucket, object, spec.UploadID, spec.PartNumber, data)
 }
 
+// CommitOCIUpload implements driver.OCIPartUploader.
+func (m *Mock) CommitOCIUpload(ctx context.Context, bucket, object, uploadID string, parts []driver.UploadPart) error {
+	if err := requireUploadID(uploadID); err != nil {
+		return err
+	}
+
+	for _, p := range parts {
+		if p.ETag == "" {
+			return cerrors.Newf(cerrors.InvalidArgument, "partsToCommit part %d needs the etag UploadPart returned", p.PartNumber)
+		}
+	}
+
+	return m.CompleteMultipartUpload(ctx, bucket, object, uploadID, parts)
+}
+
 func requireUploadID(uploadID string) error { return ocierr.Required("uploadId", uploadID) }
 
 // checkContentMD5 compares the digest the caller sent, if any, with the data.
@@ -163,12 +178,6 @@ func (m *Mock) CompleteMultipartUpload(
 ) error {
 	if err := requireUploadID(uploadID); err != nil {
 		return err
-	}
-
-	for _, p := range parts {
-		if p.ETag == "" {
-			return cerrors.Newf(cerrors.InvalidArgument, "partsToCommit part %d needs the etag UploadPart returned", p.PartNumber)
-		}
 	}
 
 	if len(parts) == 0 {
@@ -261,7 +270,7 @@ func assembleParts(mp *multipartUpload, parts []driver.UploadPart) (data []byte,
 			return nil, "", cerrors.Newf(cerrors.InvalidArgument, "part %d was never uploaded to %q", p.PartNumber, mp.id)
 		}
 
-		if p.ETag != objectETag(buf) {
+		if p.ETag != "" && p.ETag != objectETag(buf) {
 			return nil, "", cerrors.Newf(cerrors.InvalidArgument,
 				"part %d's etag %q does not match the uploaded part", p.PartNumber, p.ETag)
 		}
