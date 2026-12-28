@@ -131,6 +131,10 @@ func (m *Mock) DeleteNamespace(ctx context.Context, ref driver.EventGridRef) (bo
 // ListNamespaces returns the namespaces of a subscription, or of one of its
 // resource groups when rg is set, sorted by name.
 func (m *Mock) ListNamespaces(_ context.Context, sub, rg string) ([]driver.EventGridNamespace, error) {
+	return m.namespacesIn(sub, rg), nil
+}
+
+func (m *Mock) namespacesIn(sub, rg string) []driver.EventGridNamespace {
 	s := m.namespaces
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -145,7 +149,7 @@ func (m *Mock) ListNamespaces(_ context.Context, sub, rg string) ([]driver.Event
 
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 
-	return out, nil
+	return out
 }
 
 // purgeNamespaces drops the namespaces in a resource group.

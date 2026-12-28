@@ -1,4 +1,4 @@
-package compute
+package driver_test
 
 import (
 	"testing"
@@ -27,11 +27,18 @@ func TestKnownMachineType(t *testing.T) {
 
 func TestValidateNamesAndPlatforms(t *testing.T) {
 	for _, p := range []string{"", "Automatic", "AMD Genoa", "Intel Haswell", "Intel Skylake"} {
-		assertNil(t, driver.ValidateGCPMinCPUPlatform(p))
+		if err := driver.ValidateGCPMinCPUPlatform(p); err != nil {
+			t.Error(err)
+		}
 	}
 
-	assertNil(t, driver.ValidateGCPResourceName("a-1"))
-	assertNil(t, driver.ValidateGCPHostname("a.example.com"))
+	if err := driver.ValidateGCPResourceName("a-1"); err != nil {
+		t.Error(err)
+	}
+
+	if err := driver.ValidateGCPHostname("a.example.com"); err != nil {
+		t.Error(err)
+	}
 
 	for _, err := range []error{
 		driver.ValidateGCPResourceName("Bad_Name"), driver.ValidateGCPResourceName("a-"), driver.ValidateGCPHostname("single"),
@@ -40,13 +47,5 @@ func TestValidateNamesAndPlatforms(t *testing.T) {
 		if err == nil {
 			t.Error("invalid value accepted")
 		}
-	}
-}
-
-func assertNil(t *testing.T, err error) {
-	t.Helper()
-
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
 	}
 }

@@ -278,6 +278,9 @@ var ErrGCPStaleInstance = cerrors.NewReason(cerrors.FailedPrecondition, netdrive
 // GCPNameTag is the tag holding the instance name the Compute Engine API gave it.
 const GCPNameTag = "cloudemu:gcpName"
 
+// GCPImageFamilyTag is the tag holding the family of an image of the project.
+const GCPImageFamilyTag = "cloudemu:gcpImageFamily"
+
 const (
 	// GCPDiskNameTag and GCPSnapshotNameTag keep the GCP name of a disk and of a
 	// snapshot, which the driver knows by an id of its own.

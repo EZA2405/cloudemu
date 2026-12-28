@@ -9,6 +9,7 @@ import (
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/to"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/eventgrid/armeventgrid/v2"
+	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/resources/armresources"
 
 	"github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/config"
@@ -34,6 +35,15 @@ func TestEventGridNamespacesObserveChaos(t *testing.T) {
 
 	cf, err := armeventgrid.NewClientFactory(sub, sdkconfig.AzureCredential(), sdkconfig.AzureClientOptions(ts.URL, ts.Client()))
 	if err != nil {
+		t.Fatal(err)
+	}
+
+	groups, err := armresources.NewResourceGroupsClient(sub, sdkconfig.AzureCredential(), sdkconfig.AzureClientOptions(ts.URL, ts.Client()))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := groups.CreateOrUpdate(t.Context(), group, armresources.ResourceGroup{Location: to.Ptr("eastus")}, nil); err != nil {
 		t.Fatal(err)
 	}
 

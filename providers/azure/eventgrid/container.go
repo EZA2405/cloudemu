@@ -31,8 +31,12 @@ func (m *Mock) Holds(_ context.Context, in scope.Scope) (string, error) {
 // heldNamespace returns the id of an Event Grid namespace in the resource group
 // in, or "".
 func (m *Mock) heldNamespace(in scope.Scope) string {
-	held := m.ListNamespaces(in.Subscription, in.ResourceGroup)
-	if len(held) == 0 || in.ResourceGroup == "" {
+	if in.ResourceGroup == "" {
+		return ""
+	}
+
+	held := m.namespacesIn(in.Subscription, in.ResourceGroup)
+	if len(held) == 0 {
 		return ""
 	}
 
