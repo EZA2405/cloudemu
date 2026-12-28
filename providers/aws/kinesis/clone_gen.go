@@ -47,6 +47,7 @@ func (x *streamData) Clone() *streamData {
 		v6 = maps.Clone(v6)
 		c.consumerTags[k5] = v6
 	}
+	c.lastSubscribe = maps.Clone(c.lastSubscribe)
 
 	return &c
 }

@@ -65,10 +65,9 @@ type streamData struct {
 	tags      map[string]string
 	// consumerTags holds tags on stream consumers, keyed by consumer name.
 	consumerTags map[string]map[string]string
-	// lastSubscribe is the last SubscribeToShard subscription each
-	// consumer+shard opened (transient, not snapshotted). Copies share the map,
-	// so a writer replaces it.
-	lastSubscribe map[string]*subscription //clonegen:share
+	// lastSubscribe is when each consumer+shard last opened a fresh
+	// SubscribeToShard subscription (transient, not snapshotted).
+	lastSubscribe map[string]time.Time
 	policy        string
 	maxRecKiB     int32
 	warmMiBps     int32

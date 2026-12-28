@@ -5,6 +5,7 @@ import (
 	"maps"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/stackshy/cloudemu/v2/services/kinesis/driver"
 )
@@ -176,8 +177,8 @@ func (m *Mock) SubscribeToShard(
 	}
 
 	var (
-		res              *driver.SubscribeToShardResult
-		opened, replaced *subscription
+		res *driver.SubscribeToShardResult
+		now time.Time
 	)
 
 	err = m.edit(sd, func(cur *streamData) (serr error) {
@@ -185,21 +186,19 @@ func (m *Mock) SubscribeToShard(
 			return serr
 		}
 
-		opened, replaced, serr = m.openSubscription(cur, in.ConsumerARN, in.ShardID)
+		now = m.now()
 
-		return serr
+		return admitSubscription(cur, in.ConsumerARN, in.ShardID, now)
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	if replaced != nil {
-		replaced.takenOver.send()
-	}
-
-	if opened != nil {
+	if !in.Renewal {
 		first := *res
-		opened.last, res.Subscription = &first, opened
+		res.Subscription = &subscription{
+			m: m, consumerARN: in.ConsumerARN, shardID: in.ShardID, openedAt: now, closed: newSignal(), last: &first,
+		}
 	}
 
 	return res, nil
@@ -249,10 +248,7 @@ func (m *Mock) readShard(sd *streamData, in *driver.SubscribeToShardInput) (*dri
 func forgetSubscriptions(sd *streamData, consumerARN string) {
 	prefix := consumerARN + "|"
 
-	subs := maps.Clone(sd.lastSubscribe)
-	maps.DeleteFunc(subs, func(k string, _ *subscription) bool { return strings.HasPrefix(k, prefix) })
-
-	sd.lastSubscribe = subs
+	maps.DeleteFunc(sd.lastSubscribe, func(k string, _ time.Time) bool { return strings.HasPrefix(k, prefix) })
 }
 
 // continuationSeq is the cursor a client passes back as AFTER_SEQUENCE_NUMBER to

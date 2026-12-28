@@ -675,34 +675,16 @@ func (r *failureMetrics) names() []string {
 	return append([]string(nil), r.list...)
 }
 
-// waitClock records the waits asked of it and ends each at once.
-type waitClock struct {
-	*config.FakeClock
-	mu    sync.Mutex
-	waits []time.Duration
-}
-
-func (c *waitClock) After(d time.Duration) <-chan time.Time {
-	c.mu.Lock()
-	c.waits = append(c.waits, d)
-	c.mu.Unlock()
-
-	return c.FakeClock.After(d)
-}
-
 func TestRetrySpacingUsesClock(t *testing.T) {
 	e := newRecordingEndpoint(t, http.StatusInternalServerError)
 	f := newDeliveryFixture(t, apiKeyConnection(), e.URL, "POST", driver.Target{RetryPolicy: `{"MaximumRetryAttempts":2}`})
-	c := &waitClock{FakeClock: config.NewFakeClock(time.Date(2023, 3, 4, 5, 6, 7, 0, time.UTC))}
+	c := &waitClock{Clock: config.NewFakeClock(time.Date(2023, 3, 4, 5, 6, 7, 0, time.UTC))}
 	f.m.opts.Clock = c
 
 	f.put(t, `{}`)
 
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
 	assert.Len(t, e.requests(), 3)
-	assert.Len(t, c.waits, 2, "one wait on the clock before each retry")
+	assert.Len(t, c.waited(), 2, "one wait on the clock before each retry")
 }
 
 // TestOAuthTokenExpiryUsesClock: a cached token is used until its expires_in

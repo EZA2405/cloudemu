@@ -32,7 +32,7 @@ type Capture struct {
 	Stored []memstore.StoredRef
 	// Release, unless it is nil, lets the storage engine drop the bodies in
 	// Stored. Whoever keeps the Capture calls it at the end.
-	Release func(context.Context)
+	Release func(context.Context) `json:"-"`
 }
 
 // Capture encodes f, all of it but the object bodies. It can be called more

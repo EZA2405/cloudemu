@@ -152,7 +152,7 @@ func TestSubscriptionShardEnd(t *testing.T) {
 	shard := seedShard(t, t.Context(), m, 0)
 	sub := openLatest(t, m.SubscribeToShard, subscribeFixture(t, t.Context(), m), shard)
 
-	if _, err := m.UpdateShardCount(t.Context(), "s", "", 2); err != nil {
+	if _, _, err := m.UpdateShardCount(t.Context(), "s", "", 2, ""); err != nil {
 		t.Fatalf("UpdateShardCount: %v", err)
 	}
 

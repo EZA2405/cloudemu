@@ -120,7 +120,8 @@ func TestStorageEnginePutGetRoundTrip(t *testing.T) {
 	require.True(t, ok)
 	obj, ok := bkt.objects.Get("k1")
 	require.True(t, ok)
-	assert.Zero(t, obj.Data.Len())
+	_, stored := obj.Data.Stored()
+	assert.True(t, stored)
 	assert.Equal(t, int64(len(body)), obj.Size)
 
 	got, err := m.GetObject(ctx, "bucket1", "k1")
@@ -164,7 +165,8 @@ func TestStorageEngineCopyRoutesBytes(t *testing.T) {
 	bkt, _ := m.buckets.Get("bucket1")
 	dst, ok := bkt.objects.Get("dst")
 	require.True(t, ok)
-	assert.Zero(t, dst.Data.Len())
+	_, stored := dst.Data.Stored()
+	assert.True(t, stored)
 	assert.Equal(t, int64(len(body)), dst.Size)
 
 	got, err := m.GetObject(ctx, "bucket1", "dst")
@@ -182,7 +184,15 @@ func TestStorageEngineDeleteRemovesBytes(t *testing.T) {
 	require.Equal(t, 1, eng.count("bucket1", "k1"))
 
 	require.NoError(t, m.DeleteObject(ctx, "bucket1", "k1"))
-	assert.Zero(t, eng.count("bucket1", "k1"))
+	assert.Equal(t, 1, eng.count("bucket1", "k1"), "a soft-deleted object keeps its bytes")
+
+	require.NoError(t, m.SetBucketSoftDeletePolicyGCS(ctx, "bucket1", 0))
+	require.NoError(t, m.PutObject(ctx, "bucket1", "k2", []byte("bye"), "text/plain", nil))
+	require.NoError(t, m.DeleteObject(ctx, "bucket1", "k2"))
+	assert.Zero(t, eng.count("bucket1", "k2"))
+
+	require.NoError(t, m.DeleteBucket(ctx, "bucket1"))
+	assert.Zero(t, eng.count("bucket1", "k1"), "the bucket takes its soft-deleted objects along")
 }
 
 func TestStorageEngineMultipartRoutesBytes(t *testing.T) {
@@ -209,7 +219,8 @@ func TestStorageEngineMultipartRoutesBytes(t *testing.T) {
 	bkt, _ := m.buckets.Get("bucket1")
 	obj, ok := bkt.objects.Get("big")
 	require.True(t, ok)
-	assert.Zero(t, obj.Data.Len())
+	_, stored := obj.Data.Stored()
+	assert.True(t, stored)
 	assert.Equal(t, int64(len(want)), obj.Size)
 
 	got, err := m.GetObject(ctx, "bucket1", "big")
