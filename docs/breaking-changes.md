@@ -160,6 +160,7 @@ Some calls also behave differently from Go, because they follow the same rules a
 - An Azure network interface needs a subnet, public IP and network security group that exist, and a public IP belongs to one network interface or NAT gateway. A Standard public IP cannot be `Dynamic`.
 - `UpsertAzureVNetPeering` needs the ID of an existing remote network and reads the remote address space from it.
 - A new Azure gallery image version needs a source that exists.
+- Reading one Azure virtual network, subnet, network security group, route table, public IP or NAT gateway over HTTP is a `FindAzure...` operation, for example `FindAzureVNet`. An inject rule on `DescribeVPCs` no longer fails the read of one network.
 - `DeleteZone` of Cloud DNS refuses a zone that still has records.
 - Queries in Cosmos DB, Firestore and OCI NoSQL tell the string `"5"` from the number 5. Cosmos DB also enforces unique keys and TTLs.
 - `topology.CanConnect` needs a networking service that implements `driver.PacketRules`. Without it you get `Unimplemented`.
